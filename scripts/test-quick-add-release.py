@@ -69,36 +69,40 @@ class ReleaseTests(unittest.TestCase):
     def test_partial_stage_is_retained_before_retry(self):
         stage = self.installer.paths("pwa")[1]; stage.mkdir(); (stage / "unknown").write_text("preserve")
         self.apply()
-        retained = list(self.root.glob("pwa.quick-add-next.retained-*"))
+        retained = list(self.root.glob("pwa.quick-add-0.17.1-next.retained-*"))
         self.assertEqual(len(retained), 1); self.assertEqual((retained[0] / "unknown").read_text(), "preserve")
 
     def preflight(self, change=None):
         base, deploy = self.root / "management", self.root / "deploy"
         (base / "source").mkdir(parents=True); (base / "web/assets").mkdir(parents=True)
         (base / "source/code.py").write_text("unchanged management")
-        (base / "web/index.html").write_text("management 0.4.1")
+        (base / "web/index.html").write_text("management 0.4.2")
         (base / "web/assets/old.js").write_text("retained tab")
         deploy.mkdir(); config = self.root / "config.json"
         config.write_text(json.dumps({"mode": "production", "origin": "https://supp.khaanehyar.ir",
             "web_root": str(base / "web"), "state_dir": "/var/lib/khaneyar-management"}))
         old_web = release.common.tree(base / "web")
-        retained = {"assets/old.js": old_web.pop("assets/old.js")}
-        self.installer.manifest.update(tag="v0.17.0", software_version="0.17.0", management_version="0.4.1",
-            baseline_tag="v0.16.0", baseline_commit=release.BASELINE_COMMIT, deployment_scope="pwa-only",
+        previous_state = self.root / "history-state"; previous_state.mkdir()
+        (previous_state / "journal.json").write_text(json.dumps({"phase": "completed",
+            "manifest_sha256": release.BASELINE_MANIFEST_SHA256,
+            "new_pwa": release.common.tree(self.live), "new_web": old_web}))
+        self.installer.manifest.update(tag="v0.17.1", software_version="0.17.1", management_version="0.4.2",
+            baseline_tag="v0.16.1", baseline_commit=release.BASELINE_COMMIT,
+            baseline_manifest_sha256=release.BASELINE_MANIFEST_SHA256, deployment_scope="pwa-only",
             database_revision=release.history.home2.REVISION, database_migration_required=False,
             files_sha256={name: value for name, value in release.common.tree(self.bundle).items() if name != "validation.json"},
             management_source_sha256=release.common.tree(base / "source"), baseline_web_sha256=old_web,
-            retained_web_sha256=retained, baseline_pwa_sha256=release.common.tree(self.live),
+            baseline_pwa_sha256=release.common.tree(self.live),
             pwa_sha256=self.installer.journal["new_pwa"])
         if change: change(base)
         with patch.multiple(release.common, BASE=base, DEPLOY=deploy, CONFIG=config), \
-             patch.object(release, "PREVIOUS_STATES", (self.root / "wallet-state", self.root / "history-state")), \
+             patch.object(release, "PREVIOUS_STATE", previous_state), \
              patch.object(self.installer, "verify_runtime"), patch.object(self.installer, "protected", return_value={"identity": "same"}), \
              patch.object(self.installer, "system") as service:
             self.installer.preflight()
             self.assertTrue(all(call.args == ("is-active",) for call in service.call_args_list))
 
-    def test_preflight_accepts_exact_wallet_and_retained_management_assets(self):
+    def test_preflight_accepts_exact_0_16_1_pwa_and_management_baseline(self):
         self.preflight(); self.assertEqual(self.installer.journal["phase"], "preparing")
 
     def test_preflight_rejects_the_wrong_pwa_baseline(self):
@@ -117,19 +121,22 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.preflight(lambda base: (base / "web/index.html").write_text("operator edit"))
 
-    def test_preflight_rejects_incomplete_prior_wallet_installation(self):
-        previous = self.root / "wallet-state"
-        previous.mkdir()
-        (previous / "journal.json").write_text(json.dumps({"phase": "activating"}))
-        with self.assertRaisesRegex(ValueError, "Previous installation is incomplete"):
-            self.preflight()
+    def test_preflight_rejects_an_incomplete_prior_history_installation(self):
+        def interrupt(state):
+            path = state.parent / "history-state/journal.json"
+            previous = json.loads(path.read_text()); previous["phase"] = "activating"
+            path.write_text(json.dumps(previous))
+        with self.assertRaisesRegex(ValueError, "PWA 0.16.1"):
+            self.preflight(interrupt)
         self.assertEqual((self.live / "index.html").read_text(), "old PWA")
 
-    def test_preflight_accepts_completed_prior_wallet_installation(self):
-        previous = self.root / "wallet-state"
-        previous.mkdir()
-        (previous / "journal.json").write_text(json.dumps({"phase": "completed"}))
-        self.preflight()
+    def test_preflight_rejects_a_changed_prior_history_manifest(self):
+        def change(state):
+            path = state.parent / "history-state/journal.json"
+            previous = json.loads(path.read_text()); previous["manifest_sha256"] = "unrelated"
+            path.write_text(json.dumps(previous))
+        with self.assertRaisesRegex(ValueError, "PWA 0.16.1"):
+            self.preflight(change)
         self.assertEqual(self.installer.journal["phase"], "preparing")
 
     def test_preflight_rejects_a_newer_pwa_without_changing_it(self):
@@ -150,14 +157,23 @@ class ReleaseTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("quick_package", ROOT / "scripts/package-quick-add-release.py")
         package = importlib.util.module_from_spec(spec); spec.loader.exec_module(package)
         text = package.bootstrap("a" * 64).decode()
-        self.assertIn("/v0.17.0/quick-add-0.17.0.tgz", text)
+        self.assertIn("/v0.17.1/quick-add-0.17.1.tgz", text)
         self.assertIn('"$release/upgrade-quick-add.py"', text)
+        self.assertIn("BASELINE_MANIFEST_SHA256", (ROOT / "backend/deploy/upgrade-quick-add.py").read_text())
         self.assertNotIn('/releases/download/v0.16.0/', text)
         self.assertIn("a" * 64, text)
         code = text.split("<<'EXTRACT'\n", 1)[1].split("\nEXTRACT\n", 1)[0]
         compile(code, "quick-add-bootstrap", "exec")
-        baseline = package.baseline()
+        with patch.object(package.common, "baseline", return_value={"source_commit": package.BASELINE_COMMIT}):
+            baseline = package.baseline()
         self.assertEqual(baseline["source_commit"], release.BASELINE_COMMIT)
+
+    def test_release_requires_the_published_0_16_1_baseline_manifest(self):
+        spec = importlib.util.spec_from_file_location("quick_package", ROOT / "scripts/package-quick-add-release.py")
+        package = importlib.util.module_from_spec(spec); spec.loader.exec_module(package)
+        self.assertEqual(package.TAG, "v0.17.1")
+        self.assertEqual(package.BASELINE_COMMIT, "2279fa14420d60fbc2a025da79d79a39383190a4")
+        self.assertEqual(package.BASELINE_MANIFEST_SHA256, "2c8001fc9773c8efc717e76fd6acd332081c36f1173472112edeb13a3cbb2de8")
 
 
 if __name__ == "__main__":

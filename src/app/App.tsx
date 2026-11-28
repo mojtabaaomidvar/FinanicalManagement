@@ -83,6 +83,7 @@ export function App() {
 
 function AppBody() {
   const [releaseHistoryOpen, setReleaseHistoryOpen] = useState(false);
+  const [releaseUpdateOpen, setReleaseUpdateOpen] = useState(false);
   const { phase, useCases, member, refreshData } = useApp();
   const navigation = useNavigation(member ? `${member.familyId}:${member.id}` : "anonymous");
   const { route, navigate: setRoute } = navigation;
@@ -156,12 +157,10 @@ function AppBody() {
     if (phase !== "ready" || updateReady) return;
     try {
       if (claimReleaseNotice(APP_VERSION, releaseHistory.releases.some(item => item.version === APP_VERSION), window.localStorage)) {
-        show("نسخهٔ تازهٔ خانه‌یار آمادهٔ استفاده است.", {
-          label: "دیدن تغییرات نسخه", onClick: () => setReleaseHistoryOpen(true),
-        });
+        setReleaseUpdateOpen(true);
       }
     } catch { /* The optional notice never blocks startup. */ }
-  }, [phase, updateReady, show]);
+  }, [phase, updateReady]);
 
   const bumpRefresh = useCallback(async () => {
     await refreshData();
@@ -301,6 +300,7 @@ function AppBody() {
           باشد null برمی‌گردد. */}
       <OfflineBar onOpenReleaseHistory={() => setReleaseHistoryOpen(true)} />
       <ReleaseHistoryDialog open={releaseHistoryOpen} close={() => setReleaseHistoryOpen(false)} />
+      <ReleaseHistoryDialog open={releaseUpdateOpen} close={() => setReleaseUpdateOpen(false)} currentReleaseOnly />
       {import.meta.env.DEV ? (
         <DevPanel
           route={route}

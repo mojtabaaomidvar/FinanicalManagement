@@ -34,3 +34,12 @@
 .release-history-list--plain .release-history-notes { max-inline-size: 44em; margin-block-start: var(--sp-2); font-size: var(--fs-2); line-height: 1.9; }
 .release-history-list--plain .release-history-notes ul { padding-inline-start: var(--sp-4); gap: var(--sp-1); list-style-type: disc; }
 .release-history-list--plain .release-history-notes li { margin: 0; }
+
+/* اعلان نسخه فقط یک انتشار دارد و در مرکز فضای امن صفحه می‌نشیند. */
+.modal-overlay.release-update-overlay { align-items: center; padding: var(--sp-4); }
+.modal-sheet.release-update-sheet {
+  border-radius: var(--r-xl);
+  padding: var(--sp-4);
+  max-block-size: calc(var(--app-viewport-height, 100dvh) - var(--sp-4) - var(--sp-4));
+}
+.release-update-sheet > .modal-grabber { display: none; }

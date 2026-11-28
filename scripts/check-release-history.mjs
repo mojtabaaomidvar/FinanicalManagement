@@ -97,16 +97,34 @@ try {
   await dialog.getByRole('button', { name: 'بستن تاریخچه', exact: true }).focus();
   await page.keyboard.press('Shift+Tab');
   assert.ok(await dialog.evaluate(node => node.contains(document.activeElement)));
-  await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'hidden' });
-   record('Continuous public history retains every note in one compact bullet list per version, at 320–1440 pixels, with keyboard close');
-  assert.equal(await page.getByRole('button', { name: 'دیدن تغییرات نسخه', exact: true }).count(), 0);
-   await page.evaluate(() => localStorage.setItem('khaneyar:release-history:pending-update', '0.14.0'));
-  await page.reload();
-  await page.getByRole('button', { name: 'دیدن تغییرات نسخه', exact: true }).click();
-  await dialog.waitFor(); await page.keyboard.press('Escape');
-  await page.reload(); await page.locator('.floating-navigation').waitFor();
-  assert.equal(await page.getByRole('button', { name: 'دیدن تغییرات نسخه', exact: true }).count(), 0);
-  record('Update marker shows one notice; ordinary reload and first install do not');
+   await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'hidden' });
+    record('Continuous public history retains every note in one compact bullet list per version, at 320–1440 pixels, with keyboard close');
+   const updateDialog = page.getByRole('dialog', { name: 'تغییرات نسخهٔ جدید', exact: true });
+   assert.equal(await updateDialog.count(), 0, 'first launch must not invent an update notice');
+   assert.equal(await page.getByRole('button', { name: 'دیدن تغییرات نسخه', exact: true }).count(), 0);
+    await page.evaluate(() => localStorage.setItem('khaneyar:release-history:pending-update', '0.16.1'));
+   await page.reload();
+   await updateDialog.waitFor();
+   assert.deepEqual(await updateDialog.locator('[data-release-id]').evaluateAll(nodes => nodes.map(node => node.dataset.releaseId)), [`pwa-${pwaVersion}`]);
+   assert.equal(await updateDialog.getByText(/پنل مدیریت/).count(), 0);
+   for (const width of [320, 360, 390, 768, 1440]) {
+     await page.setViewportSize({ width, height: 840 });
+     const geometry = await updateDialog.evaluate(node => {
+       const sheet = node.closest('.modal-sheet');
+       for (const animation of sheet.getAnimations()) animation.finish();
+       const bounds = sheet.getBoundingClientRect();
+       return { middle: bounds.top + bounds.height / 2, expected: innerHeight / 2,
+         left: bounds.left, right: bounds.right, width: innerWidth };
+     });
+     assert.ok(Math.abs(geometry.middle - geometry.expected) < 2, 'update dialog is centered');
+     assert.ok(geometry.left >= 15 && geometry.right <= geometry.width - 15, 'update dialog fits viewport');
+     await capture(page, 'update-popup-' + width);
+   }
+   await page.keyboard.press('Escape'); await updateDialog.waitFor({ state: 'hidden' });
+   await page.reload(); await page.locator('.floating-navigation').waitFor();
+   assert.equal(await updateDialog.count(), 0, 'dismissed update notice must not reopen');
+   assert.equal(await page.getByRole('button', { name: 'دیدن تغییرات نسخه', exact: true }).count(), 0);
+   record('Accepted update opens one centered popup for the current release only; first install and subsequent reload do not open it');
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.reload();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);

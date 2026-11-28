@@ -67,4 +67,13 @@ describe("release history", () => {
     expect(() => requireReleaseEntry(data, "pwa", "0.4.0")).toThrow();
     expect(() => requireReleaseEntry(data, "management", "0.12.0")).toThrow();
   });
+  it("keeps management details out of public notes while retaining them for management", () => {
+    const source = history();
+    const publicNotes = projectReleaseHistory(source, "pwa", "0.17.1");
+    expect(publicNotes.every(item => item.component === "pwa" && !("technical_notes" in item))).toBe(true);
+    expect(JSON.stringify(publicNotes)).not.toContain("پنل مدیریت");
+    expect(JSON.stringify(projectReleaseHistory(source, "management", "0.4.2"))).toContain("مدیریت");
+    expect(publicNotes.find(item => item.id === "pwa-0.16.1")?.user_notes?.improvements
+      .find(note => note.id === "major-series")?.text).toBe("برنامه فقط تغییرات سری اصلی نسخهٔ نصب‌شده را نشان می‌دهد.");
+  });
 });

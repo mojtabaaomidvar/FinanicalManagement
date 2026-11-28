@@ -1,4 +1,4 @@
-"""Pinned PWA-only upgrade after wallet 0.16.0; reuse the reviewed web lifecycle."""
+"""Pinned PWA-only upgrade after release-history 0.16.1."""
 from __future__ import annotations
 
 import contextlib
@@ -14,16 +14,18 @@ from urllib.request import Request, urlopen
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
-spec = importlib.util.spec_from_file_location("quick_add_history", HERE / "upgrade-history.py")
+spec = importlib.util.spec_from_file_location(
+    "quick_add_history", HERE / "upgrade-history-compact.py")
 history = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(history)
 common = history.common
-common.STATE = Path("/var/lib/khaneyar/releases/quick-add-0.17.0")
-common.BACKUPS = Path("/var/backups/khaneyar/quick-add-0.17.0")
-BASELINE_COMMIT = "b794b15ed29dd86a2d5d77830bf1917016508127"
-VERSION = "0.17.0"
-PREVIOUS_STATES = (Path("/var/lib/khaneyar/releases/wallet-0.16.0"),
-                   Path("/var/lib/khaneyar/releases/history-0.15.1"))
+common.STATE = Path("/var/lib/khaneyar/releases/quick-add-0.17.1")
+common.BACKUPS = Path("/var/backups/khaneyar/quick-add-0.17.1")
+BASELINE_COMMIT = "2279fa14420d60fbc2a025da79d79a39383190a4"
+BASELINE_MANIFEST_SHA256 = "2c8001fc9773c8efc717e76fd6acd332081c36f1173472112edeb13a3cbb2de8"
+VERSION = "0.17.1"
+MANAGEMENT_VERSION = "0.4.2"
+PREVIOUS_STATE = Path("/var/lib/khaneyar/releases/history-0.16.1")
 
 
 class Installer(history.Installer):
@@ -32,8 +34,8 @@ class Installer(history.Installer):
 
     def paths(self, kind):
         live = self.locations()[kind]
-        return (live, live.with_name(live.name + ".quick-add-next"),
-                live.with_name(live.name + ".quick-add-before"))
+        return (live, live.with_name(live.name + ".quick-add-0.17.1-next"),
+                live.with_name(live.name + ".quick-add-0.17.1-before"))
 
     def protected(self):
         return super().protected() | {"management_web": common.tree(common.BASE / "web")}
@@ -41,20 +43,23 @@ class Installer(history.Installer):
     def preflight(self):
         self.check = "release contract and checksums"
         m = self.manifest
-        if (m.get("tag"), m.get("software_version"), m.get("management_version"),
-            m.get("database_revision"), m.get("database_migration_required"),
-            m.get("deployment_scope")) != (
-                "v" + VERSION, VERSION, "0.4.1", history.home2.REVISION, False, "pwa-only"):
+        contract = (m.get("tag"), m.get("software_version"), m.get("management_version"),
+                    m.get("database_revision"), m.get("database_migration_required"),
+                    m.get("deployment_scope"))
+        expected = ("v" + VERSION, VERSION, MANAGEMENT_VERSION,
+                    history.home2.REVISION, False, "pwa-only")
+        if contract != expected:
             raise ValueError("Unexpected quick-add release contract")
-        if (m.get("baseline_tag"), m.get("baseline_commit")) != ("v0.16.0", BASELINE_COMMIT):
-            raise ValueError("Quick add requires the pinned wallet 0.16.0 baseline")
+        if (m.get("baseline_tag"), m.get("baseline_commit"), m.get("baseline_manifest_sha256")) != (
+                "v0.16.1", BASELINE_COMMIT, BASELINE_MANIFEST_SHA256):
+            raise ValueError("Quick add requires the pinned PWA 0.16.1 baseline")
         manifest_hash = common.digest(self.bundle / "validation.json")
         common.verify_tree(self.bundle, m["files_sha256"] | {"validation.json": manifest_hash})
         for path in (common.BASE, common.DEPLOY, common.CONFIG, common.PWA,
                      common.STATE, common.BACKUPS,
                      common.BASE / "source", common.BASE / "web", common.DEPLOY / ".env",
                      common.DEPLOY / "docker-compose.release.json",
-                     common.DEPLOY / "management/runtime.json", *PREVIOUS_STATES):
+                     common.DEPLOY / "management/runtime.json", PREVIOUS_STATE):
             if any(p.is_symlink() for p in [path, *path.parents]):
                 raise ValueError("Linked installation path")
         self.cfg = json.loads(common.CONFIG.read_text())
@@ -65,22 +70,23 @@ class Installer(history.Installer):
             raise ValueError("Unexpected management configuration")
         if any(p.is_symlink() for p in [self.state_dir, *self.state_dir.parents]):
             raise ValueError("Linked management identity path")
-        self.check = "previous wallet and history installation states"
-        for state in PREVIOUS_STATES:
-            previous = state / "journal.json"
-            if previous.is_symlink() or (previous.exists()
-                    and json.loads(previous.read_text()).get("phase") != "completed"):
-                raise ValueError("Previous installation is incomplete; review its retained log")
+        self.check = "completed PWA 0.16.1 installation journal"
+        previous_journal = PREVIOUS_STATE / "journal.json"
+        if previous_journal.is_symlink() or not previous_journal.is_file():
+            raise ValueError("Completed PWA 0.16.1 installation journal is required")
+        previous = json.loads(previous_journal.read_text())
+        if (previous.get("phase"), previous.get("manifest_sha256"), previous.get("new_pwa")) != (
+                "completed", BASELINE_MANIFEST_SHA256, m["baseline_pwa_sha256"]):
+            raise ValueError("Previous PWA 0.16.1 journal or inventory differs")
         self.verify_runtime()
         self.check = "existing management service/source/web"
         self.system("is-active")
         common.verify_tree(common.BASE / "source", m["management_source_sha256"], cache=True)
         actual_web = common.tree(common.BASE / "web")
+        if actual_web != previous.get("new_web"):
+            raise ValueError("Management web differs from the completed PWA 0.16.1 journal")
         if any(actual_web.get(name) != digest for name, digest in m["baseline_web_sha256"].items()):
-            raise ValueError("Management 0.4.1 web differs")
-        extra = set(actual_web) - set(m["baseline_web_sha256"])
-        if any(m["retained_web_sha256"].get(name) != actual_web[name] for name in extra):
-            raise ValueError("Unknown retained management asset")
+            raise ValueError("Management 0.4.2 web differs")
         common.STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
         journal = common.STATE / "journal.json"
         if journal.is_symlink():
@@ -99,7 +105,7 @@ class Installer(history.Installer):
             if self.protected() != self.journal["protected"]:
                 raise ValueError("Protected configuration or identity changed")
             return
-        self.check = "complete installed PWA 0.16.0 inventory"
+        self.check = "complete installed PWA 0.16.1 inventory"
         common.verify_tree(common.PWA, m["baseline_pwa_sha256"])
         for path in self.paths("pwa")[1:]:
             if path.exists() or path.is_symlink():
@@ -122,7 +128,7 @@ class Installer(history.Installer):
             "quick_add_management_probe", self.bundle / "management/upgrade-management-web.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        module.probe(self.cfg["origin"], "0.4.1")
+        module.probe(self.cfg["origin"], MANAGEMENT_VERSION)
         self.verify_runtime()
         if self.protected() != self.journal["protected"]:
             raise ValueError("Protected state changed")
@@ -146,8 +152,8 @@ class Installer(history.Installer):
             self.check = "PWA hashes and unchanged API/schema/management"
             self.probe()
             self.save(phase="completed")
-            print("UPGRADE COMPLETE: Quick add / PWA 0.17.0 / API 0.14.0 / "
-                  "management 0.4.1 preserved", flush=True)
+            print("UPGRADE COMPLETE: Quick add / PWA 0.17.1 / API 0.14.0 / "
+                  "management 0.4.2 preserved", flush=True)
             print("Database unchanged: " + history.home2.REVISION
                   + "; protected backup/log: " + str(self.backup), flush=True)
         except BaseException:
