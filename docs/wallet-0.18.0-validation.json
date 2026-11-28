@@ -1,24 +1,30 @@
 {
-  "passed": false,
+  "passed": true,
   "software_version": "0.18.0",
   "baseline_tag": "v0.16.1",
   "baseline_commit": "2279fa14420d60fbc2a025da79d79a39383190a4",
   "baseline_manifest_sha256": "2c8001fc9773c8efc717e76fd6acd332081c36f1173472112edeb13a3cbb2de8",
   "retained_quick_add_source_commit": "c5d07268e1af6bcc74e6edb18949610b63a99c4a",
   "preserved_management_web_version": "0.4.2",
-  "frontend_passed": 1013,
+  "frontend_passed": 1015,
   "frontend_suites_passed": 273,
   "copy_editor_passed": 147,
-  "editable_texts_covered": 6187,
+  "editable_texts_covered": 6234,
   "wallet_browser_checks_passed": 23,
   "wallet_screenshots": 20,
   "history_browser_checks_passed": 5,
-  "history_screenshots": 7,
+  "history_screenshots": 15,
+  "quick_add_browser_checks_passed": 19,
+  "quick_add_screenshots": 14,
+  "quick_add_production_checks_passed": 4,
+  "quick_add_production_screenshots": 4,
+  "official_quick_add_asset_bytes_and_sha256sums_verified": true,
   "installer_tests_passed": 14,
   "retained_installer_tests_passed": 13,
   "typecheck_passed": true,
   "production_build_passed": true,
-  "build_time": "2026-11-28T09:48:30.047Z",
+  "build_time": "2026-11-28T15:04:36.090Z",
+  "management_build_passed": true,
   "card_number_computed_font_size": "14px",
   "card_number_always_complete": true,
   "card_number_and_bank_share_second_row": true,
@@ -29,7 +35,8 @@
   "wallet_viewport_widths": [320, 360, 390, 768, 1440],
   "screenshots_visually_reviewed": [
     "full-owner-360.png", "full-owner-1440.png", "owner-badges-dark-360.png",
-    "compact-bank-card-360.png", "compact-bank-card-1440.png", "unknown-bank-English.png", "pwa-360.png"
+    "compact-bank-card-360.png", "compact-bank-card-1440.png", "unknown-bank-English.png", "pwa-360.png",
+    "production-current-update-popup.png"
   ],
   "browser_page_errors": 0,
   "browser_external_requests": 0,
@@ -46,7 +53,8 @@
   "corrected_validation_findings": [
     "The initial combined verification was terminated by a 120-second tool timeout. The subsequent runs completed with the full results recorded here.",
     "The initial 320-pixel bank name wrapped and made the card 130.375 pixels high. It now stays on the second row with an ellipsis and full title tooltip; all viewport geometry checks passed.",
-    "Wallet badge hues now have bounded minimum separation so neighbouring member identifiers do not receive almost identical colours. Default transaction label colours are retained."
+    "Wallet badge hues now have bounded minimum separation so neighbouring member identifiers do not receive almost identical colours. Default transaction label colours are retained.",
+    "The final combined build passed 1,015 frontend tests and copy coverage of 6,234 texts. Evidence was finalized only after the previously timed-out public baseline and official quick-add asset downloads succeeded and their hashes matched."
   ],
   "validation_limits": [
     "Application and browser tests use isolated fictional fixtures; there are no production or manual financial writes.",

@@ -52,9 +52,9 @@ restore or downgrade occurs.
 
 Validation results and practical limits are recorded in
 `docs/wallet-0.18.0-validation.json` and shipped as `verification.json`.
-All 1,013 frontend tests in 273 suites, 147 copy-editor tests, 14 installer
+All 1,015 frontend tests in 273 suites, 147 copy-editor tests, 14 installer
 tests and 13 retained installer tests passed. TypeScript, the production build
-and coverage of 6,187 editable texts passed. The wallet, quick-add and history
+and coverage of 6,234 editable texts passed. The wallet, quick-add and history
 browser checks produced screenshots with no page errors, external requests,
 production writes or manual sandbox writes. They include the current-release popup,
 exact card ordering
