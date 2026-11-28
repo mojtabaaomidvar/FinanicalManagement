@@ -2,11 +2,30 @@
   "schema_version": 1,
   "releases": [
     {
-      "id": "pwa-0.18.0", "component": "pwa", "version": "0.18.0", "notes_status": "complete",
+      "id": "pwa-0.18.1", "component": "pwa", "version": "0.18.1", "released_on": "2026-11-28", "notes_status": "complete",
+      "user_notes": {
+        "summary": "تاریخ انتشار نسخه‌ها و توضیح ادغام نسخهٔ ۱۷ در ۱۸ تکمیل شد.",
+        "features": [],
+        "improvements": [{ "id": "publication-dates", "text": "تاریخ انتشار نسخه‌های دارای سابقهٔ انتشار، به‌صورت شمسی و همراه تاریخچهٔ آفلاین نمایش داده می‌شود." }],
+        "fixes": [{ "id": "combined-release", "text": "در یادداشت نسخه‌های ۱۷ و ۱۸ مشخص شده که افزودن سریع همراه نسخهٔ ترکیبی ۱۸ نصب شده است." }]
+      },
+      "technical_notes": [{ "id": "history-web-only", "text": "وصلهٔ مشترک تاریخچهٔ PWA 0.18.1 و رابط مدیریت 0.4.3 روی پایهٔ تأییدشدهٔ 0.18.0 و 0.4.2؛ حفظ API 0.14.0، schema برابر 0042 و هویت و سرویس مدیریت." }]
+    },
+    {
+      "id": "management-0.4.3", "component": "management", "version": "0.4.3", "released_on": "2026-11-28", "notes_status": "complete", "user_notes": null,
+      "technical_notes": [
+        { "id": "complete-current-history", "text": "تاریخچهٔ همراه ساخت پنل شامل تغییرات کامل برنامهٔ 0.18.0 و وصلهٔ 0.18.1 است؛ نسخهٔ فعال 0.18.0 دیگر یادداشت مفقود ندارد." },
+        { "id": "combined-17-18", "text": "نسخهٔ 0.17.0 به‌صورت انتشار مستقل موجود است، اما تغییرات افزودن سریع آن با 0.18.0 ادغام و در همان ارتقای ترکیبی ارائه شده‌اند؛ وجود یادداشت، نصب مستقل 0.17.0 را تأیید نمی‌کند." },
+        { "id": "publication-dates", "text": "تاریخ‌های دارای مدرک از زمان انتشار GitHub ثبت شده‌اند؛ برای نسخهٔ قدیمی 0.3.0 تاریخ حدسی ساخته نمی‌شود. API، دیتابیس، نشست‌ها و هویت مدیریت تغییر نمی‌کنند." }
+      ]
+    },
+    {
+      "id": "pwa-0.18.0", "component": "pwa", "version": "0.18.0", "released_on": "2026-11-28", "notes_status": "complete",
       "user_notes": {
         "summary": "افزودن سریع و کیف پول خواناتر، همراه با نمایش خودکار تغییرات نسخه.",
         "features": [{ "id": "quick-add", "text": "از دکمهٔ افزودن، تراکنش مالی، قلم خرید، کار خانه، برنامهٔ خانوادگی یا وعدهٔ غذایی را شروع کنید." }],
         "improvements": [
+          { "id": "includes-version-17", "text": "قابلیت‌های نسخهٔ ۱۷، از جمله افزودن سریع، با تغییرات کیف پول در این نسخه ادغام شده‌اند؛ ارتقا از ۰.۱۶.۱ مستقیماً به نسخهٔ ترکیبی ۱۸ انجام می‌شود." },
           { "id": "mobile-forms", "text": "فرم‌های افزودن سریع در گوشی تمام‌قد باز می‌شوند و با فضای کیبورد هماهنگ‌اند." },
           { "id": "full-card-number", "text": "شمارهٔ کامل کارت همیشه در خط دوم، روبه‌روی نام بانک نمایش داده می‌شود و به دکمهٔ نمایش یا پنهان‌کردن نیاز ندارد." },
           { "id": "owner-badge", "text": "نام صاحب حساب در خط اول داخل نشان رنگی قرار دارد؛ رنگ هر عضو در کارت‌های او یکسان و با اعضای دیگر متفاوت است." },
@@ -17,9 +36,9 @@
       "technical_notes": [{ "id": "pwa-only", "text": "انتشار فقط PWA از مبنای دقیق 0.16.1؛ شامل افزودن سریع و پنجرهٔ خودکار تغییرات نسخه؛ منبع API 0.14.0، پایگاه داده 0042 و مدیریت 0.4.2 حفظ می‌شوند." }]
     },
     {
-      "id": "pwa-0.17.0", "component": "pwa", "version": "0.17.0", "notes_status": "complete",
+      "id": "pwa-0.17.0", "component": "pwa", "version": "0.17.0", "released_on": "2026-11-28", "notes_status": "complete",
       "user_notes": {
-        "summary": "افزودن سریع از هر صفحه، با فرم‌های آشنای خانه‌یار.",
+        "summary": "افزودن سریع از هر صفحه، با فرم‌های آشنای خانه‌یار؛ تغییرات این نسخه در نسخهٔ ترکیبی ۱۸ نیز ارائه شده‌اند.",
         "features": [{ "id": "quick-add", "text": "از دکمهٔ افزودن، تراکنش مالی، قلم خرید، کار خانه، برنامهٔ خانوادگی یا وعدهٔ غذایی را شروع کنید." }],
         "improvements": [
           { "id": "mobile-forms", "text": "فرم‌های افزودن سریع در گوشی تمام‌قد باز می‌شوند و با فضای کیبورد هماهنگ‌اند." },
@@ -28,10 +47,10 @@
         ],
         "fixes": []
       },
-      "technical_notes": [{ "id": "pwa-only", "text": "انتشار فقط PWA بر مبنای دقیق 0.16.0؛ کارت‌های فشرده و فیلتر اعضای کیف پول حفظ می‌شوند؛ API برابر 0.14.0، مدیریت 0.4.1 و revision پایگاه داده 0042_meal_inventory_links ثابت می‌مانند." }]
+      "technical_notes": [{ "id": "pwa-only", "text": "انتشار مستقل فقط PWA بر مبنای دقیق 0.16.0؛ تغییرات آن در منبع 0.18.0 ادغام شده‌اند و ارتقای این میزبان از 0.16.1 مستقیماً به 0.18.0 انجام شده است. این یادداشت به معنی نصب مستقل 0.17.0 نیست؛ API و schema برابر 0042_meal_inventory_links حفظ شده‌اند." }]
     },
     {
-      "id": "pwa-0.16.0", "component": "pwa", "version": "0.16.0", "notes_status": "complete",
+      "id": "pwa-0.16.0", "component": "pwa", "version": "0.16.0", "released_on": "2026-11-28", "notes_status": "complete",
       "user_notes": {
         "summary": "فیلتر همیشه‌در‌دسترس اعضا و کارت‌های فشرده‌تر کیف پول.",
         "features": [{ "id": "card-number-reveal", "text": "شمارهٔ کارت در چهار گروه خوانا نمایش داده می‌شود و با دکمهٔ چشم می‌توان آن را کامل دید یا دوباره پنهان کرد." }],
@@ -45,7 +64,7 @@
       "technical_notes": [{ "id": "pwa-only", "text": "ارتقای فقط PWA از پایهٔ دقیق 0.15.1؛ منبع API 0.14.0، schema برابر 0042_meal_inventory_links و فایل‌ها و هویت مدیریت 0.4.1 حفظ می‌شوند." }]
     },
     {
-      "id": "pwa-0.12.0", "component": "pwa", "version": "0.12.0", "notes_status": "complete",
+      "id": "pwa-0.12.0", "component": "pwa", "version": "0.12.0", "released_on": "2026-11-26", "notes_status": "complete",
       "user_notes": {
         "summary": "کیف پول خواناتر، دسترسی ساده‌تر به عملیات حساب و کنترل بهتر واحد نمایش مبلغ.",
         "features": [],
@@ -60,7 +79,7 @@
       "technical_notes": [{ "id": "pwa-only", "text": "انتشار فقط PWA؛ API و پایگاه داده نسبت به 0.11.0 تغییر نکرده‌اند. قرارداد decimal-v1 و فایل‌های محلی نشان بانک‌ها حفظ شده‌اند." }]
     },
     {
-      "id": "pwa-0.11.0", "component": "pwa", "version": "0.11.0", "notes_status": "complete",
+      "id": "pwa-0.11.0", "component": "pwa", "version": "0.11.0", "released_on": "2026-11-25", "notes_status": "complete",
       "user_notes": {
         "summary": "اصلاح دقیق و قابل‌پیگیری موجودی کیف پول.",
         "features": [{ "id": "correction-modes", "text": "هنگام اصلاح موجودی می‌توانید بین ثبت در تراکنش‌ها و اصلاح برای مغایرت‌گیری انتخاب کنید؛ نتیجه پیش از ثبت مرور می‌شود." }],
@@ -70,7 +89,7 @@
       "technical_notes": [{ "id": "money-contract", "text": "ارتقای هماهنگ API/PWA با قرارداد decimal-v1 و مهاجرت افزایشی 0037_wallet_corrections؛ حفظ سوابق مالی و رسیدهای اتمی." }]
     },
     {
-      "id": "pwa-0.10.0", "component": "pwa", "version": "0.10.0", "notes_status": "complete",
+      "id": "pwa-0.10.0", "component": "pwa", "version": "0.10.0", "released_on": "2026-11-24", "notes_status": "complete",
       "user_notes": {
         "summary": "بازگشت و رفت‌وبرگشت بین صفحه‌ها با حفظ وضعیت کار.",
         "features": [],
@@ -83,7 +102,7 @@
       "technical_notes": [{ "id": "navigation-scope", "text": "انتشار فقط PWA؛ تاریخچهٔ مرورگر منبع ناوبری است و صفحه‌های حفظ‌شده به نشست عضو/خانواده محدودند." }]
     },
     {
-      "id": "pwa-0.9.0", "component": "pwa", "version": "0.9.0", "notes_status": "complete",
+      "id": "pwa-0.9.0", "component": "pwa", "version": "0.9.0", "released_on": "2026-11-24", "notes_status": "complete",
       "user_notes": {
         "summary": "ثبت مالی مطمئن‌تر و تفکیک روش پرداخت و کارمزد.",
         "features": [{ "id": "payment-method", "text": "روش پرداخت با کارت، پرداخت آنلاین یا انتقال بانکی در تراکنش ثبت می‌شود." }],
@@ -96,7 +115,7 @@
       "technical_notes": [{ "id": "sms-migrations", "text": "مهاجرت‌های افزایشی 0035_sms_integrity و 0036_payment_method؛ حذف نقش دستیار AI از ثبت مالی و حفظ دستیار غیرمالی خانه." }]
     },
     {
-      "id": "pwa-0.8.0", "component": "pwa", "version": "0.8.0", "notes_status": "complete",
+      "id": "pwa-0.8.0", "component": "pwa", "version": "0.8.0", "released_on": "2026-11-24", "notes_status": "complete",
       "user_notes": {
         "summary": "کتابخانهٔ غذا و برنامهٔ هفتگی در دفتر آشپزخانه.",
         "features": [
@@ -109,7 +128,7 @@
       "technical_notes": [{ "id": "meal-library-storage", "text": "کتابخانه به‌صورت شاخص جست‌وجو و بخش‌های جزئیات بارگیری می‌شود؛ تغییر schema دیتابیس ندارد." }]
     },
     {
-      "id": "pwa-0.7.2", "component": "pwa", "version": "0.7.2", "notes_status": "complete",
+      "id": "pwa-0.7.2", "component": "pwa", "version": "0.7.2", "released_on": "2026-11-23", "notes_status": "complete",
       "user_notes": {
         "summary": "رفع ردشدن پاسخ معتبر دستیار خانه.", "features": [], "improvements": [],
         "fixes": [{ "id": "household-results", "text": "پاسخ‌های معتبر برنامه‌ریزی و گزارش دستیار خانه پذیرفته می‌شوند و خطاهای شناخته‌شدهٔ سرویس دقیق‌تر نمایش داده می‌شوند." }]
@@ -117,7 +136,7 @@
       "technical_notes": [{ "id": "separate-protocols", "text": "تفکیک اعتبارسنجی پاسخ عمومی JSON از قرارداد transactions پیامک؛ قرارداد پیامک و revision دیتابیس تغییر نکرده‌اند." }]
     },
     {
-      "id": "pwa-0.7.1", "component": "pwa", "version": "0.7.1", "notes_status": "complete",
+      "id": "pwa-0.7.1", "component": "pwa", "version": "0.7.1", "released_on": "2026-11-23", "notes_status": "complete",
       "user_notes": {
         "summary": "اصلاح آماده‌سازی سرویس دستیار خانه.", "features": [], "improvements": [],
         "fixes": [{ "id": "gateway-image", "text": "اشکال بسته‌بندی‌ای که مانع راه‌اندازی سرویس دستیار خانه می‌شد برطرف شد؛ رابط برنامه همان نسخهٔ قبل است." }]
@@ -125,7 +144,7 @@
       "technical_notes": [{ "id": "gateway-copy", "text": "اضافه‌شدن ماژول پروتکل مفقود به تصویر درگاه و بررسی import پیش از فعال‌سازی؛ کد برنامه و مهاجرت‌های 0.7.0 ثابت‌اند." }]
     },
     {
-      "id": "pwa-0.7.0", "component": "pwa", "version": "0.7.0", "notes_status": "complete",
+      "id": "pwa-0.7.0", "component": "pwa", "version": "0.7.0", "released_on": "2026-11-23", "notes_status": "complete",
       "user_notes": {
         "summary": "دستیار خانه با توجه به اطلاعات مرتبط خانواده پیشنهاد می‌دهد.",
         "features": [{ "id": "contextual-assistant", "text": "با درخواست متنی، موجودی، خرید، کارها و برنامهٔ غذا در بخش‌های مجاز بررسی می‌شوند و پیشنهاد مرتبط دریافت می‌کنید." }],
@@ -138,7 +157,7 @@
       "technical_notes": [{ "id": "assistant-receipts", "text": "رسیدهای اتمی محدود به عضو و خانواده، حداکثر دو استنتاج برای هر ارسال، و مهاجرت افزایشی 0034_assistant_receipts." }]
     },
     {
-      "id": "pwa-0.6.0", "component": "pwa", "version": "0.6.0", "notes_status": "complete",
+      "id": "pwa-0.6.0", "component": "pwa", "version": "0.6.0", "released_on": "2026-11-22", "notes_status": "complete",
       "user_notes": {
         "summary": "دسته‌بندی و پیشنهاد نام برای موجودی خانه.",
         "features": [{ "id": "inventory-categories", "text": "انتخاب دسته، پیشنهاد زندهٔ نام کالا و فیلتر دسته‌ها به انبار اضافه شد." }],
@@ -148,7 +167,7 @@
       "technical_notes": [{ "id": "inventory-schema", "text": "مهاجرت 0033_inventory_categories دسته را اضافه و threshold را حذف می‌کند؛ نام، موجودی و بازبینی رکوردهای قبلی حفظ می‌شوند." }]
     },
     {
-      "id": "pwa-0.5.0", "component": "pwa", "version": "0.5.0", "notes_status": "complete",
+      "id": "pwa-0.5.0", "component": "pwa", "version": "0.5.0", "released_on": "2026-11-22", "notes_status": "complete",
       "user_notes": {
         "summary": "بودجه‌بندی با ویرایش سقف ماهانه و دسترسی سریع‌تر به دسته‌ها.",
         "features": [{ "id": "budget-search", "text": "جست‌وجو و فیلتر دسته‌های بودجه و ویرایش سقف ماهانه از صفحهٔ بودجه‌ها اضافه شد." }],
@@ -158,7 +177,7 @@
       "technical_notes": [{ "id": "atomic-budget", "text": "افزایش سقف و ذخیرهٔ تخصیص در یک تراکنش؛ انتشار API/PWA بدون مهاجرت جدید." }]
     },
     {
-      "id": "pwa-0.4.0", "component": "pwa", "version": "0.4.0", "notes_status": "partial",
+      "id": "pwa-0.4.0", "component": "pwa", "version": "0.4.0", "released_on": "2026-11-21", "notes_status": "partial",
       "user_notes": { "summary": "بهبود دسترسی و چیدمان کیف پول.", "features": [], "improvements": [], "fixes": [] },
       "technical_notes": [{ "id": "historical-evidence", "text": "نسخهٔ رسمی و موضوع اصلی در اسناد نسخه‌گذاری تأیید شده‌اند؛ فهرست کامل تغییرهای تاریخی بازسازی نشده است." }]
     },
@@ -168,35 +187,35 @@
       "technical_notes": [{ "id": "legacy-version", "text": "سند نسخه‌گذاری، نسخهٔ پیشین را 0.3.0 و نمایش قبلی آن را 0.3 ثبت کرده است؛ شرح کامل این انتشار موجود نیست." }]
     },
     {
-      "id": "api-0.11.0", "component": "api", "version": "0.11.0", "notes_status": "complete", "user_notes": null,
+      "id": "api-0.11.0", "component": "api", "version": "0.11.0", "released_on": "2026-11-25", "notes_status": "complete", "user_notes": null,
       "technical_notes": [{ "id": "wallet-corrections", "text": "انتشار API همراه v0.11.0 با قرارداد decimal-v1، رسید اتمی اصلاح موجودی و schema برابر 0037_wallet_corrections. شمارهٔ ثابت health نسخهٔ این انتشار نیست." }]
     },
     {
-      "id": "api-0.9.0", "component": "api", "version": "0.9.0", "notes_status": "complete", "user_notes": null,
+      "id": "api-0.9.0", "component": "api", "version": "0.9.0", "released_on": "2026-11-24", "notes_status": "complete", "user_notes": null,
       "technical_notes": [{ "id": "sms-payments", "text": "ثبت اتمی پیامک، تراکنش و کارمزد؛ روش پرداخت و مهاجرت‌های 0035_sms_integrity و 0036_payment_method." }]
     },
     {
-      "id": "api-0.8.0", "component": "api", "version": "0.8.0", "notes_status": "complete", "user_notes": null,
+      "id": "api-0.8.0", "component": "api", "version": "0.8.0", "released_on": "2026-11-24", "notes_status": "complete", "user_notes": null,
       "technical_notes": [{ "id": "meal-projections", "text": "کتابخانهٔ غذا، نمای مرتبط برای دستیار و حفظ مقدار نامعلوم مواد؛ schema همچنان 0034_assistant_receipts." }]
     },
     {
-      "id": "api-0.7.2", "component": "api", "version": "0.7.2", "notes_status": "complete", "user_notes": null,
+      "id": "api-0.7.2", "component": "api", "version": "0.7.2", "released_on": "2026-11-23", "notes_status": "complete", "user_notes": null,
       "technical_notes": [{ "id": "provider-contract", "text": "تفکیک قرارداد پاسخ خانه و پیامک و نگاشت خطاهای شناخته‌شدهٔ درگاه؛ بدون مهاجرت تازه." }]
     },
     {
-      "id": "api-0.7.0", "component": "api", "version": "0.7.0", "notes_status": "complete", "user_notes": null,
+      "id": "api-0.7.0", "component": "api", "version": "0.7.0", "released_on": "2026-11-23", "notes_status": "complete", "user_notes": null,
       "technical_notes": [{ "id": "assistant-actions", "text": "دستیار زمینه‌مند و رسیدهای اجرای اتمی، با migration برابر 0034_assistant_receipts؛ بازبینی امضاشده و تأیید جداگانهٔ تغییرها." }]
     },
     {
-      "id": "api-0.6.0", "component": "api", "version": "0.6.0", "notes_status": "complete", "user_notes": null,
+      "id": "api-0.6.0", "component": "api", "version": "0.6.0", "released_on": "2026-11-22", "notes_status": "complete", "user_notes": null,
       "technical_notes": [{ "id": "inventory-categories", "text": "دسته‌بندی انبار و صف پیشنهاد کالا؛ migration برابر 0033_inventory_categories با حفظ RLS و بازبینی اقلام موجود." }]
     },
     {
-      "id": "api-0.5.0", "component": "api", "version": "0.5.0", "notes_status": "complete", "user_notes": null,
+      "id": "api-0.5.0", "component": "api", "version": "0.5.0", "released_on": "2026-11-22", "notes_status": "complete", "user_notes": null,
       "technical_notes": [{ "id": "budget-transactions", "text": "سقف و تخصیص بودجه با ذخیرهٔ اتمی و مدیریت تعارض؛ بدون migration تازه نسبت به 0.4.0." }]
     },
     {
-      "id": "management-0.3.0", "component": "management", "version": "0.3.0", "notes_status": "complete", "user_notes": null,
+      "id": "management-0.3.0", "component": "management", "version": "0.3.0", "released_on": "2026-11-26", "notes_status": "complete", "user_notes": null,
       "technical_notes": [
         { "id": "aggregate-ai", "text": "گزارش تجمیعی مصرف AI، تفکیک عملیات آفلاین، کنترل امکانات و سقف مصرف، خروجی Excel و ورود تنظیمات از فایل." },
         { "id": "additive-schema", "text": "ارتقای هماهنگ کد API و مدیریت با مهاجرت‌های افزایشی 0038 و 0039 و بازیابی آزمایشی پشتیبان پیش از مهاجرت؛ نسخهٔ PWA برابر 0.12.0 حفظ می‌شود." },
@@ -204,11 +223,11 @@
       ]
     },
     {
-      "id": "management-0.2.0", "component": "management", "version": "0.2.0", "notes_status": "complete", "user_notes": null,
+      "id": "management-0.2.0", "component": "management", "version": "0.2.0", "released_on": "2026-11-25", "notes_status": "complete", "user_notes": null,
       "technical_notes": [{ "id": "dashboard", "text": "داشبورد نموداری رشد و فعالیت، رتبه‌بندی بخش‌ها، ترکیب حساب‌ها و سلامت میزبان؛ انتشار فقط رابط مدیریت با حفظ بک‌اند و نشست‌ها." }]
     },
     {
-      "id": "management-0.1.0", "component": "management", "version": "0.1.0", "notes_status": "complete", "user_notes": null,
+      "id": "management-0.1.0", "component": "management", "version": "0.1.0", "released_on": "2026-11-25", "notes_status": "complete", "user_notes": null,
       "technical_notes": [{ "id": "independent-management", "text": "پنل مستقل با هویت و نقش‌های مدیریت، گزارش تجمیعی، کنترل سرویس‌ها، پشتیبان، نصب نسخه‌ها و سابقهٔ عملیات." }]
     },
     {

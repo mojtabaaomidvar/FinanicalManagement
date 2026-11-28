@@ -67,6 +67,29 @@ describe("release history", () => {
     expect(() => requireReleaseEntry(data, "pwa", "0.4.0")).toThrow();
     expect(() => requireReleaseEntry(data, "management", "0.12.0")).toThrow();
   });
+  it("blocks official builds without the current release publication date", () => {
+    const data = history();
+    delete data.releases.find(item => item.id === "pwa-0.18.1")!.released_on;
+    expect(() => requireReleaseEntry(data, "pwa", "0.18.1")).toThrow(/dated/);
+    delete data.releases.find(item => item.id === "management-0.4.3")!.released_on;
+    expect(() => requireReleaseEntry(data, "management", "0.4.3")).toThrow(/dated/);
+  });
+  it("includes known publication dates in both offline projections without inventing the legacy date", () => {
+    const data = validateReleaseHistory(history());
+    expect(data.releases.filter(item => !item.released_on).map(item => item.id)).toEqual(["pwa-0.3.0"]);
+    for (const target of ["pwa", "management"] as const) {
+      const releases = projectReleaseHistory(data, target, target === "pwa" ? "0.18.1" : "0.4.3");
+      expect(releases.find(item => item.id === "pwa-0.18.0")?.released_on).toBe("2026-11-28");
+      expect(releases.find(item => item.id === "pwa-0.12.0")?.released_on).toBe("2026-11-26");
+      expect(releases.find(item => item.id === "pwa-0.3.0")?.released_on).toBeUndefined();
+    }
+  });
+  it("ships version 18 notes in management and explains the combined version 17 delivery", () => {
+    const releases = projectReleaseHistory(history(), "management", "0.4.3");
+    expect(releases.find(item => item.id === "pwa-0.18.0")?.user_notes?.improvements
+      .find(note => note.id === "includes-version-17")?.text).toContain("ادغام");
+    expect(releases.find(item => item.id === "pwa-0.17.0")?.user_notes?.summary).toContain("نسخهٔ ترکیبی ۱۸");
+  });
   it("keeps management details out of public notes while retaining them for management", () => {
     const source = history();
     const publicNotes = projectReleaseHistory(source, "pwa", "0.18.0");

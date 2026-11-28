@@ -111,7 +111,7 @@ class ReleaseTests(unittest.TestCase):
         stage.mkdir()
         (stage / "unknown").write_text("preserve partial copy")
         self.apply()
-        retained = list(self.root.glob("live-pwa.history-0.16.1-next.retained-*"))
+        retained = list(self.root.glob("live-pwa." + release.STAGE_SUFFIX + "-next.retained-*"))
         self.assertEqual(len(retained), 1)
         self.assertEqual((retained[0] / "unknown").read_text(), "preserve partial copy")
         self.assert_complete()
@@ -147,8 +147,8 @@ class ReleaseTests(unittest.TestCase):
         config = self.root / "config.json"
         config.write_text(json.dumps({"mode": "production", "origin": "https://supp.khaanehyar.ir",
                                      "web_root": str(base / "web"), "state_dir": "/var/lib/khaneyar-management"}))
-        self.installer.manifest.update(tag="v0.16.1", software_version="0.16.1", management_version="0.4.2",
-            baseline_tag="v0.16.0", baseline_commit=release.BASELINE_COMMIT,
+        self.installer.manifest.update(tag="v" + release.PWA_VERSION, software_version=release.PWA_VERSION, management_version=release.MANAGEMENT_VERSION,
+            baseline_tag="v" + release.BASELINE_VERSION, baseline_commit=release.BASELINE_COMMIT,
             baseline_manifest_sha256=release.BASELINE_MANIFEST_SHA256,
             deployment_scope="pwa-and-management-web-only",
             database_revision=release.home2.REVISION, database_migration_required=False,
@@ -207,7 +207,7 @@ class ReleaseTests(unittest.TestCase):
             self.exercise_preflight(lambda base: (base / "source/code.py").write_text("operator edit"))
 
     def test_preflight_rejects_the_superseded_wallet_baseline_contract(self):
-        with self.assertRaisesRegex(ValueError, "wallet 0.16.0 baseline"):
+        with self.assertRaisesRegex(ValueError, "wallet " + release.BASELINE_VERSION + " baseline"):
             self.exercise_preflight(lambda _: self.installer.manifest.update(baseline_tag="v0.14.0"))
         self.assertFalse((self.root / "new-backups").exists())
 

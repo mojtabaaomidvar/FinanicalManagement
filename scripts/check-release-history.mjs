@@ -79,9 +79,21 @@ try {
      assert.equal(await entry.getByRole('heading', { level: 3 }).count(), 1);
      assert.equal(await entry.locator('ul').count(), 1);
      const notes = release.user_notes;
-     assert.deepEqual(await entry.locator('li').allTextContents(), [notes.summary,
-       ...['features', 'improvements', 'fixes'].flatMap(group => notes[group].map(note => note.text))]);
-   }
+      assert.deepEqual(await entry.locator('li').allTextContents(), [notes.summary,
+        ...['features', 'improvements', 'fixes'].flatMap(group => notes[group].map(note => note.text))]);
+      if (release.released_on) {
+        assert.equal(await entry.locator('time').getAttribute('datetime'), release.released_on);
+        assert.equal(await entry.locator('time').innerText(), new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeZone: 'UTC' })
+          .format(new Date(release.released_on + 'T12:00:00Z')));
+      } else {
+        assert.equal(release.id, 'pwa-0.3.0');
+        assert.equal(await entry.locator('time').count(), 0);
+        await entry.getByText('تاریخ دقیق این انتشار قدیمی در دسترس نیست', { exact: true }).waitFor();
+      }
+    }
+   await dialog.locator('[data-release-id="pwa-0.18.0"]').getByText(/قابلیت‌های نسخهٔ ۱۷.*ادغام/).waitFor();
+   await dialog.locator('[data-release-id="pwa-0.17.0"]').getByText(/نسخهٔ ترکیبی ۱۸/).waitFor();
+   record('Published release dates render in the Persian calendar; version 17 and 18 notes explain the combined delivery without inventing the legacy date');
   assert.equal(await dialog.locator('[data-release-id^="management-"]').count(), 0);
   assert.equal(await dialog.getByText('یادداشت فنی', { exact: true }).count(), 0);
    for (const width of [320, 360, 390, 768, 1440]) {
@@ -151,6 +163,7 @@ try {
     } });
     if (url.pathname.endsWith('/state/overview')) {
       if (status === 'waiting') await new Promise(done => held.push(done));
+      if (status === 'current') return route.fulfill({ json: { software_version: '0.18.0', management_version: managementVersion, api_version: '0.1.0' } });
       if (status === 'missing') return route.fulfill({ json: { software_version: '9.0.0', management_version: managementVersion, api_version: '0.1.0' } });
     }
     return route.fulfill({ status: 503, json: { message: 'Fixture status unavailable' } }).catch(() => {});
@@ -164,7 +177,19 @@ try {
   status = 'failed'; held.forEach(done => done());
   await managementPage.getByText('نسخهٔ فعال دریافت نشد؛ یادداشت‌های محلی همچنان در دسترس‌اند.', { exact: true }).waitFor();
   await capture(managementPage, 'management-status-error');
-  status = 'missing';
+   status = 'current';
+   await managementPage.getByRole('button', { name: 'بررسی دوباره', exact: true }).click();
+   const management18 = managementPage.locator('[data-release-id="pwa-0.18.0"]');
+   await management18.locator('small').waitFor();
+   assert.equal(await management18.locator('time').getAttribute('datetime'), '2026-11-28');
+   await management18.getByText(/قابلیت‌های نسخهٔ ۱۷.*ادغام/).waitFor();
+   assert.equal(await managementPage.getByText('یادداشت این نسخه در این ساخت موجود نیست.', { exact: true }).count(), 0);
+   await capture(managementPage, 'management-version-18');
+   await managementPage.setViewportSize({ width: 1440, height: 1000 });
+   await capture(managementPage, 'management-version-18-desktop');
+   await managementPage.setViewportSize({ width: 360, height: 900 });
+   record('The production management bundle contains dated version 18 notes and the combined version 17 explanation while 0.18.0 is active');
+   status = 'missing';
   await managementPage.getByRole('button', { name: 'بررسی دوباره', exact: true }).click();
   await managementPage.getByText('یادداشت این نسخه در این ساخت موجود نیست.', { exact: true }).waitFor();
   await managementPage.getByLabel('بخش نرم‌افزار', { exact: true }).selectOption('api');

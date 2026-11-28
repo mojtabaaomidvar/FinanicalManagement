@@ -2,6 +2,18 @@
 
 Keep the existing React/TypeScript, Persian RTL UI and FastAPI architecture. Preserve unrelated workspace changes and manual sandbox data.
 
+## Persistent feature and request bank (required)
+
+Before development, fixes, design, growth/marketing work or releases, read `docs/features/README.md`, `docs/features/INDEX.md` and the relevant request/capability detail. Follow `docs/features/WORKFLOW.md`. The shared bank lives in the main checkout: resolve `git rev-parse --path-format=absolute --git-common-dir` and use its parent's `docs/features/`; use that bank from worktrees, preserve this instruction in new worktrees, and do not modify immutable release sources merely to copy instructions. If the main checkout is unavailable, record the need to reconcile the checked-out bank.
+
+Search before adding a request. Register new owner requests with a stable `KY-NNN` ID, exact source/date, expected behavior and acceptance criteria; extend an existing record for repeated requests. Keep ideas, requested work, approved designs and observed capabilities distinct. For growth work use the owner charter in `docs/features/requests/KY-012-growth-charter.md` and verify advertised capabilities against actual release/access evidence.
+
+Before implementation, record the session/worktree, current step and next action in `active_work`; check for overlapping work. Update the record after meaningful progress and before stopping, handing off or exhausting context. Preserve partial work, failed checks and remaining steps; completing a subtask must not close the parent request. Existing session authorization still applies; bank registration does not authorize implementing every queued feature or performing external actions.
+
+Track implementation, verification, publication and confirmed installation separately, with dated evidence and the actual source/release. Main-checkout code and old deployment notes can lag newer worktrees. Do not infer API release from its static health package version, invent historical status, or treat publication as installation. Reference the handled IDs in the final report.
+
+After editing the bank, run `node scripts/feature-bank.mjs render` and `node scripts/feature-bank.mjs check` from the main checkout. Documentation-only bank updates need relevant structure/link checks; application changes still require the existing tests and copy coverage. Keep original request text and provenance; do not copy secrets, unrelated chat content or manual data into the bank.
+
 ## Editable application copy
 
 All fixed user-facing application text must remain discoverable in the local copy editor, including empty states, loading, errors, validation, notifications, accessibility labels and display fallbacks. User content, field values stored by forms, route keys, identifiers, comparisons, parser constants and calculation units remain separate from display text.

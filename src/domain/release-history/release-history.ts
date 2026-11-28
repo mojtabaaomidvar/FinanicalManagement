@@ -97,7 +97,8 @@ export const projectReleaseHistory = (history: ReleaseHistory, target: "pwa" | "
 };
 
 export const requireReleaseEntry = (history: ReleaseHistory, component: "pwa" | "management", version: string) => {
-  if (!history.releases.some(item => item.component === component && item.version === version && item.notes_status === "complete")) {
-    throw new Error(`Release history needs a complete entry for ${component} ${version}`);
+  if (!history.releases.some(item => item.component === component && item.version === version
+    && item.notes_status === "complete" && item.released_on)) {
+    throw new Error(`Release history needs a complete dated entry for ${component} ${version}`);
   }
 };

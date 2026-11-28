@@ -25,6 +25,9 @@ MANAGEMENT_VERSION = "0.4.2"
 BASELINE_COMMIT = "b794b15ed29dd86a2d5d77830bf1917016508127"
 PREVIOUS_STATE = Path("/var/lib/khaneyar/releases/wallet-0.16.0")
 BASELINE_MANIFEST_SHA256 = "72743fa711ffe8c104285e44ca84c3d7e70c9b9f402830cd54e501c82a846190"
+BASELINE_VERSION = "0.16.0"
+BASELINE_MANAGEMENT_VERSION = "0.4.1"
+STAGE_SUFFIX = "history-0.16.1"
 
 
 class Installer(home2.Installer):
@@ -55,8 +58,8 @@ class Installer(home2.Installer):
 
     def paths(self, kind):
         live = self.locations()[kind]
-        return (live, live.with_name(live.name + ".history-0.16.1-next"),
-                live.with_name(live.name + ".history-0.16.1-before"))
+        return (live, live.with_name(live.name + "." + STAGE_SUFFIX + "-next"),
+                live.with_name(live.name + "." + STAGE_SUFFIX + "-before"))
 
     def preflight(self):
         self.check = "release contract and file hashes"
@@ -64,12 +67,12 @@ class Installer(home2.Installer):
         if (m.get("tag"), m.get("software_version"), m.get("management_version"),
             m.get("database_revision"), m.get("database_migration_required"),
             m.get("deployment_scope")) != (
-                "v0.16.1", PWA_VERSION, MANAGEMENT_VERSION, home2.REVISION, False,
+                "v" + PWA_VERSION, PWA_VERSION, MANAGEMENT_VERSION, home2.REVISION, False,
                 "pwa-and-management-web-only"):
             raise ValueError("Unexpected history release contract")
         if (m.get("baseline_tag"), m.get("baseline_commit"), m.get("baseline_manifest_sha256")) != (
-                "v0.16.0", BASELINE_COMMIT, BASELINE_MANIFEST_SHA256):
-            raise ValueError("History release requires the pinned wallet 0.16.0 baseline")
+                "v" + BASELINE_VERSION, BASELINE_COMMIT, BASELINE_MANIFEST_SHA256):
+            raise ValueError("History release requires the pinned wallet " + BASELINE_VERSION + " baseline")
         manifest_hash = common.digest(self.bundle / "validation.json")
         common.verify_tree(self.bundle, m["files_sha256"] | {"validation.json": manifest_hash})
         for path in (common.BASE, common.DEPLOY, common.CONFIG, common.PWA,
@@ -87,7 +90,7 @@ class Installer(home2.Installer):
             raise ValueError("Unexpected management configuration")
         if any(p.is_symlink() for p in [self.state_dir, *self.state_dir.parents]):
             raise ValueError("Linked management identity path")
-        self.check = "previous wallet 0.16.0 installation state"
+        self.check = "previous wallet " + BASELINE_VERSION + " installation state"
         if any(p.is_symlink() for p in [PREVIOUS_STATE, *PREVIOUS_STATE.parents]):
             raise ValueError("Linked previous wallet state")
         previous_journal = PREVIOUS_STATE / "journal.json"
@@ -128,11 +131,11 @@ class Installer(home2.Installer):
             if self.protected() != self.journal["protected"]:
                 raise ValueError("Private configuration or identity changed; review required")
             return
-        self.check = "installed PWA 0.16.0 and management 0.4.1 web baselines"
+        self.check = "installed PWA " + BASELINE_VERSION + " and management " + BASELINE_MANAGEMENT_VERSION + " web baselines"
         common.verify_tree(common.PWA, m["baseline_pwa_sha256"])
         actual = common.tree(common.BASE / "web")
         if any(actual.get(name) != digest for name, digest in m["baseline_web_sha256"].items()):
-            raise ValueError("Management 0.4.1 web differs from the published baseline")
+            raise ValueError("Management " + BASELINE_MANAGEMENT_VERSION + " web differs from the published baseline")
         extra = set(actual) - set(m["baseline_web_sha256"])
         if any(not name.startswith("assets/") for name in extra):
             raise ValueError("Unexpected management file outside retained assets")
@@ -254,7 +257,7 @@ class Installer(home2.Installer):
             self.log.write((self.check + "\n").encode())
             self.probe()
             self.save(phase="completed")
-            print("UPGRADE COMPLETE: release history / PWA 0.16.1 / management 0.4.2", flush=True)
+            print("UPGRADE COMPLETE: release history / PWA " + PWA_VERSION + " / management " + MANAGEMENT_VERSION, flush=True)
             print("API/schema unchanged: " + home2.REVISION
                   + "; protected backup/log: " + str(self.backup), flush=True)
         except BaseException:

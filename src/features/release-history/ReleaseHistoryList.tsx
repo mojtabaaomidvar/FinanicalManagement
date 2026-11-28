@@ -17,7 +17,7 @@ function ReleaseDate({ release }: { release: DisplayRelease }) {
   return release.released_on ? <time dateTime={release.released_on}>
     {new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeZone: "UTC" })
       .format(new Date(release.released_on + "T12:00:00Z"))}
-  </time> : <span className="release-history-hint">تاریخ انتشار ثبت نشده</span>;
+  </time> : <span className="release-history-hint">تاریخ دقیق این انتشار قدیمی در دسترس نیست</span>;
 }
 
 function PublicReleaseEntry({ release, activeVersion }: { release: DisplayRelease; activeVersion?: string | null }) {
