@@ -105,7 +105,7 @@ async function enrich(page) {
 
 try {
   await check('filters and transfer loading/error labels are editable', async () => {
-    for (const text of ['همه', 'خودم', 'نمایش کیف پول بر اساس عضو', 'کیف‌پول‌های', 'نمایش شماره کارت', 'پنهان کردن شماره کارت', 'دارایی عضو انتخاب‌شده', 'در حال دریافت مقصدهای انتقال…', 'دریافت مقصدهای انتقال انجام نشد.'])
+    for (const text of ['همه', 'خودم', 'نمایش کیف پول بر اساس عضو', 'کیف‌پول‌های', 'بانک نامشخص', 'دارایی عضو انتخاب‌شده', 'در حال دریافت مقصدهای انتقال…', 'دریافت مقصدهای انتقال انجام نشد.'])
       assert.ok(catalog.entries.some(entry => entry.text === text), text);
   });
   for (const scenario of ['full-owner', 'full-admin']) await check(scenario + ' filters accounts, holdings and authoritative totals together', async () => {
@@ -200,32 +200,87 @@ try {
     await capture(page, 'sticky-selected-owner-360');
     await page.context().close();
   });
-  await check('bank numbers keep four ordered groups and reveal without opening the account', async () => {
+  await check('full bank number stays opposite the bank on row two with no reveal control', async () => {
     const page = await session('full-owner');
     const card = page.locator('.bank-wallet-card').first();
     const number = card.locator('.account-card-number');
     const groups = number.locator(':scope > span');
     await expect(groups).toHaveCount(4);
-    assert.ok((await number.innerText()).includes('••••'));
-    const toggle = card.getByRole('button', { name: 'نمایش شماره کارت', exact: true });
-    const target = await toggle.boundingBox();
-    assert.ok(target.width >= 44 && target.height >= 44);
+    assert.equal(await card.locator('.bank-card-number-toggle').count(), 0);
+    assert.equal(await card.getByRole('button', { name: /نمایش شماره کارت|پنهان کردن شماره کارت/ }).count(), 0);
     assert.equal(await number.evaluate(element => getComputedStyle(element).fontSize), '14px');
-    await toggle.click();
-    await expect(card.getByRole('button', { name: 'پنهان کردن شماره کارت', exact: true })).toHaveAttribute('aria-pressed', 'true');
     assert.ok(!(await number.innerText()).includes('•'));
     assert.equal((await groups.allInnerTexts()).join('').length, 16);
     await expect(page.locator('.wallet-account-sheet')).not.toBeVisible();
-    await page.getByRole('heading', { name: 'کیف پول‌ها', exact: true }).click();
     for (const width of [320, 360, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const height = await card.evaluate(element => element.getBoundingClientRect().height);
       assert.ok(height <= 128, 'Compact bank card: ' + height);
+      const bank = await card.locator('.bank-wallet-name').boundingBox(), digits = await number.boundingBox();
+      const badge = await card.locator('.bank-wallet-owner').boundingBox(), title = await card.locator('h4').boundingBox();
+      assert.ok(digits.x + digits.width <= bank.x + 1, 'Number stays left of bank');
+      assert.ok(bank.y < digits.y + digits.height && bank.y + bank.height > digits.y, 'Bank and number share row two');
+      assert.ok(badge.y < title.y + title.height && badge.y + badge.height > title.y, 'Owner badge shares row one');
+      const ordered = await groups.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().x));
+      assert.ok(ordered.every((x, index) => !index || x > ordered[index - 1]), 'Four groups remain LTR');
       await layout(page);
       if ([360, 1440].includes(width)) await capture(page, 'compact-bank-card-' + width);
     }
-    await card.getByRole('button', { name: 'پنهان کردن شماره کارت', exact: true }).press('Enter');
-    assert.ok((await number.innerText()).includes('••••'));
+    await card.focus(); await card.press('Enter');
+    await expect(page.locator('.wallet-account-sheet')).toBeVisible();
+    assert.ok(!(await page.locator('.account-detail-number').innerText()).includes('•'));
+    await page.locator('.wallet-account-sheet').getByRole('button', { name: 'بستن', exact: true }).click();
+    await reload(page);
+    assert.ok(!(await number.innerText()).includes('•'));
+    await page.context().close();
+  });
+  await check('owner badges use stable distinct colours across filters, settings and themes', async () => {
+    const page = await session('full-owner');
+    const data = await enrich(page);
+    data.accounts.push({ ...data.accounts.find(row => row.kind === 'bank'), id: randomUUID(), title: 'حساب دوم همان عضو' });
+    await reload(page);
+    const badges = page.locator('.bank-wallet-owner');
+    await expect(badges).toHaveCount(data.members.length + 1);
+    const palette = await badges.evaluateAll(nodes => nodes.map(node => ({ name: node.textContent, hue: node.style.getPropertyValue('--member-hue'), color: getComputedStyle(node).color, background: getComputedStyle(node).backgroundColor })));
+    assert.equal(new Set(palette.map(row => row.hue)).size, data.members.length);
+    const distinctHues = [...new Set(palette.map(row => Number(row.hue)))];
+    for (let a = 0; a < distinctHues.length; a++) for (let b = a + 1; b < distinctHues.length; b++) {
+      const distance = Math.abs(distinctHues[a] - distinctHues[b]);
+      assert.ok(Math.min(distance, 360 - distance) >= Math.min(30, Math.floor(180 / data.members.length)), 'Member badge colours stay distinguishable');
+    }
+    assert.equal(palette[0].hue, palette.at(-1).hue);
+    await page.setViewportSize({ width: 360, height: 900 });
+    await layout(page); await capture(page, 'owner-badges-360');
+    await page.locator('.wallet-owner-option').nth(1).click();
+    await expect(badges).toHaveCount(2);
+    const hue = await badges.first().evaluate(node => node.style.getPropertyValue('--member-hue'));
+    assert.equal(hue, palette.find(row => row.name === data.members[0].name).hue);
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    assert.equal(await badges.first().evaluate(node => node.style.getPropertyValue('--member-hue')), hue);
+    await capture(page, 'owner-badges-dark-360');
+    await page.context().close();
+    const settings = await session('full-owner', 'settings/accounts');
+    const own = settings.locator('.bank-wallet-owner:visible').first();
+    await own.waitFor();
+    assert.equal(await own.innerText(), data.members[0].name);
+    await settings.context().close();
+  });
+  await check('missing bank copy stays editable in English and empty without hiding the full number', async () => {
+    const page = await session('full-owner');
+    const data = (await api(page, '/accounts')).body;
+    const target = data.find(row => row.kind === 'bank');
+    target.bank = ''; target.card_number = '1111222233334444';
+    await page.route(/\/api\/v1\/accounts(?:\?.*)?$/, route => route.fulfill({ json: data }));
+    await reload(page);
+    const entry = catalog.entries.find(entry => entry.file.endsWith('/AccountsFeature.tsx') && entry.text === 'بانک نامشخص');
+    assert.ok(entry);
+    const bank = page.locator('.bank-wallet-name').first();
+    for (const text of ['Unknown bank', '', 'Unknown bank']) {
+      await page.evaluate(draft => window.postMessage({ type: 'copy-drafts', drafts: [draft] }, location.origin), { id: entry.id, original: entry.text, text, matchingIds: [entry.id], tokens: [] });
+      await expect(bank).toHaveText(text);
+      assert.equal((await page.locator('.account-card-number').first().locator(':scope > span').allInnerTexts()).join(''), '۱۱۱۱۲۲۲۲۳۳۳۳۴۴۴۴');
+    }
+    await capture(page, 'unknown-bank-English');
     await page.context().close();
   });
   await check('settings account view also identifies and filters the selected owner', async () => {
