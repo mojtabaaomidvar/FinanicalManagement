@@ -14,6 +14,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / ".local-test/wallet-compact-release"
+VERSION = "0.16.0"
+BASELINE_VERSION = "0.15.1"
+INSTALLER = "upgrade-wallet-compact.py"
+INSTALLER_HELPERS = ()
+VNC_PATH = "/root/wallet016.sh"
 TAG = "v0.16.0"
 ARCHIVE = "wallet-0.16.0.tgz"
 BASELINE_COMMIT = "7b4854a97ddaed345f073a23d422500ed6f28fc4"
@@ -38,8 +43,8 @@ def module(name, path):
 def bootstrap(checksum):
     history = module("compact_history_package", "scripts/package-history-release.py")
     value = history.bootstrap(checksum).decode()
-    value = value.replace("v0.15.1", TAG).replace("history-0.15.1", "wallet-0.16.0")
-    return value.replace('"$release/upgrade-history.py"', '"$release/upgrade-wallet-compact.py"').encode()
+    value = value.replace("v0.15.1", TAG).replace("history-0.15.1", "wallet-" + VERSION)
+    return value.replace('"$release/upgrade-history.py"', '"$release/' + INSTALLER + '"').encode()
 
 
 def main():
@@ -53,7 +58,7 @@ def main():
         raise ValueError("PWA-only release cannot change API, schema, dependencies, management or Android")
     old_lock = json.loads(git("show", BASELINE_COMMIT + ":package-lock.json"))
     new_lock = load(ROOT / "package-lock.json")
-    if load(ROOT / "package.json")["version"] != new_lock["version"] or new_lock["version"] != "0.16.0":
+    if load(ROOT / "package.json")["version"] != new_lock["version"] or new_lock["version"] != VERSION:
         raise ValueError("Source version differs")
     for lock in (old_lock, new_lock):
         lock.pop("version")
@@ -78,7 +83,8 @@ def main():
         if (len(report["checks"]) < minimum or report["errors"] or report["externalRequests"]
                 or report["productionWrites"] or report["manualWrites"]):
             raise ValueError("Browser verification incomplete")
-    evidence = load(ROOT / "docs/wallet-0.16.0-validation.json")
+    evidence_path = ROOT / ("docs/wallet-" + VERSION + "-validation.json")
+    evidence = load(evidence_path)
     if not evidence["passed"] or evidence["frontend_passed"] != frontend["numPassedTests"]:
         raise ValueError("Validation evidence differs")
     files = {}
@@ -89,7 +95,7 @@ def main():
             if path.suffix in {".map", ".db", ".sqlite", ".pem", ".key"} or path.name.startswith(".env"):
                 raise ValueError("Private/debug build output")
             files["pwa/" + path.relative_to(ROOT / "dist").as_posix()] = path.read_bytes()
-    if json.loads(files["pwa/version.json"])["version"] != "0.16.0":
+    if json.loads(files["pwa/version.json"])["version"] != VERSION:
         raise ValueError("PWA build version differs")
     for name, expected in baseline["pwa_sha256"].items():
         if name.startswith("meal-library/") and sha(files["pwa/" + name]) != expected:
@@ -101,10 +107,10 @@ def main():
     technical = [note["text"] for item in load(ROOT / "release-history.json")["releases"] for note in item["technical_notes"]]
     if any(text and text.encode() in javascript for text in technical):
         raise ValueError("Technical history leaked into public PWA")
-    for name in ("upgrade-wallet-compact.py", "upgrade-history.py", "upgrade-home2.py", "home2-container.py",
-                 "management/upgrade-analytics.py", "management/analytics-container.py", "management/upgrade-management-web.py"):
+    for name in (INSTALLER, "upgrade-history.py", "upgrade-home2.py", "home2-container.py",
+                 "management/upgrade-analytics.py", "management/analytics-container.py", "management/upgrade-management-web.py", *INSTALLER_HELPERS):
         files[name] = (ROOT / "backend/deploy" / name).read_bytes().replace(b"\r\n", b"\n")
-    files["verification.json"] = (ROOT / "docs/wallet-0.16.0-validation.json").read_bytes()
+    files["verification.json"] = evidence_path.read_bytes()
     private = module("compact_secret_scan", "scripts/package-management-analytics.py").secret_values()
     for name, value in files.items():
         if name.endswith(".py"):
@@ -113,11 +119,11 @@ def main():
                 or re.search(rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}", value)):
             raise ValueError("Private runtime value detected")
     hashes = {name: sha(value) for name, value in files.items()}
-    manifest = {"tag": TAG, "source_commit": commit, "software_version": "0.16.0", "management_version": "0.4.1",
-        "baseline_tag": "v0.15.1", "baseline_commit": BASELINE_COMMIT, "deployment_scope": "pwa-only",
+    manifest = {"tag": TAG, "source_commit": commit, "software_version": VERSION, "management_version": "0.4.1",
+        "baseline_tag": "v" + BASELINE_VERSION, "baseline_commit": BASELINE_COMMIT, "deployment_scope": "pwa-only",
         "database_migration_required": False, "database_revision": "0042_meal_inventory_links",
         "files_sha256": hashes, "pwa_sha256": {name[4:]: value for name, value in hashes.items() if name.startswith("pwa/")},
-        "baseline_pwa_sha256": baseline["pwa_sha256"], "baseline_web_sha256": baseline["web_sha256"],
+        "baseline_pwa_sha256": baseline["pwa_sha256"], "baseline_web_sha256": baseline.get("web_sha256") or baseline["baseline_web_sha256"],
         "container": baseline["container"], "management_source_sha256": baseline["management_source_sha256"],
         "dependencies_unchanged": True, "api_source_unchanged": True, "contains_credentials": False,
         "contains_real_data": False, "installed_on_server": False}
@@ -139,8 +145,8 @@ def main():
     bash = str(Path(shutil.which("git")).resolve().parent.parent / "bin/bash.exe")
     subprocess.run([bash, "-n", str(OUTPUT / "install.sh")], check=True)
     installer = sha(assets["install.sh"])
-    commands = ["curl -4fL --proto '=https' --proto-redir '=https' https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/v0.16.0/install.sh -o /root/wallet016.sh",
-                "echo '" + installer + "  /root/wallet016.sh' | sha256sum -c - && bash /root/wallet016.sh"]
+    commands = ["curl -4fL --proto '=https' --proto-redir '=https' https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/" + TAG + "/install.sh -o " + VNC_PATH,
+                "echo '" + installer + "  " + VNC_PATH + "' | sha256sum -c - && bash " + VNC_PATH]
     if any(len(command) > 300 for command in commands):
         raise ValueError("VNC command exceeds limit")
     (OUTPUT / "install-commands.txt").write_text("\n\n".join(commands) + "\n", encoding="utf-8")

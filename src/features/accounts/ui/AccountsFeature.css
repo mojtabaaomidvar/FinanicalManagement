@@ -257,7 +257,38 @@
 }
 
 .accounts-feature .bank-wallet-card .account-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
   min-width: 0;
+}
+
+/* عنوان و نشان صاحب حساب در سطر اول؛ نام بلند به عرض کارت محدود می‌شود. */
+.accounts-feature .bank-wallet-card .account-title h4 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bank-wallet-owner {
+  flex: 0 1 auto;
+  max-inline-size: 50%;
+  min-inline-size: 0;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-md);
+  background: hsl(var(--member-hue) 60% 94%);
+  color: hsl(var(--member-hue) 65% 27%);
+  font-size: var(--fs-2);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-theme="dark"] .bank-wallet-owner {
+  background: hsl(var(--member-hue) 35% 20%);
+  color: hsl(var(--member-hue) 65% 83%);
 }
 
 .accounts-feature .bank-wallet-card .account-balance-wrap {
@@ -266,35 +297,37 @@
   margin-block: calc(-1 * var(--sp-1));
 }
 
-/* شمارهٔ کارت مثل کارت بانکی در چهار گروه؛ دکمهٔ نمایش هدف لمس مستقل دارد. */
-.bank-card-number-row {
-  position: relative;
-  display: flex;
+/* بانک در سمت راست سطر دوم و شمارهٔ کامل در سمت چپ، با ترتیب ثابت چهار گروه. */
+.bank-wallet-details {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--sp-2);
-  min-block-size: var(--sp-7);
-  padding-inline-end: var(--sp-8);
+  min-inline-size: 0;
+}
+.bank-wallet-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-size: var(--fs-2);
+  line-height: 1.4;
 }
 
-.bank-card-number-row .account-card-number {
+.bank-wallet-details .account-card-number {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  flex: 1;
+  grid-template-columns: repeat(4, auto);
+  column-gap: var(--sp-1);
   width: auto;
   margin: 0;
   color: var(--text-2);
   font-size: var(--fs-3);
   line-height: 1.4;
   text-align: center;
-}
-
-.bank-card-number-toggle {
-  position: absolute;
-  inset-inline-end: 0;
-  inset-block-start: 50%;
-  transform: translateY(-50%);
-  min-inline-size: var(--sp-8);
-  min-block-size: var(--sp-8);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .wallet-correction-sheet > p,

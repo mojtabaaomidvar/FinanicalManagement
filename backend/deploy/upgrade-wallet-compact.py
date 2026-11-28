@@ -17,6 +17,8 @@ history = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(history)
 common = history.common
 VERSION = "0.16.0"
+BASELINE_VERSION = "0.15.1"
+STAGE_SUFFIX = "wallet016"
 MANAGEMENT_VERSION = "0.4.1"
 BASELINE_COMMIT = "7b4854a97ddaed345f073a23d422500ed6f28fc4"
 PREVIOUS_STATE = Path("/var/lib/khaneyar/releases/history-0.15.1")
@@ -34,7 +36,7 @@ class Installer(history.Installer):
         if kind != "pwa":
             raise ValueError("Only the PWA is an activation target")
         live = common.PWA
-        return live, live.with_name(live.name + ".wallet016-next"), live.with_name(live.name + ".wallet016-before")
+        return live, live.with_name(live.name + "." + STAGE_SUFFIX + "-next"), live.with_name(live.name + "." + STAGE_SUFFIX + "-before")
 
     def protected(self):
         return super().protected() | {"management_web": common.tree(common.BASE / "web")}
@@ -46,8 +48,8 @@ class Installer(history.Installer):
                 m.get("database_revision"), m.get("database_migration_required"), m.get("deployment_scope")) != (
                 "v" + VERSION, VERSION, MANAGEMENT_VERSION, history.home2.REVISION, False, "pwa-only"):
             raise ValueError("Unexpected wallet release contract")
-        if (m.get("baseline_tag"), m.get("baseline_commit")) != ("v0.15.1", BASELINE_COMMIT):
-            raise ValueError("Wallet release requires the pinned history 0.15.1 baseline")
+        if (m.get("baseline_tag"), m.get("baseline_commit")) != ("v" + BASELINE_VERSION, BASELINE_COMMIT):
+            raise ValueError("Wallet release requires the pinned " + BASELINE_VERSION + " baseline")
         manifest_hash = common.digest(self.bundle / "validation.json")
         common.verify_tree(self.bundle, m["files_sha256"] | {"validation.json": manifest_hash})
         for path in (common.BASE, common.DEPLOY, common.CONFIG, common.PWA, common.STATE, common.BACKUPS,
@@ -91,7 +93,7 @@ class Installer(history.Installer):
             if self.protected() != self.journal["protected"]:
                 raise ValueError("Protected configuration or management identity changed")
             return
-        self.check = "installed PWA 0.15.1 complete file inventory"
+        self.check = "installed PWA " + BASELINE_VERSION + " complete file inventory"
         common.verify_tree(common.PWA, m["baseline_pwa_sha256"])
         for path in self.paths("pwa")[1:]:
             if path.exists() or path.is_symlink():
@@ -122,7 +124,7 @@ class Installer(history.Installer):
             self.check = "active PWA, API/schema and management identity/health"
             self.probe()
             self.save(phase="completed")
-            print("UPGRADE COMPLETE: Wallet / PWA 0.16.0; API/schema unchanged; management 0.4.1 preserved.", flush=True)
+            print("UPGRADE COMPLETE: Wallet / PWA " + VERSION + "; API/schema unchanged; management 0.4.1 preserved.", flush=True)
             print("Database: " + history.home2.REVISION + "; protected backup/log: " + str(self.backup), flush=True)
         except BaseException:
             self.log.write(("STOPPED: " + self.check + "\n").encode())

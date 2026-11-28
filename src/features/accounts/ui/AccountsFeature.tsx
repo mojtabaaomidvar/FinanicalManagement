@@ -3,9 +3,9 @@
    عیناً همین کامپوننت رندر می‌شود، پس نمایش هر دو همیشه یکسان است. */
 
 import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode } from "react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Card, Icon, Modal, TextInput } from "@/shared/ui";
-import { maskCardNumber } from "@/domain/account/account.rules";
+import { formatCardFa } from "@/domain/account/account.rules";
 import type { Account } from "@/domain/account/account.types";
 import { formatAmount } from "@/shared/lib/format";
 import { toFa } from "@/shared/lib/digits";
@@ -27,6 +27,7 @@ import { bankCardAppearance } from "../model/bankCardAppearance";
 import "./AccountsFeature.css";
 import { BankCardNumber } from "./BankCardNumber";
 import { WalletOwnerFilter } from "./WalletOwnerFilter";
+import { memberHues } from "@/shared/lib/memberPresentation";
 
 /** جلوی باز شدن فرم ویرایش را می‌گیرد — برای دکمه‌های داخل کارت کلیک‌پذیر */
 function stop(e: MouseEvent) {
@@ -247,6 +248,7 @@ function HoldingsCard({ m }: { m: AccountsModel }) {
 }
 
 export function AccountsFeature({ m, showAddAction = true, showOwnerFilter = true, onOpenTransactions }: { m: AccountsModel; showAddAction?: boolean; showOwnerFilter?: boolean; onOpenTransactions: (account: Account) => void }) {
+  const ownerHues = useMemo(() => memberHues([...m.members.map(member => member.id), ...m.accounts.map(account => account.memberId)], 30), [m.members, m.accounts]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectedAccount = m.accounts.find(account => account.id === selectedId);
   const [correction, setCorrection] = useState<Account | null>(null);
@@ -257,7 +259,7 @@ export function AccountsFeature({ m, showAddAction = true, showOwnerFilter = tru
     <div className="accounts-feature">
       <Modal open={!!selectedAccount} onClose={() => setSelectedId(null)} title={selectedAccount?.title} sheetClassName="wallet-account-sheet">
         {selectedAccount ? <>
-          {selectedAccount.cardNumber ? <p className="account-detail-number" dir="ltr">{maskCardNumber(selectedAccount.cardNumber)}</p> : null}
+          {selectedAccount.cardNumber ? <p className="account-detail-number" dir="ltr">{formatCardFa(selectedAccount.cardNumber)}</p> : null}
           <div className="wallet-account-actions">
             <button type="button" className="btn-primary" disabled={m.locked} onClick={() => { setSelectedId(null); onOpenTransactions(selectedAccount); }}>تراکنش‌ها</button>
             {m.canEdit(selectedAccount) ? <>
@@ -307,15 +309,16 @@ export function AccountsFeature({ m, showAddAction = true, showOwnerFilter = tru
                     </svg>}
                   </div>
                   <div className="account-title">
-                    <h4>{acc.title}</h4>
-                    <p>
-                      {appearance?.label ?? (acc.bank ? bankDisplayLabel(acc.bank) : "بانک نامشخص")}
-                      {owner ? ` · ${owner.name}` : ""}
-                    </p>
+                    <h4 title={acc.title}>{acc.title}</h4>
+                    {owner ? <span className="bank-wallet-owner" title={owner.name}
+                      style={{ "--member-hue": ownerHues.get(owner.id) ?? 0 } as CSSProperties}>{owner.name}</span> : null}
+                  </div>
+                  <div className="bank-wallet-details">
+                    <span className="bank-wallet-name" title={appearance?.label ?? (acc.bank ? bankDisplayLabel(acc.bank) : undefined)}>{appearance?.label ?? (acc.bank ? bankDisplayLabel(acc.bank) : "بانک نامشخص")}</span>
+                    {acc.cardNumber ? <BankCardNumber cardNumber={acc.cardNumber} /> : null}
                   </div>
                   <div className="account-balance-wrap"><WalletBalanceDisplay state={m.walletBalances.rows.get(acc.id)} currency={m.cur} className="account-balance" /></div>
                 </div>
-                {acc.cardNumber ? <BankCardNumber cardNumber={acc.cardNumber} /> : null}
               </ClickableCard>
             );
           })

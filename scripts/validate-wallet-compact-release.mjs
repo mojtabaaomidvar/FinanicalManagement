@@ -3,7 +3,7 @@ import { createWriteStream } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const output = resolve('.local-test/wallet-compact-release');
+const output = resolve(process.env.WALLET_RELEASE_OUTPUT ?? '.local-test/wallet-compact-release');
 const requested = new Set(process.argv.slice(2));
 const selected = name => !requested.size || requested.has(name);
 await mkdir(output, { recursive: true });
@@ -23,7 +23,7 @@ async function run(name, command, args, env = {}) {
 const checks = await Promise.allSettled([
   selected('frontend') && run('frontend', process.execPath, ['node_modules/vitest/vitest.mjs', 'run', '--config', 'scripts/vitest-release.config.ts', '--reporter=json', '--outputFile=' + resolve(output, 'frontend-tests.json')]),
   selected('copy') && run('copy', 'cmd.exe', ['/d', '/s', '/c', 'npm run copy:studio:test']),
-  selected('installer') && run('installer', process.env.KHANEYAR_RELEASE_PYTHON ?? 'python', ['scripts/test-wallet-compact-release.py']),
+  selected('installer') && run('installer', process.env.KHANEYAR_RELEASE_PYTHON ?? 'python', [process.env.WALLET_INSTALLER_TEST ?? 'scripts/test-wallet-compact-release.py']),
   selected('browser') && (async () => {
     await run('build', 'cmd.exe', ['/d', '/s', '/c', 'npm run build'], { VITE_API_URL: 'https://api.khaanehyar.ir' });
     await run('wallet', process.execPath, ['scripts/check-wallet-access.mjs']);

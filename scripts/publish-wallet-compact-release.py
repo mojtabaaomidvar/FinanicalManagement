@@ -15,6 +15,8 @@ spec.loader.exec_module(common)
 common.DIRECTORY = ROOT / ".local-test/wallet-compact-release"
 common.TAG = "v0.16.0"
 common.ASSETS = ("wallet-0.16.0.tgz", "validation.json", "install.sh", "SHA256SUMS")
+NOTES = ROOT / "docs/deployment-wallet-0.16.0.md"
+TITLE = "KhanehYar 0.16.0 — Compact wallets and persistent member filter"
 
 
 def main():
@@ -29,9 +31,9 @@ def main():
     api = "https://api.github.com/repos/" + common.REPOSITORY
     code, release = github.request("GET", api + "/releases/tags/" + common.TAG)
     if code == 404:
-        notes = (ROOT / "docs/deployment-wallet-0.16.0.md").read_text(encoding="utf-8")
+        notes = NOTES.read_text(encoding="utf-8")
         code, release = github.request("POST", api + "/releases", payload={
-            "tag_name": common.TAG, "target_commitish": commit, "name": "KhanehYar 0.16.0 — Compact wallets and persistent member filter",
+            "tag_name": common.TAG, "target_commitish": commit, "name": TITLE,
             "draft": True, "prerelease": False, "make_latest": "true", "body": notes})
         if code != 201:
             raise RuntimeError("Release creation failed with HTTP " + str(code))

@@ -18,7 +18,7 @@ spec.loader.exec_module(release)
 
 class InstallerTests(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="wallet016-", dir=Path(os.environ["LOCALAPPDATA"]) / "Temp/opencode")
+        temporary = tempfile.TemporaryDirectory(prefix="wallet-" + release.VERSION + "-", dir=Path(os.environ["LOCALAPPDATA"]) / "Temp/opencode")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         base, deploy = self.root / "management", self.root / "deploy"
@@ -32,12 +32,12 @@ class InstallerTests(unittest.TestCase):
         self.config.write_text(json.dumps({"mode": "production", "origin": "https://supp.khaanehyar.ir",
             "web_root": str(base / "web"), "state_dir": "/var/lib/khaneyar-management"}))
         self.live = self.root / "pwa"
-        (self.live / "index.html").write_text("baseline 0.15.1")
+        (self.live / "index.html").write_text("baseline " + release.BASELINE_VERSION)
         bundle = self.root / "bundle"
-        (bundle / "pwa/index.html").write_text("wallet 0.16.0")
-        self.manifest = {"tag": "v0.16.0", "software_version": "0.16.0", "management_version": "0.4.1",
+        (bundle / "pwa/index.html").write_text("wallet " + release.VERSION)
+        self.manifest = {"tag": "v" + release.VERSION, "software_version": release.VERSION, "management_version": "0.4.1",
             "database_revision": release.history.home2.REVISION, "database_migration_required": False,
-            "deployment_scope": "pwa-only", "baseline_tag": "v0.15.1", "baseline_commit": release.BASELINE_COMMIT,
+            "deployment_scope": "pwa-only", "baseline_tag": "v" + release.BASELINE_VERSION, "baseline_commit": release.BASELINE_COMMIT,
             "files_sha256": release.common.tree(bundle), "baseline_pwa_sha256": release.common.tree(self.live),
             "pwa_sha256": release.common.tree(bundle / "pwa"), "baseline_web_sha256": release.common.tree(base / "web"),
             "management_source_sha256": release.common.tree(base / "source")}
@@ -59,8 +59,8 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue(all(call.args == ("is-active",) for call in self.service.call_args_list))
 
     def complete(self):
-        self.assertEqual((self.live / "index.html").read_text(), "wallet 0.16.0")
-        self.assertEqual((self.installer.backup / "pwa/index.html").read_text(), "baseline 0.15.1")
+        self.assertEqual((self.live / "index.html").read_text(), "wallet " + release.VERSION)
+        self.assertEqual((self.installer.backup / "pwa/index.html").read_text(), "baseline " + release.BASELINE_VERSION)
         self.assertEqual(self.installer.journal["phase"], "completed")
         release.common.verify_tree(self.installer.paths("pwa")[2], self.manifest["baseline_pwa_sha256"])
 
@@ -101,7 +101,7 @@ class InstallerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.installer.apply()
         self.assertEqual((self.live / "operator.txt").read_text(), "preserve")
-        self.assertEqual((self.live / "index.html").read_text(), "baseline 0.15.1")
+        self.assertEqual((self.live / "index.html").read_text(), "baseline " + release.BASELINE_VERSION)
 
     def test_changed_management_web_blocks_resume(self):
         self.installer.apply()
@@ -117,7 +117,7 @@ class InstallerTests(unittest.TestCase):
 
     def test_older_baseline_contract_is_rejected(self):
         self.installer.manifest["baseline_tag"] = "v0.14.0"
-        with self.assertRaisesRegex(ValueError, "history 0.15.1 baseline"):
+        with self.assertRaisesRegex(ValueError, "pinned " + release.BASELINE_VERSION + " baseline"):
             self.installer.apply()
 
     def test_unexpected_schema_is_rejected_without_migrations(self):
@@ -149,15 +149,15 @@ class InstallerTests(unittest.TestCase):
             self.assertTrue(all(call.kwargs == {"running": True} for call in calls.call_args_list))
 
     def test_bootstrap_uses_atomic_extraction_and_rejects_unknown_or_unsafe_bytes(self):
-        spec = importlib.util.spec_from_file_location("wallet_compact_package", ROOT / "scripts/package-wallet-compact-release.py")
+        spec = importlib.util.spec_from_file_location("wallet_compact_package", ROOT / os.environ.get("WALLET_PACKAGE_SCRIPT", "scripts/package-wallet-compact-release.py"))
         package = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(package)
         bootstrap = package.bootstrap("a" * 64).decode()
-        self.assertIn("/v0.16.0/wallet-0.16.0.tgz", bootstrap)
-        self.assertIn("upgrade-wallet-compact.py", bootstrap)
+        self.assertIn("/v" + release.VERSION + "/wallet-" + release.VERSION + ".tgz", bootstrap)
+        self.assertIn(os.environ.get("WALLET_INSTALLER_NAME", "upgrade-wallet-compact.py"), bootstrap)
         code = bootstrap.split("<<'EXTRACT'\n", 1)[1].split("\nEXTRACT\n", 1)[0]
         target = self.root / "extracted"
-        code = code.replace("target=pathlib.Path('/opt/khaneyar-management/releases/wallet-0.16.0')", "target=pathlib.Path(" + repr(str(target)) + ")")
+        code = code.replace("target=pathlib.Path('/opt/khaneyar-management/releases/wallet-" + release.VERSION + "')", "target=pathlib.Path(" + repr(str(target)) + ")")
         archive = self.root / "bundle.tgz"
         def write(name, link=False):
             with tarfile.open(archive, "w:gz") as stream:
