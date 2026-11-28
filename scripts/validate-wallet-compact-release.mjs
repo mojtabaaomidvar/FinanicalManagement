@@ -26,8 +26,15 @@ const checks = await Promise.allSettled([
   selected('installer') && run('installer', process.env.KHANEYAR_RELEASE_PYTHON ?? 'python', [process.env.WALLET_INSTALLER_TEST ?? 'scripts/test-wallet-compact-release.py']),
   selected('browser') && (async () => {
     await run('build', 'cmd.exe', ['/d', '/s', '/c', 'npm run build'], { VITE_API_URL: 'https://api.khaanehyar.ir' });
+    if (process.env.WALLET_BUILD_MANAGEMENT === '1') {
+      await run('management-build', 'cmd.exe', ['/d', '/s', '/c', 'npm run management:build']);
+    }
     await run('wallet', process.execPath, ['scripts/check-wallet-access.mjs']);
     await run('history', process.execPath, ['scripts/check-release-history.mjs']);
+    if (process.env.WALLET_VERIFY_QUICK_ADD === '1') {
+      await run('quick-add', process.execPath, ['scripts/check-quick-add.mjs']);
+      await run('quick-add-built', process.execPath, ['scripts/check-quick-add-built.mjs']);
+    }
   })(),
 ]);
 for (const check of checks) if (check.status === 'rejected') console.error(check.reason.message);

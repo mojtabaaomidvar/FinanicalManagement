@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / ".local-test/wallet-compact-release"
 BASELINE_VERSION = "0.15.1"
+MANAGEMENT_VERSION = "0.4.1"
 BASELINE_COMMIT = "7b4854a97ddaed345f073a23d422500ed6f28fc4"
 BASELINE_MANIFEST_SHA = "6ff7d85556270f374f3332d6e5e0197829f8f6df86357be1afe76430aa48eada"
 URL = "https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/v0.15.1/validation.json"
@@ -27,7 +28,7 @@ def main():
     if hashlib.sha256(data).hexdigest() != BASELINE_MANIFEST_SHA:
         raise ValueError("Published baseline manifest differs")
     baseline = json.loads(data)
-    if (baseline["source_commit"], baseline["software_version"], baseline["management_version"]) != (BASELINE_COMMIT, BASELINE_VERSION, "0.4.1"):
+    if (baseline["source_commit"], baseline["software_version"], baseline["management_version"]) != (BASELINE_COMMIT, BASELINE_VERSION, MANAGEMENT_VERSION):
         raise ValueError("Unexpected published baseline")
     OUTPUT.mkdir(parents=True, exist_ok=True)
     (OUTPUT / "baseline-validation.json").write_bytes(data)

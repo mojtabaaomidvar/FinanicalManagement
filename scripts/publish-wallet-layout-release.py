@@ -10,7 +10,7 @@ release.common.DIRECTORY = ROOT / ".local-test/wallet-layout-release"
 release.common.TAG = "v0.18.0"
 release.common.ASSETS = ("wallet-0.18.0.tgz", "validation.json", "install.sh", "SHA256SUMS")
 release.NOTES = ROOT / "docs/deployment-wallet-0.18.0.md"
-release.TITLE = "KhanehYar 0.18.0 — Full card numbers and distinct owner badges"
+release.TITLE = "KhanehYar 0.18.0 — Quick add, wallet improvements and update notes"
 
 if __name__ == "__main__":
     release.main()

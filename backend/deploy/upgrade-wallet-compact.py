@@ -69,12 +69,12 @@ class Installer(history.Installer):
         if previous.is_symlink() or (previous.exists() and json.loads(previous.read_text()).get("phase") != "completed"):
             raise ValueError("Previous history installation is incomplete; review its retained log")
         self.verify_runtime()
-        self.check = "active management service and unchanged 0.4.1 files"
+        self.check = "active management service and unchanged " + MANAGEMENT_VERSION + " files"
         self.system("is-active")
         common.verify_tree(common.BASE / "source", m["management_source_sha256"], cache=True)
         actual_web = common.tree(common.BASE / "web")
         if any(actual_web.get(name) != value for name, value in m["baseline_web_sha256"].items()):
-            raise ValueError("Management 0.4.1 web differs from the published baseline")
+            raise ValueError("Management " + MANAGEMENT_VERSION + " web differs from the published baseline")
         if any(not name.startswith("assets/") for name in actual_web.keys() - m["baseline_web_sha256"].keys()):
             raise ValueError("Unexpected management file outside retained assets")
         common.STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -124,7 +124,7 @@ class Installer(history.Installer):
             self.check = "active PWA, API/schema and management identity/health"
             self.probe()
             self.save(phase="completed")
-            print("UPGRADE COMPLETE: Wallet / PWA " + VERSION + "; API/schema unchanged; management 0.4.1 preserved.", flush=True)
+            print("UPGRADE COMPLETE: Wallet / PWA " + VERSION + "; API/schema unchanged; management " + MANAGEMENT_VERSION + " preserved.", flush=True)
             print("Database: " + history.home2.REVISION + "; protected backup/log: " + str(self.backup), flush=True)
         except BaseException:
             self.log.write(("STOPPED: " + self.check + "\n").encode())

@@ -69,7 +69,7 @@ describe("release history", () => {
   });
   it("keeps management details out of public notes while retaining them for management", () => {
     const source = history();
-    const publicNotes = projectReleaseHistory(source, "pwa", "0.17.1");
+    const publicNotes = projectReleaseHistory(source, "pwa", "0.18.0");
     expect(publicNotes.every(item => item.component === "pwa" && !("technical_notes" in item))).toBe(true);
     expect(JSON.stringify(publicNotes)).not.toContain("پنل مدیریت");
     expect(JSON.stringify(projectReleaseHistory(source, "management", "0.4.2"))).toContain("مدیریت");

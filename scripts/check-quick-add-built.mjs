@@ -8,6 +8,7 @@ import { expect } from 'playwright/test';
 import { createPreviewSession, handlePreviewRequest } from './copy-workbench/fixtures.mjs';
 
 const output = resolve('.local-test/quick-add-built'), root = resolve('dist');
+const currentVersion = JSON.parse(await readFile(resolve('package.json'), 'utf8')).version;
 await mkdir(output, { recursive: true });
 const result = { checks: [], screenshots: [], errors: [], externalRequests: [], productionWrites: 0, manualWrites: 0 };
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
@@ -63,17 +64,18 @@ try {
   await page.getByRole('button', { name: 'پروفایل و تنظیمات', exact: true }).click();
   await page.getByRole('button', { name: /درباره/ }).click();
   await page.getByRole('button', { name: 'تاریخچهٔ نسخه‌ها', exact: true }).click();
-  await page.locator('[data-release-id="pwa-0.17.1"] small').getByText('نسخهٔ این برنامه', { exact: true }).waitFor();
+  await page.locator(`[data-release-id="pwa-${currentVersion}"] small`).getByText('نسخهٔ این برنامه', { exact: true }).waitFor();
+  await expect(page.locator('[data-release-id="pwa-0.17.0"]')).toContainText('افزودن سریع');
   await expect(page.locator('[data-release-id="pwa-0.16.0"]')).toContainText('کارت‌های فشرده‌تر کیف پول');
   assert.equal(await page.locator('[data-release-id^="management-"]').count(), 0);
   assert.equal(await page.getByText(/پنل مدیریت/).count(), 0);
   await capture('production-history'); await page.keyboard.press('Escape');
-  pass('Production local history marks 0.17.1 current, retains quick add and excludes management notes');
+  pass('Production local history marks ' + currentVersion + ' current, preserves quick-add and wallet notes and keeps management notes out of the PWA');
   await page.evaluate(() => localStorage.setItem('khaneyar:release-history:pending-update', '0.16.1'));
   await page.reload();
   const updateDialog = page.getByRole('dialog', { name: 'تغییرات نسخهٔ جدید', exact: true });
   await updateDialog.waitFor();
-  assert.deepEqual(await updateDialog.locator('[data-release-id]').evaluateAll(nodes => nodes.map(node => node.dataset.releaseId)), ['pwa-0.17.1']);
+  assert.deepEqual(await updateDialog.locator('[data-release-id]').evaluateAll(nodes => nodes.map(node => node.dataset.releaseId)), [`pwa-${currentVersion}`]);
   assert.equal(await updateDialog.getByText(/پنل مدیریت/).count(), 0);
   const centered = await updateDialog.evaluate(node => {
     const sheet = node.closest('.modal-sheet');

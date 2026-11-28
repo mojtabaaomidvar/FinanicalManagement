@@ -1,4 +1,4 @@
-# KhanehYar 0.18.0 — Full card numbers and distinct owner badges
+# KhanehYar 0.18.0 — Quick add, wallet improvements and update notes
 
 The bank account card now shows the complete card number automatically, in four
 left-to-right groups at 14 px. The number is on the second row opposite the bank
@@ -20,18 +20,24 @@ On the narrowest screens the full card number keeps priority; a bank name or
 owner name that exceeds its available width uses an ellipsis and retains its
 full tooltip. The number itself keeps all sixteen digits and its four groups.
 
-This official PWA-only release is based on the verified installed `v0.16.0`
-source at `b794b15ed29dd86a2d5d77830bf1917016508127`. Version `0.17.0` is reserved
-for separate work and is not repurposed by this release. The API keeps its
+This official PWA-only release upgrades the verified installed `v0.16.1`
+source at `2279fa14420d60fbc2a025da79d79a39383190a4`. It also merges the complete
+official quick-add `v0.17.0` source at
+`c5d07268e1af6bcc74e6edb18949610b63a99c4a`. The floating quick-add menu and its
+existing forms are retained, together with the compact continuous release
+history introduced in 0.16.1. After an accepted PWA update, a centered dialog
+opens automatically with only the current release's notes; dismissing it does
+not reopen the dialog on an ordinary reload. The full offline history remains
+available separately. The API keeps its
 verified 0.14.0 source contract (its health endpoint reports the independent
 API package version 0.1.0). The database remains `0042_meal_inventory_links`, and
-management service/web/identity remain at their existing 0.4.1 web baseline.
+management service/web/identity remain at their existing 0.4.2 web baseline.
 Android and the marketing site have independent lifecycles.
 
-The installer accepts only the pinned complete 0.16.0 PWA inventory, checks the
+The installer accepts only the pinned complete 0.16.1 PWA inventory, checks the
 active API source/dependencies and schema with read-only probes, and verifies
 management files and identity. It takes the existing deployment, management web
-and privileged-operation locks; pending jobs or an unfinished prior wallet
+and privileged-operation locks; pending jobs or an unfinished prior history
 installation stop activation. Unknown baselines are preserved for review.
 
 The existing tested PWA-only lifecycle creates a protected verified backup,
@@ -48,9 +54,10 @@ Validation results and practical limits are recorded in
 `docs/wallet-0.18.0-validation.json` and shipped as `verification.json`.
 All 1,013 frontend tests in 273 suites, 147 copy-editor tests, 14 installer
 tests and 13 retained installer tests passed. TypeScript, the production build
-and coverage of 6,187 editable texts passed. The 23 wallet and five history
-browser checks produced 27 screenshots with no page errors, external requests,
-production writes or manual sandbox writes. They include exact card ordering
+and coverage of 6,187 editable texts passed. The wallet, quick-add and history
+browser checks produced screenshots with no page errors, external requests,
+production writes or manual sandbox writes. They include the current-release popup,
+exact card ordering
 and second-row geometry from 320 to 1440 pixels, distinct owner colours across
 filters/settings/themes, empty and English editable bank copy, loading/error
 states, private transfer targets and history through the real service worker.
@@ -69,7 +76,7 @@ compared after publication, and published assets are never overwritten.
 
 Successful completion prints:
 
-`UPGRADE COMPLETE: Wallet / PWA 0.18.0; API/schema unchanged; management 0.4.1 preserved.`
+`UPGRADE COMPLETE: Wallet / PWA 0.18.0; API/schema unchanged; management 0.4.2 preserved.`
 
 The next line names revision 0042 and the protected backup/log directory under
 `/var/backups/khaneyar/wallet-0.18.0/`.

@@ -16,8 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / ".local-test/wallet-compact-release"
 VERSION = "0.16.0"
 BASELINE_VERSION = "0.15.1"
+MANAGEMENT_VERSION = "0.4.1"
 INSTALLER = "upgrade-wallet-compact.py"
 INSTALLER_HELPERS = ()
+EXTRA_CHECKS = ()
 VNC_PATH = "/root/wallet016.sh"
 TAG = "v0.16.0"
 ARCHIVE = "wallet-0.16.0.tgz"
@@ -71,7 +73,7 @@ def main():
     baseline = json.loads(baseline_bytes)
     if baseline["source_commit"] != BASELINE_COMMIT or not load(OUTPUT / "baseline-check.json")["passed"]:
         raise ValueError("Baseline verification incomplete")
-    for name in ("frontend", "copy", "build", "wallet", "history", "installer"):
+    for name in ("frontend", "copy", "build", "wallet", "history", "installer", *EXTRA_CHECKS):
         if load(OUTPUT / (name + "-result.json"))["exit_code"] != 0:
             raise ValueError("Validation failed: " + name)
     frontend = load(OUTPUT / "frontend-tests.json")
@@ -119,7 +121,7 @@ def main():
                 or re.search(rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}", value)):
             raise ValueError("Private runtime value detected")
     hashes = {name: sha(value) for name, value in files.items()}
-    manifest = {"tag": TAG, "source_commit": commit, "software_version": VERSION, "management_version": "0.4.1",
+    manifest = {"tag": TAG, "source_commit": commit, "software_version": VERSION, "management_version": MANAGEMENT_VERSION,
         "baseline_tag": "v" + BASELINE_VERSION, "baseline_commit": BASELINE_COMMIT, "deployment_scope": "pwa-only",
         "database_migration_required": False, "database_revision": "0042_meal_inventory_links",
         "files_sha256": hashes, "pwa_sha256": {name[4:]: value for name, value in hashes.items() if name.startswith("pwa/")},

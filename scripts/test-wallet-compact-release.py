@@ -25,7 +25,7 @@ class InstallerTests(unittest.TestCase):
         for folder in (base / "source", base / "web", deploy / "management", self.root / "pwa", self.root / "bundle/pwa"):
             folder.mkdir(parents=True, exist_ok=True)
         (base / "source/api.py").write_text("retained management source")
-        (base / "web/version.json").write_text('{"version":"0.4.1"}')
+        (base / "web/version.json").write_text(json.dumps({"version": release.MANAGEMENT_VERSION}))
         for path in (deploy / ".env", deploy / "docker-compose.release.json", deploy / "management/runtime.json"):
             path.write_text("retained private fixture")
         self.config = self.root / "config.json"
@@ -35,7 +35,7 @@ class InstallerTests(unittest.TestCase):
         (self.live / "index.html").write_text("baseline " + release.BASELINE_VERSION)
         bundle = self.root / "bundle"
         (bundle / "pwa/index.html").write_text("wallet " + release.VERSION)
-        self.manifest = {"tag": "v" + release.VERSION, "software_version": release.VERSION, "management_version": "0.4.1",
+        self.manifest = {"tag": "v" + release.VERSION, "software_version": release.VERSION, "management_version": release.MANAGEMENT_VERSION,
             "database_revision": release.history.home2.REVISION, "database_migration_required": False,
             "deployment_scope": "pwa-only", "baseline_tag": "v" + release.BASELINE_VERSION, "baseline_commit": release.BASELINE_COMMIT,
             "files_sha256": release.common.tree(bundle), "baseline_pwa_sha256": release.common.tree(self.live),
