@@ -1,3 +1,4 @@
+/* خانه: تایپ خوانا، سطح مشترک و وضعیت دریافت قابل تشخیص. */
 .hub-avatar {
   display: grid;
   place-items: center;
@@ -26,21 +27,21 @@
   gap: var(--sp-3);
 }
 .hub-overview-head h2 {
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1.4;
+  font-size: var(--fs-5);
+  font-weight: 700;
+  line-height: 1.45;
   color: var(--text);
 }
 .hub-overview-head p {
   margin-block-start: var(--sp-1);
-  font-size: 13px;
+  font-size: var(--fs-2);
   color: var(--text-2);
 }
 .hub-overview-head > svg { color: var(--t-emerald-fg); flex-shrink: 0; }
 .hub-overview-group { margin-block-start: var(--sp-4); }
 .hub-overview-group-head { margin-block-end: var(--sp-2); }
-.hub-overview-group-head h3 { font-size: 14px; font-weight: 700; color: var(--text-2); }
-.hub-overview-group-head > span { font-size: 12px; color: var(--text-2); }
+.hub-overview-group-head h3 { font-size: var(--fs-3); font-weight: 600; color: var(--text-2); }
+.hub-overview-group-head > span { font-size: var(--fs-2); color: var(--text-2); }
 .hub-overview-group.is-overdue .hub-overview-group-head h3 { color: var(--t-rose-fg); }
 .hub-overview-list { list-style: none; margin: 0; padding: 0; }
 .hub-overview-list li + li { border-block-start: 1px solid var(--border); }
@@ -49,7 +50,7 @@
   align-items: center;
   gap: var(--sp-3);
   width: 100%;
-  min-height: 64px;
+  min-height: var(--sp-9);
   padding-block: var(--sp-3);
   background: transparent;
   border: 0;
@@ -62,32 +63,32 @@
 .hub-overview-icon {
   display: grid;
   place-items: center;
-  flex: 0 0 36px;
-  height: 36px;
+  flex: 0 0 var(--sp-7);
+  height: var(--sp-7);
   border-radius: var(--r-md);
   background: var(--t-emerald-bg);
   color: var(--t-emerald-fg);
 }
 .is-overdue .hub-overview-icon { background: var(--t-rose-bg); color: var(--t-rose-fg); }
-.hub-overview-text { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
-.hub-overview-text b { font-size: 15px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
-.hub-overview-text > span { font-size: 12.5px; line-height: 1.45; color: var(--text-2); overflow-wrap: anywhere; }
+.hub-overview-text { display: flex; flex: 1; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.hub-overview-text b { font-size: var(--fs-3); font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.hub-overview-text > span { font-size: var(--fs-2); line-height: 1.85; color: var(--text-2); overflow-wrap: anywhere; }
 .hub-overview-row > svg { flex-shrink: 0; color: var(--text-2); }
 .hub-overview-more {
-  min-height: 44px;
+  min-height: var(--sp-8);
   padding: var(--sp-2) var(--sp-3);
   border: 0;
   border-radius: var(--r-md);
   background: transparent;
   color: var(--t-emerald-fg);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--fs-2);
   font-weight: 600;
   cursor: pointer;
 }
 .hub-overview-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .hub-overview-status,
-.hub-overview-empty { margin-block-start: var(--sp-3); color: var(--text-2); font-size: 13px; line-height: 1.45; }
+.hub-overview-empty { margin-block-start: var(--sp-3); color: var(--text-2); font-size: var(--fs-2); line-height: 1.85; }
 .hub-more-modules { margin-block-end: var(--sp-6); }
 .hub-more-modules > summary {
   min-height: 48px;
@@ -101,5 +102,13 @@
 .hub-more-modules .hub-grid { margin-bottom: 0; }
 .hub-page .hub-tile-title,
 .hub-page .hub-tile-sub { min-width: 0; overflow-wrap: anywhere; }
-.hub-page .hub-tile-sub { font-size: 12.5px; line-height: 1.45; color: var(--text-2); }
-.hub-overview-head h2 { scroll-margin-block-start: 18px; }
+.hub-page .hub-tile-sub { font-size: var(--fs-2); line-height: 1.85; color: var(--text-2); }
+.hub-overview-head h2 { scroll-margin-block-start: var(--sp-4); }
+
+/* وضعیت‌های خانه از اطلاعات واقعی جدا دیده می‌شوند؛ انتظار، خانهٔ خالی نیست. */
+.hub-overview-status, .hub-overview-empty { padding: var(--sp-3); border-radius: var(--r-btn); background: var(--card-2); }
+.hub-overview-status:has(button) { border-inline-start: var(--sp-1) solid var(--warn); }
+.home-loading-rows { display: grid; gap: var(--sp-3); padding-block: var(--sp-3); }
+.home-loading-row { display: grid; grid-template-columns: var(--sp-7) minmax(0, 1fr); align-items: center; gap: var(--sp-3); min-block-size: var(--sp-8); }
+.home-loading-row > span { display: block; block-size: var(--sp-3); border-radius: var(--r-btn); background: var(--card-2); }
+.home-loading-row > span:first-child { block-size: var(--sp-7); }

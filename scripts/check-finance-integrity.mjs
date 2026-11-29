@@ -63,11 +63,29 @@ async function review(page, id) {
   return page.locator('.modal-sheet').filter({ has: page.locator('.pending-card') });
 }
 async function check(name, run) {
+  if (process.env.FINANCE_CHECK && !name.includes(process.env.FINANCE_CHECK)) return;
   try { await run(); results.checks.push(name); console.log('PASS ' + name); }
   catch (error) { results.errors.push(name + ': ' + error.stack); console.error('FAIL ' + name + ': ' + error.message); }
 }
 async function capture(page, name) {
   const path = resolve(output, name + '.png'); await page.screenshot({ path, fullPage: true, animations: 'disabled' }); results.screenshots.push(path);
+}
+async function chooseCategory(page, form, id) {
+  const native = form.getByRole('combobox', { name: 'دسته‌بندی تراکنش', exact: true });
+  if (await native.count()) return native.selectOption(id);
+  await form.getByRole('button', { name: 'دسته‌بندی تراکنش', exact: true }).click();
+  await page.locator(`[data-expense-category="${id}"] .expense-category-parent`).click();
+}
+async function openTransaction(page, item) {
+  await item.click();
+  const details = page.getByRole('dialog', { name: 'جزئیات تراکنش', exact: true });
+  await details.waitFor();
+  return details;
+}
+async function editTransaction(page, item) {
+  const details = await openTransaction(page, item);
+  await details.getByRole('button', { name: 'بازکردن تراکنش', exact: true }).click();
+  await page.locator('.tx-simple').waitFor();
 }
 try {
   await check('online payment saves without a tariff, retains its choice on edit, and removes an earlier linked fee', async () => {
@@ -77,7 +95,7 @@ try {
     await page.locator('[data-billboard-layer="front"]').getByRole('button', { name: 'ثبت هزینه', exact: true }).click();
     const form = page.locator('.tx-simple');
     await form.locator('.tx-amount').fill('1200');
-    await form.getByRole('combobox', { name: 'دسته‌بندی تراکنش', exact: true }).selectOption('food');
+    await chooseCategory(page, form, 'food');
     await form.getByRole('combobox', { name: 'حساب تراکنش', exact: true }).selectOption(bank.id);
     await form.getByRole('button', { name: 'انتقال بانکی', exact: true }).click();
     await form.getByRole('combobox', { name: 'نوع انتقال بانکی', exact: true }).selectOption('paya');
@@ -91,9 +109,10 @@ try {
     await navigate(page, 'transactions');
     const item = page.locator('.tx-item').filter({ hasText: 'Online payment lifecycle' });
     assert.equal(await item.count(), 1);
-    await item.getByText('کارمزد انتقال:', { exact: false }).waitFor();
+    const details = await openTransaction(page, item);
+    await details.getByText('کارمزد انتقال:', { exact: false }).waitFor();
     await capture(page, 'nested-transfer-fee');
-    await item.click();
+    await details.getByRole('button', { name: 'بازکردن تراکنش', exact: true }).click();
     assert.equal(await form.getByRole('button', { name: 'انتقال بانکی', exact: true }).getAttribute('aria-pressed'), 'true');
     await form.getByRole('button', { name: 'پرداخت آنلاین', exact: true }).click();
     assert.equal(await form.getByRole('combobox', { name: 'نوع انتقال بانکی', exact: true }).count(), 0);
@@ -105,7 +124,7 @@ try {
     const now = (await api(page, '/transactions')).body;
     assert.equal(now.length, before + 1);
     assert.equal(now.find(row => row.id === paid.id).payment_method, 'online');
-    await item.click();
+    await editTransaction(page, item);
     assert.equal(await form.getByRole('button', { name: 'پرداخت آنلاین', exact: true }).getAttribute('aria-pressed'), 'true');
     assert.equal(await form.getByRole('combobox', { name: 'نوع انتقال بانکی', exact: true }).count(), 0);
     await capture(page, 'online-payment'); await page.context().close();
@@ -158,8 +177,13 @@ try {
     await navigate(page, 'dashboard');
     const dashboard = page.locator('.page-visit:not([hidden])');
     await dashboard.locator('.tx-item').filter({ hasText: 'Nested purchase' }).waitFor();
-    assert.equal(await dashboard.locator('.tx-item').filter({ hasText: 'کارمزد انتقال' }).count(), 2);
-    // These are the parents' nested details, not three independent generated expenses.
+    // Fees live in each parent's details; the compact list keeps one parent row.
+    for (const note of ['Nested purchase', 'Nested account transfer']) {
+      const details = await openTransaction(page, dashboard.locator('.tx-item').filter({ hasText: note }));
+      await details.getByText('کارمزد انتقال:', { exact: false }).waitFor();
+      await details.getByRole('button', { name: 'بستن', exact: true }).click();
+      await details.waitFor({ state: 'hidden' });
+    }
     assert.equal(await dashboard.locator('.tx-item h4').filter({ hasText: 'کارمزد انتقال' }).count(), 0);
     await page.context().close();
   });
@@ -211,12 +235,18 @@ try {
     for (const [kind, label] of [['income', 'درآمد'], ['expense', 'هزینه']]) {
       if (!await form.isVisible()) await page.locator('[data-billboard-layer="front"]').getByRole('button', { name: 'ثبت درآمد', exact: true }).click();
       await form.getByRole('tab', { name: label, exact: true }).click();
-      const categories = await select.locator('option').evaluateAll(options => options.map(option => option.value).filter(Boolean));
+      let categories;
+      if (kind === 'income') categories = await select.locator('option').evaluateAll(options => options.map(option => option.value).filter(Boolean));
+      else {
+        await form.getByRole('button', { name: 'دسته‌بندی تراکنش', exact: true }).click();
+        categories = await page.locator('[data-expense-category]').evaluateAll(nodes => nodes.map(node => node.dataset.expenseCategory));
+        await page.keyboard.press('Escape');
+      }
       if (kind === 'income') assert.ok(categories.includes('ride') && categories.includes('rent-home') && categories.includes('rent-shop'));
       for (const category of categories) {
         if (!await form.isVisible()) await page.locator('[data-billboard-layer="front"]').getByRole('button', { name: 'ثبت درآمد', exact: true }).click();
         await form.getByRole('tab', { name: label, exact: true }).click();
-        await form.locator('.tx-amount').fill('1200'); await select.selectOption(category);
+        await form.locator('.tx-amount').fill('1200'); await chooseCategory(page, form, category);
         const wallet = (await api(page, '/accounts')).body.find(row => row.kind === 'wallet');
         await form.getByRole('combobox', { name: 'حساب تراکنش', exact: true }).selectOption(wallet.id);
         await form.locator('summary').click();
@@ -232,7 +262,7 @@ try {
   });
   await check('editing a historical mismatched category preserves its displayed and submitted value', async () => {
     const page = await session('transactions', 'full-owner', true);
-    await page.locator('.tx-item').filter({ hasText: 'Historical user note' }).click();
+    await editTransaction(page, page.locator('.tx-item').filter({ hasText: 'Historical user note' }));
     const form = page.locator('.tx-simple');
     assert.equal(await form.getByRole('combobox', { name: 'دسته‌بندی تراکنش', exact: true }).inputValue(), 'food');
     assert.equal(await form.getByRole('combobox', { name: 'دسته‌بندی تراکنش', exact: true }).locator('option:checked').textContent(), 'خورد و خوراک');

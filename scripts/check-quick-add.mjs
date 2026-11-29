@@ -100,7 +100,7 @@ try {
     await expect(menu).toHaveCount(0);
     await page.context().close();
   });
-  for (const width of [320, 360, 390, 1440]) await check('layout and fullscreen at ' + width, async () => {
+  for (const width of [320, 360, 390, 1440]) await check('layout and inset form sheet at ' + width, async () => {
     const page = await session('full-owner', width);
     await page.getByRole('button', { name: 'افزودن سریع', exact: true }).click();
     const nav = await page.locator('.floating-navigation').boundingBox(), fab = await page.locator('.floating-quick-add').boundingBox();
@@ -109,8 +109,10 @@ try {
     await capture(page, 'menu-' + width);
     await page.locator('#quick-add-menu').getByRole('button', { name: 'کار خانه', exact: true }).click();
     await page.getByRole('dialog', { name: 'کار جدید', exact: true }).waitFor();
+    await page.locator('.modal-sheet').evaluate(node => { for (const animation of node.getAnimations()) animation.finish(); });
     const sheet = await page.locator('.modal-sheet.is-mobile-fullscreen').boundingBox();
-    if (width < 640) assert.ok(Math.abs(sheet.height - 844) <= 2, 'fullscreen viewport');
+    assert.ok(sheet.y >= 15 && sheet.y + sheet.height <= 837, 'form stays inside the viewport with top and bottom space');
+    if (width < 640) assert.ok(sheet.height < 820, 'short form uses its natural height');
     await capture(page, 'task-' + width);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'افزودن سریع', exact: true }).waitFor();
@@ -261,10 +263,19 @@ try {
     });
     await choose(page, 'وعدهٔ غذایی');
     await page.locator('.meals-page [role="alert"]').waitFor();
+    await page.locator('.meals-page[aria-busy="false"]').waitFor();
     await expect(page.locator('.modal-overlay')).toHaveCount(0);
     await capture(page, 'meal-load-error');
-    fail = false;
-    await page.locator('.meals-page').getByRole('button', { name: 'تلاش دوباره', exact: true }).click();
+    const retry = page.locator('.meals-page').getByRole('button', { name: 'تلاش دوباره', exact: true });
+    await expect(retry).toBeEnabled();
+    // Release the synthetic outage at the explicit retry click; background
+    // refreshes before that click must keep the error and retry control visible.
+    await retry.evaluate(button => button.addEventListener('click', () => { window.__quickAddMealRetry = true; }, { once: true, capture: true }));
+    await page.route('**/api/v1/meals/dishes', async route => {
+      fail = !await page.evaluate(() => window.__quickAddMealRetry === true);
+      return fail ? route.fallback() : route.continue();
+    });
+    await retry.click();
     await page.getByRole('dialog', { name: 'انتخاب غذای وعده', exact: true }).waitFor();
     await page.keyboard.press('Escape'); await page.context().close();
   });

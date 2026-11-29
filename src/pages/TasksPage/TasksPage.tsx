@@ -317,7 +317,7 @@ export function TasksPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
           <p className="form-note">برای مدیریت کارهای دیگران به اتصال نیاز دارید. کارهایی که ساخته‌اید یا مسئولشان هستید در دسترس‌اند.</p>
         ) : null}
       </div>
-      <Modal open={open} onClose={closeForm} fullscreenOnMobile={quickForm}
+      <Modal open={open} onClose={closeForm} fullscreenOnMobile={quickForm} sheetClassName="task-form-sheet"
         title={editing ? editable ? "ویرایش کار" : "جزئیات کار" : "کار جدید"} dragToClose>
         <form onSubmit={(event) => { event.preventDefault(); void save(); }}>
           <Field label="عنوان کار">
@@ -328,7 +328,7 @@ export function TasksPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
           </Field>
           <Field label="توضیح مشترک (اختیاری)">
             <textarea aria-label="توضیح مشترک" className="text-input" value={form.description}
-              disabled={busy || !editable} rows={3} maxLength={2000}
+              disabled={busy || !editable} rows={2} maxLength={2000}
               placeholder="جزئیاتی که اعضای خانواده باید بدانند"
               onChange={(event) => setForm((previous) => ({ ...previous, description: event.target.value }))} />
           </Field>
@@ -357,6 +357,7 @@ export function TasksPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
             </Field>
           ) : null}
           {formError ? <p className="modal-sub" role="alert">{formError}</p> : null}
+          <div className="task-form-actions">
           {editable ? <button type="submit" className="btn-primary" disabled={busy}>
             {busy ? "در حال ذخیره…" : editing ? "ذخیرهٔ تغییرات" : "ثبت کار"}
           </button> : <p className="form-note">ویرایش و حذف این کار در اختیار مدیر یا سازندهٔ آن است.</p>}
@@ -368,6 +369,7 @@ export function TasksPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
           <button type="button" className="btn-ghost" disabled={busy} onClick={closeForm}>
             {editable ? "انصراف" : "بستن"}
           </button>
+          </div>
         </form>
       </Modal>
       <Modal open={completing !== null} onClose={closeCompletion} title="تأیید انجام کار" dialogSemantics={false}>

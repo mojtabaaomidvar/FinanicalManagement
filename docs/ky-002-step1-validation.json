@@ -1,0 +1,121 @@
+{
+  "request": "KY-002",
+  "date": "2026-11-29",
+  "baseCommit": "2272538dcd296f74a089aa7193b8e966596924cb",
+  "branch": "codex/ky-002-visual-experience",
+  "build": {
+    "version": "0.18.1",
+    "buildTime": "2026-11-29T05:20:49.249Z"
+  },
+  "sourceFiles": {
+    "src/features/accounts/ui/AccountsFeature.css": "bd3455d86e6f5be3093f3bbda000e1a5a06c67d1d057341401d6142360055154",
+    "src/features/transaction-form/ui/TransactionForm.css": "f11f1541b0e05352b00f53fcd7a126c8731145210a8f46bf084e04a2b5233609",
+    "src/features/transaction-form/ui/TransactionFormFeature.tsx": "5fc73bc56d52dca22a24d65843a017e525bc339cbfac3c369168c7838bc9df5d",
+    "src/pages/HubPage/HomeBillboard.css": "f69e70595cbd43c038653418ff4bd2f27b7e7d4d4d7d0dc1c1962c3bdf317f90",
+    "src/pages/ShoppingPage/ShoppingPage.tsx": "27004bf0daa2135c179b15880acb8a73cc686495f8f50001c5d8f6881d84f08f",
+    "src/pages/TasksPage/TasksPage.css": "be6d5a8370b92789133fc273648d21e21f4e0fc03d1406aceb5f281a92108fd3",
+    "src/pages/TasksPage/TasksPage.tsx": "7853123eeffc208eea0c7f20d31e7f732ff64310ec5abc01dd1058a97604f436",
+    "src/shared/ui/AppPage.css": "7f8229cfd52e2892b6d824ef93fa994acc2d1122cf4c484e1e1b189d6f6d788a",
+    "src/shared/ui/Modal.css": "9b7adb303d897a5265481bffdace2fc4e5e4c022a72415766f8139d2812f604f",
+    "src/shared/ui/Modal.tsx": "ae8a8f1e8c9576b69ec105173211f978440ee0b63fa2de0d71b1457226a32444",
+    "src/styles/style.css": "0e1a7171b1e3e17b399c2f297919f335719d5c66fd342db7ed1b3bc3bccbeb19",
+    "src/widgets/quick-actions/FloatingNavigation.css": "5f53f2b3da761b1564a8d8e134a06ea608c759ec962bfd3798460b719b02ce92"
+  },
+  "checks": {
+    "build": "pass",
+    "copyCoverage": {
+      "status": "pass",
+      "texts": 6241
+    },
+    "unit": {
+      "status": "pass",
+      "tests": 1018,
+      "files": 113,
+      "config": "scripts/vitest-release.config.ts"
+    },
+    "copyStudioTests": {
+      "status": "pass",
+      "tests": 147
+    },
+    "visual": {
+      "status": "pass",
+      "checks": 28,
+      "screenshots": 89,
+      "errors": [],
+      "externalRequests": []
+    },
+    "quickAdd": 19,
+    "navigation": 15,
+    "built": 4
+  },
+  "geometry": [
+    {
+      "name": "task-360-light",
+      "width": 360,
+      "height": 844,
+      "offset": 0,
+      "overflow": false,
+      "sheet": {
+        "top": 327.65625,
+        "bottom": 836,
+        "left": 8,
+        "right": 352,
+        "height": 508.34375,
+        "overflow": false
+      }
+    },
+    {
+      "name": "transaction-360-light",
+      "width": 360,
+      "height": 844,
+      "offset": 0,
+      "overflow": false,
+      "sheet": {
+        "top": 165.75,
+        "bottom": 836,
+        "left": 8,
+        "right": 352,
+        "height": 670.25,
+        "overflow": false
+      }
+    },
+    {
+      "name": "keyboard-transaction",
+      "width": 360,
+      "height": 430,
+      "offset": 35,
+      "overflow": false,
+      "sheet": {
+        "top": 51,
+        "bottom": 457,
+        "left": 8,
+        "right": 352,
+        "height": 406,
+        "overflow": false
+      }
+    },
+    {
+      "name": "keyboard-task",
+      "width": 360,
+      "height": 430,
+      "offset": 35,
+      "overflow": false,
+      "sheet": {
+        "top": 51,
+        "bottom": 457,
+        "left": 8,
+        "right": 352,
+        "height": 406,
+        "overflow": false
+      }
+    }
+  ],
+  "desktopPreview": {
+    "url": "http://127.0.0.1:5701/preview/?session=44baaabf8489c1c3b897f6b96d9cfd4a",
+    "fixtureOnly": true
+  },
+  "mobileDelivery": "pending",
+  "ownerAcceptance": "pending",
+  "publication": "not_published",
+  "installation": "not_performed"
+}

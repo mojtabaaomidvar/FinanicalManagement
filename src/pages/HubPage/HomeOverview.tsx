@@ -92,7 +92,10 @@ export function HomeOverview({ overview, data, todayIso, loading, incomplete, of
         <Icon name="i-clock" size={24} />
       </div>
       {offline ? <p className="hub-overview-status">در حالت آفلاین، موعدهای کارهای خانه نمایش داده می‌شوند.</p> : null}
-      {loading ? <p className="hub-overview-status" role="status">در حال دریافت وضعیت خانه…</p> : null}
+      {loading ? <>
+        <p className="hub-overview-status" role="status">در حال دریافت وضعیت خانه…</p>
+        <div className="home-loading-rows" aria-hidden="true">{[0, 1, 2].map(index => <div className="home-loading-row" key={index}><span /><span /></div>)}</div>
+      </> : null}
       {!loading && incomplete && !offline ? (
         <div className="hub-overview-status" role="status">
           <span>بخشی از اطلاعات دریافت نشد.</span>

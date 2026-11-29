@@ -1,0 +1,20 @@
+/* انتخاب هزینه: فهرست کامل با جست‌وجوی ریزهزینه، بدون ساخت رکورد هنگام انتخاب. */
+.expense-category-trigger { display: flex; align-items: center; gap: var(--sp-2); inline-size: 100%; min-block-size: var(--sp-8); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border-strong); border-radius: var(--r-btn); background: var(--bg); text-align: start; color: var(--text); font-size: var(--fs-3); line-height: 1.8; }
+.expense-category-trigger > span { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.expense-category-trigger small { display: block; color: var(--text-2); font-size: var(--fs-2); }
+.expense-category-trigger > svg { flex-shrink: 0; color: var(--accent-strong); }
+.expense-category-trigger:disabled { opacity: .6; cursor: default; }
+.modal-sheet.expense-category-sheet { display: flex; flex-direction: column; min-block-size: 0; overflow: hidden; }
+.expense-category-sheet > .modal-grabber { display: none; }
+.expense-category-sheet > .modal-head, .expense-category-search { flex: none; }
+.expense-category-search p, .expense-category-empty { margin-block: var(--sp-2); color: var(--text-2); font-size: var(--fs-2); line-height: 1.85; }
+.expense-category-list { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline: var(--sp-1); }
+.expense-category-group { padding-block: var(--sp-2) var(--sp-3); }
+.expense-category-group + .expense-category-group { border-block-start: 1px solid var(--border); }
+.expense-category-parent { display: flex; align-items: center; gap: var(--sp-2); inline-size: 100%; min-block-size: var(--sp-8); text-align: start; color: var(--text); font-size: var(--fs-3); line-height: 1.8; }
+.expense-category-parent b { flex: 1; min-inline-size: 0; font-weight: 600; }
+.expense-category-parent > svg { color: var(--accent-strong); flex-shrink: 0; }
+.expense-category-details { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.expense-category-details button { min-block-size: var(--sp-8); min-inline-size: var(--sp-8); padding: var(--sp-2); border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--card-2); color: var(--text-2); font-size: var(--fs-2); line-height: 1.8; text-align: start; }
+.expense-category-group button[aria-pressed="true"] { color: var(--accent-strong); background: var(--accent-soft); border-color: var(--accent-strong); }
+.expense-category-sheet :is(button, input):focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }

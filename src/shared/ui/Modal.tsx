@@ -31,6 +31,7 @@ export function Modal(props: {
   padded?: boolean;
   /** کشیدن به پایین (لمس) از ناحیه بالای شیت = بستن */
   dragToClose?: boolean;
+  /** سازگاری با فرم‌های افزودن سریع؛ اکنون شیت فشرده با حاشیهٔ امن، بدون قد اجباری. */
   fullscreenOnMobile?: boolean;
   ariaLabel?: string;
   dialogSemantics?: boolean;
@@ -101,7 +102,12 @@ export function Modal(props: {
         onTouchCancel={onTouchEnd}
       >
         <div className="modal-grabber" />
-        {props.title ? <h3 id={titleId}>{props.title}</h3> : null}
+        {props.title ? <header className="modal-head">
+          <h3 id={titleId}>{props.title}</h3>
+          <button type="button" className="modal-close" aria-label="بستن پنجره" onClick={props.onClose}>
+            <svg aria-hidden="true"><use href="#i-x" /></svg>
+          </button>
+        </header> : null}
         {props.children}
       </div>
     </div>

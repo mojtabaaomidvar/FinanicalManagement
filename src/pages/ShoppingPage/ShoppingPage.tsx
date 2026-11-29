@@ -518,7 +518,6 @@ export function ShoppingPage({ quickAddId, onQuickAddConsumed }: QuickAddPagePro
         title={listEditing ? "تغییر نام لیست" : "لیست جدید"}
         dragToClose
       >
-        {quickForm ? <button type="button" className="btn-ghost quick-form-close" disabled={busy} onClick={() => { setListOpen(false); setContinueToItem(false); }}>بستن</button> : null}
         <Field label="نام لیست">
           <TextInput
             value={listTitle}
@@ -544,7 +543,6 @@ export function ShoppingPage({ quickAddId, onQuickAddConsumed }: QuickAddPagePro
         title={itemEditing ? "ویرایش قلم" : "افزودن قلم"}
         dragToClose
       >
-        {quickForm ? <button type="button" className="btn-ghost quick-form-close" disabled={busy} onClick={() => setItemOpen(false)}>بستن</button> : null}
         <Field label="نام">
           <TextInput
             value={itemForm.title}

@@ -25,3 +25,13 @@ Keep dynamic values and template expressions intact. An editable text slot must 
 For a new feature, run `npm run copy:studio:coverage` and relevant tests. Check that its visible texts appear in the editor, including failure/empty/loading states. When changing extraction, applying source edits or preview picking, run `npm run copy:studio:test` and the relevant browser check. Use `npm run copy:studio` for the editor and `npm run sandbox:refresh` to update the isolated manual app after source text edits.
 
 The copy preview uses in-memory fixture data on port 5701. The manual sandbox uses port 5700 and its own local database. Follow their launchers; avoid the ordinary development server for sandbox checks because its default proxy can target the production backend.
+
+## Official releases and VNC installation
+
+Use `.claude/skills/khaneyar-release/SKILL.md` for releases, server upgrades and installation commands. The owner types the commands in VNC; each complete command must be at most 400 characters. Verify the installed release and work in an isolated release worktree. Report publication separately from confirmed installation.
+
+### Mandatory desktop and mobile test handoff before installation (KY-024)
+
+Before every production installation or upgrade, first give the owner a usable test version of the intended release candidate on both a computer and a real mobile device. Provide the working URLs or files, access/start instructions for both devices, the exact version/build or source commit, and a short change summary before handing over production installation commands. A shared web/PWA preview that works on both devices is sufficient; provide an appropriate test package when the Android package itself is being changed. Automated test results, screenshots or a desktop browser's mobile emulation do not replace this owner-accessible test version. A computer's localhost URL alone is not mobile access.
+
+Keep test data and services isolated from production and preserve existing manual sandbox data. If either device cannot access the test version, report that limitation and the next action; do not mark the installation prerequisite complete or proceed to the production installation handoff. Re-deliver the test version if material changes are made to the candidate. Record desktop/mobile test delivery, any owner feedback, publication and installation separately in the shared feature bank/release handoff; test delivery does not itself authorize installation. Carry this rule into new worktrees and session handoffs without rewriting immutable historical release sources. See `docs/features/requests/KY-024-preinstall-desktop-mobile-test.md`.

@@ -58,8 +58,11 @@ try {
   await page.locator('#quick-add-menu').getByRole('button', { name: 'کار خانه', exact: true }).click();
   await page.getByRole('dialog', { name: 'کار جدید', exact: true }).waitFor();
   await expect(page.locator('.modal-sheet')).toHaveClass(/is-mobile-fullscreen/);
+  await page.locator('.modal-sheet').evaluate(node => { for (const animation of node.getAnimations()) animation.finish(); });
+  const formBounds = await page.locator('.modal-sheet').boundingBox();
+  assert.ok(formBounds.y >= 15 && formBounds.y + formBounds.height <= 837, 'task sheet fits inside viewport');
   await capture('production-task'); await page.keyboard.press('Escape');
-  pass('Production bundle opens the existing fullscreen task form');
+  pass('Production bundle opens the existing task form with natural height and safe margins');
   await page.getByRole('button', { name: 'داشبورد', exact: true }).click();
   await page.getByRole('button', { name: 'پروفایل و تنظیمات', exact: true }).click();
   await page.getByRole('button', { name: /درباره/ }).click();

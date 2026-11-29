@@ -1,44 +1,41 @@
-.home-modules { font-kerning: normal; }
+/* دسترسی‌های خانه: فاصله و تایپ مشترک، با حفظ همهٔ پین‌ها و ترتیب شخصی. */
+.home-modules { font-kerning: normal; letter-spacing: 0; }
 .home-modules button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
 .home-modules button:disabled { opacity: .45; cursor: default; }
-.home-modules button:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 3px; }
-.home-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block-end: 12px; }
-.home-section-head h2 { font-size: 17px; font-weight: 800; line-height: 1.5; margin: 0; }
-.home-modules .home-text-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 7px 8px; color: var(--accent-strong); font-size: 13px; font-weight: 700; border-radius: 8px; }
+.home-modules :is(button, [role="button"]):focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+.home-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-block-end: var(--sp-2); }
+.home-section-head h2 { font-size: var(--fs-5); font-weight: 700; line-height: 1.45; margin: 0; }
+.home-modules .home-text-button { display: inline-flex; align-items: center; gap: var(--sp-1); min-block-size: var(--sp-8); padding: var(--sp-1) var(--sp-2); color: var(--accent-strong); font-size: var(--fs-2); font-weight: 600; border-radius: var(--r-btn); line-height: 1.85; }
 .home-text-button:hover { background: var(--accent-soft); }
-.home-quick-access { margin-block-end: 24px; }
-.home-quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.home-shortcut { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 15px; background: var(--card); }
-.home-modules .home-shortcut-main { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; min-height: 106px; padding: 12px; text-align: start; }
-.home-shortcut-main b { font-size: 13px; font-weight: 750; line-height: 1.5; overflow-wrap: anywhere; }
-.home-shortcut .hub-tile-ic { width: 32px; height: 32px; }
-.home-shortcut .hub-tile-ic svg { width: 19px; height: 19px; }
-.home-modules .home-pin-button { display: grid; place-items: center; position: absolute; top: 3px; inset-inline-end: 3px; width: 44px; height: 44px; padding: 0; border-radius: 10px; color: var(--text-2); }
+.home-quick-access { margin-block-end: var(--sp-4); }
+.home-quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.home-shortcut { position: relative; min-inline-size: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--card); }
+.home-modules .home-shortcut-main { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); inline-size: 100%; min-block-size: var(--sp-10); padding: var(--sp-3); text-align: start; }
+.home-shortcut-main b { font-size: var(--fs-2); font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.home-shortcut .hub-tile-ic { inline-size: var(--sp-7); block-size: var(--sp-7); }
+.home-shortcut .hub-tile-ic svg { inline-size: var(--sp-5); block-size: var(--sp-5); }
+.home-modules .home-pin-button { display: grid; place-items: center; position: absolute; inset-block-start: 0; inset-inline-end: 0; inline-size: var(--sp-8); block-size: var(--sp-8); padding: 0; border-radius: var(--r-btn); color: var(--text-2); }
 .home-pin-button:hover { background: var(--card-2); }
 .home-modules .home-pin-button[aria-pressed="true"] { color: var(--accent-strong); }
-.home-quick-empty { display: flex; align-items: center; gap: 12px; margin: 0; padding: 18px 16px; border: 1px dashed var(--border-strong); border-radius: 12px; color: var(--text-2); font-size: 13px; line-height: 1.65; }
+.home-quick-empty { display: flex; align-items: center; gap: var(--sp-3); margin: 0; padding: var(--sp-4); border: 1px dashed var(--border-strong); border-radius: var(--r-card); color: var(--text-2); font-size: var(--fs-2); line-height: 1.85; }
 .home-quick-empty svg { flex-shrink: 0; color: var(--accent-strong); }
-.home-preferences-status { font-size: 12px; line-height: 1.65; color: var(--text-2); }
-.home-preferences-status:not(:empty) { margin-block: 10px 18px; }
-.home-preferences-status[role="alert"] { color: var(--text); }
-.home-group { margin-block-end: 26px; }
-.home-group-head { display: flex; align-items: center; gap: 10px; margin-block: 4px 12px; }
-.home-group-head > .hub-tile-ic { width: 34px; height: 34px; }
-.home-group-head h2 { flex: 1; font-size: 16px; font-weight: 800; line-height: 1.5; margin: 0; }
-.home-group-count { font-size: 12px; color: var(--text-2); white-space: nowrap; }
-.home-group-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.home-module-tile { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 15px; background: var(--card); }
-.home-modules .home-module-main { display: flex; flex-direction: column; gap: 9px; width: 100%; height: 100%; min-height: 110px; padding: 13px 12px; text-align: start; }
-.home-module-top { display: flex; align-items: center; gap: 9px; padding-inline-end: 32px; min-height: 40px; }
-.home-module-top b { font-size: 13px; font-weight: 750; line-height: 1.5; overflow-wrap: anywhere; }
-.home-module-top .hub-tile-ic { width: 30px; height: 30px; flex-shrink: 0; }
-.home-module-top .hub-tile-ic svg { width: 18px; height: 18px; }
-.home-module-sub { display: block; font-size: 12px; color: var(--text-2); line-height: 1.65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-empty-group { grid-column: 1/-1; margin: 0; padding: 16px; border: 1px dashed var(--border-strong); border-radius: 12px; color: var(--text-2); font-size: 13px; line-height: 1.65; }
-@media (max-width: 360px) {
-  .home-quick-grid { gap: 8px; }
-  .home-shortcut-main b { font-size: 12px; }
-  .home-modules .home-shortcut-main { padding: 10px; }
-  .home-module-top { gap: 6px; }
-  .home-module-top .hub-tile-ic { display: none; }
-}
+.home-preferences-status { font-size: var(--fs-2); line-height: 1.85; color: var(--text-2); }
+.home-preferences-status:not(:empty) { margin-block: var(--sp-2) var(--sp-3); padding: var(--sp-3); border-radius: var(--r-card); background: var(--card-2); }
+.home-preferences-status[role="alert"] { color: var(--text); border-inline-start: var(--sp-1) solid var(--warn); }
+
+/* فهرست بخش‌ها: ردیف‌های خوانا و زیرنویس کامل؛ نام بلند حذف نمی‌شود. */
+.home-group { margin-block-end: var(--sp-6); }
+.home-group-head { display: flex; align-items: center; gap: var(--sp-2); margin-block: var(--sp-1) var(--sp-3); }
+.home-group-head > .hub-tile-ic { inline-size: var(--sp-7); block-size: var(--sp-7); }
+.home-group-head h2 { flex: 1; font-size: var(--fs-4); font-weight: 700; line-height: 1.45; margin: 0; }
+.home-group-count { font-size: var(--fs-2); color: var(--text-2); white-space: nowrap; }
+.home-group-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+.home-module-tile { position: relative; min-inline-size: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--card); }
+.home-modules .home-module-main { display: flex; flex-direction: column; gap: var(--sp-2); inline-size: 100%; block-size: 100%; min-block-size: var(--sp-10); padding: var(--sp-3); text-align: start; }
+.home-module-top { display: flex; align-items: flex-start; gap: var(--sp-2); padding-inline-end: var(--sp-7); min-block-size: var(--sp-7); }
+.home-module-top b { font-size: var(--fs-3); font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.home-module-top .hub-tile-ic { inline-size: var(--sp-6); block-size: var(--sp-6); flex-shrink: 0; }
+.home-module-top .hub-tile-ic svg { inline-size: var(--sp-5); block-size: var(--sp-5); }
+.home-module-sub { display: block; font-size: var(--fs-2); color: var(--text-2); line-height: 1.85; overflow-wrap: anywhere; }
+.home-empty-group { grid-column: 1/-1; margin: 0; padding: var(--sp-4); border: 1px dashed var(--border-strong); border-radius: var(--r-card); color: var(--text-2); font-size: var(--fs-2); line-height: 1.85; }
+@media (max-width: 360px) { .home-module-top .hub-tile-ic { display: none; } }

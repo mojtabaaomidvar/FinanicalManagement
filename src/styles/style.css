@@ -20,6 +20,9 @@
   --r-lg: 12px;
   --r-xl: 12px;
   --r-pill: 999px;
+  /* نام‌های مشترک کنترل و کارت، روی همان شعاع‌های موجود. */
+  --r-btn: var(--r-md);
+  --r-card: var(--r-lg);
 
   /* brand palette */
   --brand-navy: #0d1b2a;
@@ -76,7 +79,7 @@
 
 /* ─────────── Light theme (پیش‌فرض برند — کاغذی و آرام) ─────────── */
 :root {
-  --bg: #f5f7f4;
+  --bg: #f8f7f4;
   --bg-elev: #ffffff;
   --card: #ffffff;
   --card-2: #eef1ec; /* پرکنندهٔ ملایم — باید از --bg قابل تفکیک بماند */
@@ -86,18 +89,28 @@
   --text: #0d1b2a;
   --text-2: #4b5563;
   --text-3: #656d79; /* کمی تیره‌تر از خاکستری پایه تا روی کاغذ هم ≥۴٫۵ بماند */
-  --accent: #10b981;
-  --accent-strong: #059669;
+  --accent: #176b50;
+  --accent-strong: #145b45;
   --accent-soft: #e6f7f0;
   --accent-text: #ffffff;
   --danger: #ef4444;
   --danger-soft: rgba(239, 68, 68, 0.08);
-  --header-blur: rgba(245, 247, 244, 0.82);
+  --header-blur: rgba(248, 247, 244, 0.94);
   --tabbar-blur: #ffffff;
   --tabbar-glass: rgba(255, 255, 255, 0.68);
   --tabbar-border: rgba(255, 255, 255, 0.65);
   --tabbar-pill: rgba(13, 27, 42, 0.08);
   --shadow: 0 1px 2px rgba(13, 27, 42, 0.05);
+  /* شیشهٔ خنثی و کدر؛ مرز و تاری نوار را از کاغذ جدا می‌کنند. */
+  --navigation-bg: rgba(255, 255, 255, 0.92);
+  --navigation-solid: #ffffff;
+  --navigation-line: rgba(13, 27, 42, 0.2);
+  --navigation-text: var(--text);
+  --navigation-muted: var(--text-2);
+  --navigation-active: var(--accent-soft);
+  --navigation-active-text: var(--accent-strong);
+  --home-feature-bg: #edf2e8;
+  --shadow-md: 0 var(--sp-2) var(--sp-6) rgba(13, 27, 42, 0.18);
   --scrim: rgba(13, 27, 42, 0.42);
 }
 
@@ -112,11 +125,11 @@
   --border-strong: rgba(255, 255, 255, 0.14);
   --text: #f4f6f9;
   --text-2: #a8b0bd;
-  --text-3: #64748b;
-  --accent: #10b981;
-  --accent-strong: #34d399;
+  --text-3: #9cabbc;
+  --accent: #63d6ad;
+  --accent-strong: #80e2be;
   --accent-soft: rgba(16, 185, 129, 0.14);
-  --accent-text: #ffffff;
+  --accent-text: #092c22;
   --danger: #fb7185;
   --danger-soft: rgba(251, 113, 133, 0.12);
   --warn: #fbbf24;
@@ -127,6 +140,16 @@
   --tabbar-border: rgba(255, 255, 255, 0.12);
   --tabbar-pill: rgba(255, 255, 255, 0.1);
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  /* شیشهٔ تیره با پوشانندگی بیشتر، بدون ته‌رنگ سبز. */
+  --navigation-bg: rgba(39, 53, 69, 0.94);
+  --navigation-solid: #273545;
+  --navigation-line: rgba(226, 234, 243, 0.26);
+  --navigation-text: var(--text);
+  --navigation-muted: #d0d9e3;
+  --navigation-active: #183b32;
+  --navigation-active-text: var(--accent-strong);
+  --home-feature-bg: #1c322b;
+  --shadow-md: 0 var(--sp-2) var(--sp-6) rgba(0, 0, 0, 0.4);
   --scrim: rgba(0, 0, 0, 0.55);
 }
 
@@ -247,9 +270,10 @@ button:active {
 }
 
 .header-title h1 {
-  font-size: 22px;
+  font-size: var(--fs-6);
   font-weight: 800;
-  letter-spacing: -0.3px;
+  letter-spacing: 0;
+  line-height: 1.45;
 }
 .header-title p {
   font-size: 12px;
@@ -258,8 +282,10 @@ button:active {
 }
 
 .icon-btn {
-  width: 40px;
-  height: 40px;
+  width: var(--sp-8);
+  height: var(--sp-8);
+  min-inline-size: var(--sp-8);
+  min-block-size: var(--sp-8);
   border-radius: var(--r-pill);
   background: var(--card);
   border: 1px solid var(--border);
@@ -274,8 +300,8 @@ button:active {
   transform: scale(0.92);
 }
 .icon-btn.small {
-  width: 34px;
-  height: 34px;
+  width: var(--sp-8);
+  height: var(--sp-8);
 }
 .icon-btn svg {
   width: 19px;
@@ -402,7 +428,7 @@ button:active {
   padding: 0;
 }
 .modal-sheet.tx-sheet {
-  min-height: 92dvh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -1347,6 +1373,8 @@ button:active {
 }
 
 .seg-btn {
+  min-inline-size: var(--sp-8);
+  min-block-size: var(--sp-8);
   padding: 8px 10px;
   border-radius: calc(var(--r-md) - 4px);
   font-size: 13px;
@@ -2532,6 +2560,8 @@ button:active {
   display: none;
 }
 .range-chip {
+  min-inline-size: var(--sp-8);
+  min-block-size: var(--sp-8);
   flex-shrink: 0;
   padding: 5px 12px;
   border-radius: var(--r-pill);
@@ -2543,12 +2573,12 @@ button:active {
 }
 .range-chip.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
 }
 .range-more {
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
+  width: var(--sp-8);
+  height: var(--sp-8);
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -2559,7 +2589,7 @@ button:active {
 }
 .range-more.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
   border-color: transparent;
 }
 .range-more svg {
@@ -2910,7 +2940,7 @@ button:active {
   height: 24px;
   border-radius: var(--r-pill);
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 .sched-add-ico svg {
@@ -3057,7 +3087,7 @@ button:active {
   height: 58px;
   border-radius: var(--r-xl);
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
   display: grid;
   place-items: center;
   box-shadow:
@@ -3263,13 +3293,15 @@ button:active {
   color: var(--danger);
 }
 .btn-primary {
-  padding: 13px;
+  min-block-size: var(--sp-8);
+  padding: var(--sp-2) var(--sp-4);
   border-radius: var(--r-md);
   background: var(--accent);
-  color: #fff;
-  font-size: 14.5px;
+  color: var(--accent-text);
+  font-size: var(--fs-3);
   font-weight: 700;
-  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3);
+  line-height: 1.8;
+  box-shadow: none;
 }
 .btn-primary:active,
 .btn-secondary:active {
@@ -3414,7 +3446,7 @@ button:active {
   height: 56px;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
   display: grid;
   place-items: center;
   /* سایه مستقل و قوی‌تر از نوار — اولویت بصری بالاتر */
@@ -3505,7 +3537,7 @@ button:active {
 .icon-btn.add-btn {
   background: var(--accent);
   border-color: transparent;
-  color: #fff;
+  color: var(--accent-text);
   box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
   transition:
     transform var(--dur-fast) var(--ease-spring),
@@ -3976,51 +4008,41 @@ button:active {
   cursor: default;
 }
 
-/* ─────────── §۸.۶ نوار «اتصال نیست» ───────────
-   جای همان داکِ بازنشسته را گرفته (۱۲px + safe-area) چون آن پایین حالا خالی
-   است و این‌طور با هیچ هدرِ صفحه‌ای تصادم نمی‌کند. عرض و مرکزش هم‌اندازهٔ
-   ستونِ .content است تا روی لپ‌تاپ تمام‌عرض کشیده نشود.
-
-   z-index از tabbar-dock (۵۰) بالاتر و از toast (۲۰۰) و date-picker (۱۲۰)
-   پایین‌تر است: پیامِ گذرا و انتخاب‌گرِ تاریخ باید رویش بنشینند.
-
-   pointer-events: none — خود نوار لمس محتوای زیرش را نمی‌گیرد؛
-   دکمهٔ تاریخچه، رویداد اشاره‌گر مستقل دارد. */
+/* وضعیت آفلاین بالای ناوبری و افزودن می‌ماند؛ دکمهٔ تاریخچه لمس آن‌ها را نمی‌گیرد. */
 .offline-bar {
   position: fixed;
-  bottom: calc(12px + env(safe-area-inset-bottom));
-  left: 12px;
-  right: 12px;
+  inset-block-end: calc(var(--sp-3) + env(safe-area-inset-bottom));
+  inset-inline: var(--sp-3);
   max-width: 520px;
   margin-inline: auto;
   z-index: 60;
   pointer-events: none;
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 11px var(--sp-4);
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-lg);
   background: var(--card);
   border: 1px solid var(--warn);
-  box-shadow: var(--shadow);
-  animation: fadeIn var(--dur-fast) ease;
 }
+body:has(.application-shell) .offline-bar { inset-block-end: calc(var(--sp-9) + var(--sp-8) * 2 + env(safe-area-inset-bottom)); }
+body:has(.offline-bar) .application-shell .page-scroll { padding-block-end: calc(var(--sp-10) * 4 + env(safe-area-inset-bottom)); }
 .offline-bar svg {
-  width: 18px;
-  height: 18px;
+  inline-size: var(--sp-5);
+  block-size: var(--sp-5);
   flex-shrink: 0;
-  margin-top: 1px;
+  margin-block-start: var(--sp-1);
   color: var(--warn);
 }
 .offline-bar b {
   display: block;
-  font-size: 13px;
+  font-size: var(--fs-2);
   color: var(--text);
 }
 .offline-bar p {
-  margin: 2px 0 0;
-  font-size: 11px;
-  line-height: 1.6;
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-2);
+  line-height: 1.85;
   color: var(--text-3);
 }
 
@@ -4319,6 +4341,8 @@ button:active {
   display: none;
 }
 .shop-tab {
+  min-inline-size: var(--sp-8);
+  min-block-size: var(--sp-8);
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -4480,8 +4504,9 @@ button:active {
 .shop-del {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--sp-8);
+  height: var(--sp-8);
+  flex-shrink: 0;
   border-radius: var(--r-pill);
   border: none;
   background: transparent;
@@ -4662,7 +4687,7 @@ button:active {
   flex-shrink: 0;
   border: none;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
   font-family: inherit;
   font-size: 12px;
   font-weight: 800;
@@ -4755,7 +4780,7 @@ button:active {
   background: var(--accent);
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--accent-text);
   margin: 0 auto var(--sp-4);
   box-shadow:
     0 14px 34px rgba(16, 185, 129, 0.35),
@@ -4811,7 +4836,7 @@ button:active {
   padding: 14px;
   border-radius: var(--r-md);
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
   font-size: 15px;
   font-weight: 700;
   box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3);
@@ -5056,8 +5081,8 @@ button:active {
   gap: var(--sp-2);
 }
 .icon-btn {
-  width: 38px;
-  height: 38px;
+  width: var(--sp-8);
+  height: var(--sp-8);
   border-radius: var(--r-md);
   display: grid;
   place-items: center;
@@ -5561,7 +5586,7 @@ button:active {
   font-family: inherit;
   font-size: 14px;
   font-weight: 700;
-  color: #fff;
+  color: var(--accent-text);
   background: var(--accent);
   box-shadow: 0 8px 22px rgba(16, 185, 129, 0.35);
   transition:
@@ -5855,7 +5880,7 @@ button:active {
 }
 .dp-day.selected {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
 }
 .dp-foot {
   margin-top: var(--sp-3);
@@ -6244,7 +6269,7 @@ button.set-row:active {
   border-radius: 50%;
   overflow: hidden;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
   font-size: 20px;
   font-weight: 800;
   display: grid;
@@ -6522,7 +6547,7 @@ button.set-row:active {
   height: 18px;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
   display: grid;
   place-items: center;
   font-style: normal;
@@ -7394,7 +7419,7 @@ button.set-row:active {
   height: 84px;
   border-radius: 24px;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
   display: grid;
   place-items: center;
   margin-bottom: var(--sp-2);
@@ -7534,7 +7559,7 @@ button.set-row:active {
   height: 48px;
   border-radius: var(--r-md);
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
   display: grid;
   place-items: center;
 }
@@ -7612,7 +7637,7 @@ button.set-row:active {
 .onb-btn-primary {
   flex: 1;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
   box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3);
 }
 .onb-btn-primary:disabled {
@@ -7751,8 +7776,8 @@ button.set-row:active {
 }
 .hub-avatar {
   flex-shrink: 0;
-  width: 42px;
-  height: 42px;
+  width: var(--sp-8);
+  height: var(--sp-8);
   border-radius: var(--r-pill);
   border: 1px solid var(--border);
   background: var(--accent-soft);
@@ -7966,7 +7991,7 @@ button.set-row:active {
   border: 0;
   border-radius: var(--r-pill);
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -8007,7 +8032,7 @@ button.set-row:active {
   border: 0;
   border-radius: var(--r-lg);
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
   text-align: start;
   font-family: inherit;
   cursor: pointer;
@@ -9128,8 +9153,8 @@ button.market-row:active {
   inset-inline-end: 8px;
 }
 .hold-card .account-actions .icon-btn {
-  width: 26px;
-  height: 26px;
+  width: var(--sp-8);
+  height: var(--sp-8);
 }
 .hold-card .account-actions .icon-btn svg {
   width: 13px;

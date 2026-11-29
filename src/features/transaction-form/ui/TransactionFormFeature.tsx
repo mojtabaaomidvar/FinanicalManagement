@@ -17,6 +17,8 @@ import "./TransactionForm.css";
 import { addMoney, compareMoney, multiplyMoney } from "@/shared/lib/money";
 import { useWalletBalances } from "@/features/accounts/model/useWalletBalances";
 import { pendingWalletOptions, WalletAccountStatus } from "@/features/accounts/ui/WalletAccountStatus";
+import { ExpenseCategoryPicker } from "./ExpenseCategoryPicker";
+import { expenseDetailChoices } from "../model/expenseCategoryChoices";
 
 const QUICK_LABELS: Record<"expense" | "income", { value: string; label: string }[]> = {
   expense: [
@@ -87,18 +89,19 @@ export function TransactionFormFeature({ form: m, onImported }: {
     const choices = [
       ...categoriesFor(m.form.type),
       ...customCategories.filter(category => category.type === m.form.type)
-        .map(category => ({ id: category.id, name: category.name, icon: CUSTOM_CATEGORY_ICON })),
+        .map(category => ({ id: category.id, name: category.name, icon: CUSTOM_CATEGORY_ICON, type: category.type })),
     ];
     // Show the existing historical value without making it selectable for new
     // transactions or silently replacing it when only the note/amount is edited.
     if (m.editing && m.editing.type === m.form.type && m.editing.category === m.form.categoryId
       && isValidCategoryId(m.form.categoryId) && !choices.some(category => category.id === m.form.categoryId)) {
       const category = categoryById(m.form.categoryId);
-      choices.unshift({ id: m.form.categoryId, name: category.name, icon: category.icon });
+      choices.unshift({ id: m.form.categoryId, name: category.name, icon: category.icon, type: m.form.type });
     }
     return choices;
   }, [isTransfer, m.form.type, m.form.categoryId, m.editing, customCategories]);
   const tags = useMemo(() => {
+    if (m.form.type === "expense") return expenseDetailChoices(m.form.categoryId, subcategories);
     const history = subcategories.filter(item => item.category === m.form.categoryId)
       .map(item => ({ value: item.name, label: item.name }));
     return [...new Map([...QUICK_LABELS[m.form.type === "income" ? "income" : "expense"], ...history]
@@ -188,10 +191,14 @@ export function TransactionFormFeature({ form: m, onImported }: {
           {m.form.amount && amount === null ? <p className="field-error" role="status">مبلغ را فقط با عدد وارد کنید</p> : null}
         </div>
         <div className="tx-simple-account">
-          <label>{isTransfer ? "از حساب" : m.form.type === "income" ? "واریز به" : "پرداخت از"}
-            <Select aria-label={isTransfer ? "حساب مبدأ" : "حساب تراکنش"} value={m.form.accountId} onChange={accountId => m.setForm(previous => ({ ...previous, accountId }))}
-              options={[{ value: "", label: m.serviceExpense || m.recurringOccurrence ? "بدون حساب مشخص" : "انتخاب حساب…" }, ...accountOptions(choices), ...pendingWalletOptions(accounts, walletBalances.rows, ownerId)]} />
-          </label>
+          <div className="tx-field-label-row">
+            <span>{isTransfer ? "از حساب" : m.form.type === "income" ? "واریز به" : "پرداخت از"}</span>
+            {m.form.type !== "income" ? <button type="button" className="tx-all-accounts" aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>
+              {showAll ? "فهرست کوتاه حساب‌ها" : "نمایش همهٔ حساب‌های من"}
+            </button> : null}
+          </div>
+          <Select aria-label={isTransfer ? "حساب مبدأ" : "حساب تراکنش"} value={m.form.accountId} onChange={accountId => m.setForm(previous => ({ ...previous, accountId }))}
+            options={[{ value: "", label: m.serviceExpense || m.recurringOccurrence ? "بدون حساب مشخص" : "انتخاب حساب…" }, ...accountOptions(choices), ...pendingWalletOptions(accounts, walletBalances.rows, ownerId)]} />
           <WalletAccountStatus summary={walletBalances.summary} onRetry={walletBalances.refresh} />
           {!choices.length && walletBalances.summary.status === "ready" ? <p className="tx-simple-hint" role="status">حساب یا کیف‌پول قابل انتخابی نیست؛ مبلغ و موجودی یا فهرست همهٔ حساب‌ها را بررسی کنید.</p> : null}
           {isTransfer ? <label>به حساب<Select aria-label="حساب مقصد" value={m.form.toAccountId}
@@ -202,9 +209,6 @@ export function TransactionFormFeature({ form: m, onImported }: {
             <p className="field-error">دریافت مقصدهای انتقال انجام نشد.</p>
             <button type="button" className="link-btn" onClick={transferTargets.retry}>تلاش دوباره</button>
           </div> : null}
-          {m.form.type !== "income" ? <button type="button" className="tx-all-accounts" aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>
-            {showAll ? "فهرست کوتاه حساب‌ها" : "نمایش همهٔ حساب‌های من"}
-          </button> : null}
         </div>
         {bankTransfer || bankExpense ? <BankPaymentFields mode={bankExpense ? "expense" : "transfer"}
           choice={m.form.feeChoice} method={m.form.feeMethod} loading={quote.loading} error={quote.error}
@@ -213,10 +217,14 @@ export function TransactionFormFeature({ form: m, onImported }: {
           onChoice={feeChoice => m.setForm(previous => ({ ...previous, feeChoice, feeMethod: feeChoice === "no" ? "" : previous.feeMethod }))}
           onMethod={feeMethod => m.setForm(previous => ({ ...previous, feeMethod }))} /> : null}
         {!isTransfer ? <div className="tx-simple-category">
-          <label>دسته‌بندی<Select aria-label="دسته‌بندی تراکنش" value={m.form.categoryId} disabled={m.serviceExpense}
+          <div className="tx-field-label-row"><span>دسته‌بندی</span>
+            {!m.serviceExpense ? <button type="button" className="link-btn" aria-expanded={showAddCat} onClick={() => setShowAddCat(value => !value)}>دسته جدید</button> : null}
+          </div>
+           {m.form.type === "expense" ? <ExpenseCategoryPicker key={`${m.open}:${m.form.type}`} categories={cats} saved={subcategories}
+             categoryId={m.form.categoryId} detail={m.form.label} disabled={m.serviceExpense || locked}
+             onChange={(categoryId, label) => m.setForm(previous => ({ ...previous, categoryId, label }))} /> : <Select aria-label="دسته‌بندی تراکنش" value={m.form.categoryId} disabled={m.serviceExpense}
             onChange={categoryId => m.setForm(previous => ({ ...previous, categoryId, label: "" }))}
-            options={[{ value: "", label: "انتخاب دسته…" }, ...cats.map(cat => ({ value: cat.id, label: cat.name }))]} /></label>
-          {!m.serviceExpense ? <button type="button" className="link-btn" aria-expanded={showAddCat} onClick={() => setShowAddCat(value => !value)}>دسته جدید</button> : null}
+            options={[{ value: "", label: "انتخاب دسته…" }, ...cats.map(cat => ({ value: cat.id, label: cat.name }))]} />}
           {showAddCat ? <div className="tx-add-cat">
             <TextInput aria-label="نام دستهٔ جدید" value={newCatName} onChange={value => { setNewCatName(value); m.clearCategoryError(); }} maxLength={30} />
             <button type="button" className="btn-secondary" onClick={async () => { if (await m.addCategory(newCatName, refreshData)) { setShowAddCat(false); setNewCatName(""); } }}>ثبت دسته</button>
