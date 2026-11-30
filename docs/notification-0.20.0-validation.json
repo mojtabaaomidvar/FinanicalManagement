@@ -1,0 +1,58 @@
+﻿{
+    "passed":  true,
+    "request_ids":  [
+                        "KY-002",
+                        "KY-031"
+                    ],
+    "source_commit":  "a22b63307b32dbe4406ebfbe6464c2c5c4168348",
+    "baseline_commit":  "bb05add3f01161fec876dd7f35dd0ac6da0bd9cd",
+    "pwa_version":  "0.20.0",
+    "api_source_contract":  "0.15.0",
+    "database_baseline_revision":  "0042_meal_inventory_links",
+    "database_revision":  "0043_notification_openings",
+    "management_version":  "0.4.3",
+    "validated_at":  "2026-11-30T17:56:36.4672473Z",
+    "frontend":  {
+                     "passed":  1033,
+                     "suites":  116,
+                     "exit_code":  0,
+                     "provenance":  "current release worktree"
+                 },
+    "copy":  {
+                 "coverage":  6371,
+                 "tests":  147,
+                 "exit_code":  0
+             },
+    "browser":  {
+                    "notifications":  17,
+                    "quick_add":  19,
+                    "release_preview":  5,
+                    "errors":  [
+
+                               ],
+                    "external_requests":  [
+
+                                          ]
+                },
+    "api_postgres":  {
+                         "tests_passed":  104,
+                         "assertions_passed":  104,
+                         "exit_code":  0,
+                         "runner_cleanup_exit_code":  0,
+                         "temporary_cluster_absent":  true,
+                         "database":  "fresh disposable native PostgreSQL cluster",
+                         "production_writes":  0
+                     },
+    "installer":  {
+                      "python_compile":  true,
+                      "bash_syntax":  true,
+                      "vnc_command_limit":  400,
+                      "publication":  "not_published",
+                      "installation":  "not_performed"
+                  },
+    "limits":  [
+                   "real phone interaction pending owner execution",
+                   "hardware screen reader acceptance pending owner execution",
+                   "large frontend chunk warning retained"
+               ]
+}
