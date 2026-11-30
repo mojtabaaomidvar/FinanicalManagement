@@ -163,7 +163,7 @@ try {
     assert.deepEqual(page.writes.slice(initialWrites).filter(write => !(write.method === 'POST' && ['/api/v1/usage/open', '/api/v1/events/sync-birthdays'].includes(write.path))).map(write => [write.method, write.path]), Array(2).fill(['PATCH', '/api/v1/members/me/currency']));
     await page.context().close();
   });
-  await check('compact wallet overview and correction form; masked card opens its actions', async () => {
+  await check('compact wallet overview and correction form; complete card opens its actions', async () => {
     const page = await session({ width: 320 });
     const initialWrites = structuredClone(page.writes);
     assert.equal(await visit(page).locator('.wealth-card .section-hint').count(), 0);
@@ -182,7 +182,7 @@ try {
       return color;
     });
     assert.notEqual(themedBackground, neutralBackground, 'The bank tint must survive card CSS specificity');
-    assert.equal(await card(page).locator('.account-card-number').innerText(), '•••• •••• •••• ۰۰۰۱');
+    assert.equal((await card(page).locator('.account-card-number').innerText()).replace(/\s+/g, ' '), '۶۰۳۷ ۹۹۰۰ ۰۰۰۰ ۰۰۰۱');
     await card(page).locator('.account-card-number').click();
     await sheet(page).getByRole('button', { name: 'اصلاح موجودی', exact: true }).click();
     await sheet(page).getByLabel('موجودی موردنظر', { exact: true }).waitFor();
@@ -190,7 +190,8 @@ try {
     assert.equal(await sheet(page).getByRole('radio').count(), 2);
     assert.equal(await sheet(page).locator('input[type=radio]:checked').count(), 0);
     assert.equal(await sheet(page).locator('textarea').count(), 1);
-    assert.deepEqual(await sheet(page).getByRole('button').allTextContents(), ['تومان', 'انصراف', 'بررسی و ادامه']);
+    assert.equal(await sheet(page).getByRole('button', { name: 'بستن پنجره', exact: true }).count(), 1);
+    assert.deepEqual(await sheet(page).getByRole('button').filter({ hasNot: page.locator('svg') }).allTextContents(), ['تومان', 'انصراف', 'بررسی و ادامه']);
     assert.equal(await sheet(page).getByRole('button', { name: 'بررسی و ادامه', exact: true }).isDisabled(), true);
     assert.equal(await sheet(page).locator('.wallet-mode-options').evaluate(element => element.getBoundingClientRect().bottom <= element.parentElement.querySelector('.wallet-target-field').getBoundingClientRect().top), true);
     assert.equal(await sheet(page).getByText(/موجودی فعلی:|موجودی حاصل از تراکنش‌ها:|واحد این فرم ثابت|مبلغ تغییر:|موجودی پس از اصلاح:/).count(), 0);
@@ -217,7 +218,7 @@ try {
     const before = (await api(page, '/transactions')).body;
     const unit = card(page).getByRole('button', { name: 'تغییر سراسری واحد نمایش مبالغ', exact: true });
     await unit.evaluate(button => { button.click(); button.click(); });
-    await page.waitForFunction(() => document.querySelector('.account-card .currency-unit')?.disabled === true);
+    await page.waitForFunction(() => document.querySelector('.page-visit:not([hidden]) .account-card .currency-unit')?.disabled === true);
     assert.equal(await unit.textContent(), 'ریال');
     await navigate(page, 'transactions');
     const units = page.locator('.page-visit:not([hidden]) button[aria-label="تغییر سراسری واحد نمایش مبالغ"]');
@@ -308,7 +309,8 @@ try {
     await wallet.waitFor();
     const initialWrites = structuredClone(page.writes);
     await wallet.focus(); await wallet.press('Enter');
-    assert.deepEqual(await sheet(page).getByRole('button').allTextContents(), ['تراکنش‌ها', 'بستن']);
+    assert.equal(await sheet(page).getByRole('button', { name: 'بستن پنجره', exact: true }).count(), 1);
+    assert.deepEqual((await sheet(page).getByRole('button').allTextContents()).filter(text => text.trim()), ['تراکنش‌ها', 'بستن']);
     await page.evaluate(() => history.back());
     await sheet(page).waitFor({ state: 'hidden' });
     assert.equal(await wallet.isVisible(), true);
@@ -429,19 +431,22 @@ try {
     await visit(page).getByText('Wallet scoped row', { exact: true }).waitFor();
     assert.equal(await visit(page).getByText('Other wallet row', { exact: true }).count(), 0);
     const balance = await visit(page).locator('.balance-card').innerText();
-    // The full fixture also contains an expense on this exact date. Test the
-    // requested income filter, rather than assuming the fixture has no rows.
+    // The fixture contains its own income and expense on this date. Keep
+    // those rows in the expected set rather than assuming an empty account.
+    const expectedNotes = (await api(page, '/transactions')).body
+      .filter(row => row.account_id === accounts[0].id && row.type === 'income' && row.date === '2026-11-24')
+      .map(row => row.note).sort();
     await visit(page).getByRole('button', { name: 'درآمد', exact: true }).click();
     await visit(page).getByRole('button', { name: 'فیلتر', exact: true }).click();
     assert.equal(await sheet(page).getByLabel('حساب', { exact: true }).count(), 0);
     await sheet(page).getByLabel('تاریخ شروع تراکنش‌ها', { exact: true }).click();
-    await page.locator('.dp-overlay:visible').getByRole('button', { name: '۳', exact: true }).click();
+    await page.locator('.dp-overlay:visible').getByRole('button', { name: /^۳ آذر ۱۴۰۵$/ }).click();
     await sheet(page).getByLabel('تاریخ پایان تراکنش‌ها', { exact: true }).click();
-    await page.locator('.dp-overlay:visible').getByRole('button', { name: '۳', exact: true }).click();
+    await page.locator('.dp-overlay:visible').getByRole('button', { name: /^۳ آذر ۱۴۰۵$/ }).click();
     await sheet(page).getByRole('button', { name: 'اعمال', exact: true }).click();
     await sheet(page).waitFor({ state: 'hidden' });
     await visit(page).getByText('Wallet scoped row', { exact: true }).waitFor();
-    assert.equal(await visit(page).locator('.tx-item:visible').count(), 1);
+    assert.deepEqual((await visit(page).locator('.tx-item:visible h4').allTextContents()).sort(), expectedNotes);
     assert.equal(await visit(page).locator('.balance-card').innerText(), balance);
     await visit(page).getByRole('button', { name: 'پاک‌کردن فیلترها', exact: true }).click();
     assert.equal(await visit(page).getByText('Other wallet row', { exact: true }).count(), 0);

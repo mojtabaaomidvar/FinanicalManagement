@@ -70,6 +70,11 @@ async function check(name, run) {
 async function capture(page, name) {
   const path = resolve(output, name + '.png'); await page.screenshot({ path, fullPage: true, animations: 'disabled' }); results.screenshots.push(path);
 }
+async function closeContext(context) {
+  // Finish historical-response interception before Playwright disposes responses.
+  await context.unrouteAll({ behavior: 'wait' });
+  await context.close();
+}
 async function chooseCategory(page, form, id) {
   const native = form.getByRole('combobox', { name: 'دسته‌بندی تراکنش', exact: true });
   if (await native.count()) return native.selectOption(id);
@@ -127,7 +132,7 @@ try {
     await editTransaction(page, item);
     assert.equal(await form.getByRole('button', { name: 'پرداخت آنلاین', exact: true }).getAttribute('aria-pressed'), 'true');
     assert.equal(await form.getByRole('combobox', { name: 'نوع انتقال بانکی', exact: true }).count(), 0);
-    await capture(page, 'online-payment'); await page.context().close();
+    await capture(page, 'online-payment'); await closeContext(page.context());
   });
   await check('fee-only view collapses linked rows and totals respect date, category, search and charged account', async () => {
     const page = await session('transactions', 'full-owner');
@@ -185,7 +190,7 @@ try {
       await details.waitFor({ state: 'hidden' });
     }
     assert.equal(await dashboard.locator('.tx-item h4').filter({ hasText: 'کارمزد انتقال' }).count(), 0);
-    await page.context().close();
+    await closeContext(page.context());
   });
   await check('SMS online choice survives reopening its draft and atomic recording without a fee', async () => {
     const page = await session(); const sms = (await api(page, '/sms?status=pending')).body[0];
@@ -205,7 +210,7 @@ try {
     const tx = (await api(page, '/transactions')).body.find(row => row.id === recorded.transaction_id);
     assert.equal(tx.payment_method, 'online'); assert.equal(tx.transfer_fee_rial, null);
     assert.equal((await api(page, '/transactions')).body.length, before + 1);
-    await page.context().close();
+    await closeContext(page.context());
   });
   await check('online option copy supports English and empty wording without changing payment identity', async () => {
     const page = await session(); const sms = (await api(page, '/sms?status=pending')).body[0], sheet = await review(page, sms.id);
@@ -223,7 +228,7 @@ try {
     await sheet.getByRole('button', { name: 'ثبت', exact: true }).click(); await sheet.waitFor({ state: 'hidden' });
     const recorded = (await api(page, '/sms')).body.find(row => row.id === sms.id);
     assert.equal((await api(page, '/transactions')).body.find(row => row.id === recorded.transaction_id).payment_method, 'online');
-    await page.context().close();
+    await closeContext(page.context());
   });
   await check('all offered income and expense categories reach the transaction repository', async () => {
     const page = await session('hub', 'full-owner');
@@ -258,7 +263,7 @@ try {
     }
     assert.ok(count >= 25); results.categoryRegistrations = count;
     assert.equal((await api(page, '/transactions')).body.length, originalCount + count);
-    await page.context().close();
+    await closeContext(page.context());
   });
   await check('editing a historical mismatched category preserves its displayed and submitted value', async () => {
     const page = await session('transactions', 'full-owner', true);
@@ -271,7 +276,7 @@ try {
     const sent = page.waitForRequest(request => request.method() === 'PATCH' && /\/transactions\//.test(request.url()));
     await form.locator('.tx-simple-save').click();
     const fields = (await sent).postDataJSON(); assert.equal(fields.category, 'food'); assert.equal(fields.type, 'income');
-    await form.waitFor({ state: 'hidden' }); await page.context().close();
+    await form.waitFor({ state: 'hidden' }); await closeContext(page.context());
   });
   await check('SMS actual time and user note survive a lost atomic response without duplicates', async () => {
     const page = await session(); const sms = (await api(page, '/sms?status=pending')).body[0];
@@ -304,7 +309,7 @@ try {
     assert.equal(page.calls.filter(path => path === '/api/v1/transactions').length, 0);
     await navigate(page, 'dashboard');
     await page.getByText('۱۴:۳۷:۵۲', { exact: false }).first().waitFor();
-    await capture(page, 'recorded-time'); await page.context().close();
+    await capture(page, 'recorded-time'); await closeContext(page.context());
   });
   await check('unknown SMS date stays empty and requires explicit review before any write', async () => {
     const page = await session('sms', 'full-owner');
@@ -319,7 +324,7 @@ try {
     await sheet.getByRole('button', { name: 'ثبت', exact: true }).click();
     await sheet.getByRole('alert').filter({ hasText: 'تاریخ معتبر انتخاب کنید' }).waitFor();
     assert.equal((await api(page, '/transactions')).body.length, before);
-    await capture(page, 'unknown-date'); await page.context().close();
+    await capture(page, 'unknown-date'); await closeContext(page.context());
   });
   await check('SMS copy remains editable in English and empty without touching user text', async () => {
     const page = await session(); const sms = (await api(page, '/sms?status=pending')).body[0], sheet = await review(page, sms.id);
@@ -332,7 +337,7 @@ try {
       assert.equal(await sheet.getByRole('textbox', { name: 'شرح تراکنش پیامک', exact: true }).inputValue(), 'My note');
       assert.equal(await sheet.getByRole('textbox', { name: 'ساعت انجام تراکنش', exact: true }).inputValue(), '14:37:52');
     }
-    await page.context().close();
+    await closeContext(page.context());
   });
   await check('invalid and ambiguous SMS timestamps are blank and cannot silently become today', async () => {
     const page = await session('sms', 'full-owner');
@@ -346,10 +351,10 @@ try {
       await sheet.getByRole('button', { name: 'بعداً', exact: true }).click();
     }
     assert.equal(page.calls.some(path => /\/sms\/[^/]+\/record$/.test(path)), false);
-    await page.context().close();
+    await closeContext(page.context());
   });
 } finally {
-  await Promise.all(contexts.map(context => context.close().catch(() => {}))); await browser.close(); await workbench.close();
+  await Promise.all(contexts.map(context => closeContext(context).catch(() => {}))); await browser.close(); await workbench.close();
   await writeFile(resolve(output, 'results.json'), JSON.stringify(results, null, 2));
 }
 if (results.errors.length || results.externalRequests.length) process.exitCode = 1;

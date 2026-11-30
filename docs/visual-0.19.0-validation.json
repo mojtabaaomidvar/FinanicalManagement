@@ -1,0 +1,265 @@
+{
+  "requests": [
+    "KY-002",
+    "KY-025"
+  ],
+  "version": "0.19.0",
+  "date": "2026-11-30",
+  "passed": true,
+  "recorded_at": "2026-11-30T05:00:09.454977+00:00",
+  "source_binding": "The immutable release validation.json binds this report to the exact committed source and packaged hashes.",
+  "source_files_sha256": {
+    "package-lock.json": "73c5f796ad116e4bdaca05370b63d02d11a667adb3628f7c2ac5d20c77bfe8e1",
+    "package.json": "9ac76e1f8765974d690c17232a271a9cd07d0bde3a3523b593d38c70a7c2d490",
+    "release-history.json": "5b11963efbd98d33e3354fa785156204ff0816057e3f02e62c0bbef3b9edeb85",
+    "src/features/accounts/ui/AccountsFeature.css": "bd3455d86e6f5be3093f3bbda000e1a5a06c67d1d057341401d6142360055154",
+    "src/features/transaction-form/model/expenseCategoryChoices.test.ts": "274a30dc412fb5731535ca4119bb8fecd582e8b99bb4bb8019cdee70a15284b1",
+    "src/features/transaction-form/model/expenseCategoryChoices.ts": "5e16021e437513f8574a6695391658b18c07a2a5e3886e836109b14f128a78f2",
+    "src/features/transaction-form/ui/ExpenseCategoryPicker.css": "92112dda95c381ceebe8ebf025777181931fec88b1fb9bb2278c7682a8a94b47",
+    "src/features/transaction-form/ui/ExpenseCategoryPicker.tsx": "fd9fdb6c8a0a340f13e3dc2716a0e012fc0b633f747d825340c5c00379b4de5a",
+    "src/features/transaction-form/ui/TransactionForm.css": "f11f1541b0e05352b00f53fcd7a126c8731145210a8f46bf084e04a2b5233609",
+    "src/features/transaction-form/ui/TransactionFormFeature.tsx": "57b1f6351ba9d373478abd9112a0c8f826e10e011deebfe7e95ebd2248bbb084",
+    "src/pages/HubPage/HomeBillboard.css": "decfc3eb65dbd095d0128080d57cd02c14d439479f3b1558b236a1aff6c03571",
+    "src/pages/HubPage/HomeModules.css": "4dacecb9184127799034d993b48a02b951d860ce822ed587172bfcf15994eb87",
+    "src/pages/HubPage/HomeOverview.tsx": "7adff2bed8f539e104e42ad0257de14cceaae9c727747583e9cb678d2ecd0a81",
+    "src/pages/HubPage/HubPage.css": "1c397dd0066cbfa927aa749a406d1bcd10e7a1a06b9d719a5e20aab63555d750",
+    "src/pages/HubPage/useHomePreferences.ts": "14847923883cf594f3a2e75a37d14e7f26c5ec08012eb6e7ce814df0532bc136",
+    "src/pages/ShoppingPage/ShoppingPage.tsx": "27004bf0daa2135c179b15880acb8a73cc686495f8f50001c5d8f6881d84f08f",
+    "src/pages/TasksPage/TasksPage.css": "be6d5a8370b92789133fc273648d21e21f4e0fc03d1406aceb5f281a92108fd3",
+    "src/pages/TasksPage/TasksPage.tsx": "7853123eeffc208eea0c7f20d31e7f732ff64310ec5abc01dd1058a97604f436",
+    "src/shared/ui/AppPage.css": "7f8229cfd52e2892b6d824ef93fa994acc2d1122cf4c484e1e1b189d6f6d788a",
+    "src/shared/ui/Modal.css": "9b7adb303d897a5265481bffdace2fc4e5e4c022a72415766f8139d2812f604f",
+    "src/shared/ui/Modal.tsx": "ae8a8f1e8c9576b69ec105173211f978440ee0b63fa2de0d71b1457226a32444",
+    "src/styles/style.css": "a01384b683dcc2d7940fd41d31f278100f7b20155f691635f694893bf0d0ab57",
+    "src/widgets/quick-actions/FloatingNavigation.css": "4b6e38e6a3188355374abc0ed74db124ab1cd95d3b22fa5ef2fd7526faf6142e"
+  },
+  "baseline": {
+    "passed": true,
+    "source_commit": "2272538dcd296f74a089aa7193b8e966596924cb",
+    "manifest_sha256": "bf18218a8a07759ae5cc037991ab4ad603b323063fb414fadf6d92c73882ee5f",
+    "public_hashes_verified": 338,
+    "api_health": {
+      "status": "ok",
+      "version": "0.1.0",
+      "managed_runtime": "v1",
+      "feature_controls": "v1",
+      "ai_controls": "v1",
+      "runtime_revision": "5ada3d316b7933ac42eb9dc8d1443318bc7a21495dddfc6f7bc8aef0d520aed4",
+      "ai_configuration_revision": "504c85383161129be85e4ec4db1e8b9701bb077f366a3867f4053704ffb7d715"
+    },
+    "verified_at": "2026-11-29T18:42:05.359715+00:00",
+    "manifest_source": "retained exact published baseline manifest, pinned SHA-256; all live assets freshly downloaded via IPv4 curl"
+  },
+  "pwa_build": {
+    "version": "0.19.0",
+    "buildTime": "2026-11-30T04:55:04.313Z"
+  },
+  "management_build_verification_only": {
+    "name": "khaneyar-management",
+    "version": "0.4.3",
+    "builtAt": "2026-11-30T04:55:35.409Z"
+  },
+  "frontend_passed": 1023,
+  "frontend_files": 114,
+  "copy_tests_passed": 147,
+  "installer_tests": 16,
+  "browser_checks": {
+    "visual": {
+      "checks": 42,
+      "screenshots": 109
+    },
+    "quick_add": {
+      "checks": 19,
+      "screenshots": 14
+    },
+    "navigation": {
+      "checks": 15,
+      "screenshots": 28
+    },
+    "finance": {
+      "checks": 10,
+      "screenshots": 5
+    },
+    "wallet": {
+      "checks": 22,
+      "screenshots": 16
+    },
+    "wallet_access": {
+      "checks": 23,
+      "screenshots": 20
+    },
+    "history": {
+      "checks": 7,
+      "screenshots": 17
+    },
+    "built": {
+      "checks": 4,
+      "screenshots": 4
+    },
+    "portable": {
+      "checks": 4,
+      "screenshots": 0
+    }
+  },
+  "commands": {
+    "frontend": {
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "scripts/vitest-release.config.ts",
+        "--reporter=json",
+        "--outputFile=$SOURCE\\.local-test\\visual-release\\frontend-tests.json"
+      ],
+      "exit_code": 0,
+      "started_at": "2026-11-29T17:02:06.694321+00:00",
+      "finished_at": "2026-11-29T17:02:23.981050+00:00"
+    },
+    "copy": {
+      "command": [
+        "cmd",
+        "/c",
+        "npm run copy:studio:test"
+      ],
+      "exit_code": 0,
+      "started_at": "2026-11-29T17:02:23.983226+00:00",
+      "finished_at": "2026-11-29T17:02:59.691140+00:00"
+    },
+    "build": {
+      "command": [
+        "cmd",
+        "/c",
+        "npm run build"
+      ],
+      "exit_code": 0,
+      "started_at": "2026-11-30T04:54:44.310686+00:00",
+      "finished_at": "2026-11-30T04:55:20.091482+00:00"
+    },
+    "management-build": {
+      "command": [
+        "cmd",
+        "/c",
+        "npm run management:build"
+      ],
+      "exit_code": 0,
+      "started_at": "2026-11-30T04:55:20.092793+00:00",
+      "finished_at": "2026-11-30T04:55:35.498727+00:00"
+    },
+    "visual": {
+      "command": [
+        "node",
+        "scripts/check-visual-experience.mjs"
+      ],
+      "exit_code": 0,
+      "started_at": "2026-11-29T17:03:50.794763+00:00",
+      "finished_at": "2026-11-29T17:07:04.301049+00:00"
+    },
+    "quick": {
+      "command": [
+        "node",
+        "scripts/check-quick-add.mjs"
+      ],
+      "exit_code": 0,
+      "started_at": "2026-11-29T17:07:04.302730+00:00",
+      "finished_at": "2026-11-29T17:07:53.309046+00:00"
+    },
+    "navigation": {
+      "command": [
+        "node",
+        "scripts/check-navigation-shell.mjs"
+      ],
+      "exit_code": 0,
+      "started_at": "2026-11-29T17:07:53.310646+00:00",
+      "finished_at": "2026-11-29T17:08:39.070181+00:00"
+    },
+    "finance": {
+      "command": [
+        "node",
+        "scripts/check-finance-integrity.mjs"
+      ],
+      "exit_code": 0,
+      "started_at": "2026-11-29T18:05:04.616710+00:00",
+      "finished_at": "2026-11-29T18:06:40.561891+00:00"
+    },
+    "wallet": {
+      "command": [
+        "node",
+        "scripts/check-wallet-integrity.mjs"
+      ],
+      "exit_code": 0,
+      "started_at": "2026-11-29T18:56:19.029987+00:00",
+      "finished_at": "2026-11-29T18:57:27.879677+00:00"
+    },
+    "wallet-access": {
+      "command": [
+        "node",
+        "scripts/check-wallet-access.mjs"
+      ],
+      "exit_code": 0,
+      "started_at": "2026-11-29T18:43:46.347050+00:00",
+      "finished_at": "2026-11-29T18:44:46.559493+00:00"
+    },
+    "history": {
+      "command": [
+        "node",
+        "scripts/check-release-history.mjs"
+      ],
+      "exit_code": 0,
+      "started_at": "2026-11-30T04:55:35.515312+00:00",
+      "finished_at": "2026-11-30T04:56:51.310412+00:00"
+    },
+    "built": {
+      "command": [
+        "node",
+        "scripts/check-quick-add-built.mjs"
+      ],
+      "exit_code": 0,
+      "started_at": "2026-11-30T04:55:35.515760+00:00",
+      "finished_at": "2026-11-30T04:55:50.670497+00:00"
+    },
+    "installer": {
+      "command": [
+        "python",
+        "scripts/test-visual-release.py"
+      ],
+      "exit_code": 0,
+      "started_at": "2026-11-29T16:55:32.127277+00:00",
+      "finished_at": "2026-11-29T16:55:33.302403+00:00"
+    },
+    "portable": {
+      "command": [
+        "node",
+        "scripts/check-visual-test.mjs"
+      ],
+      "exit_code": 0,
+      "started_at": "2026-11-29T16:58:51.412252+00:00",
+      "finished_at": "2026-11-29T16:59:09.090368+00:00"
+    }
+  },
+  "no_production_or_manual_financial_writes": true,
+  "deployment_scope": "pwa-only",
+  "database_migration_required": false,
+  "warnings": [
+    "Vite reports a production chunk above 500 kB."
+  ],
+  "limits": [
+    "Real owner phone interaction and hardware screen-reader acceptance pending.",
+    "Installer Docker/systemd and identity probes are explicit doubles in disposable lifecycle tests.",
+    "Management remains 0.4.3; its separately baked-in history is not updated by this PWA-only package.",
+    "Publication and local verification do not prove VPS installation."
+  ],
+  "resolved_prepublication_attempts": [
+    "A shell launch with a one-second timeout was stopped before validation; rerun with an appropriate bound.",
+    "Transient GitHub DNS failure resolved via the existing IPv4 curl path.",
+    "An initial health probe used /health instead of the existing /healthz; corrected without modifying the server.",
+    "Initial installer fixture updated its on-disk manifest but not the loaded instance; the test fixture was corrected.",
+    "Initial standalone HTML builder used a replacement string that expanded JavaScript dollar sequences; changed to replacement callbacks before distribution.",
+    "The historical-response browser test raced context disposal; route handlers now drain before closing the context, and the complete financial check passed on continuation.",
+    "Old wallet test expectations were updated to the already released complete card number, the shared accessible sheet close control, the full accessible calendar date, and existing fixture income rows; application behavior was not changed for these expectations. Both wallet suites were rerun.",
+    "The rapid currency-click test observed a hidden retained page intermittently; its pending-state assertion now scopes to the active page, matching its existing interaction and other assertions.",
+    "A fresh GitHub baseline-manifest download timed out; the retained exact manifest was checked against its pinned published SHA-256, then all 338 live PWA/management files were freshly downloaded and verified."
+  ],
+  "publication": "not_yet_published_at_evidence_creation",
+  "installation": "not_performed"
+}
