@@ -138,7 +138,8 @@ def main() -> None:
 
     checks = load(OUTPUT / "check-results.json")
     required = ("frontend", "copy_coverage", "copy_tests", "build", "notifications_browser",
-                "quick_add_browser", "release_preview_browser", "api_postgres", "release_installer")
+                "quick_add_browser", "release_preview_browser", "api_postgres", "release_migration",
+                "release_installer")
     for name in required:
         result = checks.get(name, {})
         if result.get("exit_code") != 0 or result.get("passed") is not True:
@@ -149,6 +150,14 @@ def main() -> None:
             checks["api_postgres"].get("runner_cleanup_exit_code", 0) == 1
             and checks["api_postgres"].get("temporary_cluster_absent") is not True):
         raise ValueError("Disposable PostgreSQL runner cleanup is not verified")
+    migration_test = load(OUTPUT / "migration-test.json")
+    if (migration_test.get("passed") is not True or migration_test.get("cleanup_exit_code") != 0
+            or not re.fullmatch(r"[0-9a-f]{64}", migration_test.get("baseline_schema_sha256", ""))
+            or not re.fullmatch(r"[0-9a-f]{64}", migration_test.get("target_schema_sha256", ""))):
+        raise ValueError("Disposable PostgreSQL release migration rehearsal is incomplete")
+    if (checks["release_migration"].get("baseline_schema_sha256") != migration_test["baseline_schema_sha256"]
+            or checks["release_migration"].get("target_schema_sha256") != migration_test["target_schema_sha256"]):
+        raise ValueError("Migration rehearsal evidence differs from its recorded check")
 
     preview_meta = load(OUTPUT / "test-build.json")
     preview_bytes = (OUTPUT / PREVIEW).read_bytes()
@@ -200,10 +209,12 @@ USER appuser
         raise ValueError("Production PWA projection differs")
 
     verify = load(ROOT / "docs/notification-0.20.0-validation.json")
-    if (verify.get("passed") is not True or verify.get("source_commit") != commit
+    if (verify.get("passed") is not True or not verify.get("source_commit")
             or verify.get("baseline_commit") != BASELINE_COMMIT or verify.get("pwa_version") != VERSION
             or verify.get("api_source_contract") != API_CONTRACT):
         raise ValueError("Release verification evidence is incomplete or stale")
+    subprocess.run(["git", "merge-base", "--is-ancestor", verify["source_commit"], commit],
+                   cwd=ROOT, check=True)
     files["verification.json"] = (json.dumps(verify, indent=2, sort_keys=True) + "\n").encode()
     files["release-notes.md"] = (ROOT / "docs/deployment-notification-2026-11-30.md").read_bytes()
 
@@ -235,6 +246,8 @@ USER appuser
         "baseline_installed_verified_at": installed["verified_at"],
         "database_baseline_revision": "0042_meal_inventory_links",
         "database_revision": "0043_notification_openings", "database_migration_required": True,
+        "database_baseline_schema_sha256": migration_test["baseline_schema_sha256"],
+        "database_target_schema_sha256": migration_test["target_schema_sha256"],
         "deployment_scope": "api-pwa-only", "management_modified": False, "android_modified": False,
         "site_modified": False, "dependencies_unchanged": True, "contains_credentials": False,
         "contains_real_data": False, "installed_on_server": False,
@@ -250,6 +263,8 @@ USER appuser
                                 for name, data in files.items() if name.startswith("api/alembic/")},
             "baseline_alembic_sha256": baseline_alembic_hashes,
             "pyproject_sha256": sha(files["api/pyproject.toml"].replace(b"\r\n", b"\n")),
+            "baseline_schema_sha256": migration_test["baseline_schema_sha256"],
+            "target_schema_sha256": migration_test["target_schema_sha256"],
         },
         "verification_summary": verify,
     }

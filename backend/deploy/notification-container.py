@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
 import os
 from pathlib import Path
 
@@ -65,7 +66,79 @@ def restricted(connection, role: str) -> None:
         raise ValueError("Application database role is unrestricted")
 
 
-def notification_state(connection, role: str, revision: str) -> None:
+def schema_snapshot(connection) -> dict:
+    """Stable public schema catalog, excluding data, owners, OIDs and ACL text."""
+    from sqlalchemy import text
+
+    tables = connection.execute(text(
+        "SELECT c.relname,c.relkind,c.relrowsecurity,c.relforcerowsecurity "
+        "FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace "
+        "WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','f') ORDER BY c.relname"
+    )).all()
+    result = {"relations": []}
+    for table, kind, rls, force_rls in tables:
+        args = {"name": table, "oid": "public." + table}
+        columns = connection.execute(text(
+            "SELECT column_name,udt_name,is_nullable,column_default,numeric_precision,numeric_scale,"
+            "character_maximum_length,ordinal_position FROM information_schema.columns "
+            "WHERE table_schema='public' AND table_name=:name ORDER BY ordinal_position"
+        ), args).all()
+        constraints = connection.execute(text(
+            "SELECT conname,pg_get_constraintdef(oid),convalidated "
+            "FROM pg_constraint WHERE conrelid=to_regclass(:oid) ORDER BY conname"
+        ), args).all()
+        indexes = connection.execute(text(
+            "SELECT indexname,indexdef FROM pg_indexes WHERE schemaname='public' AND tablename=:name ORDER BY indexname"
+        ), args).all()
+        policies = connection.execute(text(
+            "SELECT polname,polcmd,polpermissive,"
+            "ARRAY(SELECT CASE WHEN role_oid=0 THEN 'PUBLIC' ELSE pg_get_userbyid(role_oid)::text END "
+            "FROM unnest(polroles) AS roles(role_oid) ORDER BY 1),pg_get_expr(polqual,polrelid),"
+            "pg_get_expr(polwithcheck,polrelid) FROM pg_policy WHERE polrelid=to_regclass(:oid) ORDER BY polname"
+        ), args).all()
+        triggers = connection.execute(text(
+            "SELECT tgname,tgenabled,pg_get_triggerdef(oid) FROM pg_trigger "
+            "WHERE tgrelid=to_regclass(:oid) AND NOT tgisinternal ORDER BY tgname"
+        ), args).all()
+        view = connection.scalar(text("SELECT pg_get_viewdef(to_regclass(:oid),true) "
+                                      "WHERE :kind IN ('v','m')"), {**args, "kind": kind})
+        result["relations"].append({
+            "name": table, "kind": kind, "rls": rls, "force_rls": force_rls,
+            "columns": [tuple(row) for row in columns],
+            "constraints": [tuple(row) for row in constraints],
+            "indexes": [tuple(row) for row in indexes],
+            "policies": [tuple(row) for row in policies],
+            "triggers": [tuple(row) for row in triggers], "view": view,
+        })
+    functions = connection.execute(text(
+        "SELECT p.proname,pg_get_function_identity_arguments(p.oid),p.prokind,l.lanname,p.prosecdef,"
+        "p.proconfig,p.prosrc FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace "
+        "JOIN pg_language l ON l.oid=p.prolang WHERE n.nspname='public' "
+        "ORDER BY p.proname,pg_get_function_identity_arguments(p.oid)"
+    )).all()
+    enums = connection.execute(text(
+        "SELECT t.typname,e.enumlabel,e.enumsortorder FROM pg_type t "
+        "JOIN pg_namespace n ON n.oid=t.typnamespace JOIN pg_enum e ON e.enumtypid=t.oid "
+        "WHERE n.nspname='public' ORDER BY t.typname,e.enumsortorder"
+    )).all()
+    sequences = connection.execute(text(
+        "SELECT c.relname,s.seqstart,s.seqincrement,s.seqmin,s.seqmax,s.seqcache,s.seqcycle "
+        "FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace "
+        "JOIN pg_sequence s ON s.seqrelid=c.oid WHERE n.nspname='public' ORDER BY c.relname"
+    )).all()
+    result["functions"] = [tuple(row) for row in functions]
+    result["enums"] = [tuple(row) for row in enums]
+    result["sequences"] = [tuple(row) for row in sequences]
+    return result
+
+
+def schema_digest(connection) -> str:
+    encoded = json.dumps(schema_snapshot(connection), ensure_ascii=False, sort_keys=True,
+                         separators=(",", ":"), default=str).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def notification_state(connection, role: str, revision: str, contract: dict | None = None) -> None:
     from sqlalchemy import text
 
     restricted(connection, role)
@@ -73,6 +146,8 @@ def notification_state(connection, role: str, revision: str) -> None:
     if revision == BASELINE:
         if relation is not None:
             raise ValueError("Unexpected or partial notification schema")
+        if contract and schema_digest(connection) != contract.get("baseline_schema_sha256"):
+            raise ValueError("Installed 0042 database schema differs from the rehearsed baseline")
         return
     if revision != REVISION or relation is None:
         raise ValueError("Unexpected notification migration revision")
@@ -145,6 +220,8 @@ def notification_state(connection, role: str, revision: str) -> None:
         "WHERE c.oid='public.notification_openings'::regclass AND a.grantee=0)"
     )):
         raise ValueError("Notification receipts are exposed to PUBLIC")
+    if contract and contract.get("target_schema_sha256") and schema_digest(connection) != contract["target_schema_sha256"]:
+        raise ValueError("Installed 0043 database schema differs from the rehearsed target")
 
 
 def fingerprint(connection, names: list[str]) -> dict:
@@ -182,7 +259,7 @@ def catalog(connection, names: list[str]) -> dict:
     return result
 
 
-def migrate(engine, role: str, root: Path) -> str:
+def migrate(engine, role: str, root: Path, contract: dict) -> str:
     from alembic.migration import MigrationContext
     from alembic.operations import Operations
     from sqlalchemy import text
@@ -199,7 +276,7 @@ def migrate(engine, role: str, root: Path) -> str:
         connection.exec_driver_sql("SET LOCAL statement_timeout='300s'")
         connection.exec_driver_sql("LOCK TABLE public.alembic_version IN ACCESS EXCLUSIVE MODE")
         revision = connection.execute(text("SELECT version_num FROM public.alembic_version")).scalar_one()
-        notification_state(connection, role, revision)
+        notification_state(connection, role, revision, contract)
         if revision == REVISION:
             return "ALREADY"
         names = connection.execute(text(
@@ -222,7 +299,7 @@ def migrate(engine, role: str, root: Path) -> str:
             raise ValueError("Existing data or schema changed; migration rolled back")
         connection.execute(text("UPDATE public.alembic_version SET version_num=:revision"),
                            {"revision": REVISION})
-        notification_state(connection, role, REVISION)
+        notification_state(connection, role, REVISION, contract)
     return "MIGRATED"
 
 
@@ -241,14 +318,14 @@ def main(mode: str, contract: dict, database: str | None = None) -> None:
         if mode == "migrate":
             if state != "NEW":
                 raise ValueError("Migration requires the checked release image")
-            print(migrate(engine, role, Path.cwd()))
+            print(migrate(engine, role, Path.cwd(), contract))
         elif mode == "database":
             from sqlalchemy import text
 
             with engine.connect() as connection:
                 connection.exec_driver_sql("SET TRANSACTION READ ONLY")
                 revision = connection.execute(text("SELECT version_num FROM public.alembic_version")).scalar_one()
-                notification_state(connection, role, revision)
+                notification_state(connection, role, revision, contract)
                 print(revision)
         else:
             raise ValueError("Unknown notification release verification mode")

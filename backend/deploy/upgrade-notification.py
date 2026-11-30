@@ -27,6 +27,7 @@ API_CONTRACT = "0.15.0"
 MANAGEMENT_VERSION = "0.4.3"
 BASELINE_VERSION = "0.19.0"
 BASELINE_COMMIT = "bb05add3f01161fec876dd7f35dd0ac6da0bd9cd"
+BASELINE_MANIFEST_SHA256 = "25ebb8aa8f75f88a12b784ce0e4769bd355a063d84e15dc73c0f017d215b0e0b"
 BASELINE_REVISION = "0042_meal_inventory_links"
 REVISION = "0043_notification_openings"
 IMAGE = "khaneyar-api:v" + VERSION
@@ -63,10 +64,12 @@ class Installer(home.Installer):
         self.check = "release contract and complete incoming file hashes"
         m = self.manifest
         if (m.get("tag"), m.get("software_version"), m.get("api_source_contract"),
+                m.get("baseline_manifest_sha256"),
                 m.get("baseline_tag"), m.get("baseline_commit"), m.get("baseline_pwa_version"),
                 m.get("database_baseline_revision"), m.get("database_revision"),
                 m.get("database_migration_required"), m.get("management_version")) != (
-                "v" + VERSION, VERSION, API_CONTRACT, "v" + BASELINE_VERSION, BASELINE_COMMIT,
+                "v" + VERSION, VERSION, API_CONTRACT, BASELINE_MANIFEST_SHA256,
+                "v" + BASELINE_VERSION, BASELINE_COMMIT,
                 BASELINE_VERSION, BASELINE_REVISION, REVISION, True, MANAGEMENT_VERSION):
             raise ValueError("Unexpected notification release contract")
         manifest_hash = common.digest(self.bundle / "validation.json")
@@ -94,7 +97,6 @@ class Installer(home.Installer):
         current_web = common.tree(common.BASE / "web")
         if current_web != m["baseline_web_sha256"]:
             raise ValueError("Installed management web differs from 0.4.3 baseline")
-        self.system("is-active")
 
         common.STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
         journal_path = common.STATE / "journal.json"
@@ -111,6 +113,7 @@ class Installer(home.Installer):
                 raise ValueError("Incomplete pre-activation attempt requires review")
             self.quiesced = True
         else:
+            self.system("is-active")
             self.check = "installed PWA 0.19.0, API source 0.14.0, and database revision 0042"
             common.verify_tree(common.PWA, m["baseline_pwa_sha256"])
             if self.container("source", running=True) != "BASELINE":
