@@ -90,19 +90,22 @@ try {
     await page.keyboard.press('Home'); await expect(menu.locator('button').first()).toBeFocused();
     await page.keyboard.press('Enter'); await expect(menu.getByRole('button', { name: 'هزینه', exact: true })).toBeVisible();
     await page.keyboard.press('Escape'); await expect(menu.getByRole('button', { name: 'قلم خرید', exact: true })).toBeVisible();
-    await page.keyboard.press('Escape'); await expect(menu).toHaveCount(0);
+    await page.keyboard.press('Escape'); await expect(menu).toBeHidden();
     await expect(page.getByRole('button', { name: 'افزودن سریع', exact: true })).toBeFocused();
     await choose(page, 'تراکنش مالی'); await page.evaluate(() => history.back());
     await expect(menu.getByRole('button', { name: 'قلم خرید', exact: true })).toBeVisible();
-    await page.evaluate(() => history.back()); await expect(menu).toHaveCount(0);
+    await page.evaluate(() => history.back()); await expect(menu).toBeHidden();
     await page.getByRole('button', { name: 'افزودن سریع', exact: true }).click();
     await page.locator('.home-header, .hub-head').first().click({ position: { x: 10, y: 10 } });
-    await expect(menu).toHaveCount(0);
+    await expect(menu).toBeHidden();
     await page.context().close();
   });
   for (const width of [320, 360, 390, 1440]) await check('layout and inset form sheet at ' + width, async () => {
     const page = await session('full-owner', width);
     await page.getByRole('button', { name: 'افزودن سریع', exact: true }).click();
+    await page.locator('#quick-add-menu').evaluate(async node => {
+      await Promise.all(node.getAnimations().map(animation => animation.finished));
+    });
     const nav = await page.locator('.floating-navigation').boundingBox(), fab = await page.locator('.floating-quick-add').boundingBox();
     assert.ok(fab.y + fab.height <= nav.y, 'FAB above navigation');
     assert.ok(await page.locator('#quick-add-menu button').evaluateAll(items => items.every(node => node.getBoundingClientRect().height >= 44)));

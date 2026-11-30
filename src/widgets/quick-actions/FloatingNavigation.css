@@ -19,7 +19,9 @@
 .floating-quick-add[aria-expanded="true"] svg { transform: rotate(45deg); }
 .floating-quick-add.is-collapsed { min-inline-size: calc(var(--sp-6) * 2); padding: var(--sp-2); }
 .floating-quick-add.is-collapsed span { display: none; }
-.quick-add-menu { position: absolute; inset-inline-start: 0; inset-block-end: calc(100% + var(--sp-2)); z-index: 48; inline-size: min(calc(var(--sp-6) * 12), calc(100vw - var(--sp-4) * 2)); max-block-size: calc(var(--app-viewport-height, 100dvh) - var(--sp-9) - var(--sp-6) * 2 - var(--sp-3) - var(--sp-4) * 2 - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-2); border: 0; border-radius: var(--r-card); background: var(--card); color: var(--text); box-shadow: var(--shadow-md); pointer-events: auto; }
+/* منوی افزودن: ورود رو به بالا و خروج معکوس، با DOM پایدار و کنترل‌های inert. */
+.quick-add-menu { position: absolute; inset-inline-start: 0; inset-block-end: calc(100% + var(--sp-2)); z-index: 48; inline-size: min(calc(var(--sp-6) * 12), calc(100vw - var(--sp-4) * 2)); max-block-size: calc(var(--app-viewport-height, 100dvh) - var(--sp-9) - var(--sp-6) * 2 - var(--sp-3) - var(--sp-4) * 2 - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-2); border: 0; border-radius: var(--r-card); background: var(--card); color: var(--text); box-shadow: var(--shadow-md); pointer-events: none; opacity: 0; transform: translateY(var(--sp-6)); visibility: hidden; transition: transform var(--dur-med) var(--ease-out), opacity var(--dur-med) var(--ease-out), visibility 0s linear var(--dur-med); }
+.quick-add-menu.is-open { opacity: 1; transform: translateY(0); visibility: visible; pointer-events: auto; transition-delay: 0s; }
 .quick-add-heading { min-block-size: var(--sp-7); display: flex; align-items: center; margin: 0; padding-inline: var(--sp-2); color: var(--text-2); font-size: var(--fs-2); line-height: 1.8; }
 .quick-add-item, .quick-add-back { inline-size: 100%; min-block-size: var(--sp-8); display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2); border: 0; border-radius: var(--r-btn); background: transparent; color: var(--text); font: inherit; font-size: var(--fs-3); line-height: 1.8; text-align: start; }
 .quick-add-item > svg, .quick-add-back > svg { inline-size: var(--sp-5); block-size: var(--sp-5); flex-shrink: 0; }
@@ -41,4 +43,4 @@ body:has(.modal-overlay, .dp-overlay, dialog[open]) .mobile-page-back { display:
 .mobile-page-back:focus-visible, .floating-quick-add:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: var(--sp-1); }
 @media (display-mode: standalone) { .floating-access { inset-block-end: max(var(--sp-2), env(safe-area-inset-bottom)); } }
 @supports not (backdrop-filter: blur(1px)) { .floating-navigation, .floating-assistant { background: var(--navigation-solid); } }
-@media (prefers-reduced-motion: reduce) { .floating-quick-add, .floating-quick-add svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .floating-quick-add, .floating-quick-add svg, .quick-add-menu, .quick-add-menu * { transition: none !important; } }

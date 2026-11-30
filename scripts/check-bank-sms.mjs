@@ -86,7 +86,7 @@ async function check(name, run) {
 }
 
 try {
-  await check('notifications keeps a permanent SMS destination and selected inbox row records the intended message', async () => {
+  await check('notifications omits SMS while its original inbox still records the selected message', async () => {
     const page = await session();
     await api(page, '/sms', 'POST', { items: [{ raw_text: rawSms, amount: 250000, type: 'expense', date: '2026-11-19' }] });
     const pending = await api(page, '/sms?status=pending'), selectedId = pending.at(-1).id;
@@ -95,7 +95,9 @@ try {
     await page.locator('.sms-inbox-row').first().waitFor();
     await page.locator('.floating-navigation').getByRole('button', { name: /اعلان‌ها/ }).click();
     await page.locator('.notifications-page').waitFor();
-    await page.locator('.sms-inbox-link button').click(); await page.locator('.sms-page').waitFor();
+    assert.equal(await page.locator('.sms-inbox-link').count(), 0);
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('copy-workbench:navigate', { detail: { route: 'sms' } })));
+    await page.locator('.sms-page').waitFor();
     await page.locator('[data-sms-id="' + selectedId + '"]').click(); const sheet = pendingSheet(page);
     await sheet.getByRole('textbox', { name: 'مبلغ پیامک', exact: true }).fill('۳۵۰۰۰');
     const select = sheet.getByRole('combobox', { name: 'حساب پیامک', exact: true });
@@ -127,7 +129,8 @@ try {
     await page.waitForFunction(() => window.__COPY_PREVIEW_OBSERVED__ === true);
     await page.getByRole('button', { name: 'افزودن تراکنش', exact: true }).waitFor();
     await page.locator('.floating-navigation').getByRole('button', { name: /اعلان‌ها/ }).click();
-    await page.locator('.sms-inbox-link button').click();
+    assert.equal(await page.locator('.sms-inbox-link').count(), 0);
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('copy-workbench:navigate', { detail: { route: 'sms' } })));
     await page.locator('.sms-inbox-row').first().waitFor();
     assert.equal(await page.locator('.sms-inbox-row').count(), 1);
     await ready(page); await page.context().close();

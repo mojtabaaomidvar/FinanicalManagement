@@ -12,6 +12,8 @@ import type { NotificationPrefs } from "./notification.types";
 export interface NotificationState {
   prefs: NotificationPrefs;
   dismissed: string[];
+  /** Absent on older servers; each opaque key identifies one opened occurrence. */
+  opened?: string[];
 }
 
 /** به‌روزرسانیِ جزئی. فیلدِ غایب یعنی «دست نزن».
@@ -31,4 +33,5 @@ export interface NotificationRepository {
   /** بی‌خطر در برابرِ تکرار — دو بار زدن خطا نمی‌دهد. */
   dismiss(key: string): Promise<void>;
   undismiss(key: string): Promise<void>;
+  markOpened(key: string): Promise<void>;
 }

@@ -19,7 +19,7 @@ import { useApp } from "@/app/providers/AppProvider";
 import { Icon } from "@/shared/ui";
 import { buildCategoryResolver } from "@/domain/category/resolve";
 import type { AppNotification, NotificationDomain } from "@/domain/notification/notification.types";
-import { DOMAIN_LABELS } from "@/domain/notification/notification.types";
+import { notificationOpeningKey } from "@/domain/notification/notification.opening";
 import type { JoinRequest } from "@/domain/family/family.types";
 import type { Transaction } from "@/domain/transaction/transaction.types";
 import type { FamilyEvent } from "@/domain/event/event.types";
@@ -47,6 +47,12 @@ const DOMAIN_ICON: Partial<Record<NotificationDomain, string>> = {
   activities: "i-gift",
 };
 
+const NOTIFICATION_LABELS: Record<NotificationDomain, string> = {
+  recurring: "تراکنش دوره‌ای", bills: "قبض", event: "تقویم", membership: "عضویت",
+  tasks: "کار خانه", documents: "سند", equipment: "وسیلهٔ خانه", vehicles: "خودرو",
+  goals: "هدف و آرزو", activities: "برنامهٔ خانواده",
+};
+
 export function NotificationCenterFeature({
   m,
   form,
@@ -60,8 +66,6 @@ export function NotificationCenterFeature({
   onOpenGoal,
   onOpenActivity,
   onOpenCalendar,
-  sms,
-  onOpenSms,
 }: {
   m: NotificationsModel;
   form: TxFormModel;
@@ -76,8 +80,6 @@ export function NotificationCenterFeature({
   onOpenGoal?: (goalId: string) => void;
   onOpenActivity?: (activityId: string) => void;
   onOpenCalendar?: (dateIso: string) => void;
-  sms?: { count: number; loading: boolean; error: string | null };
-  onOpenSms?: () => void;
 }) {
   const { txs, events, cur, customCategories, bills, tasks, member } = useApp();
 
@@ -227,85 +229,36 @@ export function NotificationCenterFeature({
   }
 
   function act(n: AppNotification) {
-    if (n.ref.kind === "event") {
-      const event = eventById.get(n.ref.eventId);
-      if (!event || event.kind === "activity" || event.date !== n.ref.dateIso) return;
-      m.setOpen(false);
-      onOpenCalendar?.(event.date);
-      return;
-    }
-    if (n.ref.kind === "activities") {
-      const activityId = n.ref.activityId;
-      if (!m.activities.some((row) => row.id === activityId)) return;
-      m.setOpen(false);
-      onOpenActivity?.(activityId);
-      return;
-    }
-    if (n.ref.kind === "goals") {
-      const goalId = n.ref.goalId;
-      if (!m.goals.some((row) => row.id === goalId && row.ownerId === member?.id)) return;
-      m.setOpen(false);
-      onOpenGoal?.(goalId);
-      return;
-    }
-    if (n.ref.kind === "vehicles") {
-      m.setOpen(false);
-      onOpenVehicles(n.ref.vehicleId);
-      return;
-    }
-    if (n.ref.kind === "equipment") {
-      m.setOpen(false);
-      onOpenEquipment(n.ref.equipmentId);
-      return;
-    }
-    if (n.ref.kind === "documents") {
-      m.setOpen(false);
-      onOpenDocuments();
-      return;
-    }
-    if (n.ref.kind === "tasks") {
-      m.setOpen(false);
-      onOpenTasks();
-      return;
-    }
-    if (n.ref.kind === "recurring") {
-      const tx = txById.get(n.ref.txId);
-      if (!tx) return;
-      m.setOpen(false);
-      form.openForOccurrence(tx, n.ref.dueIso);
-      return;
-    }
-    if (n.ref.kind === "membership") {
-      m.setOpen(false);
-      onOpenJoinRequests();
-      return;
-    }
-    if (n.ref.kind === "bills") {
-      /* به صفحهٔ قبوض می‌رود، نه به فرمِ پرداخت: پرداخت حسابِ مبدأ می‌خواهد
-         و تصمیمش مالِ همان صفحه است. */
-      m.setOpen(false);
-      onOpenBills();
-      return;
-    }
+    const ref = n.ref;
+    const action = (() => {
+      if (ref.kind === "event") {
+        const event = eventById.get(ref.eventId);
+        return event && event.kind !== "activity" && event.date === ref.dateIso && onOpenCalendar
+          ? () => onOpenCalendar(event.date) : null;
+      }
+      if (ref.kind === "activities") return onOpenActivity && m.activities.some(row => row.id === ref.activityId)
+        ? () => onOpenActivity(ref.activityId) : null;
+      if (ref.kind === "goals") return onOpenGoal && m.goals.some(row => row.id === ref.goalId && row.ownerId === member?.id)
+        ? () => onOpenGoal(ref.goalId) : null;
+      if (ref.kind === "vehicles") return () => onOpenVehicles(ref.vehicleId);
+      if (ref.kind === "equipment") return () => onOpenEquipment(ref.equipmentId);
+      if (ref.kind === "documents") return onOpenDocuments;
+      if (ref.kind === "tasks") return onOpenTasks;
+      if (ref.kind === "membership") return onOpenJoinRequests;
+      if (ref.kind === "bills") return onOpenBills;
+      const tx = txById.get(ref.txId);
+      return tx ? () => form.openForOccurrence(tx, ref.dueIso) : null;
+    })();
+    if (!action) return;
+    void m.markOpened(n);
+    m.setOpen(false);
+    action();
   }
 
-  /* گروه‌بندی بر پایهٔ دامنه، با حفظِ ترتیبِ خودِ فهرست (که از قاعده‌های
-     دامنه می‌آید: گذشته → منتظر → نزدیک). پس گروهی که فوری‌ترین موردش
-     بالاتر است، خودش هم بالاتر می‌آید. */
-  const groups = useMemo(() => {
-    const out: { domain: AppNotification["domain"]; items: AppNotification[] }[] =
-      [];
-    for (const n of m.list) {
-      const last = out.find((g) => g.domain === n.domain);
-      if (last) last.items.push(n);
-      else out.push({ domain: n.domain, items: [n] });
-    }
-    return out;
-  }, [m.list]);
-
-  const displayedGroups = groups.map(group => ({ ...group, items: group.items.map(n => ({ n, text: label(n) }))
-    .filter((item): item is { n: AppNotification; text: { title: string; sub: string } } => item.text !== null) }))
-    .filter(group => group.items.length);
+  const displayedItems = m.list.flatMap(n => {
+    const text = label(n);
+    return text ? [{ n, text }] : [];
+  });
   return <AppPage className="page active notifications-page">
     <header className="app-header"><div className="header-title"><h1>اعلان‌ها</h1>
       <p>موضوع و توضیح هر یادآوری، در یک نگاه</p></div>
@@ -313,39 +266,35 @@ export function NotificationCenterFeature({
         <Icon name="i-repeat" size={21} /></button>
     </header>
     <div className="notifications-content">
-      {sms && onOpenSms ? <article className="notif-item sms-inbox-link">
-        <button type="button" className="notif-main" onClick={onOpenSms}>
-          <span className="notif-ic" aria-hidden="true"><Icon name="i-sms" size={20} /></span>
-          <span className="notif-txt"><b>پیامک‌های ثبت‌نشده</b>
-            <span>{sms.loading ? "در حال دریافت پیامک‌ها…" : sms.error ? "دریافت پیامک‌ها ناموفق بود؛ فهرست را دوباره بررسی کنید."
-              : sms.count ? /* @copy-text notifications.pending_sms */ `${toFa(sms.count)} پیامک برای ثبت یا ادامهٔ بررسی`
-                : "متن پیامک جدید وارد کنید یا بررسی‌های ناتمام را ادامه دهید."}</span></span>
-          <Icon name="i-arrow-l" size={17} />
-        </button>
-      </article> : null}
       <p className="notifications-note">یادآوری‌های تاریخ‌دار فقط برای امروز و فردا نمایش داده می‌شوند.</p>
       {m.onlineSummaryState?.loading ? <p role="status" className="section-hint">در حال دریافت اعلان‌ها…</p> : null}
       {m.onlineSummaryState?.failedSources.length ? <div className="notifications-error" role="alert">
         <span>بخشی از اطلاعات اعلان‌ها دریافت نشد.</span>
         <button type="button" className="link-btn" onClick={() => void m.reload()}>تلاش دوباره</button>
       </div> : null}
-      {!displayedGroups.length && !m.onlineSummaryState?.loading ? <p className="notifications-empty">فعلاً یادآوری‌ای ندارید.</p> : null}
-      <div className="notif-list">{displayedGroups.map(group => <section key={group.domain} className="notif-group">
-        <h2 className="notif-group-title">{DOMAIN_LABELS[group.domain]}<span>{toFa(group.items.length)}</span></h2>
-        {group.items.map(({ n, text }) => {
-          const clickable = n.ref.kind !== "event" || Boolean(onOpenCalendar);
-          return <article key={n.id} className={`notif-item sev-${n.severity}`}>
+      {!displayedItems.length && !m.onlineSummaryState?.loading ? <p className="notifications-empty">فعلاً یادآوری‌ای ندارید.</p> : null}
+      <div className="notif-list">{displayedItems.map(({ n, text }) => {
+          const clickable = n.ref.kind === "event" ? Boolean(onOpenCalendar)
+            : n.ref.kind === "activities" ? Boolean(onOpenActivity)
+              : n.ref.kind === "goals" ? Boolean(onOpenGoal) : true;
+          const isOpened = m.opened.has(notificationOpeningKey(n));
+          return <article key={n.id} data-notification-id={n.id} data-opened={isOpened}
+            className={`notif-item sev-${n.severity}${isOpened ? "" : " is-unopened"}`}>
             <div role="button" tabIndex={clickable ? 0 : -1} className="notif-main" aria-disabled={!clickable} onClick={() => { if (clickable) act(n); }}
               onKeyDown={event => { if (clickable && event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); act(n); } }}>
               {DOMAIN_ICON[n.domain] ? <span className="notif-ic" aria-hidden="true"><Icon name={DOMAIN_ICON[n.domain]} size={18} /></span> : null}
-              <span className="notif-txt"><b>{text.title}</b><span>{text.sub}</span></span>
+              <span className="notif-txt">
+                <span className="notif-heading"><b title={text.title}>{text.title}</b>
+                  <span className="notif-domain">{NOTIFICATION_LABELS[n.domain]}</span></span>
+                <span className="notif-detail">{text.sub}</span>
+              </span>
+              {!isOpened ? <span className="notif-unopened" role="img" aria-label="بازنشده" /> : null}
               <Icon name="i-arrow-l" size={16} />
             </div>
             {n.dismissible ? <button type="button" className="notif-skip" disabled={m.busy === n.id}
               onClick={() => void m.dismiss(n)}>نادیده بگیر</button> : null}
           </article>;
-        })}
-      </section>)}</div>
+        })}</div>
     </div>
   </AppPage>;
 }

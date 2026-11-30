@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
 from app.models.family import Member
-from app.models.notification import NotificationDismissal
+from app.models.notification import NotificationDismissal, NotificationOpening
 from app.schemas.data import NotificationPrefsOut, NotificationPrefsUpdate
 
 # همان دامنه‌های فعالِ §۷.۱. فهرستِ بسته است تا کلیدِ بی‌معنی در JSONB نرود؛
@@ -91,6 +91,10 @@ def get_prefs(db: Session, actor: Member) -> NotificationPrefsOut:
         domains=domains,
         lead_days=lead_days,
         dismissed=keys,
+        opened=list(db.scalars(select(NotificationOpening.key).where(
+            NotificationOpening.family_id == actor.family_id,
+            NotificationOpening.member_id == actor.id,
+        ))),
     )
 
 
@@ -166,4 +170,16 @@ def undismiss(db: Session, actor: Member, key: str) -> None:
             NotificationDismissal.key == (key or "").strip(),
         )
     )
+    db.commit()
+
+
+def mark_opened(db: Session, actor: Member, key: str) -> None:
+    """Record a first opening for this authenticated member only, idempotently."""
+    k = key.strip()
+    if (not k or len(k) > _MAX_KEY_LEN or k.split(":", 1)[0] not in _DOMAINS
+            or any(ord(char) < 32 for char in k)):
+        raise AppError("INVALID_INPUT", "شناسهٔ اعلان نامعتبر است.", 422)
+    db.execute(pg_insert(NotificationOpening).values(
+        family_id=actor.family_id, member_id=actor.id, key=k,
+    ).on_conflict_do_nothing(constraint="uq_notification_opening_member_key"))
     db.commit()

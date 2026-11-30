@@ -186,7 +186,7 @@ function makeData(scenario, now) {
   const dishes = [row(1501, { title: 'نمونه: غذای هفته', ingredients: [{ title: 'نمونه: برنج', qty: 2, unit: 'پیمانه' }, { title: 'نمونه: مرغ', qty: 1, unit: 'کیلوگرم' }] }),
     row(1502, { title: 'نمونه: صبحانه', ingredients: [{ title: 'نمونه: نان', qty: 1, unit: 'عدد' }] })];
   const mealEntries = [row(1511, { date: today, meal_type: 'lunch', dish_id: id(1501) }), row(1512, { date: date(1), meal_type: 'breakfast', dish_id: id(1502) })];
-  const prefs = { enabled: scenario.mode !== 'reminders-off', domains: {}, lead_days: {}, dismissed: [] };
+  const prefs = { enabled: scenario.mode !== 'reminders-off', domains: {}, lead_days: {}, dismissed: [], opened: [] };
   const data = { today, timestamp, family, members, actor, accounts, transactions, lists, inventory, tasks, bills, documents, equipment,
     vehicles, goals, activities, events, children, pets, dishes, mealEntries, prefs, home: { revision: 0, preferences: homePreferences() },
     categoryBudgets: [row(220, { category: 'food', amount: 1_000_000 }), row(221, { category: 'home', amount: 5_500_000 })],
@@ -721,6 +721,11 @@ export function handlePreviewRequest(session, request) {
     return response(data.prefs);
   }
   if (path === '/notifications/dismissals' && method === 'POST') { data.prefs.dismissed.push(body.key); return response(null, 204); }
+  if (path === '/notifications/openings' && method === 'POST') {
+    if (mode === 'errors') return error('SERVER', 'ثبت بازشدن اعلان ناموفق بود.', 503);
+    data.prefs.opened = [...new Set([...(data.prefs.opened || []), body.key])];
+    return response(null, 204);
+  }
   if (path.startsWith('/notifications/dismissals/') && method === 'DELETE') { data.prefs.dismissed = data.prefs.dismissed.filter(key => key !== decodeURIComponent(path.slice('/notifications/dismissals/'.length))); return response(null, 204); }
   if (path === '/events/sync-birthdays') return response(0);
   if (path === '/meals/ingredients/check' && method === 'POST') {

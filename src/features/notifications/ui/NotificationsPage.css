@@ -1,20 +1,28 @@
-.notifications-page { min-height: 100dvh; }
-.notifications-content { max-width: 552px; margin-inline: auto; padding: 0 16px 24px; }
-.notifications-page .app-header { top: 0; }
-.notifications-page .notifications-note { margin: 18px 0; color: var(--text-3); font-size: 12px; line-height: 1.7; }
-.notifications-page .notif-group-title { display: flex; align-items: center; justify-content: space-between; margin: 24px 0 10px; font-size: 14px; font-weight: 750; line-height: 1.5; }
-.notifications-page .notif-group-title > span { color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
-.notifications-page .notif-item { display: flex; align-items: stretch; gap: 0; padding: 0; margin-block: 9px; border: 1px solid var(--border); border-radius: 15px; background: var(--card); overflow: hidden; }
-.notifications-page .notif-main { display: flex; flex: 1; align-items: center; gap: 11px; min-width: 0; padding: 14px 12px; min-height: 78px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
-.notifications-page .notif-main:disabled { cursor: default; }
-.notifications-page .notif-ic { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 11px; color: var(--accent-strong); background: var(--accent-soft); }
+/* اعلان‌ها: فهرست یکپارچه، کارت کوتاه و برچسب موضوع روبه‌روی عنوان. */
+.notifications-page { min-block-size: 100dvh; }
+.notifications-content { max-inline-size: calc(var(--sp-6) * 23); margin-inline: auto; padding: 0 var(--sp-4) var(--sp-6); }
+.notifications-page .app-header { inset-block-start: 0; }
+.notifications-page .notifications-note { margin-block: var(--sp-3); color: var(--text-3); font-size: var(--fs-2); line-height: 1.9; }
+.notifications-page .notif-list { display: grid; gap: var(--sp-2); }
+.notifications-page .notif-item { display: flex; align-items: stretch; padding: 0; border: 1px solid var(--border-strong); border-radius: var(--r-card); background: var(--card); overflow: hidden; }
+.notifications-page .notif-main { display: flex; flex: 1; align-items: center; gap: var(--sp-2); min-inline-size: 0; padding: var(--sp-2) var(--sp-3); min-block-size: var(--sp-9); border: 0; background: transparent; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.notifications-page .notif-main[aria-disabled="true"] { cursor: default; }
+.notifications-page .notif-ic { display: grid; place-items: center; flex-shrink: 0; inline-size: var(--sp-7); block-size: var(--sp-7); border-radius: var(--r-btn); color: var(--accent-strong); background: var(--card-2); }
 .notifications-page .notif-main > svg { flex-shrink: 0; color: var(--text-3); }
-.notifications-page .notif-txt { display: grid; gap: 5px; flex: 1; min-width: 0; }
-.notifications-page .notif-txt > b, .notifications-page .notif-txt > span { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.notifications-page .notif-txt > b { font-size: 14px; font-weight: 700; line-height: 1.5; }
-.notifications-page .notif-txt > span { font-size: 12px; color: var(--text-2); line-height: 1.65; }
-.notifications-page .notif-skip { align-self: center; flex-shrink: 0; min-height: 44px; padding: 7px 9px; margin-inline-end: 3px; border: 0; border-radius: 10px; background: transparent; color: var(--text-3); font: inherit; font-size: 11px; cursor: pointer; }
-.notifications-page .notif-item.sev-overdue { border-color: var(--danger); }
-.notifications-page .notif-main:focus-visible, .notifications-page .notif-skip:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -3px; }
-.notifications-empty { padding: 22px 16px; border: 1px dashed var(--border-strong); border-radius: 15px; color: var(--text-2); font-size: 14px; line-height: 1.6; }
-.notifications-error { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: var(--card); color: var(--text-2); font-size: 13px; line-height: 1.6; }
+.notifications-page .notif-txt { display: grid; gap: var(--sp-1); flex: 1; min-inline-size: 0; }
+.notifications-page .notif-heading { display: flex; align-items: center; gap: var(--sp-2); min-inline-size: 0; }
+.notifications-page .notif-heading > b { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-3); font-weight: 600; line-height: 1.45; }
+.notifications-page .notif-domain { flex-shrink: 0; padding-inline: var(--sp-1); border-radius: var(--r-btn); background: var(--card-2); color: var(--text-2); font-size: var(--fs-1); line-height: 1.75; }
+.notifications-page .notif-detail { display: block; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-2); color: var(--text-2); line-height: 1.85; }
+.notifications-page .notif-skip { align-self: center; flex-shrink: 0; min-block-size: var(--sp-8); padding-inline: var(--sp-2); margin-inline-end: var(--sp-1); border: 0; border-radius: var(--r-btn); background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-1); line-height: 1.75; cursor: pointer; }
+
+/* بازنشده: تأکید تا انتخاب همان کارت، مستقل از شدت یا انجام کار. */
+.notifications-page .notif-item.is-unopened { border-color: var(--accent-strong); background: var(--accent-soft); }
+.notifications-page .is-unopened .notif-heading > b { font-weight: 700; }
+.notifications-page .notif-unopened { flex-shrink: 0; inline-size: var(--sp-2); block-size: var(--sp-2); border-radius: var(--r-pill); background: var(--accent-strong); }
+.notifications-page .notif-item.sev-overdue { border-inline-start-color: var(--danger); }
+.notifications-page .notif-main:focus-visible, .notifications-page .notif-skip:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: calc(var(--sp-1) * -1); }
+
+/* وضعیت‌ها: دریافت، خالی و خطا با همان ریتم و اندازهٔ متن کارت‌ها. */
+.notifications-empty { padding: var(--sp-4); border: 1px dashed var(--border-strong); border-radius: var(--r-card); color: var(--text-2); font-size: var(--fs-3); line-height: 1.9; }
+.notifications-error { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-card); background: var(--card); color: var(--text-2); font-size: var(--fs-2); line-height: 1.9; }

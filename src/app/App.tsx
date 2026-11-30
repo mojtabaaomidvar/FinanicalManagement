@@ -595,8 +595,6 @@ function MainShell({
         ) : null}
       {route === "notifications" ? <NotificationCenterFeature
         m={notif}
-        sms={{ count: pendingSms.list.length, loading: pendingSms.loading, error: pendingSms.loadError }}
-        onOpenSms={() => nav("sms")}
         form={form}
         joinRequests={notif.joinRequests}
         onOpenJoinRequests={() => navSettingsSection("joinRequests")}
@@ -633,7 +631,7 @@ function MainShell({
        </PageActivityContext.Provider>)}
       <FloatingNavigation home={route === "hub"} sections={route === "sections"} onHome={() => nav("hub")}
         onQuickAdd={quickAdd}
-        onSections={() => nav("sections")} notifications={route === "notifications"} count={notif.count + pendingSms.list.length}
+        onSections={() => nav("sections")} notifications={route === "notifications"} count={notif.count}
         onNotifications={() => nav("notifications")} hidden={form.open || pendingSms.open || assistant.open}
         onAssistant={() => { if (!form.open && !form.busy && !pendingSms.open) assistant.show(route); }} />
       <HouseholdAssistant model={assistant} offline={restricted} lists={shoppingLists} members={members}

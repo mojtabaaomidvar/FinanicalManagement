@@ -26,25 +26,39 @@ docstringِ `get_tenant_member` هشدار می‌دهد.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_tenant_member
 from app.db.session import get_db
+from app.db import notification_scope
 from app.models.family import Member
 from app.schemas.data import (
     DismissalCreate,
     NotificationPrefsOut,
     NotificationPrefsUpdate,
+    NotificationOpeningCreate,
 )
 from app.services import notifications as notif_service
 
 router = APIRouter(tags=["notifications"])
 
 
+def notification_member(
+    member: Member = Depends(get_tenant_member), db: Session = Depends(get_db),
+) -> Iterator[Member]:
+    notification_scope.bind_member(db, member.id)
+    try:
+        yield member
+    finally:
+        notification_scope.clear_member(db)
+
+
 @router.get("/notifications/prefs", response_model=NotificationPrefsOut)
 def get_notification_prefs(
-    member: Member = Depends(get_tenant_member),
+    member: Member = Depends(notification_member),
     db: Session = Depends(get_db),
 ) -> NotificationPrefsOut:
     return notif_service.get_prefs(db, member)
@@ -53,10 +67,20 @@ def get_notification_prefs(
 @router.patch("/notifications/prefs", response_model=NotificationPrefsOut)
 def update_notification_prefs(
     body: NotificationPrefsUpdate,
-    member: Member = Depends(get_tenant_member),
+    member: Member = Depends(notification_member),
     db: Session = Depends(get_db),
 ) -> NotificationPrefsOut:
     return notif_service.update_prefs(db, member, body)
+
+
+@router.post("/notifications/openings", status_code=status.HTTP_204_NO_CONTENT)
+def mark_notification_opened(
+    body: NotificationOpeningCreate,
+    member: Member = Depends(notification_member),
+    db: Session = Depends(get_db),
+) -> Response:
+    notif_service.mark_opened(db, member, body.key)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/notifications/dismissals", status_code=status.HTTP_204_NO_CONTENT)

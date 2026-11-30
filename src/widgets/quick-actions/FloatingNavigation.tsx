@@ -32,8 +32,7 @@ export function FloatingNavigation({ home, sections, onHome, onSections, onNotif
     if (!menuOpen) return;
     const closeOutside = (event: PointerEvent) => {
       if (event.target instanceof Node && !accessRef.current?.contains(event.target)) {
-        setMenuOpen(false);
-        setFinanceOpen(false);
+        closeMenu();
       }
     };
     document.addEventListener("pointerdown", closeOutside);
@@ -51,7 +50,7 @@ export function FloatingNavigation({ home, sections, onHome, onSections, onNotif
       if (event && event.target !== document && event.target !== scroller) return;
       const next = (scroller?.scrollTop ?? window.scrollY) > 32;
       setCollapsed(next);
-      if (next) { setMenuOpen(false); setFinanceOpen(false); }
+      if (next) closeMenu();
     };
     onScroll();
     document.addEventListener("scroll", onScroll, { passive: true, capture: true });
@@ -59,9 +58,10 @@ export function FloatingNavigation({ home, sections, onHome, onSections, onNotif
   }, [home, sections, notifications]);
 
   function closeMenu(restoreFocus = false) {
+    if (restoreFocus || accessRef.current?.querySelector(".quick-add-menu")?.contains(document.activeElement)) {
+      addButtonRef.current?.focus();
+    }
     setMenuOpen(false);
-    setFinanceOpen(false);
-    if (restoreFocus) requestAnimationFrame(() => addButtonRef.current?.focus());
   }
 
   function runQuickAdd(kind: QuickAddKind) {
@@ -103,10 +103,15 @@ export function FloatingNavigation({ home, sections, onHome, onSections, onNotif
     <div ref={accessRef} className="floating-quick-zone">
     <button ref={addButtonRef} type="button" className={`floating-quick-add${collapsed ? " is-collapsed" : ""}`}
       aria-label="افزودن سریع" aria-haspopup="true" aria-expanded={menuOpen}
-      aria-controls="quick-add-menu" onClick={() => menuOpen ? closeMenu(true) : setMenuOpen(true)}>
+      aria-controls="quick-add-menu" onClick={() => {
+        if (menuOpen) closeMenu(true);
+        else { setFinanceOpen(false); setMenuOpen(true); }
+      }}>
       <svg aria-hidden="true"><use href="#i-plus" /></svg><span aria-hidden="true">افزودن</span>
     </button>
-    {menuOpen ? <div id="quick-add-menu" className="quick-add-menu" role="group"
+    <div id="quick-add-menu" className={`quick-add-menu${menuOpen ? " is-open" : ""}`} role="group"
+      aria-hidden={!menuOpen} ref={element => { if (element) element.inert = !menuOpen; }}
+      onTransitionEnd={event => { if (event.target === event.currentTarget && event.propertyName === "opacity" && !menuOpen) setFinanceOpen(false); }}
       aria-label={financeOpen ? "نوع تراکنش مالی" : "گزینه‌های افزودن سریع"} onKeyDown={handleMenuKeyDown}>
       {financeOpen ? <>
         <button type="button" className="quick-add-back" onClick={() => setFinanceOpen(false)}>
@@ -135,7 +140,7 @@ export function FloatingNavigation({ home, sections, onHome, onSections, onNotif
           <svg className="quick-add-arrow" aria-hidden="true"><use href="#i-arrow-l" /></svg>
         </button>)}
       </>}
-    </div> : null}
+    </div>
     </div>
     </div>
   </div>;

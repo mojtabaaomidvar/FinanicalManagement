@@ -682,10 +682,16 @@ class NotificationPrefsOut(BaseModel):
     # شناسه‌های نادیده‌گرفته‌شده — همان‌جا برمی‌گردند تا کلاینت با یک
     # درخواست همه‌چیزِ لازم برای مشتق‌سازی را داشته باشد.
     dismissed: list[str]
+    opened: list[str] = Field(default_factory=list)
 
 
 class DismissalCreate(BaseModel):
     key: str
+
+
+class NotificationOpeningCreate(BaseModel):
+    model_config = {"extra": "forbid"}
+    key: str = Field(min_length=1, max_length=200)
 
 
 # ── §۱.۹ قبوض و شارژ ─────────────────────────────────────────

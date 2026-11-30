@@ -30,7 +30,7 @@ from app.models.holding import Holding
 from app.models.join_request import JoinRequest
 from app.models.meal import Dish, MealEntry
 from app.models.messaging import SmsBridge, SmsMessage, SmsNumber, SmsSender
-from app.models.notification import NotificationDismissal
+from app.models.notification import NotificationDismissal, NotificationOpening
 from app.models.pet import Pet
 from app.models.settings import AppSetting
 from app.models.shopping import InventoryItem, ShoppingItem, ShoppingList
@@ -67,6 +67,7 @@ __all__ = [
     "Holding",
     "JoinRequest",
     "NotificationDismissal",
+    "NotificationOpening",
     "Bill",
     "ShoppingList",
     "ShoppingItem",

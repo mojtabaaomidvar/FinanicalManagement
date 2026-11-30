@@ -20,6 +20,7 @@ type PrefsRow = {
   domains: Record<string, boolean> | null;
   lead_days: Record<string, number> | null;
   dismissed: string[] | null;
+  opened?: string[] | null;
 };
 
 /* ── ادغام با پیش‌فرض، نه جانشینیِ آن ──
@@ -52,7 +53,7 @@ function mapPrefs(r: PrefsRow): NotificationPrefs {
 }
 
 function mapState(r: PrefsRow): NotificationState {
-  return { prefs: mapPrefs(r), dismissed: r.dismissed ?? [] };
+  return { prefs: mapPrefs(r), dismissed: r.dismissed ?? [], opened: r.opened ?? [] };
 }
 
 export class RestNotificationRepository implements NotificationRepository {
@@ -77,6 +78,10 @@ export class RestNotificationRepository implements NotificationRepository {
 
   async dismiss(key: string): Promise<void> {
     await this.client.post<void>("/notifications/dismissals", { key });
+  }
+
+  async markOpened(key: string): Promise<void> {
+    await this.client.post<void>("/notifications/openings", { key });
   }
 
   async undismiss(key: string): Promise<void> {

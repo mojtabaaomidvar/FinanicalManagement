@@ -40,3 +40,10 @@ export class UndismissNotificationUseCase {
     return this.repo.undismiss(key);
   }
 }
+
+export class OpenNotificationUseCase {
+  constructor(private readonly repo: NotificationRepository) {}
+  execute(key: string): Promise<void> {
+    return this.repo.markOpened(key);
+  }
+}

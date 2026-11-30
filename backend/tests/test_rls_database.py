@@ -69,6 +69,7 @@ PROTECTED: tuple[str, ...] = (
     "meal_entries",
     "maintenance_records",
     "notification_dismissals",
+    "notification_openings",
     "pets",
     "shopping_items",
     "shopping_lists",
@@ -122,6 +123,10 @@ def _set_family(conn: Any, family_id: str | None) -> None:
     ).scalar() if family_id else None
     conn.execute(
         text("SELECT set_config('app.document_member_id', :mid, false)"),
+        {"mid": str(member_id) if member_id else ""},
+    )
+    conn.execute(
+        text("SELECT set_config('app.notification_member_id', :mid, false)"),
         {"mid": str(member_id) if member_id else ""},
     )
 
@@ -265,6 +270,12 @@ def _populate(client: Any, who: Actor) -> None:
     )
     assert dismissal.status_code == 204, dismissal.text
 
+    opening = client.post(
+        f"{API}/notifications/openings", headers=who.h,
+        json={"key": "event:rls:2026-11-30"},
+    )
+    assert opening.status_code == 204, opening.text
+
     # ── §۱.۸ خرید و انبار ──
     stock = client.post(
         f"{API}/inventory",
@@ -406,7 +417,8 @@ def test_protected_tables_have_a_fail_closed_family_policy(raw_sql: Any, table: 
         assert read[1] == create[1] == "PERMISSIVE"
         return
 
-    name = ("assistant_execution_scope" if table == "assistant_execution_receipts"
+    name = ("notification_openings_member_isolation" if table == "notification_openings"
+            else "assistant_execution_scope" if table == "assistant_execution_receipts"
             else f"{table}{POLICY_SUFFIX}")
     match = [r for r in rows if r[0] == name]
     assert match, f"پالیسیِ «{name}» نیست. پالیسی‌های موجود: {[r[0] for r in rows]}"
@@ -430,6 +442,9 @@ def test_protected_tables_have_a_fail_closed_family_policy(raw_sql: Any, table: 
         )
     if table == "assistant_execution_receipts":
         for part in ("member_id", "app.document_member_id"):
+            assert part in qual and part in with_check
+    if table == "notification_openings":
+        for part in ("member_id", "app.notification_member_id"):
             assert part in qual and part in with_check
 
 

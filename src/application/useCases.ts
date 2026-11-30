@@ -144,6 +144,7 @@ import {
 import {
   DismissNotificationUseCase,
   GetNotificationStateUseCase,
+  OpenNotificationUseCase,
   UndismissNotificationUseCase,
   UpdateNotificationPrefsUseCase,
 } from "./notification/notification.usecases";
@@ -341,6 +342,7 @@ export interface UseCases {
   /* §۷ — ساختِ فهرستِ اعلان use-case ندارد: تابعِ خالصِ
      domain/notification/deriveNotifications است. این چهار تا فقط ماندگاری‌اند. */
   getNotificationState: GetNotificationStateUseCase;
+  openNotification: OpenNotificationUseCase;
   updateNotificationPrefs: UpdateNotificationPrefsUseCase;
   dismissNotification: DismissNotificationUseCase;
   undismissNotification: UndismissNotificationUseCase;
@@ -555,6 +557,7 @@ export function createUseCases(c: Container): UseCases {
     deleteHolding: new DeleteHoldingUseCase(c.repos.holdings),
 
     getNotificationState: new GetNotificationStateUseCase(c.repos.notifications),
+    openNotification: new OpenNotificationUseCase(c.repos.notifications),
     updateNotificationPrefs: new UpdateNotificationPrefsUseCase(
       c.repos.notifications,
     ),

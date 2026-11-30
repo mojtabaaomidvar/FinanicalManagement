@@ -35,6 +35,8 @@ import type { Goal } from "@/domain/goal/goal.types";
 import type { Activity } from "@/domain/activity/activity.types";
 import { useTehranDay } from "@/shared/lib/useTehranDay";
 import { useOnline } from "@/shared/lib/useOnline";
+import { notificationOpeningKey } from "@/domain/notification/notification.opening";
+import { confirmOpening, mergeOpenings, readOpeningJournal, recordOpening } from "@/infrastructure/notificationOpeningJournal";
 
 const EMPTY_DOCUMENTS: HouseDocument[] = [];
 const EMPTY_EQUIPMENT: Equipment[] = [];
@@ -57,6 +59,8 @@ export interface NotificationsModel {
   busy: string | null;
   dismiss: (n: AppNotification) => Promise<void>;
   reload: () => Promise<void>;
+  opened: ReadonlySet<string>;
+  markOpened: (note: AppNotification) => Promise<void>;
   /** بیرون داده می‌شود چون UI برای ساختنِ برچسب («فلانی می‌خواهد عضو شود»)
    *  به خودِ ردیف نیاز دارد و قاعده‌های دامنه عمداً فقط `ref` می‌دهند. */
   joinRequests: JoinRequest[];
@@ -105,6 +109,12 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
   const [summarySnapshot, setSummarySnapshot] = useState<OnlineSummaryState & { scope: string } | null>(null);
   const [open, setOpenState] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const openingScope = family && member && phase === "ready" ? `${family.id}:${member.id}` : "";
+  const openingContext = useRef(openingScope);
+  openingContext.current = openingScope;
+  const [openingSnapshot, setOpeningSnapshot] = useState<{ scope: string; keys: string[] } | null>(null);
+  const opened = useMemo(() => new Set(openingSnapshot?.scope === openingScope
+    ? openingSnapshot.keys : readOpeningJournal(openingScope).opened), [openingSnapshot, openingScope]);
 
   const role = member?.role ?? "member";
   const online = useOnline();
@@ -166,6 +176,13 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
         if (!current()) return;
         setPrefs(state.prefs);
         setDismissed(new Set(state.dismissed));
+        const journal = mergeOpenings(openingScope, state.opened ?? []);
+        setOpeningSnapshot({ scope: openingScope, keys: journal.opened });
+        await Promise.allSettled(journal.pending.map(async key => {
+          await useCases.openNotification.execute(key);
+          const confirmed = confirmOpening(openingScope, key);
+          if (current()) setOpeningSnapshot({ scope: openingScope, keys: confirmed.opened });
+        }));
       })(),
       (async () => {
         if (member.membershipState !== "active") return;
@@ -224,7 +241,7 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
       })(),
     ]);
     if (current()) setSummarySnapshot({ scope, loading: false, failedSources });
-  }, [useCases, phase, role, member?.id, member?.status, member?.membershipState, family?.id, scope, restricted]);
+  }, [useCases, phase, role, member?.id, member?.status, member?.membershipState, family?.id, scope, restricted, openingScope]);
   useHouseholdRefresh(() => reload(true));
 
   useEffect(() => {
@@ -335,6 +352,20 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
     [useCases, busy, reload],
   );
 
+  const markOpened = useCallback(async (note: AppNotification) => {
+    if (!openingScope || openingContext.current !== openingScope) return;
+    const key = notificationOpeningKey(note);
+    if (opened.has(key)) return;
+    const journal = recordOpening(openingScope, key);
+    setOpeningSnapshot({ scope: openingScope, keys: journal.opened });
+    if (restricted || !useCases) return;
+    try {
+      await useCases.openNotification.execute(key);
+      const confirmed = confirmOpening(openingScope, key);
+      if (openingContext.current === openingScope) setOpeningSnapshot({ scope: openingScope, keys: confirmed.opened });
+    } catch { /* The member-scoped pending receipt is retried on the next reload. */ }
+  }, [openingScope, useCases, restricted, opened]);
+
   return {
     list,
     count: list.length,
@@ -343,6 +374,8 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
     busy,
     dismiss,
     reload,
+    opened,
+    markOpened,
     joinRequests,
     documents,
     equipment,
