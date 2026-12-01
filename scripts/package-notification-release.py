@@ -215,6 +215,9 @@ USER appuser
         raise ValueError("Release verification evidence is incomplete or stale")
     subprocess.run(["git", "merge-base", "--is-ancestor", verify["source_commit"], commit],
                    cwd=ROOT, check=True)
+    evidence_helper = module("notification_evidence_fingerprints", "scripts/finalize-notification-evidence.py")
+    if verify.get("source_sha256") != evidence_helper.source_hashes():
+        raise ValueError("Runtime or installer source changed after validation evidence was recorded")
     files["verification.json"] = (json.dumps(verify, indent=2, sort_keys=True) + "\n").encode()
     files["release-notes.md"] = (ROOT / "docs/deployment-notification-2026-11-30.md").read_bytes()
 
@@ -242,6 +245,7 @@ USER appuser
     manifest = {
         "tag": TAG, "source_commit": commit, "software_version": VERSION, "api_source_contract": API_CONTRACT,
         "management_version": MANAGEMENT_VERSION, "baseline_tag": "v" + BASELINE_VERSION,
+        "baseline_pwa_version": BASELINE_VERSION,
         "baseline_commit": BASELINE_COMMIT, "baseline_manifest_sha256": BASELINE_MANIFEST_SHA,
         "baseline_installed_verified_at": installed["verified_at"],
         "database_baseline_revision": "0042_meal_inventory_links",

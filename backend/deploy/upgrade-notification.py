@@ -11,7 +11,6 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -31,6 +30,8 @@ BASELINE_MANIFEST_SHA256 = "25ebb8aa8f75f88a12b784ce0e4769bd355a063d84e15dc73c0f
 BASELINE_REVISION = "0042_meal_inventory_links"
 REVISION = "0043_notification_openings"
 IMAGE = "khaneyar-api:v" + VERSION
+IDENTITY_STATE = Path("/var/lib/khaneyar-management")
+PREVIOUS_STATE = Path("/var/lib/khaneyar/releases/visual-0.19.0")
 
 common.STATE = Path("/var/lib/khaneyar/releases/notification-" + VERSION)
 common.BACKUPS = Path("/var/backups/khaneyar/notification-" + VERSION)
@@ -76,14 +77,15 @@ class Installer(home.Installer):
         common.verify_tree(self.bundle, m["files_sha256"] | {"validation.json": manifest_hash})
         for path in (common.BASE, common.DEPLOY, common.CONFIG, common.PWA, common.STATE, common.BACKUPS,
                      common.BASE / "source", common.BASE / "web", common.DEPLOY / ".env",
-                     common.DEPLOY / "docker-compose.release.json", common.DEPLOY / "management/runtime.json"):
+                     common.DEPLOY / "docker-compose.release.json", common.DEPLOY / "management/runtime.json",
+                     PREVIOUS_STATE):
             if any(item.is_symlink() for item in (path, *path.parents)):
                 raise ValueError("Linked installation path")
         self.cfg = json.loads(common.CONFIG.read_text(encoding="utf-8"))
         self.state_dir = Path(self.cfg.get("state_dir", ""))
         if (self.cfg.get("mode"), self.cfg.get("origin"), self.cfg.get("web_root"), self.state_dir) != (
                 "production", "https://supp.khaanehyar.ir", str(common.BASE / "web"),
-                Path("/var/lib/khaneyar-management")):
+                IDENTITY_STATE):
             raise ValueError("Unexpected management configuration")
         if any(item.is_symlink() for item in (self.state_dir, *self.state_dir.parents)):
             raise ValueError("Linked management identity path")
@@ -95,8 +97,17 @@ class Installer(home.Installer):
         self.check = "installed management 0.4.3 baseline and active service"
         common.verify_tree(common.BASE / "source", m["management_source_sha256"], cache=True)
         current_web = common.tree(common.BASE / "web")
-        if current_web != m["baseline_web_sha256"]:
+        if (any(current_web.get(name) != digest for name, digest in m["baseline_web_sha256"].items())
+                or any(not name.startswith("assets/") for name in current_web.keys() - m["baseline_web_sha256"].keys())):
             raise ValueError("Installed management web differs from 0.4.3 baseline")
+        previous_path = PREVIOUS_STATE / "journal.json"
+        if previous_path.is_symlink() or not previous_path.is_file():
+            raise ValueError("Completed 0.19.0 installation journal is required")
+        previous = json.loads(previous_path.read_text())
+        if ((previous.get("phase"), previous.get("manifest_sha256"), previous.get("new_pwa")) != (
+                "completed", BASELINE_MANIFEST_SHA256, m["baseline_pwa_sha256"])
+                or previous.get("protected", {}).get("management_web") != current_web):
+            raise ValueError("Completed 0.19.0 installation inventory differs")
 
         common.STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
         journal_path = common.STATE / "journal.json"
@@ -109,6 +120,8 @@ class Installer(home.Installer):
             self.backup = Path(self.journal["backup"])
             if self.backup.parent != common.BACKUPS or not self.backup.is_dir() or self.backup.is_symlink():
                 raise ValueError("Invalid retained backup path")
+            if self.journal.get("phase") not in {"activated", "completed"}:
+                raise ValueError("Retained installation phase requires review")
             if not self.journal.get("activated"):
                 raise ValueError("Incomplete pre-activation attempt requires review")
             self.quiesced = True
@@ -130,7 +143,7 @@ class Installer(home.Installer):
             self.save(manifest_sha256=manifest_hash, backup=str(self.backup),
                       config_sha256=common.digest(common.CONFIG), pwa_sha256=m["pwa_sha256"],
                       management_source_sha256=m["management_source_sha256"],
-                      management_web_sha256=m["baseline_web_sha256"],
+                      management_web_sha256=current_web,
                       runtime_sha256=common.digest(runtime), phase="preflight")
         self.log = (self.backup / "install.log").open("ab", buffering=0)
 
@@ -296,12 +309,28 @@ class Installer(home.Installer):
                 self.log.close()
 
 
+def main():
+    import fcntl
+
+    if os.geteuid() != 0 or len(sys.argv) != 2:
+        raise SystemExit("Run as root in VNC: python3 upgrade-notification.py EXTRACTED_BUNDLE")
+    os.umask(0o077)
+    for tool in ("docker", "systemctl"):
+        if not shutil.which(tool):
+            raise ValueError("Required installation tool missing: " + tool)
+    with contextlib.ExitStack() as stack:
+        for path in (Path("/var/lock/khaneyar-release.lock"), common.BASE / ".web-upgrade.lock",
+                     Path("/var/backups/khaneyar/management/.operation.lock")):
+            if any(item.is_symlink() for item in (path, *path.parents)):
+                raise ValueError("Linked installation lock path")
+            stream = stack.enter_context(path.open("a"))
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        Installer(Path(sys.argv[1]).resolve(strict=True)).apply()
+
+
 if __name__ == "__main__":
     try:
-        if os.geteuid() != 0 or len(sys.argv) != 2:
-            raise SystemExit("Run as root in VNC: python3 upgrade-notification.py EXTRACTED_BUNDLE")
-        os.umask(0o077)
-        home.main(Installer)
+        main()
     except Exception as error:
         print("Notification upgrade stopped: " + type(error).__name__ + "; inspect the protected log.",
               file=sys.stderr)

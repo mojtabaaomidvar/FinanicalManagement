@@ -43,6 +43,12 @@ try {
     await expect(page.locator(`[data-notification-id="${id}"]`)).toHaveAttribute('data-opened', 'true');
     assert.ok(await page.locator('.is-unopened').count() > 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await page.evaluate(themeName => document.documentElement.dataset.theme = themeName, theme);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await page.waitForFunction(themeName => {
+      const color = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).slice(0, 3).map(Number);
+      return themeName === 'dark' ? Math.max(...color) < 100 : Math.min(...color) > 180;
+    }, theme);
     const image = resolve(output, `notifications-${width}-${theme}-${reducedMotion}.png`);
     await page.screenshot({ path: image, animations: 'disabled' });
     result.screenshots.push(image);

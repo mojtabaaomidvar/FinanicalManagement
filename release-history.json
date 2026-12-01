@@ -2,7 +2,7 @@
   "schema_version": 1,
   "releases": [
     {
-      "id": "pwa-0.20.0", "component": "pwa", "version": "0.20.0", "released_on": "2026-11-30", "notes_status": "complete",
+      "id": "pwa-0.20.0", "component": "pwa", "version": "0.20.0", "released_on": "2026-12-01", "notes_status": "complete",
       "user_notes": {
         "summary": "اعلان‌های خانه خلوت‌تر و فشرده‌تر شده‌اند و بازشدن هر یادآور برای هر عضو جدا ثبت می‌شود.",
         "features": [{ "id": "member-notification-open-state", "text": "هر عضو می‌تواند یادآورهای بازنشدهٔ خودش را ببیند؛ بازکردن یادآور توسط یک عضو، وضعیت عضو دیگر را تغییر نمی‌دهد." }],

@@ -22,7 +22,7 @@ def normalized_tree(root: Path) -> dict[str, str]:
             raise ValueError("Linked source")
         if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
             value = path.read_bytes()
-            if path.suffix in {".py", ".json", ".mako", ".ini", ".toml"}:
+            if path.suffix in {".py", ".json", ".mako", ".ini", ".toml"} or path.name == "LICENSE":
                 value = value.replace(b"\r\n", b"\n")
             result[path.relative_to(root).as_posix()] = hashlib.sha256(value).hexdigest()
     return result

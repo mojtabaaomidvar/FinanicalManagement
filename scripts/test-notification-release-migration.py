@@ -78,8 +78,6 @@ with tempfile.TemporaryDirectory(prefix="notification-release-test-", dir=scratc
                 connection.exec_driver_sql("GRANT USAGE,CREATE ON SCHEMA public TO notification_app")
                 connection.exec_driver_sql("GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO notification_app")
                 connection.exec_driver_sql("GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO notification_app")
-                connection.exec_driver_sql("CREATE TABLE notification_release_probe (id integer primary key, value text not null)")
-                connection.exec_driver_sql("INSERT INTO notification_release_probe VALUES (1,'retained')")
                 family_a, family_b = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
                 member_a, member_b = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
                 connection.execute(text("INSERT INTO families(id,name,code) VALUES (:id,'A','A')"), {"id": family_a})
@@ -88,7 +86,6 @@ with tempfile.TemporaryDirectory(prefix="notification-release-test-", dir=scratc
                                    {"id": member_a, "family": family_a})
                 connection.execute(text("INSERT INTO members(id,family_id,name) VALUES (:id,:family,'B')"),
                                    {"id": member_b, "family": family_a})
-                connection.exec_driver_sql("GRANT SELECT,INSERT ON notification_release_probe TO notification_app")
 
             spec = importlib.util.spec_from_file_location("notification_release_container",
                                                           ROOT / "backend/deploy/notification-container.py")
@@ -122,7 +119,7 @@ with tempfile.TemporaryDirectory(prefix="notification-release-test-", dir=scratc
             assert helper.migrate(admin, "notification_app", BACKEND, contract) == "ALREADY"
             with admin.connect() as connection:
                 assert connection.scalar(text("SELECT version_num FROM alembic_version")) == helper.REVISION
-                assert connection.execute(text("SELECT value FROM notification_release_probe WHERE id=1")).scalar_one() == "retained"
+                assert connection.execute(text("SELECT name FROM families WHERE code='A'")).scalar_one() == "A"
                 family_a = connection.execute(text("SELECT id FROM families WHERE code='A'")).scalar_one()
                 family_b = connection.execute(text("SELECT id FROM families WHERE code='B'")).scalar_one()
                 member_a = connection.execute(text("SELECT id FROM members WHERE name='A'")).scalar_one()
@@ -148,7 +145,7 @@ with tempfile.TemporaryDirectory(prefix="notification-release-test-", dir=scratc
                         connection.execute(text("SELECT set_config('app.family_id',:value,true)"), {"value": str(family_b)})
                         assert connection.scalar(text("SELECT count(*) FROM notification_openings")) == 0
                 result["checks"] = ["migration rehearsal from exact 0042 baseline", "migration idempotency",
-                                    "existing probe data preserved", "RLS isolated by family and member",
+                                    "existing family data preserved", "RLS isolated by family and member",
                                     "restricted grants and target schema verified"]
                 result["baseline_schema_sha256"] = baseline_schema
                 result["target_schema_sha256"] = target_schema

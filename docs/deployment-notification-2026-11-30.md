@@ -1,6 +1,6 @@
 # KhanehYar PWA/API 0.20.0 — KY-002 / KY-031
 
-Release date: 2026-11-30. This release continues KY-002 and includes the notification behavior requested as KY-031. It does not close the full KY-002 roadmap or claim real-phone/screen-reader acceptance.
+Release candidate prepared on 2026-11-30; intended publication date: 2026-12-01. This release continues KY-002 and includes the notification behavior requested as KY-031. It does not close the full KY-002 roadmap or claim real-phone/screen-reader acceptance.
 
 ## User changes
 
