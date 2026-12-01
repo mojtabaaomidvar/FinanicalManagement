@@ -9,7 +9,7 @@
 .home-text-button:hover { background: var(--accent-soft); }
 .home-quick-access { margin-block-end: var(--sp-4); }
 .home-quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
-.home-shortcut { position: relative; min-inline-size: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--card); }
+.home-shortcut { position: relative; min-inline-size: 0; overflow: hidden; border: 0; border-radius: var(--r-card); background: var(--surface-soft); box-shadow: var(--shadow-1); }
 .home-modules .home-shortcut-main { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); inline-size: 100%; min-block-size: var(--sp-10); padding: var(--sp-3); text-align: start; }
 .home-shortcut-main b { font-size: var(--fs-2); font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
 .home-shortcut .hub-tile-ic { inline-size: var(--sp-7); block-size: var(--sp-7); }
@@ -30,7 +30,7 @@
 .home-group-head h2 { flex: 1; font-size: var(--fs-4); font-weight: 700; line-height: 1.45; margin: 0; }
 .home-group-count { font-size: var(--fs-2); color: var(--text-2); white-space: nowrap; }
 .home-group-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
-.home-module-tile { position: relative; min-inline-size: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--card); }
+.home-module-tile { position: relative; min-inline-size: 0; overflow: hidden; border: 0; border-radius: var(--r-card); background: var(--surface-soft); box-shadow: var(--shadow-1); }
 .home-modules .home-module-main { display: flex; flex-direction: column; gap: var(--sp-2); inline-size: 100%; block-size: 100%; min-block-size: var(--sp-10); padding: var(--sp-3); text-align: start; }
 .home-module-top { display: flex; align-items: flex-start; gap: var(--sp-2); padding-inline-end: var(--sp-7); min-block-size: var(--sp-7); }
 .home-module-top b { font-size: var(--fs-3); font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
@@ -39,3 +39,11 @@
 .home-module-sub { display: block; font-size: var(--fs-2); color: var(--text-2); line-height: 1.85; overflow-wrap: anywhere; }
 .home-empty-group { grid-column: 1/-1; margin: 0; padding: var(--sp-4); border: 1px dashed var(--border-strong); border-radius: var(--r-card); color: var(--text-2); font-size: var(--fs-2); line-height: 1.85; }
 @media (max-width: 360px) { .home-module-top .hub-tile-ic { display: none; } }
+
+/* صفحهٔ بخش‌ها روی نمایشگر بزرگ گروه‌بندی می‌شود، نه کاشی‌های بسیار کشیده. */
+@media (min-width: 768px) {
+  .home-catalog { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-6); align-items: start; }
+  .home-group { margin-block-end: 0; padding: var(--sp-4); border-radius: var(--r-xl); background: var(--surface-neutral); }
+  .home-group-grid { gap: var(--sp-3); }
+  .home-quick-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-3); }
+}

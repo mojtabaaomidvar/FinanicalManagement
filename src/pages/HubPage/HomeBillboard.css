@@ -1,7 +1,7 @@
 /* کارت اصلی خانه: زمینهٔ آرام، یک تأکید و همان چهار مقصد و جابه‌جایی موجود. */
 .home-billboard { margin-block: var(--sp-2) var(--sp-3); }
 .home-billboard-deck { display: grid; position: relative; isolation: isolate; overflow: hidden; border-radius: var(--r-card); touch-action: pan-y pinch-zoom; user-select: none; }
-.home-billboard-stage { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: var(--sp-3); grid-area: 1 / 1; min-inline-size: 0; min-block-size: calc(var(--sp-10) * 2); padding: var(--sp-4); border: 1px solid var(--border-strong); border-radius: var(--r-card); background: var(--home-feature-bg); color: var(--text); font-kerning: normal; letter-spacing: 0; transform-origin: center bottom; touch-action: pan-y pinch-zoom; }
+.home-billboard-stage { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: var(--sp-3); grid-area: 1 / 1; min-inline-size: 0; min-block-size: calc(var(--sp-10) * 2); padding: var(--sp-5); border: 0; border-radius: var(--r-xl); background: radial-gradient(ellipse at 0% 0%, var(--ambient-mint), transparent 70%), var(--home-feature-bg); color: var(--text); font-kerning: normal; letter-spacing: 0; transform-origin: center bottom; touch-action: pan-y pinch-zoom; }
 .home-billboard-composition { display: grid; grid-template-columns: minmax(0, 1fr) var(--sp-10); align-items: center; gap: var(--sp-2); flex: 1; }
 .home-billboard-copy { min-inline-size: 0; }
 .home-billboard-eyebrow { display: flex; align-items: center; gap: var(--sp-1); margin: 0 0 var(--sp-1); font-size: var(--fs-2); line-height: 1.85; color: var(--accent-strong); }
@@ -39,3 +39,11 @@
 .home-billboard-controls button:focus-visible { outline-offset: -4px; }
 @media (max-width: 360px) { .home-billboard-composition { grid-template-columns: minmax(0, 1fr) var(--sp-9); } .home-billboard-copy h2 { font-size: var(--fs-5); } }
 @media (prefers-reduced-motion: reduce) { .home-billboard-stage { transition: none !important; } }
+
+/* دسکتاپ: متن و اقدام از فضای واقعی بهره می‌برند؛ تصویر نقش فرعی دارد. */
+@media (min-width: 768px) {
+  .home-billboard-stage { min-block-size: calc(var(--sp-10) * 2 + var(--sp-7)); padding: var(--sp-7); gap: var(--sp-5); }
+  .home-billboard-composition { grid-template-columns: minmax(0, 1fr) calc(var(--sp-9) * 2); gap: var(--sp-7); }
+  .home-billboard-copy h2 { font-size: var(--fs-7); }
+  .home-billboard-description { font-size: var(--fs-3); }
+}

@@ -1,4 +1,4 @@
-.support-shell { --support-ink:#20372e; --support-muted:#65756d; --support-paper:#f4f6f2; --support-line:#dce4dc; min-height:100dvh; display:flex; background:var(--support-paper); color:var(--support-ink); font-family:Vazirmatn,sans-serif; font-size:15px; line-height:1.45; font-feature-settings:"kern" 1; text-rendering:optimizeLegibility; }
+.support-shell { --support-ink:var(--text); --support-muted:var(--text-2); --support-paper:var(--bg); --support-line:var(--border-strong); min-height:100dvh; display:flex; background:radial-gradient(ellipse at 100% 0%,var(--ambient-mint),transparent 55%),var(--support-paper); color:var(--support-ink); font-family:var(--font-sans); font-size:var(--fs-3); line-height:var(--line-body); font-feature-settings:"kern" 1; text-rendering:optimizeLegibility; }
 .support-shell * { box-sizing:border-box; }
 .support-shell button,.support-shell input,.support-shell select { font:inherit; }
 .support-shell button,.support-shell a { -webkit-tap-highlight-color:transparent; }
@@ -10,7 +10,7 @@
 .support-shell h1,.support-shell h2,.support-shell p { margin:0; }
 .support-shell h1 { font-size:clamp(23px,2.2vw,30px); font-weight:700; }
 .support-shell h2 { font-size:18px; font-weight:600; }
-.support-shell p { max-width:65ch; }
+.support-shell p { max-inline-size:44em; }
 .support-sidebar { position:sticky; top:0; width:244px; height:100dvh; flex-shrink:0; background:#213a2f; color:#f8faf4; padding:32px 22px; display:flex; flex-direction:column; }
 .support-brand { display:flex; align-items:center; gap:12px; }
 .support-brand img { width:44px; height:44px; }
@@ -124,3 +124,28 @@
 .support-catalog-edit { display: grid; gap: 12px; flex-basis: 100%; min-inline-size: 0; }
 .support-catalog-edit label { display: grid; gap: 6px; min-inline-size: 0; }
 .support-catalog-edit :is(input, select) { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; }
+
+/* پشتیبانی: همان سطح و قلم برنامه، با ناوبری مستقل و جدول‌های عملیاتی. */
+.support-shell button { background:var(--surface-elevated); color:var(--text); border-color:var(--input-border); }
+.support-shell :is(.support-section, .support-metric, .support-auth-card) { border:0; border-radius:var(--r-card); background:var(--surface-soft); box-shadow:var(--shadow-1); padding:var(--sp-6); }
+.support-shell .support-auth-card { background:var(--surface-floating); border-radius:var(--r-xl); box-shadow:var(--shadow-3); }
+.support-shell.support-auth { background:radial-gradient(ellipse at 0% 0%,var(--ambient-mint),transparent 55%),var(--bg); }
+.support-shell .support-sidebar { background:var(--brand-navy); color:var(--on-navy); }
+.support-shell .support-sidebar nav button { color:var(--on-navy-muted); }
+.support-shell .support-sidebar nav button[aria-current] { background:var(--brand-surface); color:var(--brand-navy); }
+.support-shell .support-sidebar-footer button { background:transparent; color:var(--on-navy); }
+.support-shell .support-metric-accent { background:var(--accent-soft); }
+.support-shell .support-metric-accent span { color:var(--accent-strong); }
+.support-shell .support-primary { background:var(--accent); color:var(--accent-text); border-color:transparent; }
+.support-shell :is(h1,h2,strong) { line-height:var(--line-heading); letter-spacing:0; }
+.support-shell :is(button,input:not([type="checkbox"]),select) { min-block-size:var(--sp-8); border-radius:var(--r-btn); padding:var(--sp-2) var(--sp-3); }
+.support-shell :is(input,select) { background:var(--surface-elevated); border-color:var(--input-border); }
+.support-shell :is(button,a,input,select):focus-visible { outline-color:var(--accent); }
+.support-shell :is(.support-code,.support-stage) code { color:var(--text-2); }
+.support-shell tbody tr:nth-child(even) { background:var(--surface-neutral); }
+.support-shell .support-chart-track { background:var(--surface-neutral); }
+.support-shell .support-chart i { background:var(--accent); }
+.support-shell .support-badge { border-radius:var(--r-pill); font-size:var(--fs-2); background:var(--surface-neutral); color:var(--text-2); }
+.support-shell .support-badge-active { background:var(--income-soft); color:var(--income); }
+.support-shell .support-badge-pending { background:var(--warn-soft); color:var(--warn); }
+.support-shell :is(.support-badge-rejected,.support-badge-suspended) { background:var(--danger-soft); color:var(--danger); }

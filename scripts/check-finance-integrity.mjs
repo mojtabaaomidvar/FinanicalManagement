@@ -30,17 +30,28 @@ async function session(route = 'sms', scenario = 'sms-pending', history = false)
     assert.ok(original.includes("location.port !== '5701'"));
     await interception.fulfill({ response, body: original.replace("location.port !== '5701'", `location.port !== '${new URL(base).port}'`) });
   });
-  if (history) await context.route('**/api/v1/transactions', async interception => {
-    if (interception.request().method() !== 'GET') return interception.continue();
-    const response = await interception.fetch(), rows = await response.json();
-    await interception.fulfill({ response, json: rows.map(row => row.type === 'income' && row.category === 'salary'
-      ? { ...row, category: 'food', note: 'Historical user note' } : row) });
-  });
   const preview = await context.request.post(base + '/__copy/preview', {
     headers: { Origin: base, 'X-Copy-Workbench-Token': token }, data: { route, scenarioId: scenario },
   });
   assert.equal(preview.status(), 200);
   const page = await context.newPage(); page.setDefaultTimeout(15000); page.calls = [];
+  // This scenario changes only the fixture response. Avoid a second asynchronous
+  // route.fulfill racing the fixture bridge / context teardown in Playwright.
+  if (history) await page.addInitScript(() => {
+    const originalFetch = window.fetch;
+    window.fetch = async (...args) => {
+      const response = await originalFetch(...args);
+      const [input, options] = args;
+      const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+      const method = options?.method ?? (input instanceof Request ? input.method : 'GET');
+      if (url.pathname !== '/api/v1/transactions' || method.toUpperCase() !== 'GET' || !response.ok) return response;
+      const rows = await response.clone().json();
+      return new Response(JSON.stringify(rows.map(row => row.type === 'income' && row.category === 'salary'
+        ? { ...row, category: 'food', note: 'Historical user note' } : row)), {
+        status: response.status, statusText: response.statusText, headers: response.headers,
+      });
+    };
+  });
   page.on('pageerror', error => results.errors.push(error.message));
   page.on('request', request => { if (request.method() === 'POST') page.calls.push(new URL(request.url()).pathname); });
   await page.goto(base + (await preview.json()).url);
@@ -113,6 +124,7 @@ try {
     assert.equal((await api(page, '/transactions')).body.length, before + 2);
     await navigate(page, 'transactions');
     const item = page.locator('.tx-item').filter({ hasText: 'Online payment lifecycle' });
+    await item.waitFor({ state: 'visible' });
     assert.equal(await item.count(), 1);
     const details = await openTransaction(page, item);
     await details.getByText('کارمزد انتقال:', { exact: false }).waitFor();

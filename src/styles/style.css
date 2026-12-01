@@ -1,157 +1,14 @@
 /* ═══════════════════════════════════════════════════════════
    خانه یار — دستیار مالی خانواده
    Design tokens برند: سرمه‌ای + سبز زمردی، تم روشن پیش‌فرض (RTL)
-   Radius: دکمه/اینپوت ۸px · کارت ۱۲px (flat، بدون گرادیان)
+   توکن‌های مشترک در design-tokens.css و سطوح در design-system.css هستند.
    ═══════════════════════════════════════════════════════════ */
 
 /* فونت وزیرمتن — بسته npm (local) به‌جای CDN که در ایران لود نمی‌شود
    نسخه Variable: یک فایل woff2 برای همه وزن‌ها (۱۰۰–۹۰۰) */
 @import "vazirmatn/Vazirmatn-Variable-font-face.css";
 
-/* ─────────── Tokens ─────────── */
-:root {
-  /* type */
-  --font-sans:
-    "Vazirmatn", -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
-
-  /* radius — قوانین برند: دکمه/اینپوت ۸، کارت ۱۲ */
-  --r-sm: 8px;
-  --r-md: 8px;
-  --r-lg: 12px;
-  --r-xl: 12px;
-  --r-pill: 999px;
-  /* نام‌های مشترک کنترل و کارت، روی همان شعاع‌های موجود. */
-  --r-btn: var(--r-md);
-  --r-card: var(--r-lg);
-
-  /* brand palette */
-  --brand-navy: #0d1b2a;
-  --brand-green: #10b981;
-  --brand-green-light: #22c55e;
-  --brand-surface: #e6f7f0;
-  --brand-neutral: #6b7280;
-
-  /* spacing */
-  --sp-1: 4px;
-  --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-5: 20px;
-  --sp-6: 24px;
-  --sp-7: 32px;
-  --sp-8: 44px;
-  --sp-9: 64px;
-  --sp-10: 96px;
-
-  /* نردبان تایپ مشترک؛ بخش غذا از اندازه‌های نام‌دار استفاده می‌کند. */
-  --fs-1: 11.5px;
-  --fs-2: 13px;
-  --fs-3: 14px;
-  --fs-4: 16px;
-  --fs-5: 18px;
-  --fs-6: 21px;
-  --fs-7: 26px;
-
-  /* motion */
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-fast: 160ms;
-  --dur-med: 280ms;
-
-  /* semantic — سبز = موفق/درآمد، قرمز فقط هشدار مالی */
-  --income: #22c55e;
-  --income-soft: rgba(34, 197, 94, 0.12);
-  --expense: #ef4444;
-  --expense-soft: rgba(239, 68, 68, 0.1);
-  --warn: #f59e0b;
-  --warn-soft: rgba(245, 158, 11, 0.14);
-
-  /* chart palette */
-  --c1: #10b981;
-  --c2: #60a5fa;
-  --c3: #fbbf24;
-  --c4: #f472b6;
-  --c5: #a78bfa;
-  --c6: #fb923c;
-  --c7: #2dd4bf;
-  --c8: #e879f9;
-}
-
-/* ─────────── Light theme (پیش‌فرض برند — کاغذی و آرام) ─────────── */
-:root {
-  --bg: #f8f7f4;
-  --bg-elev: #ffffff;
-  --card: #ffffff;
-  --card-2: #eef1ec; /* پرکنندهٔ ملایم — باید از --bg قابل تفکیک بماند */
-  --card-soft: #e6f7f0; /* بخش‌های خلاصه مالی */
-  --border: rgba(13, 27, 42, 0.09);
-  --border-strong: rgba(13, 27, 42, 0.16);
-  --text: #0d1b2a;
-  --text-2: #4b5563;
-  --text-3: #656d79; /* کمی تیره‌تر از خاکستری پایه تا روی کاغذ هم ≥۴٫۵ بماند */
-  --accent: #176b50;
-  --accent-strong: #145b45;
-  --accent-soft: #e6f7f0;
-  --accent-text: #ffffff;
-  --danger: #ef4444;
-  --danger-soft: rgba(239, 68, 68, 0.08);
-  --header-blur: rgba(248, 247, 244, 0.94);
-  --tabbar-blur: #ffffff;
-  --tabbar-glass: rgba(255, 255, 255, 0.68);
-  --tabbar-border: rgba(255, 255, 255, 0.65);
-  --tabbar-pill: rgba(13, 27, 42, 0.08);
-  --shadow: 0 1px 2px rgba(13, 27, 42, 0.05);
-  /* شیشهٔ خنثی و کدر؛ مرز و تاری نوار را از کاغذ جدا می‌کنند. */
-  --navigation-bg: rgba(255, 255, 255, 0.92);
-  --navigation-solid: #ffffff;
-  --navigation-line: rgba(13, 27, 42, 0.2);
-  --navigation-text: var(--text);
-  --navigation-muted: var(--text-2);
-  --navigation-active: var(--accent-soft);
-  --navigation-active-text: var(--accent-strong);
-  --home-feature-bg: #edf2e8;
-  --shadow-md: 0 var(--sp-2) var(--sp-6) rgba(13, 27, 42, 0.18);
-  --scrim: rgba(13, 27, 42, 0.42);
-}
-
-/* ─────────── Dark theme (سرمه‌ای) ─────────── */
-[data-theme="dark"] {
-  --bg: #0d1b2a;
-  --bg-elev: #132639;
-  --card: #16293e;
-  --card-2: #1b3048;
-  --card-soft: #12271f;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --text: #f4f6f9;
-  --text-2: #a8b0bd;
-  --text-3: #9cabbc;
-  --accent: #63d6ad;
-  --accent-strong: #80e2be;
-  --accent-soft: rgba(16, 185, 129, 0.14);
-  --accent-text: #092c22;
-  --danger: #fb7185;
-  --danger-soft: rgba(251, 113, 133, 0.12);
-  --warn: #fbbf24;
-  --warn-soft: rgba(251, 191, 36, 0.16);
-  --header-blur: rgba(13, 27, 42, 0.78);
-  --tabbar-blur: #132639;
-  --tabbar-glass: rgba(19, 38, 57, 0.62);
-  --tabbar-border: rgba(255, 255, 255, 0.12);
-  --tabbar-pill: rgba(255, 255, 255, 0.1);
-  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  /* شیشهٔ تیره با پوشانندگی بیشتر، بدون ته‌رنگ سبز. */
-  --navigation-bg: rgba(39, 53, 69, 0.94);
-  --navigation-solid: #273545;
-  --navigation-line: rgba(226, 234, 243, 0.26);
-  --navigation-text: var(--text);
-  --navigation-muted: #d0d9e3;
-  --navigation-active: #183b32;
-  --navigation-active-text: var(--accent-strong);
-  --home-feature-bg: #1c322b;
-  --shadow-md: 0 var(--sp-2) var(--sp-6) rgba(0, 0, 0, 0.4);
-  --scrim: rgba(0, 0, 0, 0.55);
-}
+/* رنگ، فاصله، تایپ، سایه و حرکت فقط در design-tokens.css تعریف می‌شوند. */
 
 /* ─────────── Reset & base ─────────── */
 *,
@@ -7706,42 +7563,7 @@ button.set-row:active {
    اپ‌های مرجع) تا «روشن و آرام» حفظ شود. هر tone دو توکن دارد:
    --t-<name>-fg  رنگ آیکون   |   --t-<name>-bg  پس‌زمینه‌ی چیپ
    ═══════════════════════════════════════════════════════════ */
-:root {
-  --t-emerald-fg: #047857;
-  --t-emerald-bg: #d9f0e6;
-  --t-indigo-fg: #3f4a78;
-  --t-indigo-bg: #e0e4f3;
-  --t-amber-fg: #8a6a0f;
-  --t-amber-bg: #f6ecd2;
-  --t-rose-fg: #9f3f52;
-  --t-rose-bg: #f7e2e6;
-  --t-violet-fg: #6b4a91;
-  --t-violet-bg: #ece3f5;
-  --t-teal-fg: #0e6f78;
-  --t-teal-bg: #d7eef0;
-  --t-sky-fg: #1f5f8b;
-  --t-sky-bg: #dceaf5;
-  --t-lime-fg: #5a6f14;
-  --t-lime-bg: #eaf1d4;
-}
-[data-theme="dark"] {
-  --t-emerald-fg: #6ee7b7;
-  --t-emerald-bg: rgba(16, 185, 129, 0.16);
-  --t-indigo-fg: #a5b4e8;
-  --t-indigo-bg: rgba(99, 118, 200, 0.18);
-  --t-amber-fg: #e8c66a;
-  --t-amber-bg: rgba(212, 165, 40, 0.16);
-  --t-rose-fg: #f0a3b1;
-  --t-rose-bg: rgba(216, 96, 120, 0.16);
-  --t-violet-fg: #c4a9e8;
-  --t-violet-bg: rgba(150, 105, 205, 0.18);
-  --t-teal-fg: #7fd4dc;
-  --t-teal-bg: rgba(45, 170, 185, 0.16);
-  --t-sky-fg: #94c4e8;
-  --t-sky-bg: rgba(70, 145, 205, 0.16);
-  --t-lime-fg: #c3d97a;
-  --t-lime-bg: rgba(140, 170, 40, 0.16);
-}
+/* پالتِ دامنه‌ها هم از design-tokens.css می‌آید. */
 
 .hub-page {
   max-width: 552px;

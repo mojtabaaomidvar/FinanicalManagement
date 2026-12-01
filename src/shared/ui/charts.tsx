@@ -1,7 +1,9 @@
 /* نمودارهای Canvas — حلقه‌ای، ستونی، خطی (React، پشتیبانی Retina) */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { addMoney, compareMoney, legacyIntegerMoney, moneyRatio } from "@/shared/lib/money";
+import { toFa } from "@/shared/lib/digits";
+import "./charts.css";
 
 // Numeric values are legacy integer chart contracts, not account/transaction amounts.
 const exactValue = (value: string | number) => typeof value === "string" ? value : legacyIntegerMoney(value);
@@ -55,6 +57,47 @@ function setup(canvas: HTMLCanvasElement, w: number, h: number) {
   return ctx;
 }
 
+/* نمودارهای صفحهٔ نگه‌داشته‌شده نیز پس از تغییر تم دوباره رنگ می‌گیرند. */
+export function useChartColors(): ThemeColors {
+  const [, refresh] = useState(0);
+  useEffect(() => {
+    const observer = new MutationObserver(() => refresh(revision => revision + 1));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
+  return themeColors();
+}
+
+/* Only the drawing viewport changes; values and all exact-money ratios stay intact. */
+function useChartWidth(ref: RefObject<HTMLCanvasElement>, requested: number) {
+  const [width, setWidth] = useState(requested);
+  useEffect(() => {
+    const parent = ref.current?.parentElement;
+    if (!parent) return;
+    const update = () => {
+      const available = parent.clientWidth;
+      if (available > 0) setWidth(Math.max(1, Math.min(requested, available)));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(parent);
+    return () => observer.disconnect();
+  }, [ref, requested]);
+  return width;
+}
+
+const chartFont = () => `${cssVar("--chart-font-size") || "12px"} ${cssVar("--font-sans") || "Vazirmatn, sans-serif"}`;
+
+/* معادل متنی از همان دادهٔ رسم‌شده، بدون گردکردن یا تبدیل دوبارهٔ مبلغ. */
+type ChartAccessibility = { "aria-label": string; unitLabel: string };
+
+function ChartDescription({ id, unitLabel, children }: { id: string; unitLabel: string; children: ReactNode }) {
+  return <div id={id} className="chart-description">
+    <p>{unitLabel}</p>
+    {children}
+  </div>;
+}
+
 export interface DonutSlice {
   label: string;
   value: string | number;
@@ -64,11 +107,14 @@ export interface DonutSlice {
 export function DonutChart({
   data,
   size = 260,
+  "aria-label": ariaLabel,
+  unitLabel,
 }: {
   data: DonutSlice[];
   size?: number;
-}) {
+} & ChartAccessibility) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const descriptionId = useId();
 
   useEffect(() => {
     const canvas = ref.current;
@@ -108,31 +154,43 @@ export function DonutChart({
     }
   }, [data, size]);
 
-  return <canvas ref={ref} />;
+  return <>
+    <canvas ref={ref} role="img" aria-label={ariaLabel} aria-describedby={descriptionId} />
+    <ChartDescription id={descriptionId} unitLabel={unitLabel}>
+      {data.length ? <ul>{data.map((slice, index) => <li key={index}>
+        {slice.label}: {toFa(exactValue(slice.value))}
+      </li>)}</ul> : <p>داده‌ای برای نمایش نیست</p>}
+    </ChartDescription>
+  </>;
 }
 
 export interface BarDatum {
   label: string;
+  fullLabel?: string;
   value: string | number;
 }
 
 export function BarChart({
   data,
-  width = 340,
+  width: requestedWidth = 340,
   height = 220,
+  "aria-label": ariaLabel,
+  unitLabel,
 }: {
   data: BarDatum[];
   width?: number;
   height?: number;
-}) {
+} & ChartAccessibility) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const descriptionId = useId();
+  const width = useChartWidth(ref, requestedWidth);
+  const C = useChartColors();
 
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
     const ctx = setup(canvas, width, height);
     if (!ctx) return;
-    const C = themeColors();
     const padT = 16,
       padB = 26,
       padL = 8,
@@ -174,7 +232,7 @@ export function BarChart({
     });
 
     ctx.fillStyle = C.text3;
-    ctx.font = "10px Vazirmatn, sans-serif";
+    ctx.font = chartFont();
     ctx.textAlign = "center";
     const step = Math.ceil(n / 8);
     data.forEach((d, i) => {
@@ -182,9 +240,16 @@ export function BarChart({
         ctx.fillText(d.label, padL + slot * i + slot / 2, height - 8);
       }
     });
-  }, [data, width, height]);
+  }, [data, width, height, C.grid, C.income, C.text3]);
 
-  return <canvas ref={ref} />;
+  return <>
+    <canvas ref={ref} role="img" aria-label={ariaLabel} aria-describedby={descriptionId} />
+    <ChartDescription id={descriptionId} unitLabel={unitLabel}>
+      {data.length ? <ul>{data.map((item, index) => <li key={index}>
+        {item.fullLabel ?? item.label}: {toFa(exactValue(item.value))}
+      </li>)}</ul> : <p>داده‌ای برای نمایش نیست</p>}
+    </ChartDescription>
+  </>;
 }
 
 export interface LineSeries {
@@ -196,22 +261,26 @@ export interface LineSeries {
 export function LineChart({
   labels,
   series,
-  width = 340,
+  width: requestedWidth = 340,
   height = 220,
+  "aria-label": ariaLabel,
+  unitLabel,
 }: {
   labels: string[];
   series: LineSeries[];
   width?: number;
   height?: number;
-}) {
+} & ChartAccessibility) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const descriptionId = useId();
+  const width = useChartWidth(ref, requestedWidth);
+  const C = useChartColors();
 
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
     const ctx = setup(canvas, width, height);
     if (!ctx) return;
-    const C = themeColors();
     const padT = 16,
       padB = 26,
       padL = 10,
@@ -282,10 +351,20 @@ export function LineChart({
     }
 
     ctx.fillStyle = C.text3;
-    ctx.font = "10px Vazirmatn, sans-serif";
+    ctx.font = chartFont();
     ctx.textAlign = "center";
     labels.forEach((lb, i) => ctx.fillText(lb, xAt(i), height - 8));
-  }, [labels, series, width, height]);
+  }, [labels, series, width, height, C.grid, C.expense, C.text3]);
 
-  return <canvas ref={ref} />;
+  return <>
+    <canvas ref={ref} role="img" aria-label={ariaLabel} aria-describedby={descriptionId} />
+    <ChartDescription id={descriptionId} unitLabel={unitLabel}>
+      {labels.length && series.length ? <ul>{labels.map((label, index) => <li key={index}>
+        {label}
+        <ul>{series.map((item, seriesIndex) => <li key={seriesIndex}>
+          <span>{item.kind === "income" ? "درآمد" : "هزینه"}</span>: {item.values[index] === undefined ? "—" : toFa(exactValue(item.values[index]))}
+        </li>)}</ul>
+      </li>)}</ul> : <p>داده‌ای برای نمایش نیست</p>}
+    </ChartDescription>
+  </>;
 }

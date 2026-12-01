@@ -69,7 +69,7 @@
 .meal-search { position: relative; }
 .meal-search > svg { position: absolute; inset-inline-start: var(--sp-3); inset-block-start: 50%; transform: translateY(-50%); inline-size: var(--sp-5); block-size: var(--sp-5); color: var(--text-2); pointer-events: none; }
 .meal-search .text-input { inline-size: 100%; padding-inline-start: var(--sp-8); min-block-size: calc(var(--sp-8) + var(--sp-2)); font-size: var(--fs-4); background: var(--card); }
-.meal-category-strip { display: flex; overflow-x: auto; gap: var(--sp-2); padding-block: var(--sp-1); scrollbar-width: thin; }
+.meal-category-strip { display: flex; overflow-x: auto; gap: var(--sp-2); padding-block: var(--sp-1); }
 .meal-category { min-block-size: var(--sp-8); flex-shrink: 0; padding: var(--sp-2) var(--sp-4); border: 1px solid var(--border-strong); border-radius: var(--r-pill); background: var(--card); font-size: var(--fs-3); color: var(--text-2); }
 .meal-category.active { color: var(--accent-strong); background: var(--accent-soft); border-color: var(--accent-strong); font-weight: 700; }
 .meal-library-tools { display: flex; align-items: end; justify-content: space-between; gap: var(--sp-3); }

@@ -1,0 +1,107 @@
+/* زمینهٔ روشن: نور محیط روی پوسته، بدون blur روی ردیف‌های تکرارشونده. */
+body {
+  background: var(--bg);
+  font-size: var(--fs-3);
+  line-height: var(--line-body);
+  letter-spacing: 0;
+  font-kerning: normal;
+}
+.application-shell {
+  background: radial-gradient(ellipse at 95% 0%, var(--ambient-mint), transparent 52%),
+    radial-gradient(ellipse at 0% 48%, var(--ambient-blue), transparent 54%),
+    radial-gradient(ellipse at 65% 100%, var(--ambient-violet), transparent 50%), var(--bg);
+}
+.application-shell :is(h1, h2, h3, h4) { letter-spacing: 0; line-height: var(--line-heading); }
+.application-shell :is(button, input, select, textarea) { letter-spacing: 0; }
+.application-shell :is(button, [role="button"], input, select, textarea):focus-visible,
+.ds-surface :is(button, [role="button"]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* سطوح: رنگ و عمق مشترک؛ فقط لایه‌های شناور واقعاً پس‌زمینه را تار می‌کنند. */
+.ds-surface, .application-shell .card {
+  min-inline-size: 0;
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--surface-soft);
+  box-shadow: var(--shadow-1);
+}
+.ds-surface--base { background: var(--surface-base); box-shadow: none; }
+.ds-surface--soft { background: var(--surface-soft); }
+.ds-surface--elevated { background: var(--surface-elevated); box-shadow: var(--shadow-3); }
+.ds-surface--accent { background: var(--surface-accent); box-shadow: none; }
+.ds-surface--neutral { background: var(--surface-neutral); box-shadow: none; }
+.ds-surface--floating { background: var(--surface-floating); box-shadow: var(--shadow-navigation); }
+.ds-surface--interactive { background: var(--surface-soft); transition: transform var(--duration-card) var(--ease-standard), box-shadow var(--duration-card) var(--ease-standard); }
+.application-shell .card { padding: var(--sp-5); }
+.ds-section-header { gap: var(--sp-3); }
+.application-shell .card-head h3 { font-size: var(--fs-4); font-weight: 700; }
+.ds-status { display: inline-flex; align-items: center; gap: var(--sp-1); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-pill); color: var(--text-2); background: var(--surface-neutral); font-size: var(--fs-1); font-weight: 500; line-height: var(--line-compact); }
+.ds-status--success { color: var(--income); background: var(--income-soft); }
+.ds-status--info { color: var(--info-text); background: var(--info-soft); }
+.ds-status--warning { color: var(--warn); background: var(--warn-soft); }
+.ds-status--danger { color: var(--danger); background: var(--danger-soft); }
+.ds-status--module { color: var(--module-accent); background: var(--module-soft); }
+
+/* کنترل‌ها: لمس راحت، سطح نرم و فوکوس خوانا؛ رنگ برند تنها عمل اصلی را برجسته می‌کند. */
+.application-shell :is(.btn-primary, .btn-secondary, .btn-ghost, .link-btn, .action-btn, .seg-btn),
+.modal-sheet :is(.btn-primary, .btn-secondary, .btn-ghost, .action-btn, .seg-btn) {
+  min-block-size: var(--sp-8);
+  border-radius: var(--r-btn);
+  font-size: var(--fs-3);
+  line-height: var(--line-compact);
+  transition: transform var(--duration-button) var(--ease-standard), background-color var(--duration-button) var(--ease-standard);
+}
+.application-shell .btn-primary, .modal-sheet .btn-primary { background: var(--accent); color: var(--accent-text); border: 0; box-shadow: var(--shadow-1); }
+.application-shell .btn-secondary, .modal-sheet .btn-secondary { background: var(--card-2); color: var(--text); border: 0; }
+.application-shell .icon-btn { border: 0; border-radius: var(--r-md); background: var(--surface-elevated); box-shadow: var(--shadow-1); }
+.application-shell .icon-btn.add-btn { color: var(--accent-strong); background: var(--accent-soft); }
+.application-shell .seg-control, .modal-sheet .seg-control { padding: var(--sp-1); border: 0; border-radius: var(--r-md); background: var(--surface-neutral); }
+.application-shell .seg-btn, .modal-sheet .seg-btn { padding-inline: var(--sp-3); color: var(--text-2); font-weight: 500; }
+.application-shell .seg-btn.active, .modal-sheet .seg-btn.active { color: var(--accent-strong); background: var(--card); box-shadow: var(--shadow-1); }
+.application-shell :is(.text-input, .select-input, .num-input, .search-box input),
+.modal-sheet :is(.text-input, .select-input, .num-input) {
+  min-block-size: var(--sp-8);
+  border-radius: var(--r-md);
+  background: var(--surface-elevated);
+  border: 1px solid var(--input-border);
+  color: var(--text);
+  line-height: var(--line-compact);
+}
+.application-shell :is(.text-input, .select-input, .search-box input),
+.modal-sheet :is(.text-input, .select-input) { padding: var(--sp-3); font-size: var(--fs-4); }
+.application-shell :is(input, textarea)::placeholder, .modal-sheet :is(input, textarea)::placeholder { color: var(--text-3); opacity: 1; }
+.application-shell :is(.text-input, .select-input, .num-input, .search-box input):focus,
+.modal-sheet :is(.text-input, .select-input, .num-input):focus { border-color: var(--accent); box-shadow: var(--focus-ring); }
+.application-shell [aria-invalid="true"], .modal-sheet [aria-invalid="true"] { border-color: var(--danger); }
+.application-shell :is(.badge, .chip) { border: 0; border-radius: var(--r-pill); }
+.application-shell .chip { min-block-size: var(--sp-8); display: inline-flex; align-items: center; padding-inline: var(--sp-3); }
+.application-shell .header-title h1, .application-shell .hub-id h1 { font-size: var(--fs-title); font-weight: 700; line-height: var(--line-heading); }
+.application-shell .header-title p, .application-shell .hub-id p { font-size: var(--fs-2); color: var(--text-2); line-height: var(--line-compact); }
+
+/* حالت‌های مشترک از دادهٔ واقعی جدا هستند؛ حالت خالی سطح آرام و خطا رنگ معنایی دارد. */
+.application-shell .empty-state { padding: var(--sp-7) var(--sp-4); border: 0; border-radius: var(--r-xl); background: var(--surface-soft); color: var(--text-2); }
+.application-shell .empty-state p { font-size: var(--fs-3); line-height: var(--line-body); }
+.application-shell .empty-icon { inline-size: var(--sp-9); block-size: var(--sp-9); margin-inline: auto; border-radius: var(--r-card); background: var(--module-soft); color: var(--module-accent); }
+.application-shell .section-hint { font-size: var(--fs-2); line-height: var(--line-body); color: var(--text-2); }
+.application-shell .loading-block { border-radius: var(--r-card); background: var(--surface-neutral); }
+.application-shell .field-error, .modal-sheet .field-error { color: var(--danger); font-size: var(--fs-2); line-height: var(--line-body); }
+.modal-overlay .modal-sheet, .dp-overlay .dp-box { border: 0; border-radius: var(--r-xl); background: var(--surface-floating); box-shadow: var(--shadow-navigation); }
+.modal-overlay .modal-sheet { animation-duration: var(--duration-sheet); animation-timing-function: var(--ease-enter); }
+.toast { border: 0; border-radius: var(--r-card); background: var(--navigation-solid); color: var(--text); box-shadow: var(--shadow-navigation); }
+
+/* حرکت تنها برای بازخورد است و روی نمایشگر لمسی شناوری دائمی ندارد. */
+@media (hover: hover) and (pointer: fine) {
+  .ds-surface--interactive:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
+  .application-shell .btn-primary:hover, .modal-sheet .btn-primary:hover { background: var(--accent-strong); }
+}
+@supports (backdrop-filter: blur(1px)) {
+  .ds-surface--floating { -webkit-backdrop-filter: blur(var(--glass-blur-floating)) saturate(var(--glass-saturation)); backdrop-filter: blur(var(--glass-blur-floating)) saturate(var(--glass-saturation)); }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .ds-surface, .application-shell .card, .modal-overlay .modal-sheet, .dp-overlay .dp-box { background: var(--card); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ds-surface, .application-shell .card, .modal-overlay .modal-sheet { background: var(--card); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

@@ -1,5 +1,7 @@
 /* نردبان مشترک خانه‌یار؛ این پنل پوسته و چرخهٔ ورود مستقل دارد. */
-.mg-app { --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-7:32px; --sp-8:44px; --sp-9:64px; --sp-10:96px; --fs-1:11.5px; --fs-2:13px; --fs-3:14px; --fs-4:16px; --fs-5:18px; --fs-6:21px; --fs-7:26px; --r-btn:8px; --r-card:12px; --r-pill:999px; --green:#244b36; --ink:#20372e; --muted:#56695c; --paper:#f4f6f2; --line:#c4cec5; --white:#fff; --nav:#213a2f; --mint:#d3e8ad; --danger:#8c3027; --sidebar:248px; --content:1200px; --auth-width:440px; --dialog-width:580px; --dur-fast:160ms; font-family:Vazirmatn,sans-serif; font-size:var(--fs-4); line-height:1.9; color:var(--ink); background:var(--paper); min-block-size:100dvh; font-feature-settings:"kern" 1,"liga" 1; text-rendering:optimizeLegibility; letter-spacing:0; }
+@import "../../styles/design-tokens.css";
+@import "../../styles/scrollbars.css";
+.mg-app { --green:var(--accent); --ink:var(--text); --muted:var(--text-2); --paper:var(--bg); --line:var(--border-strong); --white:var(--card); --nav:var(--brand-navy); --mint:var(--brand-surface); --sidebar:248px; --content:1200px; --auth-width:440px; --dialog-width:580px; font-family:var(--font-sans); font-size:var(--fs-3); line-height:var(--line-body); color:var(--ink); background:radial-gradient(ellipse at 100% 0%,var(--ambient-mint),transparent 55%),var(--paper); min-block-size:100dvh; font-feature-settings:"kern" 1,"liga" 1; text-rendering:optimizeLegibility; letter-spacing:0; }
 body { margin:0; }
 .mg-app * { box-sizing:border-box; }
 .mg-app button,.mg-app input,.mg-app select { font:inherit; }
@@ -169,3 +171,20 @@ body { margin:0; }
 @media (max-width:1000px) { .mg-main { padding:var(--sp-6); } .mg-sidebar { --sidebar:220px; padding-inline:var(--sp-4); } .mg-login { gap:var(--sp-8); } }
 @media (max-width:760px) { .mg-shell { flex-direction:column; } .mg-sidebar { position:static; inline-size:100%; block-size:auto; padding:var(--sp-5); overflow:visible; } .mg-brand { gap:var(--sp-3); } .mg-brand > div { display:flex; align-items:baseline; gap:var(--sp-2); } .mg-sidebar nav { display:flex; overflow:auto; margin-block-start:var(--sp-5); gap:var(--sp-2); padding-block-end:var(--sp-2); } .mg-sidebar nav button { flex-shrink:0; } .mg-sidebar-footer { display:flex; align-items:center; gap:var(--sp-3); padding-block-start:var(--sp-4); } .mg-sidebar-footer button { margin-block-start:0; margin-inline-start:auto; } .mg-main { padding:var(--sp-5) var(--sp-4); } .mg-header { align-items:flex-start; margin-block-end:var(--sp-6); } .mg-header > button { padding-inline:var(--sp-3); } .mg-header h1 { font-size:var(--fs-7); } .mg-header > div { min-inline-size:0; } .mg-section { padding:var(--sp-5); } .mg-overview-lead { flex-wrap:wrap; } .mg-overview-lead h2 { font-size:var(--fs-6); } .mg-facts { gap:var(--sp-6) var(--sp-7); } .mg-resources { grid-template-columns:1fr; gap:var(--sp-5); } .mg-resources > div+div { border-inline-start:0; padding-inline-start:0; border-block-start:1px solid var(--line); padding-block-start:var(--sp-5); } .mg-resources strong { font-size:var(--fs-7); } .mg-form-grid { grid-template-columns:1fr; } .mg-login { flex-direction:column; gap:var(--sp-7); align-items:stretch; padding:var(--sp-7) var(--sp-4); } .mg-login-intro > span { margin-block-start:var(--sp-4); } .mg-login-form { inline-size:100%; padding:var(--sp-6); } .mg-dialog { padding:var(--sp-6); } .mg-filter { flex-wrap:nowrap; gap:var(--sp-2); } .mg-records > li { align-items:flex-start; } }
 @media (max-width:760px) { .mg-shell { overflow-x:clip; } }
+
+/* سطوح پنل مدیریت هم‌خانوادهٔ برنامه‌اند و تراکم اطلاعات عملیاتی حفظ می‌شود. */
+.mg-app :is(.mg-section, .mg-dash-chart, .mg-login-form) { border:0; background:var(--surface-soft); box-shadow:var(--shadow-1); border-radius:var(--r-card); }
+.mg-app .mg-login-form { background:var(--surface-floating); box-shadow:var(--shadow-3); border-radius:var(--r-xl); }
+.mg-app .mg-dialog { background:var(--surface-floating); box-shadow:var(--shadow-navigation); border-radius:var(--r-xl); }
+.mg-app .mg-dialog::backdrop { background:var(--scrim); }
+.mg-app :is(.mg-demo-banner, .mg-demo-note) { background:var(--accent-soft); color:var(--accent-strong); }
+.mg-app .mg-primary { color:var(--accent-text); }
+.mg-app .mg-badge { background:var(--surface-neutral); color:var(--text-2); }
+.mg-app .mg-good { background:var(--income-soft); color:var(--income); }
+.mg-app .mg-bad { background:var(--danger-soft); color:var(--danger); }
+.mg-app .mg-sidebar { color:var(--on-navy); }
+.mg-app .mg-sidebar nav button { color:var(--on-navy-muted); }
+.mg-app .mg-sidebar nav button[aria-current] { color:var(--brand-navy); }
+.mg-app .mg-sidebar-footer button { color:var(--on-navy); }
+.mg-app :is(button, input, select) { transition:background-color var(--duration-button) var(--ease-standard); }
+@media (prefers-reduced-motion:reduce) { .mg-app :is(button, input, select) { transition:none; } }

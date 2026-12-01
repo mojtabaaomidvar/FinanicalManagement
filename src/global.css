@@ -1,5 +1,10 @@
 /* ورودی استایل اپ */
 @import "./styles/style.css";
+@import "./styles/design-tokens.css";
+@import "./styles/design-system.css";
+@import "./styles/finance.css";
+@import "./styles/modules.css";
+@import "./styles/scrollbars.css";
 
 .shopping-sync-content,
 .shopping-sync-issues,

@@ -23,14 +23,16 @@ body:has(.application-shell) { overflow: hidden; }
   top: auto;
   flex: none;
   width: 100%;
-  max-width: calc(var(--sp-6) * 23);
+  max-width: var(--content-max);
   margin-inline: auto;
-  padding: calc(env(safe-area-inset-top) + var(--sp-3)) max(var(--sp-4), env(safe-area-inset-right)) var(--sp-3) max(var(--sp-4), env(safe-area-inset-left));
+  padding: calc(env(safe-area-inset-top) + var(--sp-3)) max(var(--page-gutter), env(safe-area-inset-right)) var(--sp-3) max(var(--page-gutter), env(safe-area-inset-left));
   display: flex;
   align-items: center;
   gap: var(--sp-3);
   background: var(--header-blur);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 0;
+  backdrop-filter: blur(var(--glass-blur-soft)) saturate(var(--glass-saturation));
+  -webkit-backdrop-filter: blur(var(--glass-blur-soft)) saturate(var(--glass-saturation));
 }
 .shared-page-header > :not(.shared-page-back) { min-width: 0; }
 .shared-page-header .header-title, .shared-page-header .hub-id { flex: 1; }
@@ -43,15 +45,18 @@ body:has(.application-shell) { overflow: hidden; }
   overflow-y: auto;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
-  padding-block-end: calc(var(--sp-9) + var(--sp-6) * 2 + var(--sp-3) * 2 + var(--sp-1) + env(safe-area-inset-bottom));
-  scroll-padding-block: var(--sp-4);
+  padding-block-end: var(--navigation-clearance);
+  scroll-padding-block: var(--sp-4) var(--navigation-clearance);
 }
 .page-scroll > .content { min-height: 0; }
+.application-shell .shared-app-page { inline-size: 100%; max-inline-size: none; margin: 0; }
+.shared-app-page .content { inline-size: 100%; max-inline-size: var(--content-max); padding: var(--sp-3) var(--page-gutter) var(--sp-6); gap: var(--sp-5); }
 .shared-app-page.hub-page { padding-inline: 0; }
-.shared-app-page.hub-page > .page-scroll { padding-inline: var(--sp-4); }
+.shared-app-page.hub-page > .page-scroll { padding-inline: max(var(--page-gutter), calc((100% - var(--content-max)) / 2 + var(--page-gutter))); }
 .application-shell .page-anim { animation: none; }
 .application-shell.keyboard-open .floating-access { display: none; }
 .application-shell.keyboard-open .page-scroll { padding-block-end: calc(var(--sp-4) + env(safe-area-inset-bottom)); }
+.application-shell.keyboard-open .page-scroll { scroll-padding-block-end: var(--sp-4); }
 body:has(.application-shell) :is(.modal-overlay, .dp-overlay) {
   top: var(--app-viewport-top, 0px);
   bottom: auto;

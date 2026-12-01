@@ -269,7 +269,7 @@ export function CalendarPage({ onOpenItem, initialDate, onInitialDateConsumed, s
         {!loading && incomplete ? <p className="calendar-status" role="status">
           بخشی از اطلاعات دریافت نشد؛ برای دریافت دوباره «بازخوانی تقویم» را بزنید.
         </p> : null}
-        <Card>
+        <Card className="calendar-month-card">
           {/* ── ناوبریِ ماه ── */}
           <div className="cal-nav">
             <button

@@ -32,6 +32,8 @@ import { toFa } from "@/shared/lib/digits";
 import type { TxFormModel } from "@/features/transaction-form";
 import type { NotificationsModel } from "../model/useNotificationsModel";
 import "./NotificationsPage.css";
+import { StatusBadge } from "@/shared/ui/Surface";
+import { orderNotificationCards } from "./notificationPresentation";
 
 /* آیکونِ هر دامنه — همان مجموعهٔ اسپریتِ index.html */
 const DOMAIN_ICON: Partial<Record<NotificationDomain, string>> = {
@@ -259,6 +261,8 @@ export function NotificationCenterFeature({
     const text = label(n);
     return text ? [{ n, text }] : [];
   });
+  const cards = orderNotificationCards(displayedItems, ({ n }) => m.opened.has(notificationOpeningKey(n)));
+  const unopenedCount = cards.filter(card => !card.isOpened).length;
   return <AppPage className="page active notifications-page">
     <header className="app-header"><div className="header-title"><h1>اعلان‌ها</h1>
       <p>موضوع و توضیح هر یادآوری، در یک نگاه</p></div>
@@ -266,6 +270,11 @@ export function NotificationCenterFeature({
         <Icon name="i-repeat" size={21} /></button>
     </header>
     <div className="notifications-content">
+      {displayedItems.length ? <div className="notifications-overview" role="status">
+        <span className="notifications-overview-icon" aria-hidden="true"><Icon name="i-bell" size={24} /></span>
+        <div><b>{toFa(unopenedCount)} بازنشده</b><p>یادآوری‌های بازنشده، پیش از موارد دیده‌شده</p></div>
+        <StatusBadge>{toFa(displayedItems.length)} یادآوری</StatusBadge>
+      </div> : null}
       <p className="notifications-note">یادآوری‌های تاریخ‌دار فقط برای امروز و فردا نمایش داده می‌شوند.</p>
       {m.onlineSummaryState?.loading ? <p role="status" className="section-hint">در حال دریافت اعلان‌ها…</p> : null}
       {m.onlineSummaryState?.failedSources.length ? <div className="notifications-error" role="alert">
@@ -273,19 +282,19 @@ export function NotificationCenterFeature({
         <button type="button" className="link-btn" onClick={() => void m.reload()}>تلاش دوباره</button>
       </div> : null}
       {!displayedItems.length && !m.onlineSummaryState?.loading ? <p className="notifications-empty">فعلاً یادآوری‌ای ندارید.</p> : null}
-      <div className="notif-list">{displayedItems.map(({ n, text }) => {
+      <div className="notif-list">{cards.map(({ item: { n, text }, isOpened, emphasis }) => {
           const clickable = n.ref.kind === "event" ? Boolean(onOpenCalendar)
             : n.ref.kind === "activities" ? Boolean(onOpenActivity)
               : n.ref.kind === "goals" ? Boolean(onOpenGoal) : true;
-          const isOpened = m.opened.has(notificationOpeningKey(n));
-          return <article key={n.id} data-notification-id={n.id} data-opened={isOpened}
+           return <article key={n.id} data-notification-id={n.id} data-opened={isOpened}
+             data-emphasis={emphasis} data-domain={n.domain}
             className={`notif-item sev-${n.severity}${isOpened ? "" : " is-unopened"}`}>
             <div role="button" tabIndex={clickable ? 0 : -1} className="notif-main" aria-disabled={!clickable} onClick={() => { if (clickable) act(n); }}
               onKeyDown={event => { if (clickable && event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); act(n); } }}>
               {DOMAIN_ICON[n.domain] ? <span className="notif-ic" aria-hidden="true"><Icon name={DOMAIN_ICON[n.domain]} size={18} /></span> : null}
               <span className="notif-txt">
                 <span className="notif-heading"><b title={text.title}>{text.title}</b>
-                  <span className="notif-domain">{NOTIFICATION_LABELS[n.domain]}</span></span>
+                  <StatusBadge tone="module" className="notif-domain">{NOTIFICATION_LABELS[n.domain]}</StatusBadge></span>
                 <span className="notif-detail">{text.sub}</span>
               </span>
               {!isOpened ? <span className="notif-unopened" role="img" aria-label="بازنشده" /> : null}

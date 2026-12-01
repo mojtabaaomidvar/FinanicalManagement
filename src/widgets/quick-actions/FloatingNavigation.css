@@ -1,19 +1,20 @@
 /* نوار پایین: شیشهٔ خنثی با پوشانندگی زیاد، نزدیک لبه و جدا از محتوای پشت. */
-.floating-access { position: fixed; inset-block-end: max(var(--sp-1), env(safe-area-inset-bottom)); inset-inline-start: 50%; transform: translateX(50%); inline-size: min(calc(var(--sp-6) * 18), calc(100% - var(--sp-4) * 2)); z-index: 45; pointer-events: none; }
+.floating-access { position: fixed; inset-block-end: var(--navigation-bottom); inset-inline-start: 50%; transform: translateX(50%); inline-size: min(var(--navigation-max), calc(100% - max(var(--page-gutter), env(safe-area-inset-left), env(safe-area-inset-right)) * 2)); z-index: 45; pointer-events: none; }
 .floating-access-controls { position: relative; display: flex; align-items: center; gap: var(--sp-2); inline-size: 100%; pointer-events: none; }
 .floating-access[hidden] { display: none; }
-.floating-navigation { flex: 1; min-inline-size: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-1); padding: var(--sp-1); border: 1px solid var(--navigation-line); border-radius: var(--r-pill); background: var(--navigation-bg); backdrop-filter: blur(var(--sp-6)) saturate(135%); -webkit-backdrop-filter: blur(var(--sp-6)) saturate(135%); box-shadow: var(--shadow-md); pointer-events: auto; }
-.floating-navigation button { display: grid; justify-items: center; align-content: center; gap: var(--sp-1); min-block-size: calc(var(--sp-8) + var(--sp-3)); min-inline-size: 0; padding: 0 var(--sp-1); border: 0; border-radius: var(--r-pill); background: transparent; color: var(--navigation-muted); font: inherit; font-size: var(--fs-2); line-height: 1.6; letter-spacing: 0; cursor: pointer; }
+.floating-navigation { flex: 1; min-inline-size: 0; block-size: var(--navigation-height); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-1); padding: var(--sp-1); border: 0; border-radius: var(--r-navigation); background: var(--navigation-bg); backdrop-filter: blur(var(--glass-blur-floating)) saturate(var(--glass-saturation)); -webkit-backdrop-filter: blur(var(--glass-blur-floating)) saturate(var(--glass-saturation)); box-shadow: var(--shadow-navigation); pointer-events: auto; }
+.floating-navigation button { display: grid; justify-items: center; align-content: center; gap: var(--sp-1); min-block-size: var(--sp-8); min-inline-size: var(--sp-8); padding: 0 var(--sp-1); border: 0; border-radius: var(--r-lg); background: transparent; color: var(--navigation-muted); font: inherit; font-size: var(--fs-1); line-height: var(--line-compact); letter-spacing: 0; cursor: pointer; transition: background-color var(--duration-tab) var(--ease-standard), color var(--duration-tab) var(--ease-standard); }
+.floating-navigation button > span:last-child { white-space: nowrap; }
 .floating-navigation svg { inline-size: var(--sp-5); block-size: var(--sp-5); }
 .floating-navigation button[aria-current] { background: var(--navigation-active); color: var(--navigation-active-text); }
 .floating-navigation button:disabled { opacity: .5; cursor: default; }
-.floating-assistant { flex: 0 0 var(--sp-9); min-block-size: var(--sp-9); display: grid; align-content: center; justify-items: center; gap: var(--sp-1); padding: var(--sp-1); border: 1px solid var(--navigation-line); border-radius: var(--r-card); background: var(--navigation-bg); backdrop-filter: blur(var(--sp-6)); -webkit-backdrop-filter: blur(var(--sp-6)); color: var(--accent-strong); box-shadow: var(--shadow-md); font: inherit; font-size: var(--fs-2); line-height: 1.6; letter-spacing: 0; cursor: pointer; pointer-events: auto; }
+.floating-assistant { flex: 0 0 var(--navigation-assistant-width); min-block-size: var(--navigation-height); display: grid; align-content: center; justify-items: center; gap: var(--sp-1); padding: var(--sp-1); border: 0; border-radius: var(--r-navigation); background: var(--navigation-bg); backdrop-filter: blur(var(--glass-blur-floating)); -webkit-backdrop-filter: blur(var(--glass-blur-floating)); color: var(--accent-strong); box-shadow: var(--shadow-navigation); font: inherit; font-size: var(--fs-1); line-height: var(--line-compact); letter-spacing: 0; cursor: pointer; pointer-events: auto; }
 .floating-assistant svg { inline-size: var(--sp-5); block-size: var(--sp-5); }
 .floating-bell { position: relative; display: flex; }
-.floating-bell b { position: absolute; inset-block-start: calc(var(--sp-1) * -1); inset-inline-end: calc(var(--sp-2) * -1); min-inline-size: var(--sp-4); padding-inline: var(--sp-1); border-radius: var(--r-pill); background: var(--danger); color: var(--brand-navy); font-size: var(--fs-1); line-height: 1.45; }
+.floating-bell b { position: absolute; inset-block-start: calc(var(--sp-1) * -1); inset-inline-end: calc(var(--sp-2) * -1); min-inline-size: var(--sp-4); padding-inline: var(--sp-1); border-radius: var(--r-pill); background: var(--danger-soft); color: var(--danger); font-size: var(--fs-1); font-weight: 700; line-height: var(--line-heading); }
 
 /* افزودن: ارتفاع ۴۸، عنوان ثابت و آیکون بستن در حالت باز. */
-.floating-quick-zone { position: absolute; inset-inline-start: 0; inset-block-end: calc(100% + var(--sp-3)); pointer-events: none; }
+.floating-quick-zone { position: absolute; inset-inline-start: 0; inset-block-end: calc(100% + var(--navigation-quick-gap)); pointer-events: none; }
 .floating-quick-add { min-inline-size: calc(var(--sp-6) * 2); min-block-size: calc(var(--sp-6) * 2); display: flex; justify-content: center; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-text); box-shadow: var(--shadow-md); font: inherit; font-size: var(--fs-2); line-height: 1.8; white-space: nowrap; pointer-events: auto; transition: transform var(--dur-fast), opacity var(--dur-fast); }
 .floating-quick-add svg { inline-size: var(--sp-5); block-size: var(--sp-5); flex-shrink: 0; transition: transform var(--dur-fast); }
 .floating-quick-add[aria-expanded="true"] svg { transform: rotate(45deg); }
@@ -38,9 +39,10 @@ body:has(.modal-overlay, .dp-overlay, dialog[open]) .floating-access { display: 
 .mobile-page-back { position: fixed; inset-block-start: calc(var(--sp-3) + env(safe-area-inset-top)); inset-inline-start: max(var(--sp-4), calc((100vw - var(--sp-6) * 23) / 2 + var(--sp-4))); z-index: 42; inline-size: var(--sp-8); block-size: var(--sp-8); display: grid; place-items: center; border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--header-blur); color: var(--text); cursor: pointer; }
 .mobile-page-back svg { inline-size: var(--sp-6); block-size: var(--sp-6); }
 body:has(.modal-overlay, .dp-overlay, dialog[open]) .mobile-page-back { display: none; }
-.app-with-floating-navigation { padding-block-end: calc(var(--sp-9) + var(--sp-8) + env(safe-area-inset-bottom)); }
+.app-with-floating-navigation { padding-block-end: 0; }
 .floating-navigation button:focus-visible, .floating-assistant:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
 .mobile-page-back:focus-visible, .floating-quick-add:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: var(--sp-1); }
-@media (display-mode: standalone) { .floating-access { inset-block-end: max(var(--sp-2), env(safe-area-inset-bottom)); } }
+@media (display-mode: standalone) { .floating-access { inset-block-end: var(--navigation-bottom); } }
 @supports not (backdrop-filter: blur(1px)) { .floating-navigation, .floating-assistant { background: var(--navigation-solid); } }
+@media (prefers-reduced-transparency: reduce) { .floating-navigation, .floating-assistant { background: var(--navigation-solid); backdrop-filter: none; -webkit-backdrop-filter: none; } }
 @media (prefers-reduced-motion: reduce) { .floating-quick-add, .floating-quick-add svg, .quick-add-menu, .quick-add-menu * { transition: none !important; } }

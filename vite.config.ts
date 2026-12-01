@@ -68,8 +68,8 @@ export default defineConfig(({ mode }) => {
         lang: "fa",
         display: "standalone",
         orientation: "portrait",
-        background_color: "#0b0d12",
-        theme_color: "#0b0d12",
+        background_color: "#f4f8f7",
+        theme_color: "#f4f8f7",
         icons: [
           { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },

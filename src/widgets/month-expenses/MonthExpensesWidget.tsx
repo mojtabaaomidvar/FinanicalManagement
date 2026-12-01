@@ -3,7 +3,7 @@ import { CurrencyUnit } from "@/shared/ui/CurrencyUnit";
 
 import { useMemo, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
-import { BarChart, Card, DonutChart, FitText, themeColors } from "@/shared/ui";
+import { BarChart, Card, DonutChart, FitText, useChartColors } from "@/shared/ui";
 import { txsInJalaliMonth } from "@/domain/transaction/transaction.rules";
 import { categoryBreakdown, monthTotals } from "@/domain/report/report.rules";
 import { buildCategoryResolver } from "@/domain/category/resolve";
@@ -11,6 +11,7 @@ import { MONTHS, today } from "@/shared/lib/jalali";
 import { formatAmount } from "@/shared/lib/format";
 import { toDisplay } from "@/shared/lib/currency";
 import { toFa } from "@/shared/lib/digits";
+import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
 import { addMoney, compareMoney, moneyRatio } from "@/shared/lib/money";
 
 /** نوع نمودار هزینه ماه — انتخاب کاربر؛ در localStorage ماندگار است */
@@ -51,7 +52,7 @@ export function MonthExpensesWidget() {
   }, [txs, jy, jm, resolve]);
 
   /* رنگ‌ها هر رندر از توکن‌های CSS خوانده می‌شود تا با تغییر تم هم‌گام بماند */
-  const C = themeColors();
+  const C = useChartColors();
   const slices = data.cats.slice(0, TOP).map((c, i) => ({
     label: c.name,
     value: toDisplay(c.value, cur),
@@ -83,6 +84,7 @@ export function MonthExpensesWidget() {
               key={k.value}
               type="button"
               className={`chart-kind-btn ${chartKind === k.value ? "active" : ""}`}
+              aria-pressed={chartKind === k.value}
               onClick={() => switchChart(k.value)}
             >
               {k.label}
@@ -93,7 +95,7 @@ export function MonthExpensesWidget() {
     >
       {chartKind === "donut" ? (
         <div className="donut-wrap">
-          <DonutChart data={slices} size={230} />
+          <DonutChart data={slices} size={230} aria-label="هزینه‌های ماه به تفکیک دسته" unitLabel={currencyDisplayLabel(cur)} />
           <div className="donut-center">
             <b>
               <FitText>
@@ -106,8 +108,11 @@ export function MonthExpensesWidget() {
         </div>
       ) : (
         <BarChart
+          aria-label="هزینه‌های ماه به تفکیک دسته"
+          unitLabel={currencyDisplayLabel(cur)}
           data={slices.map((s) => ({
             label: s.label.length > 10 ? s.label.slice(0, 10) + "…" : s.label,
+            fullLabel: s.label,
             value: s.value,
           }))}
           height={190}

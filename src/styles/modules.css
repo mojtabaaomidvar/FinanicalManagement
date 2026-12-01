@@ -1,0 +1,65 @@
+/* هویت بخش‌ها: رنگ فقط به زمینه و نشانهٔ موضوع می‌رود؛ عمل اصلی زمردی می‌ماند. */
+.page-visit:is([data-route="children"], [data-route="activities"], [data-route="settings"]) { --module-accent: var(--t-violet-fg); --module-soft: var(--t-violet-bg); }
+.page-visit[data-route="pets"] { --module-accent: var(--t-amber-fg); --module-soft: var(--t-amber-bg); }
+.page-visit:is([data-route="calendar"], [data-route="vehicles"]) { --module-accent: var(--t-sky-fg); --module-soft: var(--t-sky-bg); }
+.page-visit:is([data-route="equipment"], [data-route="documents"], [data-route="sms"]) { --module-accent: var(--t-indigo-fg); --module-soft: var(--t-indigo-bg); }
+.page-visit:is([data-route="inventory"], [data-route="meals"]) { --module-accent: var(--t-teal-fg); --module-soft: var(--t-teal-bg); }
+.page-visit:is([data-route="shopping"], [data-route="tasks"]) { --module-accent: var(--t-lime-fg); --module-soft: var(--t-lime-bg); }
+.page-visit[data-route="goals"] { --module-accent: var(--t-rose-fg); --module-soft: var(--t-rose-bg); }
+.application-shell .shared-app-page > .shared-page-header .add-btn { background: var(--module-soft); color: var(--module-accent); }
+
+/* چکیدهٔ هر بخش یک سطح رنگی است؛ ردیف‌ها سبک‌تر و بدون کادر تکراری‌اند. */
+.application-shell :is(.children-page, .pets-page, .vehicle-page, .equipment-page, .activities-page, .goals-page) .content > .card:first-child {
+  background: var(--module-soft); box-shadow: none; border-radius: var(--r-xl);
+}
+.application-shell :is(.children-summary, .pets-summary, .vehicle-summary, .equipment-summary, .activities-summary, .goals-summary) { gap: var(--sp-4); }
+.application-shell :is(.children-summary, .pets-summary, .vehicle-summary, .equipment-summary, .activities-summary, .goals-summary) > svg { color: var(--module-accent); }
+.application-shell :is(.children-count, .pets-count, .vehicle-count, .equipment-count, .activities-count, .goals-count) { color: var(--text); font-size: var(--fs-6); line-height: var(--line-heading); }
+.application-shell :is(.children-details, .pets-details, .vehicle-details, .equipment-details, .activity-details, .goal-details) { min-inline-size: 0; line-height: var(--line-body); }
+.application-shell :is(.children-open, .pets-open, .vehicle-open, .equipment-open, .activities-open, .goals-open) { color: var(--module-accent); }
+.application-shell :is(.vehicle-tabs, .equipment-tabs, .activities-tabs, .goals-tabs, .pets-tabs) { gap: var(--sp-1); padding: var(--sp-1); border: 0; border-radius: var(--r-md); background: var(--surface-neutral); }
+.application-shell :is(.vehicle-tab, .equipment-tab, .activities-tab, .goals-tab, .pets-tab) { min-inline-size: var(--sp-8); min-block-size: var(--sp-8); border: 0; border-radius: var(--r-btn); padding-inline: var(--sp-3); color: var(--text-2); font-size: var(--fs-2); line-height: var(--line-compact); }
+.application-shell :is(.vehicle-tab, .equipment-tab, .activities-tab, .goals-tab, .pets-tab).active { background: var(--card); color: var(--module-accent); box-shadow: var(--shadow-1); }
+.application-shell :is(.form-note, .modal-sub) { line-height: var(--line-body); }
+
+/* امور روزانه: کنترل مقدار و وضعیت همچنان واضح و مستقل از رنگ موضوع است. */
+.application-shell :is(.inv-item, .shop-list-card, .task-item, .recipe-card, .document-item, .bill-item) { border: 0; border-radius: var(--r-card); background: var(--surface-soft); box-shadow: var(--shadow-1); }
+.application-shell .inv-summary { gap: var(--sp-6); padding: var(--sp-4); border-radius: var(--r-card); background: var(--module-soft); }
+.application-shell .inv-summary b { color: var(--module-accent); }
+.application-shell .inv-category-tiles button { border: 0; background: var(--surface-elevated); box-shadow: var(--shadow-1); }
+.application-shell .inv-category-tiles [aria-expanded="true"] { background: var(--module-soft); color: var(--module-accent); }
+.application-shell :is(.cal-card, .calendar-card) { border: 0; border-radius: var(--r-xl); background: var(--surface-soft); box-shadow: var(--shadow-1); }
+.application-shell .household-calendar .cal-cell { border-radius: var(--r-btn); min-block-size: var(--sp-8); }
+.application-shell .household-calendar .cal-cell.is-selected { background: var(--module-accent); color: var(--card); }
+.application-shell .household-calendar .calendar-day-count { font-size: var(--fs-1); line-height: var(--line-heading); color: var(--module-accent); }
+.application-shell .household-calendar .cal-cell.is-selected .calendar-day-count { color: inherit; }
+.application-shell .calendar-entry-title { font-size: var(--fs-3); line-height: var(--line-heading); }
+.application-shell .calendar-entry-main .event-info p { font-size: var(--fs-2); line-height: var(--line-body); }
+.application-shell :is(.set-group, .settings-group, .sms-list-card) { border: 0; border-radius: var(--r-card); background: var(--surface-soft); box-shadow: var(--shadow-1); }
+.application-shell :is(.own-support-code, .budget-summary) { border: 0; border-radius: var(--r-card); background: var(--surface-soft); box-shadow: var(--shadow-1); }
+.application-shell .budget-summary { background: var(--card-soft); }
+
+/* بازار: ستون کمینهٔ صفر دارد و قیمت بلند به‌جای بریدن، کامل می‌شکند. */
+.application-shell .market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.application-shell :is(.market-tile, .market-tile-top) { min-inline-size: 0; }
+.application-shell :is(.market-tile, .market-card) { border: 0; border-radius: var(--r-card); background: var(--surface-soft); box-shadow: var(--shadow-1); }
+.application-shell .market-tile-value { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; font-size: var(--fs-4); line-height: var(--line-heading); }
+.application-shell :is(.market-tile-label, .market-tile-count, .market-tile-sub) { font-size: var(--fs-1); line-height: var(--line-compact); }
+
+/* کنترل‌های فشرده هم سطح لمس کامل دارند؛ اندازهٔ خود آیکون ثابت می‌ماند. */
+.application-shell :is(.cal-nav-btn, .shop-add-more, .market-refresh, .set-theme-opt) { min-inline-size: var(--sp-8); min-block-size: var(--sp-8); }
+.application-shell .shared-page-header .market-refresh { inline-size: var(--sp-8); min-inline-size: var(--sp-8); flex-shrink: 0; }
+
+/* تقویم موبایل: هر هفت روز هدف لمس ۴۴ دارند و قاب داخلی فضا را نمی‌گیرد. */
+@media (max-width: 767px) {
+  .application-shell .household-calendar .calendar-month-card { margin-inline: calc(var(--sp-2) * -1); padding-inline: 0; }
+  .application-shell .household-calendar .calendar-month-card .cal-grid { gap: 0; }
+  .application-shell .household-calendar .calendar-month-card .cal-nav { padding-inline: var(--sp-4); }
+}
+
+/* فهرست پرونده‌ها در دسکتاپ دو ستون دارد؛ فرم و جست‌وجو جای خود می‌مانند. */
+@media (min-width: 768px) {
+  .application-shell :is(.children-list, .pets-list, .vehicle-list, .equipment-list, .activities-list, .goals-list) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); align-items: start; }
+  .application-shell :is(.children-page, .pets-page, .vehicle-page, .equipment-page, .activities-page, .goals-page) .content > .card:first-child { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-5); }
+  .application-shell :is(.children-summary, .pets-summary, .vehicle-summary, .equipment-summary, .activities-summary, .goals-summary) { margin: 0; }
+}

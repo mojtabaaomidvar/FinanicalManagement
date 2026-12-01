@@ -17,7 +17,7 @@ export {
 export { JalaliDatePicker } from "./JalaliDatePicker";
 export { WheelColumn } from "./Wheel";
 export { CalcKeypad, evaluateExpression, normalizeExpressionInput, expressionInputCaret, formatExpressionValue } from "./CalcKeypad";
-export { DonutChart, BarChart, LineChart, themeColors } from "./charts";
+export { DonutChart, BarChart, LineChart, themeColors, useChartColors } from "./charts";
 export type {
   DonutSlice,
   BarDatum,

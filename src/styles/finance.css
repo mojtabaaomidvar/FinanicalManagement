@@ -1,0 +1,62 @@
+/* مالی: موجودی قهرمان، دفتر ماه خوانا و بدون خط‌کشی حسابداری است. */
+.application-shell .home-panel { border: 0; border-radius: var(--r-hero); overflow: hidden; background: var(--surface-soft); box-shadow: var(--shadow-2); }
+.application-shell .hp-top { padding: var(--sp-6); border: 0; background: radial-gradient(ellipse at 0% 0%, var(--ambient-mint), transparent 70%), var(--card-soft); }
+.application-shell .hp-label { font-size: var(--fs-2); color: var(--text-2); }
+.application-shell .hp-balance { font-size: var(--fs-display); font-weight: 700; letter-spacing: 0; line-height: var(--line-heading); }
+.application-shell .hp-ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); padding: var(--sp-4); border: 0; }
+.application-shell .hp-metric { min-inline-size: 0; padding: var(--sp-3) var(--sp-1); border: 0; border-radius: var(--r-md); background: var(--surface-elevated); }
+.application-shell .hp-metric + .hp-metric { border: 0; }
+.application-shell .hp-metric-label { color: var(--text-2); font-size: var(--fs-1); }
+.application-shell .hp-metric-value { font-size: var(--fs-5); font-weight: 700; }
+.application-shell .hp-note { color: var(--text-2); font-size: var(--fs-1); line-height: var(--line-body); padding-inline: var(--sp-4); }
+.application-shell .hp-cap { margin: var(--sp-3) var(--sp-4) var(--sp-4); padding: var(--sp-4); border: 0; border-radius: var(--r-card); background: var(--surface-neutral); }
+.application-shell .hp-cap-value { font-size: var(--fs-6); }
+.application-shell .hp-cap-head, .application-shell .hp-cap-foot { flex-wrap: wrap; gap: var(--sp-2); }
+.application-shell .hp-cta { min-block-size: var(--sp-8); padding-inline: var(--sp-4); border: 0; border-radius: var(--r-btn); background: var(--accent-soft); color: var(--accent-strong); }
+.application-shell .hp-delta { min-block-size: var(--sp-6); font-size: var(--fs-1); }
+.application-shell .home-search { inline-size: 100%; max-inline-size: var(--content-max); padding-inline: var(--page-gutter); margin-block: var(--sp-3); }
+.application-shell .home-search form { border: 0; border-radius: var(--r-md); box-shadow: var(--shadow-1); background: var(--surface-elevated); }
+.application-shell .home-search input { min-block-size: var(--sp-8); font-size: var(--fs-3); }
+.application-shell .fin-hero { border: 0; border-radius: var(--r-hero); color: var(--text); background: radial-gradient(ellipse at 0% 0%, var(--ambient-mint), transparent 70%), var(--card-soft); box-shadow: var(--shadow-2); }
+.application-shell .fin-hero :is(.fin-hero-label, .fin-cell-label, .fin-hero-cur) { color: var(--text-2); }
+.application-shell .fin-hero :is(.fin-hero-balance, .fin-cell-value) { color: var(--text); letter-spacing: 0; }
+.application-shell .fin-hero .fin-cell-value.income { color: var(--income); }
+.application-shell .fin-hero .fin-cell-value.expense { color: var(--expense); }
+.application-shell .fin-hero-grid { gap: var(--sp-3); }
+.application-shell .fin-cell { border: 0; border-radius: var(--r-md); background: var(--surface-elevated); }
+.application-shell .month-nav { gap: var(--sp-3); margin-block: var(--sp-2); padding: var(--sp-2); border-radius: var(--r-card); background: var(--surface-soft); box-shadow: var(--shadow-1); }
+.application-shell .month-nav span { font-size: var(--fs-4); font-weight: 600; }
+.application-shell .chart-kind-switch { display: flex; gap: var(--sp-1); border: 0; border-radius: var(--r-md); background: var(--surface-neutral); }
+.application-shell .chart-kind-btn { min-block-size: var(--sp-8); min-inline-size: var(--sp-8); padding-inline: var(--sp-2); font-size: var(--fs-1); line-height: var(--line-compact); }
+.application-shell .chart-kind-btn.active { background: var(--card); color: var(--accent-strong); box-shadow: var(--shadow-1); }
+.application-shell .chart-box, .application-shell .donut-wrap { min-inline-size: 0; max-inline-size: 100%; }
+.application-shell .chart-box canvas, .application-shell .card > canvas { display: block; max-inline-size: 100%; margin-inline: auto; }
+.application-shell .legend-item { gap: var(--sp-2); padding-block: var(--sp-2); border: 0; font-size: var(--fs-2); }
+.application-shell .legend-item .pct { color: var(--text-2); font-size: var(--fs-1); }
+.application-shell .strip, .application-shell .due-rec { border: 0; border-radius: var(--r-card); background: var(--surface-soft); box-shadow: var(--shadow-1); }
+.application-shell .due-item { padding: var(--sp-3); border: 0; border-radius: var(--r-md); background: var(--surface-elevated); }
+.application-shell .due-list { gap: var(--sp-2); }
+.application-shell .wealth-card { border: 0; border-radius: var(--r-hero); background: var(--card-soft); box-shadow: var(--shadow-2); }
+.application-shell :is(.wallet-card, .hold-card, .account-card) { border: 0; border-radius: var(--r-card); background: var(--surface-soft); box-shadow: var(--shadow-1); }
+.application-shell :is(.wallet-icon, .account-icon) { border: 0; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-strong); }
+.application-shell .wallet-balance b, .application-shell .wealth-total { font-weight: 700; letter-spacing: 0; }
+
+/* بودجه: عدد و واحد پول در عرض کم می‌شکنند؛ هیچ رقمی حذف یا گرد نمی‌شود. */
+.application-shell .budgets-page .budget-summary-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.application-shell .budgets-page .budget-summary-nums > div { min-inline-size: 0; }
+.application-shell .budgets-page .fit-text-inner { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
+.application-shell .budgets-page .budget-row-head { flex-wrap: wrap; gap: var(--sp-2); }
+.application-shell .budgets-page .budget-cat { flex: 1 0 100%; }
+.application-shell .budgets-page .budget-nums { inline-size: 100%; max-width: 100%; max-inline-size: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+.application-shell .budgets-page .budget-row-foot { flex-wrap: wrap; font-size: var(--fs-1); line-height: var(--line-compact); }
+
+/* دسکتاپ از عرض واقعی استفاده می‌کند؛ خلاصهٔ ماه بالای دو ستون می‌ماند. */
+@media (min-width: 768px) {
+  .shared-app-page .content.home-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .home-content > .home-panel { grid-column: 1 / -1; }
+  .application-shell .home-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: stretch; }
+  .application-shell .home-panel .hp-top { grid-column: 1; grid-row: 1 / 4; display: flex; flex-direction: column; justify-content: center; gap: var(--sp-2); }
+  .application-shell .home-panel > :not(.hp-top) { grid-column: 2; }
+  .application-shell .hp-top .hp-note { padding-inline: 0; }
+  .application-shell .shared-app-page .content.transaction-content { max-inline-size: var(--content-reading); }
+}

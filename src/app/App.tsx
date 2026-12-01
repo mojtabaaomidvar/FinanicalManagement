@@ -630,6 +630,7 @@ function MainShell({
        </div>
        </PageActivityContext.Provider>)}
       <FloatingNavigation home={route === "hub"} sections={route === "sections"} onHome={() => nav("hub")}
+        sectionActive={route !== "hub" && route !== "notifications"}
         onQuickAdd={quickAdd}
         onSections={() => nav("sections")} notifications={route === "notifications"} count={notif.count}
         onNotifications={() => nav("notifications")} hidden={form.open || pendingSms.open || assistant.open}

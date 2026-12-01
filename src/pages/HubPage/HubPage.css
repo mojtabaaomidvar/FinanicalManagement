@@ -15,9 +15,10 @@
 .hub-overview {
   margin-block: var(--sp-3) var(--sp-5);
   padding: var(--sp-4);
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--r-lg);
-  background: var(--card);
+  background: var(--surface-soft);
+  box-shadow: var(--shadow-1);
 }
 .hub-overview-head,
 .hub-overview-group-head {
@@ -44,15 +45,17 @@
 .hub-overview-group-head > span { font-size: var(--fs-2); color: var(--text-2); }
 .hub-overview-group.is-overdue .hub-overview-group-head h3 { color: var(--t-rose-fg); }
 .hub-overview-list { list-style: none; margin: 0; padding: 0; }
-.hub-overview-list li + li { border-block-start: 1px solid var(--border); }
+.hub-overview-list { display: grid; gap: var(--sp-2); }
+.hub-overview-list li + li { border-block-start: 0; }
 .hub-overview-row {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
   width: 100%;
   min-height: var(--sp-9);
-  padding-block: var(--sp-3);
-  background: transparent;
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-elevated);
   border: 0;
   text-align: start;
   color: var(--text);
@@ -112,3 +115,11 @@
 .home-loading-row { display: grid; grid-template-columns: var(--sp-7) minmax(0, 1fr); align-items: center; gap: var(--sp-3); min-block-size: var(--sp-8); }
 .home-loading-row > span { display: block; block-size: var(--sp-3); border-radius: var(--r-btn); background: var(--card-2); }
 .home-loading-row > span:first-child { block-size: var(--sp-7); }
+
+/* صفحهٔ اصلی: آواتار لمس‌پذیر و موعدهای دو ستونی با خواندن راست‌به‌چپ. */
+.application-shell .hub-avatar { inline-size: var(--sp-8); block-size: var(--sp-8); border: 0; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-strong); }
+@media (min-width: 1024px) {
+  .hub-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); padding: var(--sp-5); }
+  .hub-overview > :is(.hub-overview-head, .hub-overview-status, .hub-overview-empty) { grid-column: 1 / -1; }
+  .hub-overview-group { margin-block-start: 0; }
+}

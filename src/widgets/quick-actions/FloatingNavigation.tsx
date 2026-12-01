@@ -13,11 +13,12 @@ const QUICK_ITEMS: { kind: QuickAddKind; icon: string; label: string }[] = [
   { kind: "meal", icon: "i-food", label: "وعدهٔ غذایی" },
 ];
 
-export function FloatingNavigation({ home, sections, onHome, onSections, onNotifications, notifications, count, hidden, onAssistant, onQuickAdd }: {
+export function FloatingNavigation({ home, sections, sectionActive, onHome, onSections, onNotifications, notifications, count, hidden, onAssistant, onQuickAdd }: {
   home: boolean; sections: boolean; notifications: boolean; onHome: () => void; onSections: () => void;
   onNotifications: () => void; count: number; hidden: boolean;
   onAssistant: () => void;
   onQuickAdd: (kind: QuickAddKind) => void;
+  sectionActive?: boolean;
 }) {
   const accessRef = useRef<HTMLDivElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
@@ -92,9 +93,9 @@ export function FloatingNavigation({ home, sections, onHome, onSections, onNotif
   return <div className="floating-access" hidden={hidden}>
     <div className="floating-access-controls">
     <nav className="floating-navigation" aria-label="دسترسی سریع">
-      <button type="button" aria-current={home ? "page" : undefined} onClick={onHome}><svg><use href="#i-home" /></svg><span>داشبورد</span></button>
-      <button type="button" aria-current={sections ? "page" : undefined} onClick={onSections}><svg><use href="#i-grid4" /></svg><span>بخش‌های خانه</span></button>
-      <button type="button" aria-current={notifications ? "page" : undefined} onClick={onNotifications}><span className="floating-bell"><svg><use href="#i-bell" /></svg>
+      <button type="button" aria-current={home ? "page" : undefined} onClick={onHome}><svg aria-hidden="true"><use href="#i-home" /></svg><span>خانه</span></button>
+      <button type="button" aria-current={sections ? "page" : sectionActive ? "location" : undefined} onClick={onSections}><svg aria-hidden="true"><use href="#i-grid4" /></svg><span>بخش‌ها</span></button>
+      <button type="button" aria-current={notifications ? "page" : undefined} onClick={onNotifications}><span className="floating-bell"><svg aria-hidden="true"><use href="#i-bell" /></svg>
         {count > 0 ? <b>{toFa(count)}</b> : null}</span><span>اعلان‌ها</span></button>
     </nav>
     <button type="button" className="floating-assistant" aria-label="بازکردن دستیار خانه‌یار" onClick={onAssistant}>

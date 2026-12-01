@@ -63,7 +63,7 @@ try {
   assert.ok(formBounds.y >= 15 && formBounds.y + formBounds.height <= 837, 'task sheet fits inside viewport');
   await capture('production-task'); await page.keyboard.press('Escape');
   pass('Production bundle opens the existing task form with natural height and safe margins');
-  await page.getByRole('button', { name: 'داشبورد', exact: true }).click();
+  await page.locator('.floating-navigation').getByRole('button', { name: 'خانه', exact: true }).click();
   await page.getByRole('button', { name: 'پروفایل و تنظیمات', exact: true }).click();
   await page.getByRole('button', { name: /درباره/ }).click();
   await page.getByRole('button', { name: 'تاریخچهٔ نسخه‌ها', exact: true }).click();
@@ -92,7 +92,7 @@ try {
   await page.reload(); await page.locator('.floating-navigation').waitFor();
   assert.equal(await updateDialog.count(), 0);
   pass('Production build automatically opens only current release notes once in a centered popup');
-  await page.getByRole('button', { name: 'داشبورد', exact: true }).click();
+  await page.locator('.floating-navigation').getByRole('button', { name: 'خانه', exact: true }).click();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.reload(); await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await context.setOffline(true); await page.reload();

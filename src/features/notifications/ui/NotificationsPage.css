@@ -1,28 +1,43 @@
-/* اعلان‌ها: فهرست یکپارچه، کارت کوتاه و برچسب موضوع روبه‌روی عنوان. */
-.notifications-page { min-block-size: 100dvh; }
-.notifications-content { max-inline-size: calc(var(--sp-6) * 23); margin-inline: auto; padding: 0 var(--sp-4) var(--sp-6); }
-.notifications-page .app-header { inset-block-start: 0; }
-.notifications-page .notifications-note { margin-block: var(--sp-3); color: var(--text-3); font-size: var(--fs-2); line-height: 1.9; }
-.notifications-page .notif-list { display: grid; gap: var(--sp-2); }
-.notifications-page .notif-item { display: flex; align-items: stretch; padding: 0; border: 1px solid var(--border-strong); border-radius: var(--r-card); background: var(--card); overflow: hidden; }
-.notifications-page .notif-main { display: flex; flex: 1; align-items: center; gap: var(--sp-2); min-inline-size: 0; padding: var(--sp-2) var(--sp-3); min-block-size: var(--sp-9); border: 0; background: transparent; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+/* مرکز اعلان: عمق کارت از رتبهٔ بازنشده می‌آید؛ موضوع فقط رنگ آیکون است. */
+.notifications-page .notifications-content { inline-size: 100%; max-inline-size: var(--content-reading); margin-inline: auto; padding: var(--sp-3) var(--page-gutter) var(--sp-6); }
+.notifications-page .notifications-note { margin-block: var(--sp-4); color: var(--text-2); font-size: var(--fs-2); line-height: var(--line-body); }
+.notifications-overview { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); padding: var(--sp-4); border-radius: var(--r-xl); background: var(--surface-accent); }
+.notifications-overview-icon { display: grid; place-items: center; flex: 0 0 var(--sp-8); block-size: var(--sp-8); border-radius: var(--r-md); color: var(--accent-strong); background: var(--surface-elevated); }
+.notifications-overview > div { flex: 1; min-inline-size: 0; }
+.notifications-overview b { font-size: var(--fs-5); font-weight: 700; }
+.notifications-overview p { margin-block-start: var(--sp-1); color: var(--text-2); font-size: var(--fs-2); line-height: var(--line-body); }
+.notifications-page .notif-list { display: grid; gap: var(--sp-3); }
+.notifications-page .notif-item { display: flex; align-items: stretch; flex-wrap: wrap; gap: 0; padding: 0; margin: 0; border: 0; border-radius: var(--r-card); background: var(--surface-neutral); box-shadow: none; overflow: hidden; transition: background-color var(--duration-tab) var(--ease-standard), box-shadow var(--duration-card) var(--ease-standard); }
+.notifications-page .notif-item.is-unopened { background: var(--notification-unread-rest); box-shadow: var(--shadow-1); }
+.notifications-page .notif-item[data-emphasis="1"] { background: var(--notification-unread-first); box-shadow: var(--shadow-3); }
+.notifications-page .notif-item[data-emphasis="2"] { background: var(--notification-unread-second); box-shadow: var(--shadow-2); }
+.notifications-page .notif-item[data-emphasis="3"] { background: var(--notification-unread-third); }
+.notifications-page .notif-main { display: flex; flex: 1 1 100%; align-items: center; gap: var(--sp-3); min-inline-size: 0; min-block-size: var(--sp-9); padding: var(--sp-4); border: 0; background: transparent; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
 .notifications-page .notif-main[aria-disabled="true"] { cursor: default; }
-.notifications-page .notif-ic { display: grid; place-items: center; flex-shrink: 0; inline-size: var(--sp-7); block-size: var(--sp-7); border-radius: var(--r-btn); color: var(--accent-strong); background: var(--card-2); }
+.notifications-page .notif-ic { display: grid; place-items: center; flex: 0 0 var(--sp-8); block-size: var(--sp-8); border-radius: var(--r-md); color: var(--module-accent); background: var(--module-soft); }
 .notifications-page .notif-main > svg { flex-shrink: 0; color: var(--text-3); }
 .notifications-page .notif-txt { display: grid; gap: var(--sp-1); flex: 1; min-inline-size: 0; }
-.notifications-page .notif-heading { display: flex; align-items: center; gap: var(--sp-2); min-inline-size: 0; }
-.notifications-page .notif-heading > b { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-3); font-weight: 600; line-height: 1.45; }
-.notifications-page .notif-domain { flex-shrink: 0; padding-inline: var(--sp-1); border-radius: var(--r-btn); background: var(--card-2); color: var(--text-2); font-size: var(--fs-1); line-height: 1.75; }
-.notifications-page .notif-detail { display: block; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-2); color: var(--text-2); line-height: 1.85; }
-.notifications-page .notif-skip { align-self: center; flex-shrink: 0; min-block-size: var(--sp-8); padding-inline: var(--sp-2); margin-inline-end: var(--sp-1); border: 0; border-radius: var(--r-btn); background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-1); line-height: 1.75; cursor: pointer; }
-
-/* بازنشده: تأکید تا انتخاب همان کارت، مستقل از شدت یا انجام کار. */
-.notifications-page .notif-item.is-unopened { border-color: var(--accent-strong); background: var(--accent-soft); }
+.notifications-page .notif-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); min-inline-size: 0; }
+.notifications-page .notif-heading > b { min-inline-size: 0; font-size: var(--fs-3); font-weight: 600; line-height: var(--line-compact); overflow-wrap: anywhere; }
 .notifications-page .is-unopened .notif-heading > b { font-weight: 700; }
-.notifications-page .notif-unopened { flex-shrink: 0; inline-size: var(--sp-2); block-size: var(--sp-2); border-radius: var(--r-pill); background: var(--accent-strong); }
-.notifications-page .notif-item.sev-overdue { border-inline-start-color: var(--danger); }
-.notifications-page .notif-main:focus-visible, .notifications-page .notif-skip:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: calc(var(--sp-1) * -1); }
+.notifications-page .notif-domain { flex-shrink: 0; padding-block: 0; font-size: var(--fs-1); font-weight: 500; }
+.notifications-page .notif-detail { display: block; color: var(--text-2); font-size: var(--fs-2); line-height: var(--line-body); overflow-wrap: anywhere; }
+.notifications-page .notif-unopened { flex: 0 0 var(--sp-2); block-size: var(--sp-2); border-radius: var(--r-pill); background: var(--brand-green); }
+.notifications-page .notif-skip { min-block-size: var(--sp-8); min-inline-size: var(--sp-8); margin: 0 var(--sp-4) var(--sp-2); margin-inline-start: auto; padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-btn); background: var(--surface-neutral); color: var(--text-2); font: inherit; font-size: var(--fs-2); cursor: pointer; }
+.notifications-page .notif-main:focus-visible, .notifications-page .notif-skip:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.notifications-page .notifications-empty { padding: var(--sp-7) var(--sp-5); border: 0; border-radius: var(--r-xl); background: var(--surface-soft); color: var(--text-2); font-size: var(--fs-3); line-height: var(--line-body); }
+.notifications-page .notifications-error { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); margin-block: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-md); background: var(--warn-soft); color: var(--text); font-size: var(--fs-2); line-height: var(--line-body); }
 
-/* وضعیت‌ها: دریافت، خالی و خطا با همان ریتم و اندازهٔ متن کارت‌ها. */
-.notifications-empty { padding: var(--sp-4); border: 1px dashed var(--border-strong); border-radius: var(--r-card); color: var(--text-2); font-size: var(--fs-3); line-height: 1.9; }
-.notifications-error { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-card); background: var(--card); color: var(--text-2); font-size: var(--fs-2); line-height: 1.9; }
+/* رنگ موضوع: مستقل از رنگ/شدت بازشدن و بدون تغییر ترتیب اعلان‌ها. */
+.notifications-page [data-domain="activities"], .notifications-page [data-domain="event"], .notifications-page [data-domain="membership"] { --module-accent: var(--t-violet-fg); --module-soft: var(--t-violet-bg); }
+.notifications-page [data-domain="vehicles"], .notifications-page [data-domain="documents"] { --module-accent: var(--t-sky-fg); --module-soft: var(--t-sky-bg); }
+.notifications-page [data-domain="equipment"] { --module-accent: var(--t-amber-fg); --module-soft: var(--t-amber-bg); }
+.notifications-page [data-domain="goals"] { --module-accent: var(--t-rose-fg); --module-soft: var(--t-rose-bg); }
+@media (max-width: 359px) {
+  .notifications-page .notif-main { padding: var(--sp-3); gap: var(--sp-2); }
+  .notifications-overview > .ds-status { margin-inline-start: auto; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .notifications-page .notif-item { background: var(--card); }
+  .notifications-page .notif-item.is-unopened { box-shadow: var(--shadow-2); }
+}

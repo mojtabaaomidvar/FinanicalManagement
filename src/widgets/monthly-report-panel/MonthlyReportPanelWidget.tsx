@@ -3,7 +3,7 @@ import { CurrencyUnit } from "@/shared/ui/CurrencyUnit";
 
 import { useMemo, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
-import { BarChart, Card, LineChart, themeColors } from "@/shared/ui";
+import { BarChart, Card, LineChart, useChartColors } from "@/shared/ui";
 import { txsInJalaliMonth } from "@/domain/transaction/transaction.rules";
 import {
   categoryBreakdown,
@@ -18,6 +18,7 @@ import { toDisplay } from "@/shared/lib/currency";
 import { formatAmount, formatPercent } from "@/shared/lib/format";
 import { buildCategoryResolver } from "@/domain/category/resolve";
 import { moneyRatio } from "@/shared/lib/money";
+import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
 
 export function MonthlyReportPanelWidget() {
   const { txs, cur, members, customCategories } = useApp();
@@ -36,7 +37,7 @@ export function MonthlyReportPanelWidget() {
     };
   }, [txs, jy, jm, resolve]);
 
-  const C = themeColors();
+  const C = useChartColors();
 
   return (
     <>
@@ -76,6 +77,8 @@ export function MonthlyReportPanelWidget() {
       >
         <div className="chart-box">
           <BarChart
+            aria-label="هزینه‌های روزانهٔ ماه انتخاب‌شده"
+            unitLabel={currencyDisplayLabel(cur)}
             data={
               report.daily.length
                 ? report.daily.map((d) => ({
@@ -91,6 +94,8 @@ export function MonthlyReportPanelWidget() {
       <Card title="مقایسه ۶ ماه اخیر">
         <div className="chart-box">
           <LineChart
+            aria-label="مقایسهٔ درآمد و هزینه در شش ماه اخیر"
+            unitLabel={currencyDisplayLabel(cur)}
             labels={report.series.labels}
             series={[
               {

@@ -18,6 +18,7 @@ import { buildCategoryResolver } from "@/domain/category/resolve";
 import {
   CATEGORIES,
 } from "@/domain/category/category.catalog";
+import "./TransactionList.css";
 
 export function TransactionListFeature({
   form,
@@ -96,7 +97,8 @@ export function TransactionListFeature({
     id ? accounts.find((a) => a.id === id)?.title ?? null : null;
 
   return (
-    <div className="content">
+    <div className="content transaction-content">
+      <div className="tx-filter-panel">
       <div className="list-toolbar">
         <Segmented
           value={m.filter}
@@ -146,6 +148,7 @@ export function TransactionListFeature({
           value={m.search}
           onChange={(e) => m.setSearch(e.target.value)}
         />
+      </div>
       </div>
 
       {m.totalTransferFees !== "0" || m.adv.hasTransferFee ? <p className="tx-simple-hint" role="status">
@@ -355,7 +358,7 @@ export function TxRow({
   const subtitle = `${formatISO(isoToJalali(tx.date))}${tx.time ? ` · ${toFa(tx.time)}` : ""}`;
 
   return (
-    <><div className="tx-item" role="button" tabIndex={0} onClick={() => setDetailOpen(true)} onKeyDown={event => {
+    <><div className={`tx-item tx-item--${tx.type}`} role="button" tabIndex={0} onClick={() => setDetailOpen(true)} onKeyDown={event => {
       if (event.target !== event.currentTarget) return;
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
@@ -369,15 +372,22 @@ export function TxRow({
       </div>
       <div className="tx-info">
         <div className="tx-line-one">
-          <h4><button type="button" className="tx-description-preview" aria-label="مشاهدهٔ توضیح کامل تراکنش" onClick={event => { event.stopPropagation(); setDetailOpen(true); }}>
+          <h4><span className="tx-description-preview" title={title}>
             {title}
-          </button></h4>
+          </span></h4>
           <span className="tx-member-label" title={memberName} style={{ "--member-hue": hues.get(tx.memberId) ?? 0 } as CSSProperties}>{memberFirstName(memberName)}</span>
         </div>
-        <p className="tx-date-time" dir="ltr">{subtitle}</p>
+        <p className="tx-category-line" title={`${cat.name}${sub}${fromName ? ` · ${fromName}` : ""}`}>
+          <span className={`tx-type-label ${tx.type}`}>{isTransfer ? "انتقال" : tx.type === "income" ? "درآمد" : "هزینه"}</span>
+          <span>{cat.name}{sub}</span>{fromName ? <span> · {fromName}</span> : null}
+          {tx.paymentMethod ? <span> · {tx.paymentMethod === "card" ? "کارت" : tx.paymentMethod === "online" ? "اینترنتی" : "انتقال بانکی"}</span> : null}
+        </p>
+        <div className="tx-footer">
+        <time className="tx-date-time" dateTime={tx.date} dir="ltr">{subtitle}</time>
         <div className={`tx-amount ${tx.type}`}>
           <b dir="ltr">{formatAmount(toDisplay(tx.amount, currency))}</b>
           <CurrencyUnit currency={currency} />
+        </div>
         </div>
       </div>
     </div>

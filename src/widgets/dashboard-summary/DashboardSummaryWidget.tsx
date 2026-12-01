@@ -1,4 +1,5 @@
 import { CurrencyUnit } from "@/shared/ui/CurrencyUnit";
+import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
 /* ⚠️ بازنشسته (بازطراحی خانه) — دیگر در هیچ صفحه‌ای استفاده نمی‌شود.
    جانشین‌ها: widgets/home-summary (موجودی + دفتر ماه + قابل خرج)،
    widgets/month-expenses (نمودار ماه) و widgets/recent-tx (تراکنش‌های اخیر).
@@ -157,7 +158,7 @@ export function DashboardSummaryWidget({
       >
         {chartKind === "donut" ? (
           <div className="donut-wrap">
-            <DonutChart data={slices} />
+            <DonutChart data={slices} aria-label="هزینه‌های ماه جاری به تفکیک دسته" unitLabel={currencyDisplayLabel(cur)} />
             <div className="donut-center">
               <b>
                 {formatAmount(toDisplay(data.totals.expense, cur))}
@@ -168,8 +169,11 @@ export function DashboardSummaryWidget({
           </div>
         ) : (
           <BarChart
+            aria-label="هزینه‌های ماه جاری به تفکیک دسته"
+            unitLabel={currencyDisplayLabel(cur)}
             data={slices.map((s) => ({
               label: s.label.length > 10 ? s.label.slice(0, 10) + "…" : s.label,
+              fullLabel: s.label,
               value: s.value,
             }))}
             height={200}

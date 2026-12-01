@@ -1,21 +1,21 @@
 /* Card — کارت پایه محتوای اپ */
 
 import type { ReactNode } from "react";
+import { SectionHeader, Surface, type SurfaceVariant } from "./Surface";
 
 export function Card(props: {
   title?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
+  variant?: SurfaceVariant;
+  className?: string;
 }) {
   return (
-    <div className="card">
+    <Surface variant={props.variant} className={`card ${props.className ?? ""}`}>
       {props.title || props.action ? (
-        <div className="card-head">
-          {props.title ? <h3>{props.title}</h3> : null}
-          {props.action}
-        </div>
+        <SectionHeader title={props.title} action={props.action} />
       ) : null}
       {props.children}
-    </div>
+    </Surface>
   );
 }
