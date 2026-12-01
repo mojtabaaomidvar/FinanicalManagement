@@ -22,15 +22,25 @@ def source_hashes():
             for name in sorted(set(paths) - {""})}
 
 
+def read_log(name: str) -> str:
+    """Read PowerShell redirected logs without assuming its console encoding."""
+    data = (OUTPUT / name).read_bytes()
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return data.decode("utf-16")
+    if b"\x00" in data[:256]:
+        return data.decode("utf-16-le")
+    return data.decode("utf-8-sig")
+
+
 def main():
     old = json.loads((ROOT / "docs/notification-0.20.0-validation.json").read_bytes())
     migration = json.loads((OUTPUT / "migration-test.json").read_bytes())
     assert migration["passed"] and migration["cleanup_exit_code"] == 0
-    installer_log = (OUTPUT / "installer-final.log").read_text(encoding="utf-8-sig")
+    installer_log = read_log("installer-final.log")
     assert "9 passed" in installer_log and "FAILED" not in installer_log
-    built_log = (OUTPUT / "built-final.log").read_text(encoding="utf-8-sig")
+    built_log = read_log("built-final.log")
     assert built_log.count("PASS ") == 4
-    production_log = (OUTPUT / "production-build-final.log").read_text(encoding="utf-8-sig")
+    production_log = read_log("production-build-final.log")
     assert "6371 editable UI texts" in production_log and "files generated" in production_log
     now = datetime.now(UTC).isoformat()
     old.update({"validated_at": now, "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode().strip(),
