@@ -1,0 +1,117 @@
+{
+  "checks": {
+    "actual_linux_lock_tests_and_flow": {
+      "passed": true,
+      "skipped": 0,
+      "tests": 18
+    },
+    "original_archives": {
+      "all_original_member_hashes_verified": true,
+      "notification_archive_sha256": "20b80c6fba1fd8f1f75f8a41752576914ffa95f7938bad9bf33f4771a3a4f284",
+      "passed": true,
+      "visual_archive_sha256": "fbc7a25bdfb003ca6085a11ff7a5fc5fa4678d19392bcc0d951a91066050bc2b"
+    },
+    "original_visual_lifecycle_on_linux": {
+      "docker_systemd_http": "explicit doubles; files/SQLite/journals real",
+      "passed": true,
+      "skipped": 0,
+      "tests": 12
+    },
+    "owner_previews_unchanged": {
+      "build_id": "KY032-v0.21.0-4e2e4a2d84d2",
+      "files": {
+        "khaneyar-0.21.0-test.html": {
+          "bytes": 2436915,
+          "sha256": "f6e45a26304d41cb5ff950293ee5039140cc03eb85e08910423dbf711173491e"
+        },
+        "khaneyar-management-0.4.4-test.html": {
+          "bytes": 993804,
+          "sha256": "c13b408f3be31c3ed5137ad50d79e531f4c8510c729b703bd4ea91cce9ea685c"
+        }
+      },
+      "passed": true
+    },
+    "protected_runtime_unchanged": {
+      "passed": true,
+      "protected_paths": [
+        "src",
+        "package.json",
+        "package-lock.json",
+        "management-version.json",
+        "release-history.json",
+        "backend/app",
+        "backend/alembic",
+        "backend/pyproject.toml",
+        "android",
+        "site"
+      ]
+    },
+    "python_compile": {
+      "files": [
+        "backend/deploy/resume-design-0.21.0-r1.py",
+        "scripts/test-design-installer-r1.py",
+        "scripts/package-design-installer-r1.py",
+        "scripts/publish-design-installer-r1.py"
+      ],
+      "passed": true
+    }
+  },
+  "installed_on_server": false,
+  "limits": [
+    "Isolated container is not the VPS; Docker/systemd/API actions remain doubled in lifecycle tests.",
+    "Physical-phone and human screen-reader execution are not inferred from owner approval.",
+    "Published revision does not prove installation; owner VNC and independent public checks remain required."
+  ],
+  "linux_test_report_sha256": "23a7a09ec05791720d09b85cb0a037a88cb745b12872822a0fccba013041bd0b",
+  "linux_tests": {
+    "at": "2026-12-01T11:44:02.818384+00:00",
+    "environment": "Disposable Linux container, network disabled, project bind mounted read-only, no Docker socket or production data; temporary files and actual POSIX locks. Original service/HTTP probes are doubles.",
+    "image_id": "sha256:f6906c3114e504fd1a218fcf028d7a0e46851118403a438b63956de6ea7c4331",
+    "passed": true,
+    "python": "3.13.14",
+    "results": [
+      {
+        "exit_code": 0,
+        "name": "linux-locks-and-repair",
+        "passed": true,
+        "sha256": "2f6e231d2357f5d737d6aed7848b79caadf4a508f19306430f4d352800db9f8e",
+        "skipped": 0,
+        "tests": 18
+      },
+      {
+        "exit_code": 0,
+        "mount": "/workspace/project/source (preserves original helper parent-depth assumptions)",
+        "name": "original-visual-lifecycle",
+        "passed": true,
+        "sha256": "750011b5f21fc0480f2fd4c062f74a5aeb86489ead4959319c8775e0b557b3b8",
+        "skipped": 0,
+        "tests": 12
+      }
+    ],
+    "tested_source_sha256": {
+      "backend/deploy/resume-design-0.21.0-r1.py": "a61b7696aaa86f2eb41ef27697748e50bf526dc4fa82a4247485fd29514ab320",
+      "scripts/test-design-installer-r1.py": "08e92cb358b57bd096ef02eaa58202749e7e5fa38b34951b901bc48106bd5b09",
+      "scripts/test-design-release.py": "8a7d4b6f018a5b679db0d7fda383fbc5be7c47b6e6502b787f84bd29013248da"
+    }
+  },
+  "management_version": "0.4.4",
+  "official_application_source_commit": "4e2e4a2d84d27740268d88472633cfc7d87e826d",
+  "passed": true,
+  "recovered_application_evidence": "Existing v0.21.0 frontend/copy/build/browser evidence remains applicable to identical official target bytes; those tests were not rerun for this launcher repair.",
+  "release_role": "installer-only-revision",
+  "resolved_attempts": [
+    "Docker Hub python runtime pull returned HTTP403; no dependency or server change. Existing local image pinned by image ID supplied offline Linux Python instead.",
+    "First Linux run safely rejected a non-root-owned lock at kernel open (PermissionError); the test had expected only the later ValueError. The test now accepts either safe refusal; all 18 pass.",
+    "The original packaging-helper tests initially assumed three parent directories above /workspace; a deeper read-only mount restored that original layout. Only the two interrupted tests suite was rerun as the 12-case original suite, with no original source edit."
+  ],
+  "software_version": "0.21.0",
+  "source_sha256": {
+    "backend/deploy/resume-design-0.21.0-r1.py": "a61b7696aaa86f2eb41ef27697748e50bf526dc4fa82a4247485fd29514ab320",
+    "docs/deployment-design-installer-0.21.0-r1.md": "429eb4f79f77064b6b0de7a46ca1ae1fa8956af1c531efd10ef58870014d56b0",
+    "scripts/package-design-installer-r1.py": "9bbfd31c8026f89cc815d4487c08c2884f6708e7242de2f5eb324552d640abb2",
+    "scripts/publish-design-installer-r1.py": "b4f740552893d0b7166232af5e83e54951c59c0fae372aa836a8ab56c0dafca8",
+    "scripts/test-design-installer-r1.py": "08e92cb358b57bd096ef02eaa58202749e7e5fa38b34951b901bc48106bd5b09"
+  },
+  "tag": "design-installer-v0.21.0-r1",
+  "validated_at": "2026-12-01T11:45:20.752637+00:00"
+}
