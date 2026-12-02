@@ -97,6 +97,7 @@ def main():
         raise ValueError("Unexpected source scope in the r2 revision")
 
     repair = module("r2_package_contract", "backend/deploy/resume-design-0.21.0-r2.py")
+    compatibility = module("r2_package_compatibility", "backend/deploy/design-schema-compatibility-r2.py")
     validation = load(ROOT / "docs/design-installer-r2-validation.json")
     if not validation.get("passed") or validation.get("source_base_commit") != BASE:
         raise ValueError("R2 validation evidence is incomplete or for another source base")
@@ -181,10 +182,10 @@ def main():
         "approved_preview_build": build["build_id"],
         "compatibility": {
             "raw_exact_digest_first": True,
-            "explicit_schema_alias_profile": repair.ALIASES,
+            "explicit_schema_alias_profile": compatibility.ALIASES,
             "complete_canonical_schema_digest_required": True,
-            "baseline_schema_sha256": repair.SCHEMA_PINS["baseline_schema_sha256"],
-            "target_schema_sha256": repair.SCHEMA_PINS["target_schema_sha256"],
+            "baseline_schema_sha256": compatibility.SCHEMA_PINS["baseline_schema_sha256"],
+            "target_schema_sha256": compatibility.SCHEMA_PINS["target_schema_sha256"],
         },
         "contains_credentials": False,
         "contains_real_data": False,

@@ -12,7 +12,7 @@
       "exit_code": 0,
       "expected_tests": 7,
       "log": "unit-tests.log",
-      "log_sha256": "bfd5bee821c95e2fe48f112b50688a46a917ac4fb5674ec450ad6e1a4e494b6c",
+      "log_sha256": "80113ede45e2913b285cb07cc481e615e827bf8d7959ecf41844893d6911d6c3",
       "passed": true,
       "tests": 7
     },
@@ -20,7 +20,7 @@
       "exit_code": 0,
       "expected_tests": 9,
       "log": "flow-tests.log",
-      "log_sha256": "7441707a467ab3fb0d40aab1a4a0d53152a4c596f05eaa19a5c8e9247dd6f3c3",
+      "log_sha256": "8d254c537167c2f6af8606354c08aff9588f3423b327f4cd865320e26b3a4719",
       "passed": true,
       "tests": 9
     },
@@ -87,7 +87,7 @@
     "backend/deploy/design-schema-compatibility-r2.py": "a6a475c5dbf31d64bcc76c1512762b48105d60688a42f54a5a04903e7ee4536c",
     "backend/deploy/resume-design-0.21.0-r2.py": "a5a3790a86149e6ddba05972181eacff923ac83f3b9a00613cfba2a2c5a5f6ca",
     "docs/deployment-design-installer-0.21.0-r2.md": "7f08c1605dbb7664432ca7ed6c3684edbb08676172aa8258a5432b8855f161a4",
-    "scripts/package-design-installer-r2.py": "8f937089c240731ba31e8340b9f6d6bf000dd53cd2e4c49c06de5504627569bf",
+    "scripts/package-design-installer-r2.py": "faef33c9d0dbe8bd41285e15d5197bcfc75d73a68c4917fe36dd9c2aa1dc745f",
     "scripts/publish-design-installer-r2.py": "d8af70f009f8a1022850324f131ec57621379329a2795073eb1f51de85c28f2b",
     "scripts/test-design-installer-r2-flow.py": "955deedeafdf571df1dec1bef4cf4b1bd959d0f93b5732f11268f661d161d259",
     "scripts/test-design-installer-r2-linux.py": "bbf1a63a1b76db3b5aa6c0cb749d53ea011f16a5818686f9b1984fb5a0dd78f1",
@@ -99,5 +99,5 @@
     "passed": true,
     "tests": 7
   },
-  "validated_at": "2026-12-02T11:50:41.249266+00:00"
+  "validated_at": "2026-12-02T11:55:46.508185+00:00"
 }
