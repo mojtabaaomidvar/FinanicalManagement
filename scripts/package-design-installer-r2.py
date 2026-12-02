@@ -173,7 +173,7 @@ def main():
         "api_source_contract": "0.15.0",
         "database_revision": "0043_notification_openings",
         "official_archive_sha256": repair.PINS,
-        "official_archive_manifest_sha256": repair_r1.MANIFESTS,
+        "official_manifest_sha256": repair_r1.MANIFESTS,
         "container": notification_manifest["container"],
         "pwa_sha256": visual_manifest["pwa_sha256"],
         "web_sha256": visual_manifest["web_sha256"],
