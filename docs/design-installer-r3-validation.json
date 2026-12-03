@@ -1,0 +1,59 @@
+{
+  "corrected_test_harness_failures": [
+    "Closed SQLite fixture connections explicitly on Windows before temporary-directory cleanup.",
+    "Expanded isolated Linux tmpfs capacity so the production disk-space guard is exercised normally."
+  ],
+  "installed_on_server": false,
+  "limits": [
+    "Docker/systemd installation transport is stubbed in preflight/flow tests; no production installation is claimed.",
+    "Native PostgreSQL tests invoke the generated guarded helper functions directly using a local engine instead of Compose transport.",
+    "Physical-phone/screen-reader acceptance is not inferred from earlier preview delivery or these checks."
+  ],
+  "linux_tests": {
+    "coverage": "Native locks, original lifecycle boundaries, r3 original preflight and journal recovery.",
+    "image_id": "sha256:f6906c3114e504fd1a218fcf028d7a0e46851118403a438b63956de6ea7c4331",
+    "isolation": "No network, no Docker socket; read-only source/pinned archives; tmpfs only.",
+    "passed": true,
+    "report_sha256": "fef042f83db62b1927da79ef7a48f4b653aec4451a11822c8d1066114660ff9f",
+    "skipped": 0,
+    "tests": 45
+  },
+  "passed": true,
+  "postgres_tests": {
+    "checks": [
+      "exact canonical baseline retains original raw digest",
+      "all 25 exact aliases normalize to the unchanged full baseline digest",
+      "changed CHECK semantics rejected after name canonicalization",
+      "unknown constraint alias rejected",
+      "r3 exact generated payload: actual dump/restore, unchanged pins, migration and idempotency",
+      "r3 live-code branch still rejects restored ordinal profile",
+      "official 0043 migrate/idempotency and exact target digest under the allowlisted profile",
+      "restricted application role and member/family RLS remain effective",
+      "canonical baseline DB remains at 0042 with exact original digest"
+    ],
+    "cleanup_exit_code": 0,
+    "coverage": "Actual pg_dump/pg_restore, r3-generated helper/guard prefix, exact full pins, migration/idempotency, inherited RLS/negative guards.",
+    "isolation": "Fresh native loopback-only PostgreSQL cluster with synthetic data and a restricted application role.",
+    "passed": true,
+    "report_sha256": "471aee007eb015ff5d73d0b994078f52918f15bb4eae728604ab03ca4eb3c9cf"
+  },
+  "recorded_at": "2026-12-03T12:02:37.599735+00:00",
+  "source_base_commit": "0f52fe9b8812d8fcee28af0cce52c9b8a4715ab0",
+  "source_sha256": {
+    "backend/deploy/resume-design-0.21.0-r3.py": "26805b2c6f8635d3c3cb19a8a1c6905121f2f5a0e5c0df54c084e7608f1bc722",
+    "docs/deployment-design-installer-0.21.0-r3.md": "c21a889e1d21112149fcd3c03d768856fa722ed3beeb67274d6a59217f97f6e7",
+    "scripts/finalize-design-installer-r3-evidence.py": "5e37cfaccc39134a4b2b11507020ce501e69490c24a20f591a03d02f68852d18",
+    "scripts/package-design-installer-r3.py": "609866b6097f03e8d8236a82558763bd2b312b117ba942fe48465d00b87fbc77",
+    "scripts/publish-design-installer-r3.py": "6375a5bbc3478b67217480ff2afdbc86372f0f2be277bccf52446c2c1cdf3375",
+    "scripts/test-design-installer-r3-linux.py": "4a2afcf4ecc59cb914e054836cd5219ef504f5fe4a99fd800a35a06a689c93bb",
+    "scripts/test-design-installer-r3-postgres.py": "85c63d3164a70dbb254af63cbb5515d5c124dd962eb8d058f74c4bc040544b30",
+    "scripts/test-design-installer-r3.py": "d5bcf590bcfe63a1e15b3c73a62e45f35da33400643279805515f42c4d1bee00"
+  },
+  "tag": "design-installer-v0.21.0-r3",
+  "unchanged_application": {
+    "application_build_tests": "Inherited from the immutable official archives, not rerun for this installer-only change.",
+    "frontend_or_copy_source_changed": false,
+    "official_source": "4e2e4a2d84d27740268d88472633cfc7d87e826d",
+    "preview_build": "KY032-v0.21.0-4e2e4a2d84d2"
+  }
+}
