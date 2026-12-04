@@ -1,13 +1,13 @@
 {
   "artifacts_sha256": {
-    "pwa/assets/Application-D0T7SD-t.js": "9ae007883b6d46855ce9373f23ca9397d446bb048f12e76a342a580cec6d3b77",
+    "pwa/assets/Application-D2Vgoidj.js": "a30e6667925f21c134fac8c20b4c8c34e7a8f6b4b50b546d7b72efadcb654596",
     "pwa/assets/Application-zOH9-BL5.css": "d069910a5b1eaafdb72a22b3782f1bc817b7cbdf6a63095b0528d8e7f1f6e40c",
+    "pwa/assets/SupportPanel-55KQk1j7.js": "f7157c30f83d31e38f3fbdbd4dabe67d45d69aa49cc365f1efd79ec9df891ebe",
     "pwa/assets/SupportPanel-SjOM5Dty.css": "f77de7e23e0ec2aa771ded3f1781110da14f73bb2846f15dca1cd0f48a35a9ac",
-    "pwa/assets/SupportPanel-i7A1waHn.js": "c3451f9c18d38ed690c89bced4792e8127835bd118d698a576f068057593c5a2",
     "pwa/assets/Vazirmatn_wght_-BeciDpKm.woff2": "4e3fa217d38fdafc1fea4414ceb58ca5e662cf0ab5fa735a8c8c20e8b42cad92",
-    "pwa/assets/inventory.labels-DZtTFZ5I.js": "bf8a1b250598f96ea28d389d9490be5e6b7a3c615ee7104248847a68fa34157f",
+    "pwa/assets/inventory.labels-_APekYcT.js": "6ef3c5228a37dcc4fa0363954465f1e211c2fd366d913af91e9e9002e182f2db",
     "pwa/assets/main-BRcf8A7i.css": "cec644d8ad1dbc83e792536fa9213df7d45c819e3bb080c682b3216a06caffa9",
-    "pwa/assets/main-COcJoktv.js": "d0a799e8951eed0ed8fe83f8f2addbcb4f328da8deb46514d145f3c8b370cc58",
+    "pwa/assets/main-BvMQ4kES.js": "1fb4c27843eb13625d674f5c637285a92c5b5119021ce9e24652d4edbb71ed35",
     "pwa/bank-logos/LICENSE": "3b27cd5d1e1980d0e93868dbf623b49d6979b8fe0da1a512d98978081448ed9c",
     "pwa/bank-logos/abank.png": "56652d2b15e6cd32a7146ccb792e965faaaa75964e8132ee6f4bd54bb4a1f1af",
     "pwa/bank-logos/ayandeh.png": "242c4333a179c8acdab5b04552cc6a10644bf88c2fcb43f8d59c1ed8decd67b5",
@@ -52,7 +52,7 @@
     "pwa/icons/support-192.png": "9b94fc72dbc17fa91a808ddeb5a738d2bd4669dc6982f2a7252232e0f098b53d",
     "pwa/icons/support-512.png": "7929f477c515148ced90e0215492ac42ed39b08f2ee247e5ca42daab64bf5dcd",
     "pwa/icons/support-maskable-512.png": "23885dbb013fcd37f92cf60052753859daa42fa2839a95fba060614086de9841",
-    "pwa/index.html": "c3066b6414901884f848625d01ec1292685170a37938a7c5a0b1032fe544f7ed",
+    "pwa/index.html": "f11560dcfec4c980cb9669ed943c222b1236a881315d84d9bbf34adc63611750",
     "pwa/khaneyar-horizontal.svg": "73730625ef642cc39eab22e576ebddbb8dc4a4dcdf9d55225cf6863f76c766d0",
     "pwa/khaneyar-mark-dark.svg": "7c90309eaf966764a2a41970671b4ae504cb26af2c2f32e93c333c9f7134f98c",
     "pwa/khaneyar-mark-solid.svg": "7034142bb4aa89f6aaedaf3193c5a032088b7d273fb22351edb39d601445fe32",
@@ -320,10 +320,10 @@
     "pwa/meal-library/provenance.json": "a7e06fd635fe3a5010c3d71d24b517f30c58d1461f7317f84cc6c83455d76506",
     "pwa/registerSW.js": "9742073ef7fc795e7673d98f272992843298426a0ffd8cb3507784df5143608b",
     "pwa/support-mark.svg": "c4feb611940ab1e1c54ebb30b6876a4ad9b9d4a2e5d79039788135e16818d9e6",
-    "pwa/support.html": "69825c7717d5de94f74dcdb887928ac40a59139149fdac6222dd567eecb44151",
+    "pwa/support.html": "305e6488e539c37d565ad523c01a78ca70e29f067b0da2260799381683812097",
     "pwa/support.webmanifest": "0e33596a297c46622b0203b413b7596c6fd97f66890cb07e8cae2a457498aa8b",
-    "pwa/sw.js": "5351ba1019f1c7e6d6b0d33bb7677abb97209e2e78763b777eea99016b2b8c37",
-    "pwa/version.json": "73d1413e93b68efb0add1e6a817134e84c61e11079339c7e3598c1a1b870af0a"
+    "pwa/sw.js": "e052ff7f2e82d2b900b2ccf0b494fa42c19c65bf64b700c5ac82358dac298621",
+    "pwa/version.json": "a13fbd496012ce6dd122643781db352864cbcdaa264156930312b410c714ab70"
   },
   "browser_groups": {
     "navigation-result.json": 23,
@@ -332,9 +332,15 @@
   },
   "checks": {
     "build": {
+      "build_env": {
+        "VITE_API_URL": "https://api.khaanehyar.ir",
+        "VITE_APP_URL": "https://pwa.khaanehyar.ir",
+        "VITE_SUPPORT_HOST": "supp.khaanehyar.ir"
+      },
       "command": "npm run build",
       "editable_texts": 6456,
       "exit_code": 0,
+      "initial_build": "Rejected by packaging guard for missing API origin; no publication. Rebuilt and4production groups repeated successfully.",
       "warnings": [
         "Existing chunk over500KB; no new dependency or architecture change"
       ]
@@ -399,7 +405,8 @@
   "corrected_checks": [
     "Initial test double identity lambda had wrong signature; corrected test-only.",
     "First Linux runner was not root; root-owned lock check correctly refused it. Rerun same pinned offline image as user0 passes all15.",
-    "Optional cross-product history check initially lacked local management build. Exact existing0.4.4 fixture copied to isolated test folder; all7groups pass; production management is unchanged."
+    "Optional cross-product history check initially lacked local management build. Exact existing0.4.4 fixture copied to isolated test folder; all7groups pass; production management is unchanged.",
+    "Initial packaging correctly rejected a build missing explicit public API origin. Rebuilt with pinned public API/support/PWA origins and repeated4 real-bundle/PWA groups successfully; invalid build was never packaged or published."
   ],
   "frontend_passed": 1047,
   "limits": [
@@ -484,7 +491,7 @@
     "scripts/check-postinstall-navigation.mjs": "67b079e937c7682234b69295942a5a1d4751d2382bbd834de605941f5c3d7be7",
     "scripts/check-postinstall-save-insets.mjs": "a1e48e4af7a65693643bb9eba1a4589b567d360e43b06c4b21e4034b85999a9a",
     "scripts/check-postinstall-states.mjs": "19a77bc2b696b11363163e8a3c470107eb874e9a6db7c84b98828d87eb9eec71",
-    "scripts/package-postinstall-release.py": "82feb0a5782b74332202e1a774f75f747425afec02af199f635b3b3f3038bc48",
+    "scripts/package-postinstall-release.py": "e9b7de6c8f3d95b0da3d69b0a40676117bb35b5ec0c0f5c5383aeb69792d9507",
     "scripts/publish-postinstall-release.py": "3a7e4281dc49a0ae732dfd595f175a18e351577e3f19ae67506a67d119d906b1",
     "scripts/test-postinstall-release.py": "f7e3a7bb984ed17e9b13b6debbaf989639236d2328d31f2a0ffb128d0ba6afc4",
     "src/app/App.tsx": "ae44d8241213d8a5b053d4bf0b97355fc3f14d41072bf3c1c2eb7dd1ecab372d",

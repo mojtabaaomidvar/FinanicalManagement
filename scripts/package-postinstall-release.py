@@ -70,7 +70,8 @@ def record_evidence():
                    "Installer real temporary files/journals/locks; Docker/systemd/HTTPS doubles, no production writes."],
         "corrected_checks": ["Initial test double identity lambda had wrong signature; corrected test-only."]}
     data["corrected_checks"] += ["First Linux runner was not root; root-owned lock check correctly refused it. Rerun same pinned offline image as user0 passes all15.",
-        "Optional cross-product history check initially lacked local management build. Exact existing0.4.4 fixture copied to isolated test folder; all7groups pass; production management is unchanged."]
+        "Optional cross-product history check initially lacked local management build. Exact existing0.4.4 fixture copied to isolated test folder; all7groups pass; production management is unchanged.",
+        "Initial packaging correctly rejected a build missing explicit public API origin. Rebuilt with pinned public API/support/PWA origins and repeated4 real-bundle/PWA groups successfully; invalid build was never packaged or published."]
     EVIDENCE.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print("Source-bound postinstall evidence recorded")
 
