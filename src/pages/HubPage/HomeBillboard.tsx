@@ -16,11 +16,12 @@ const sections: { id: BillboardSection; label: string; icon: string }[] = [
   { id: "dues", label: "موعدها", icon: "i-clock" },
 ];
 
-export function HomeBillboard({ wallets, budget, dues, currency, loading, incomplete, offline,
+export function HomeBillboard({ wallets, budget, dues, currency, loading, incomplete, financialLoading = loading, financialIncomplete = incomplete, offline,
   onTransaction, onAccounts, onBudgets, onDues, onRetry }: {
    wallets: { count: number; balance: string | null; status?: "ready" | "loading" | "error"; reconciled?: boolean }; budget: { limit: number; spent: string };
   dues: { overdue: number; today: number; upcoming: number }; currency: string;
-  loading: boolean; incomplete: boolean; offline: boolean;
+   loading: boolean; incomplete: boolean; offline: boolean;
+   financialLoading?: boolean; financialIncomplete?: boolean;
   onTransaction: (type: TxType) => void; onAccounts: () => void; onBudgets: () => void;
   onDues: () => void; onRetry: () => void;
 }) {
@@ -35,7 +36,6 @@ export function HomeBillboard({ wallets, budget, dues, currency, loading, incomp
   const suppressClickUntil = useRef(0);
   const [hovered, setHovered] = useState(false), [focused, setFocused] = useState(false);
   const [covered, setCovered] = useState(false), [hidden, setHidden] = useState(document.hidden);
-  const unavailable = loading || incomplete || offline;
   const dueCount = dues.overdue + dues.today + dues.upcoming;
   const budgetCap = legacyIntegerMoney(budget.limit);
   const budgetUsage = budget.limit > 0 ? Math.round(moneyRatio(budget.spent, budgetCap) * 100) : 0;
@@ -129,7 +129,12 @@ export function HomeBillboard({ wallets, budget, dues, currency, loading, incomp
       onDragStart={event => event.preventDefault()}
       onClickCapture={event => { if (performance.now() < suppressClickUntil.current) { event.preventDefault(); event.stopPropagation(); } }}>
       {sections.map((section, index) => {
-        const active = section.id, front = index === motion.index, behind = index === underneath;
+         const active = section.id, front = index === motion.index, behind = index === underneath;
+         // A failed document/vehicle read affects deadlines, not an independently
+         // successful wallet or budget snapshot.
+         const cardLoading = active === "dues" ? loading : financialLoading;
+         const cardIncomplete = active === "dues" ? incomplete : financialIncomplete;
+         const unavailable = cardLoading || cardIncomplete || offline;
         return <div key={active} className={`home-billboard-stage is-${active}`} data-billboard-card={active}
           data-billboard-layer={front ? "front" : behind ? "underneath" : "hidden"} role="group"
           aria-label={section.label} aria-hidden={!front} ref={element => element?.toggleAttribute("inert", !front)}
@@ -183,8 +188,8 @@ export function HomeBillboard({ wallets, budget, dues, currency, loading, incomp
       </div>
       {unavailable ? <div className="home-billboard-status" role="status">
         <span>{offline ? active === "dues" ? "موعدهای آفلاین شامل کارهای خانه است." : "اطلاعات مالی با اتصال به اینترنت در دسترس است."
-          : loading ? "در حال دریافت اطلاعات خانه…" : "بخشی از اطلاعات خانه دریافت نشد."}</span>
-        {!offline && !loading && incomplete ? <button type="button" onClick={onRetry}>تلاش دوباره</button> : null}
+          : cardLoading ? "در حال دریافت اطلاعات خانه…" : "بخشی از اطلاعات خانه دریافت نشد."}</span>
+        {!offline && !cardLoading && cardIncomplete ? <button type="button" onClick={onRetry}>تلاش دوباره</button> : null}
       </div> : null}
       <div className="home-billboard-actions">
         {active === "transaction" ? <>

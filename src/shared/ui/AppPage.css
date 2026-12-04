@@ -25,7 +25,7 @@ body:has(.application-shell) { overflow: hidden; }
   width: 100%;
   max-width: var(--content-max);
   margin-inline: auto;
-  padding: calc(env(safe-area-inset-top) + var(--sp-3)) max(var(--page-gutter), env(safe-area-inset-right)) var(--sp-3) max(var(--page-gutter), env(safe-area-inset-left));
+  padding: calc(var(--safe-top) + var(--header-safe-gap)) max(var(--page-gutter), env(safe-area-inset-right)) var(--sp-3) max(var(--page-gutter), env(safe-area-inset-left));
   display: flex;
   align-items: center;
   gap: var(--sp-3);

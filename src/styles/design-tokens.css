@@ -186,6 +186,7 @@
   --navigation-muted: var(--text-2);
   --navigation-active: var(--accent-soft);
   --navigation-active-text: var(--accent-strong);
+  --navigation-beam: rgb(16 185 129 / 25%);
   --tabbar-blur: var(--navigation-solid);
   --tabbar-glass: var(--navigation-bg);
   --tabbar-border: var(--navigation-line);
@@ -242,8 +243,11 @@
   --navigation-max: 520px;
   --navigation-assistant-width: 56px;
   --navigation-offset: 8px;
+  --header-safe-gap: var(--sp-5);
+  --sheet-edge-gap: var(--sp-2);
   --navigation-quick-height: 48px;
   --navigation-quick-gap: var(--sp-3);
+  --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --navigation-bottom: max(var(--navigation-offset), var(--safe-bottom));
   --navigation-clearance: calc(var(--navigation-height) + var(--navigation-bottom) + var(--navigation-quick-height) + var(--navigation-quick-gap) + var(--sp-4));
@@ -300,6 +304,7 @@
   --scrim: rgb(0 0 0 / 55%);
   --header-blur: rgb(11 24 29 / 92%);
   --navigation-bg: rgb(28 45 52 / 97%);
+  --navigation-beam: rgb(110 231 183 / 30%);
   --navigation-solid: #1c2d34;
   --home-feature-bg: var(--palette-teal-1);
   --ambient-mint: rgb(94 190 151 / 6%);

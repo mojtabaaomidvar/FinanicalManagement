@@ -1,12 +1,34 @@
 /* نوار پایین: شیشهٔ خنثی با پوشانندگی زیاد، نزدیک لبه و جدا از محتوای پشت. */
 .floating-access { position: fixed; inset-block-end: var(--navigation-bottom); inset-inline-start: 50%; transform: translateX(50%); inline-size: min(var(--navigation-max), calc(100% - max(var(--page-gutter), env(safe-area-inset-left), env(safe-area-inset-right)) * 2)); z-index: 45; pointer-events: none; }
+/* نوار از همان viewport قابل‌دید صفحه پیروی می‌کند؛ پایینِ مرورگر دوباره کم نمی‌شود. */
+.application-shell .floating-access { position: absolute; }
 .floating-access-controls { position: relative; display: flex; align-items: center; gap: var(--sp-2); inline-size: 100%; pointer-events: none; }
 .floating-access[hidden] { display: none; }
-.floating-navigation { flex: 1; min-inline-size: 0; block-size: var(--navigation-height); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-1); padding: var(--sp-1); border: 0; border-radius: var(--r-navigation); background: var(--navigation-bg); backdrop-filter: blur(var(--glass-blur-floating)) saturate(var(--glass-saturation)); -webkit-backdrop-filter: blur(var(--glass-blur-floating)) saturate(var(--glass-saturation)); box-shadow: var(--shadow-navigation); pointer-events: auto; }
-.floating-navigation button { display: grid; justify-items: center; align-content: center; gap: var(--sp-1); min-block-size: var(--sp-8); min-inline-size: var(--sp-8); padding: 0 var(--sp-1); border: 0; border-radius: var(--r-lg); background: transparent; color: var(--navigation-muted); font: inherit; font-size: var(--fs-1); line-height: var(--line-compact); letter-spacing: 0; cursor: pointer; transition: background-color var(--duration-tab) var(--ease-standard), color var(--duration-tab) var(--ease-standard); }
+.floating-navigation { position: relative; isolation: isolate; flex: 1; min-inline-size: 0; block-size: var(--navigation-height); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-1); padding: var(--sp-1); border: 0; border-radius: var(--r-navigation); background: var(--navigation-bg); backdrop-filter: blur(var(--glass-blur-floating)) saturate(var(--glass-saturation)); -webkit-backdrop-filter: blur(var(--glass-blur-floating)) saturate(var(--glass-saturation)); box-shadow: var(--shadow-navigation), inset 0 1px 0 var(--navigation-line); pointer-events: auto; }
+/* Spotlight منتخب مالک؛ پرتو با transform جابه‌جا می‌شود و مقصد فعال نشانهٔ مستقل دارد. */
+.navigation-spotlight { position: absolute; z-index: -1; inset-block: 0; inset-inline-start: var(--sp-1); inline-size: calc((100% - var(--sp-1) * 4) / 3); pointer-events: none; clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, var(--navigation-beam), transparent); opacity: 0; transform: translateX(0); transition: transform var(--duration-tab) var(--ease-standard), opacity var(--duration-micro) var(--ease-standard); }
+.navigation-spotlight::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: 36%; block-size: var(--sp-1); border-radius: 0 0 var(--r-sm) var(--r-sm); background: var(--navigation-active-text); box-shadow: 0 0 var(--sp-3) var(--navigation-beam); }
+.floating-navigation:has(> button[aria-current]) .navigation-spotlight { opacity: 1; }
+.floating-navigation:has(> button:nth-of-type(2)[aria-current]) .navigation-spotlight { transform: translateX(calc(-100% - var(--sp-1))); }
+.floating-navigation:has(> button:nth-of-type(3)[aria-current]) .navigation-spotlight { transform: translateX(calc(-200% - var(--sp-1) * 2)); }
+.floating-navigation:dir(ltr):has(> button:nth-of-type(2)[aria-current]) .navigation-spotlight { transform: translateX(calc(100% + var(--sp-1))); }
+.floating-navigation:dir(ltr):has(> button:nth-of-type(3)[aria-current]) .navigation-spotlight { transform: translateX(calc(200% + var(--sp-1) * 2)); }
+.floating-navigation button { position: relative; display: grid; justify-items: center; align-content: center; gap: var(--sp-1); min-block-size: var(--sp-8); min-inline-size: var(--sp-8); padding: 0 var(--sp-1); border: 0; border-radius: var(--r-lg); background: transparent; color: var(--navigation-muted); font: inherit; font-size: var(--fs-1); line-height: var(--line-compact); letter-spacing: 0; cursor: pointer; transition: background-color var(--duration-micro) var(--ease-standard), color var(--duration-micro) var(--ease-standard); touch-action: manipulation; }
 .floating-navigation button > span:last-child { white-space: nowrap; }
 .floating-navigation svg { inline-size: var(--sp-5); block-size: var(--sp-5); }
-.floating-navigation button[aria-current] { background: var(--navigation-active); color: var(--navigation-active-text); }
+.floating-navigation button[aria-current] { color: var(--navigation-active-text); }
+.floating-navigation button[aria-current]::after { content: ""; position: absolute; inset-block-end: 0; inline-size: var(--sp-4); block-size: 2px; border-radius: var(--r-pill); background: currentColor; }
+.floating-navigation button:active { background: var(--navigation-active); }
+.floating-navigation:has(:focus-visible) .navigation-spotlight, .floating-navigation button:focus-visible { transition: none; }
+@media (hover: hover) and (pointer: fine) {
+  .floating-navigation button:hover { background: var(--navigation-active); }
+  .floating-navigation:not(:has(:focus-visible)):has(> button:hover) .navigation-spotlight { opacity: 1; }
+  .floating-navigation:not(:has(:focus-visible)):has(> button:nth-of-type(1):hover) .navigation-spotlight { transform: translateX(0); }
+  .floating-navigation:not(:has(:focus-visible)):has(> button:nth-of-type(2):hover) .navigation-spotlight { transform: translateX(calc(-100% - var(--sp-1))); }
+  .floating-navigation:not(:has(:focus-visible)):has(> button:nth-of-type(3):hover) .navigation-spotlight { transform: translateX(calc(-200% - var(--sp-1) * 2)); }
+  .floating-navigation:dir(ltr):not(:has(:focus-visible)):has(> button:nth-of-type(2):hover) .navigation-spotlight { transform: translateX(calc(100% + var(--sp-1))); }
+  .floating-navigation:dir(ltr):not(:has(:focus-visible)):has(> button:nth-of-type(3):hover) .navigation-spotlight { transform: translateX(calc(200% + var(--sp-1) * 2)); }
+}
 .floating-navigation button:disabled { opacity: .5; cursor: default; }
 .floating-assistant { flex: 0 0 var(--navigation-assistant-width); min-block-size: var(--navigation-height); display: grid; align-content: center; justify-items: center; gap: var(--sp-1); padding: var(--sp-1); border: 0; border-radius: var(--r-navigation); background: var(--navigation-bg); backdrop-filter: blur(var(--glass-blur-floating)); -webkit-backdrop-filter: blur(var(--glass-blur-floating)); color: var(--accent-strong); box-shadow: var(--shadow-navigation); font: inherit; font-size: var(--fs-1); line-height: var(--line-compact); letter-spacing: 0; cursor: pointer; pointer-events: auto; }
 .floating-assistant svg { inline-size: var(--sp-5); block-size: var(--sp-5); }
@@ -45,4 +67,4 @@ body:has(.modal-overlay, .dp-overlay, dialog[open]) .mobile-page-back { display:
 @media (display-mode: standalone) { .floating-access { inset-block-end: var(--navigation-bottom); } }
 @supports not (backdrop-filter: blur(1px)) { .floating-navigation, .floating-assistant { background: var(--navigation-solid); } }
 @media (prefers-reduced-transparency: reduce) { .floating-navigation, .floating-assistant { background: var(--navigation-solid); backdrop-filter: none; -webkit-backdrop-filter: none; } }
-@media (prefers-reduced-motion: reduce) { .floating-quick-add, .floating-quick-add svg, .quick-add-menu, .quick-add-menu * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .navigation-spotlight, .floating-navigation button, .floating-quick-add, .floating-quick-add svg, .quick-add-menu, .quick-add-menu * { transition: none !important; } }

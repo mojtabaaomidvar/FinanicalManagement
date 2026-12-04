@@ -34,6 +34,7 @@ import type { NotificationsModel } from "../model/useNotificationsModel";
 import "./NotificationsPage.css";
 import { StatusBadge } from "@/shared/ui/Surface";
 import { orderNotificationCards } from "./notificationPresentation";
+import { SUMMARY_FAILURE_LABELS, SUMMARY_SOURCE_LABELS } from "../model/summaryFailures";
 
 /* آیکونِ هر دامنه — همان مجموعهٔ اسپریتِ index.html */
 const DOMAIN_ICON: Partial<Record<NotificationDomain, string>> = {
@@ -83,7 +84,7 @@ export function NotificationCenterFeature({
   onOpenActivity?: (activityId: string) => void;
   onOpenCalendar?: (dateIso: string) => void;
 }) {
-  const { txs, events, cur, customCategories, bills, tasks, member } = useApp();
+  const { txs, events, cur, customCategories, bills, tasks, member, homeDataStatus, refreshData } = useApp();
 
   const resolve = useMemo(
     () => buildCategoryResolver(customCategories),
@@ -263,6 +264,8 @@ export function NotificationCenterFeature({
   });
   const cards = orderNotificationCards(displayedItems, ({ n }) => m.opened.has(notificationOpeningKey(n)));
   const unopenedCount = cards.filter(card => !card.isOpened).length;
+  const incomplete = Boolean(m.onlineSummaryState?.failedSources.length || homeDataStatus?.incomplete);
+  const loading = Boolean(m.onlineSummaryState?.loading || homeDataStatus?.loading);
   return <AppPage className="page active notifications-page">
     <header className="app-header"><div className="header-title"><h1>اعلان‌ها</h1>
       <p>موضوع و توضیح هر یادآوری، در یک نگاه</p></div>
@@ -276,12 +279,19 @@ export function NotificationCenterFeature({
         <StatusBadge>{toFa(displayedItems.length)} یادآوری</StatusBadge>
       </div> : null}
       <p className="notifications-note">یادآوری‌های تاریخ‌دار فقط برای امروز و فردا نمایش داده می‌شوند.</p>
-      {m.onlineSummaryState?.loading ? <p role="status" className="section-hint">در حال دریافت اعلان‌ها…</p> : null}
-      {m.onlineSummaryState?.failedSources.length ? <div className="notifications-error" role="alert">
+      {loading ? <p role="status" className="section-hint">در حال دریافت اعلان‌ها…</p> : null}
+      {incomplete ? <div className="notifications-error" role="alert">
         <span>بخشی از اطلاعات اعلان‌ها دریافت نشد.</span>
-        <button type="button" className="link-btn" onClick={() => void m.reload()}>تلاش دوباره</button>
+        <button type="button" className="link-btn" disabled={loading}
+          onClick={() => void Promise.allSettled([m.reload(), refreshData({ silent: true })])}>تلاش دوباره</button>
+        {m.onlineSummaryState?.failedSources.length ? <ul className="notifications-failures">
+          {m.onlineSummaryState.failedSources.map(source => {
+            const failure = m.onlineSummaryState?.failures?.find(row => row.source === source);
+            return <li key={source}><b>{SUMMARY_SOURCE_LABELS[source]}</b><span>{SUMMARY_FAILURE_LABELS[failure?.reason ?? "unavailable"]}</span></li>;
+          })}
+        </ul> : <p>دریافت اطلاعات پایهٔ خانه کامل نشده است؛ از صفحهٔ خانه دوباره تلاش کنید.</p>}
       </div> : null}
-      {!displayedItems.length && !m.onlineSummaryState?.loading ? <p className="notifications-empty">فعلاً یادآوری‌ای ندارید.</p> : null}
+      {!displayedItems.length && !loading && !incomplete ? <p className="notifications-empty">فعلاً یادآوری‌ای ندارید.</p> : null}
       <div className="notif-list">{cards.map(({ item: { n, text }, isOpened, emphasis }) => {
           const clickable = n.ref.kind === "event" ? Boolean(onOpenCalendar)
             : n.ref.kind === "activities" ? Boolean(onOpenActivity)

@@ -17,28 +17,8 @@ import "./TransactionForm.css";
 import { addMoney, compareMoney, multiplyMoney } from "@/shared/lib/money";
 import { useWalletBalances } from "@/features/accounts/model/useWalletBalances";
 import { pendingWalletOptions, WalletAccountStatus } from "@/features/accounts/ui/WalletAccountStatus";
-import { ExpenseCategoryPicker } from "./ExpenseCategoryPicker";
-import { expenseDetailChoices } from "../model/expenseCategoryChoices";
-
-const QUICK_LABELS: Record<"expense" | "income", { value: string; label: string }[]> = {
-  expense: [
-    { value: "خرید روزانه", label: "خرید روزانه" },
-    { value: "نان", label: "نان" },
-    { value: "میوه", label: "میوه" },
-    { value: "تاکسی", label: "تاکسی" },
-    { value: "بنزین", label: "بنزین" },
-    { value: "قبض", label: "قبض" },
-    { value: "دارو", label: "دارو" },
-  ],
-  income: [
-    { value: "حقوق", label: "حقوق" },
-    { value: "پاداش", label: "پاداش" },
-    { value: "عیدی", label: "عیدی" },
-    { value: "فروش", label: "فروش" },
-    { value: "سود سرمایه", label: "سود سرمایه" },
-    { value: "هدیه", label: "هدیه" },
-  ],
-};
+import { TransactionCategoryPicker } from "./TransactionCategoryPicker";
+import { transactionDetailChoices } from "../model/expenseCategoryChoices";
 
 const TYPE_TABS: { value: "expense" | "income" | "transfer"; label: string }[] =
   [
@@ -101,11 +81,8 @@ export function TransactionFormFeature({ form: m, onImported }: {
     return choices;
   }, [isTransfer, m.form.type, m.form.categoryId, m.editing, customCategories]);
   const tags = useMemo(() => {
-    if (m.form.type === "expense") return expenseDetailChoices(m.form.categoryId, subcategories);
-    const history = subcategories.filter(item => item.category === m.form.categoryId)
-      .map(item => ({ value: item.name, label: item.name }));
-    return [...new Map([...QUICK_LABELS[m.form.type === "income" ? "income" : "expense"], ...history]
-      .map(item => [item.value, item])).values()].slice(0, 8);
+    if (m.form.type !== "transfer") return transactionDetailChoices(m.form.type, m.form.categoryId, subcategories);
+    return [];
   }, [subcategories, m.form.categoryId, m.form.type]);
   function accountOptions(rows: typeof choices) {
     return rows.map(({ account, balance }) => ({ value: account.id,
@@ -220,11 +197,9 @@ export function TransactionFormFeature({ form: m, onImported }: {
           <div className="tx-field-label-row"><span>دسته‌بندی</span>
             {!m.serviceExpense ? <button type="button" className="link-btn" aria-expanded={showAddCat} onClick={() => setShowAddCat(value => !value)}>دسته جدید</button> : null}
           </div>
-           {m.form.type === "expense" ? <ExpenseCategoryPicker key={`${m.open}:${m.form.type}`} categories={cats} saved={subcategories}
+           <TransactionCategoryPicker key={`${m.open}:${m.form.type}`} type={m.form.type === "income" ? "income" : "expense"} categories={cats} saved={subcategories}
              categoryId={m.form.categoryId} detail={m.form.label} disabled={m.serviceExpense || locked}
-             onChange={(categoryId, label) => m.setForm(previous => ({ ...previous, categoryId, label }))} /> : <Select aria-label="دسته‌بندی تراکنش" value={m.form.categoryId} disabled={m.serviceExpense}
-            onChange={categoryId => m.setForm(previous => ({ ...previous, categoryId, label: "" }))}
-            options={[{ value: "", label: "انتخاب دسته…" }, ...cats.map(cat => ({ value: cat.id, label: cat.name }))]} />}
+             onChange={(categoryId, label) => m.setForm(previous => ({ ...previous, categoryId, label }))} />
           {showAddCat ? <div className="tx-add-cat">
             <TextInput aria-label="نام دستهٔ جدید" value={newCatName} onChange={value => { setNewCatName(value); m.clearCategoryError(); }} maxLength={30} />
             <button type="button" className="btn-secondary" onClick={async () => { if (await m.addCategory(newCatName, refreshData)) { setShowAddCat(false); setNewCatName(""); } }}>ثبت دسته</button>

@@ -11,10 +11,16 @@
 .expense-category-list { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline: var(--sp-1); }
 .expense-category-group { padding-block: var(--sp-2) var(--sp-3); }
 .expense-category-group + .expense-category-group { border-block-start: 1px solid var(--border); }
+/* انتخاب دسته از بازکردن جزئیات جداست؛ هر دو هدف لمس کامل دارند. */
+.expense-category-heading { display: flex; align-items: center; gap: var(--sp-2); }
+.expense-category-heading .expense-category-parent { flex: 1; min-inline-size: 0; }
+.expense-category-toggle { display: grid; place-items: center; flex: 0 0 var(--sp-8); inline-size: var(--sp-8); min-block-size: var(--sp-8); border-radius: var(--r-btn); color: var(--accent-strong); background: var(--card-2); }
+.expense-category-toggle[aria-expanded="true"] svg { transform: rotate(-90deg); }
 .expense-category-parent { display: flex; align-items: center; gap: var(--sp-2); inline-size: 100%; min-block-size: var(--sp-8); text-align: start; color: var(--text); font-size: var(--fs-3); line-height: 1.8; }
 .expense-category-parent b { flex: 1; min-inline-size: 0; font-weight: 600; }
 .expense-category-parent > svg { color: var(--accent-strong); flex-shrink: 0; }
 .expense-category-details { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.expense-category-details[hidden] { display: none; }
 .expense-category-details button { min-block-size: var(--sp-8); min-inline-size: var(--sp-8); padding: var(--sp-2); border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--card-2); color: var(--text-2); font-size: var(--fs-2); line-height: 1.8; text-align: start; }
 .expense-category-group button[aria-pressed="true"] { color: var(--accent-strong); background: var(--accent-soft); border-color: var(--accent-strong); }
 .expense-category-sheet :is(button, input):focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }

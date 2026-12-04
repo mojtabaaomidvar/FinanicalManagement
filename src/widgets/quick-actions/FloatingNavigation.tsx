@@ -93,6 +93,7 @@ export function FloatingNavigation({ home, sections, sectionActive, onHome, onSe
   return <div className="floating-access" hidden={hidden}>
     <div className="floating-access-controls">
     <nav className="floating-navigation" aria-label="دسترسی سریع">
+      <span className="navigation-spotlight" aria-hidden="true" />
       <button type="button" aria-current={home ? "page" : undefined} onClick={onHome}><svg aria-hidden="true"><use href="#i-home" /></svg><span>خانه</span></button>
       <button type="button" aria-current={sections ? "page" : sectionActive ? "location" : undefined} onClick={onSections}><svg aria-hidden="true"><use href="#i-grid4" /></svg><span>بخش‌ها</span></button>
       <button type="button" aria-current={notifications ? "page" : undefined} onClick={onNotifications}><span className="floating-bell"><svg aria-hidden="true"><use href="#i-bell" /></svg>

@@ -220,7 +220,8 @@ export function HubPage({
 
       {view === "dashboard" ? <HomeBillboard wallets={{ count: personalWallets.length, ...personalWalletBalance }} budget={stats.budget}
         dues={{ overdue: overview.overdue.length, today: overview.today.length, upcoming: overview.upcoming.length }}
-        currency={cur} loading={loading} incomplete={incomplete} offline={restricted}
+        currency={cur} loading={loading} incomplete={incomplete}
+        financialLoading={homeDataStatus.loading} financialIncomplete={homeDataStatus.incomplete} offline={restricted}
         onTransaction={onAddTransaction} onAccounts={() => onNav("accounts")} onBudgets={() => onNav("budgets")}
         onRetry={() => { walletBalances.refresh(); onRetry(); }} onDues={() => {
           const title = document.getElementById("home-overview-title");

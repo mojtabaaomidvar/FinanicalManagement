@@ -37,6 +37,8 @@ import { useTehranDay } from "@/shared/lib/useTehranDay";
 import { useOnline } from "@/shared/lib/useOnline";
 import { notificationOpeningKey } from "@/domain/notification/notification.opening";
 import { confirmOpening, mergeOpenings, readOpeningJournal, recordOpening } from "@/infrastructure/notificationOpeningJournal";
+import { summaryFailure, type OnlineSummarySource, type SummaryFailure } from "./summaryFailures";
+export type { OnlineSummarySource } from "./summaryFailures";
 
 const EMPTY_DOCUMENTS: HouseDocument[] = [];
 const EMPTY_EQUIPMENT: Equipment[] = [];
@@ -44,10 +46,10 @@ const EMPTY_VEHICLES: Vehicle[] = [];
 const EMPTY_GOALS: Goal[] = [];
 const EMPTY_ACTIVITIES: Activity[] = [];
 
-export type OnlineSummarySource = "documents" | "equipment" | "vehicles" | "goals" | "activities";
 export interface OnlineSummaryState {
   loading: boolean;
   failedSources: OnlineSummarySource[];
+  failures?: SummaryFailure[];
 }
 
 export interface NotificationsModel {
@@ -125,7 +127,7 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
   const onlineSummaryState = useMemo<OnlineSummaryState>(() => !summaryEligible
     ? { loading: false, failedSources: [] }
     : summarySnapshot?.scope === scope
-      ? { loading: summarySnapshot.loading, failedSources: summarySnapshot.failedSources }
+      ? { loading: summarySnapshot.loading, failedSources: summarySnapshot.failedSources, failures: summarySnapshot.failures }
       : { loading: true, failedSources: [] }, [summaryEligible, summarySnapshot, scope]);
   const requestVersion = useRef(0);
   const context = useRef({ scope, restricted });
@@ -165,13 +167,20 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
       return;
     }
     const failedSources: OnlineSummarySource[] = [];
+    const failures: SummaryFailure[] = [];
     if (!silent) setSummarySnapshot({ scope, loading: true, failedSources: [] });
     const current = () => requestVersion.current === version
       && context.current.scope === scope && !context.current.restricted
       && (typeof navigator === "undefined" || navigator.onLine !== false);
+    const failed = (source: OnlineSummarySource, error: unknown) => {
+      if (!current()) return;
+      failedSources.push(source);
+      failures.push(summaryFailure(source, error));
+    };
     if (role !== "owner") setJoinRequests([]);
     await Promise.allSettled([
       (async () => {
+        try {
         const state = await useCases.getNotificationState.execute();
         if (!current()) return;
         setPrefs(state.prefs);
@@ -183,15 +192,17 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
           const confirmed = confirmOpening(openingScope, key);
           if (current()) setOpeningSnapshot({ scope: openingScope, keys: confirmed.opened });
         }));
+        } catch (error) { failed("notificationState", error); }
       })(),
       (async () => {
         if (member.membershipState !== "active") return;
         try {
           const rows = await useCases.listDocuments.execute();
           if (current()) setDocumentSnapshot({ scope, rows });
-        } catch {
+        } catch (error) {
           // قطع اتصال، لغو دسترسی یا رد سند: متادیتای قبلی هم نباید باقی بماند.
-          if (current()) { setDocumentSnapshot(null); failedSources.push("documents"); }
+          if (current()) setDocumentSnapshot(null);
+          failed("documents", error);
         }
       })(),
       (async () => {
@@ -199,8 +210,9 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
         try {
           const rows = await useCases.listEquipment.execute();
           if (current()) setEquipmentSnapshot({ scope, rows });
-        } catch {
-          if (current()) { setEquipmentSnapshot(null); failedSources.push("equipment"); }
+        } catch (error) {
+          if (current()) setEquipmentSnapshot(null);
+          failed("equipment", error);
         }
       })(),
       (async () => {
@@ -208,8 +220,9 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
         try {
           const result = await useCases.listVehicles.execute();
           if (current()) setVehicleSnapshot({ scope, rows: result.vehicles });
-        } catch {
-          if (current()) { setVehicleSnapshot(null); failedSources.push("vehicles"); }
+        } catch (error) {
+          if (current()) setVehicleSnapshot(null);
+          failed("vehicles", error);
         }
       })(),
       (async () => {
@@ -217,8 +230,9 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
         try {
           const requests = await useCases.listJoinRequests.execute();
           if (current()) setJoinRequests(requests);
-        } catch {
+        } catch (error) {
           if (current()) setJoinRequests([]);
+          failed("membership", error);
         }
       })(),
       (async () => {
@@ -226,8 +240,9 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
         try {
           const result = await useCases.listGoals.execute();
           if (current()) setGoalSnapshot({ scope, rows: result.goals.filter((row) => row.ownerId === member.id) });
-        } catch {
-          if (current()) { setGoalSnapshot(null); failedSources.push("goals"); }
+        } catch (error) {
+          if (current()) setGoalSnapshot(null);
+          failed("goals", error);
         }
       })(),
       (async () => {
@@ -235,12 +250,13 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
         try {
           const result = await useCases.listActivities.execute();
           if (current()) setActivitySnapshot({ scope, rows: result.activities });
-        } catch {
-          if (current()) { setActivitySnapshot(null); failedSources.push("activities"); }
+        } catch (error) {
+          if (current()) setActivitySnapshot(null);
+          failed("activities", error);
         }
       })(),
     ]);
-    if (current()) setSummarySnapshot({ scope, loading: false, failedSources });
+    if (current()) setSummarySnapshot({ scope, loading: false, failedSources, failures });
   }, [useCases, phase, role, member?.id, member?.status, member?.membershipState, family?.id, scope, restricted, openingScope]);
   useHouseholdRefresh(() => reload(true));
 

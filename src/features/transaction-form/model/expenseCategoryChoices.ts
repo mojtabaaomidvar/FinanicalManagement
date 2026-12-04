@@ -61,6 +61,7 @@ export const EXPENSE_DETAIL_OPTIONS: Record<string, { value: string; label: stri
     { value: "شهریهٔ دانشگاه", label: "شهریهٔ دانشگاه" },
     { value: "کلاس و دورهٔ آموزشی", label: "کلاس و دورهٔ آموزشی" },
     { value: "زبان خارجی", label: "زبان خارجی" },
+    { value: "کلاس موسیقی", label: "کلاس موسیقی" },
     { value: "کتاب و لوازم‌التحریر", label: "کتاب و لوازم‌التحریر" },
     { value: "آزمون و ثبت‌نام", label: "آزمون و ثبت‌نام" },
   ],
@@ -71,6 +72,8 @@ export const EXPENSE_DETAIL_OPTIONS: Record<string, { value: string; label: stri
     { value: "کنسرت و رویداد", label: "کنسرت و رویداد" },
     { value: "بازی و سرگرمی", label: "بازی و سرگرمی" },
     { value: "اشتراک فیلم و موسیقی", label: "اشتراک فیلم و موسیقی" },
+    { value: "خرید ساز موسیقی", label: "خرید ساز موسیقی" },
+    { value: "تعمیر ساز موسیقی", label: "تعمیر ساز موسیقی" },
   ],
   shopping: [
     { value: "موبایل و لوازم جانبی", label: "موبایل و لوازم جانبی" },
@@ -138,14 +141,70 @@ export const EXPENSE_DETAIL_OPTIONS: Record<string, { value: string; label: stri
   ],
 };
 
+// These remain ordinary saved subcategory names, bound to the existing income
+// parent IDs. Display wording is editable independently from persisted values.
+export const INCOME_DETAIL_OPTIONS: Record<string, { value: string; label: string }[]> = {
+  salary: [
+    { value: "حقوق پایه", label: "حقوق پایه" },
+    { value: "اضافه‌کاری", label: "اضافه‌کاری" },
+    { value: "پاداش", label: "پاداش" },
+    { value: "عیدی", label: "عیدی" },
+    { value: "حق مأموریت", label: "حق مأموریت" },
+    { value: "مستمری و بازنشستگی", label: "مستمری و بازنشستگی" },
+  ],
+  business: [
+    { value: "درآمد پروژه", label: "درآمد پروژه" },
+    { value: "ارائهٔ خدمات", label: "ارائهٔ خدمات" },
+    { value: "فروش محصول", label: "فروش محصول" },
+    { value: "پورسانت", label: "پورسانت" },
+    { value: "تدریس و آموزش", label: "تدریس و آموزش" },
+  ],
+  "rent-home": [
+    { value: "اجارهٔ ماهانهٔ مسکن", label: "اجارهٔ ماهانهٔ مسکن" },
+    { value: "اجارهٔ کوتاه‌مدت مسکن", label: "اجارهٔ کوتاه‌مدت مسکن" },
+  ],
+  "rent-shop": [
+    { value: "اجارهٔ ماهانهٔ مغازه", label: "اجارهٔ ماهانهٔ مغازه" },
+    { value: "اجارهٔ دفتر کار", label: "اجارهٔ دفتر کار" },
+  ],
+  ride: [
+    { value: "کرایهٔ سفر", label: "کرایهٔ سفر" },
+    { value: "پاداش سفر", label: "پاداش سفر" },
+    { value: "انعام", label: "انعام" },
+  ],
+  invest: [
+    { value: "سود سپرده", label: "سود سپرده" },
+    { value: "سود سهام", label: "سود سهام" },
+    { value: "سود صندوق سرمایه‌گذاری", label: "سود صندوق سرمایه‌گذاری" },
+    { value: "سود فروش سرمایه‌گذاری", label: "سود فروش سرمایه‌گذاری" },
+  ],
+  sale: [
+    { value: "فروش ملک", label: "فروش ملک" },
+    { value: "فروش خودرو", label: "فروش خودرو" },
+    { value: "فروش وسایل شخصی", label: "فروش وسایل شخصی" },
+    { value: "فروش طلا و سکه", label: "فروش طلا و سکه" },
+  ],
+  gift: [
+    { value: "هدیهٔ نقدی", label: "هدیهٔ نقدی" },
+    { value: "هدیهٔ تولد", label: "هدیهٔ تولد" },
+    { value: "هدیهٔ عروسی", label: "هدیهٔ عروسی" },
+    { value: "کمک خانواده", label: "کمک خانواده" },
+  ],
+};
+
 export function categorySearchKey(text: string): string {
   return text.normalize("NFKC").replace(/[يى]/g, "ی").replace(/ك/g, "ک")
     .replace(/[أإآ]/g, "ا").replace(/[\p{M}\p{Cf}ـ\s]/gu, "").toLocaleLowerCase("fa");
 }
 
 export function expenseDetailChoices(categoryId: string, saved: Subcategory[]) {
+  return transactionDetailChoices("expense", categoryId, saved);
+}
+
+export function transactionDetailChoices(type: "expense" | "income", categoryId: string, saved: Subcategory[]) {
   const unique = new Map<string, { value: string; label: string }>();
-  for (const option of EXPENSE_DETAIL_OPTIONS[categoryId] ?? []) unique.set(categorySearchKey(option.value), option);
+  const options = type === "expense" ? EXPENSE_DETAIL_OPTIONS : INCOME_DETAIL_OPTIONS;
+  for (const option of options[categoryId] ?? []) unique.set(categorySearchKey(option.value), option);
   for (const item of saved.filter(row => row.category === categoryId)) {
     const key = categorySearchKey(item.name), preset = unique.get(key);
     unique.set(key, { value: item.name, label: preset?.label ?? item.name });
@@ -154,10 +213,14 @@ export function expenseDetailChoices(categoryId: string, saved: Subcategory[]) {
 }
 
 export function expenseCategoryGroups(categories: Category[], saved: Subcategory[], query: string) {
+  return transactionCategoryGroups("expense", categories, saved, query);
+}
+
+export function transactionCategoryGroups(type: "expense" | "income", categories: Category[], saved: Subcategory[], query: string) {
   const words = query.trim().split(/\s+/).filter(Boolean).map(categorySearchKey);
   const matches = (text: string) => words.every(word => categorySearchKey(text).includes(word));
-  return categories.filter(category => category.type === "expense").flatMap(category => {
-    const all = expenseDetailChoices(category.id, saved);
+  return categories.filter(category => category.type === type).flatMap(category => {
+    const all = transactionDetailChoices(type, category.id, saved);
     const details = matches(category.name) ? all : all.filter(option => matches(category.name + " " + option.label + " " + option.value));
     return !words.length || matches(category.name) || details.length ? [{ category, details }] : [];
   });

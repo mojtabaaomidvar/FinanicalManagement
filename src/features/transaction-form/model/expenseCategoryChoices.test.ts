@@ -1,11 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { categoriesFor, isValidCategory } from "@/domain/category/category.catalog";
 import type { Subcategory } from "@/domain/category/subcategory.types";
-import { EXPENSE_DETAIL_OPTIONS, expenseCategoryGroups, expenseDetailChoices } from "./expenseCategoryChoices";
+import { EXPENSE_DETAIL_OPTIONS, INCOME_DETAIL_OPTIONS, expenseCategoryGroups, expenseDetailChoices, transactionCategoryGroups, transactionDetailChoices } from "./expenseCategoryChoices";
 
 const saved = (category: string, name: string): Subcategory => ({ id: name, category, name, familyId: "family", createdAt: "2026-11-29" });
 
 describe("expense category choices", () => {
+  it("finds music lessons, instruments and the existing gym under their original parents", () => {
+    for (const [query, parent] of [["کلاس موسیقی", "edu"], ["خرید ساز", "fun"], ["تعمیر ساز", "fun"], ["باشگاه", "sport"]]) {
+      expect(expenseCategoryGroups(categoriesFor("expense"), [], query)[0].category.id).toBe(parent);
+    }
+    expect(expenseDetailChoices("sport", []).filter(option => option.value.includes("باشگاه"))).toHaveLength(1);
+  });
+  it("covers every existing income parent with valid details and keeps saved names across copy changes", () => {
+    const income = categoriesFor("income");
+    expect(transactionCategoryGroups("income", income, [], "").map(group => group.category.id)).toEqual(income.map(row => row.id));
+    for (const [id, options] of Object.entries(INCOME_DETAIL_OPTIONS)) {
+      expect(isValidCategory(id, "income")).toBe(true);
+      for (const option of options) expect(option.value.length).toBeLessThanOrEqual(30);
+    }
+    expect(transactionCategoryGroups("income", income, [], "اضافه کاری")[0].category.id).toBe("salary");
+    const own = { id: "custom-income", name: "درآمد هنری", icon: "i-tag", type: "income" as const };
+    const history = Array.from({ length: 14 }, (_, index) => saved(own.id, `سفارش ${index}`));
+    expect(transactionCategoryGroups("income", [...income, own], history, own.name)[0].details).toHaveLength(14);
+    expect(transactionDetailChoices("income", "salary", [saved("salary", "اضافه كاری")])
+      .find(row => row.label === "اضافه‌کاری")?.value).toBe("اضافه كاری");
+  });
   it("covers all existing expense categories without inventing parent identifiers or invalid stored labels", () => {
     const categories = categoriesFor("expense");
     expect(expenseCategoryGroups(categories, [], "").map(group => group.category.id)).toEqual(categories.map(category => category.id));
