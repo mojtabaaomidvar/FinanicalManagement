@@ -5,6 +5,7 @@
 @import "./styles/finance.css";
 @import "./styles/modules.css";
 @import "./styles/scrollbars.css";
+@import "./styles/palette-surfaces.css";
 
 .shopping-sync-content,
 .shopping-sync-issues,

@@ -1,0 +1,73 @@
+/* خانه: رنگ اقیانوسی و نور لبه روی کارت اصلی، با حفظ هندسه و رفتار کارت‌ها. */
+.application-shell .home-billboard-stage {
+  background: var(--hero-fill);
+  box-shadow: var(--hero-edge);
+}
+.application-shell .home-billboard-stage.is-wallets { background: var(--hero-finance-fill); }
+.application-shell .home-billboard-stage.is-budget { background: var(--hero-gold-fill); }
+.application-shell .home-billboard-stage.is-dues { background: var(--hero-ice-fill); }
+.application-shell .home-billboard :is(.home-billboard-eyebrow, .home-billboard-art) { color: var(--t-teal-fg); }
+.application-shell .home-billboard-stage.is-wallets :is(.home-billboard-eyebrow, .home-billboard-art) { color: var(--t-emerald-fg); }
+.application-shell .home-billboard-stage.is-budget :is(.home-billboard-eyebrow, .home-billboard-art) { color: var(--t-amber-fg); }
+.application-shell .home-billboard-stage.is-dues :is(.home-billboard-eyebrow, .home-billboard-art) { color: var(--t-sky-fg); }
+
+/* اقدام اصلی: گرادیان کوتاه و بازتاب لبه، بدون حرکت یا تغییر اندازهٔ تازه. */
+.application-shell .btn-primary,
+.modal-sheet .btn-primary,
+.application-shell .floating-quick-add,
+.application-shell .home-billboard .home-billboard-primary {
+  background: var(--primary-fill);
+  color: var(--accent-text);
+  box-shadow: var(--primary-edge), var(--shadow-2);
+}
+@media (hover: hover) and (pointer: fine) {
+  .application-shell .btn-primary:hover,
+  .modal-sheet .btn-primary:hover,
+  .application-shell .floating-quick-add:hover,
+  .application-shell .home-billboard .home-billboard-primary:hover { background: var(--primary-hover); }
+}
+
+/* مالی: عدد روی یک سطح زمردی آرام؛ هزینه و درآمد معنای مستقل خود را دارند. */
+.application-shell :is(.hp-top, .fin-hero, .wealth-card) {
+  background: var(--hero-finance-fill);
+  box-shadow: var(--hero-edge), var(--shadow-2);
+}
+.application-shell .page-visit[data-route="reports"] .fin-hero { background: var(--hero-ice-fill); }
+
+/* خانواده‌های بخش‌ها: نام رنگ به توکن اشاره می‌کند و نزدیک‌ترین کاشی بر گروه مقدم است. */
+.home-modules .tone-emerald { --tile-fg: var(--t-emerald-fg); --tile-bg: var(--t-emerald-bg); }
+.home-modules .tone-indigo { --tile-fg: var(--t-indigo-fg); --tile-bg: var(--t-indigo-bg); }
+.home-modules .tone-amber { --tile-fg: var(--t-amber-fg); --tile-bg: var(--t-amber-bg); }
+.home-modules .tone-rose { --tile-fg: var(--t-rose-fg); --tile-bg: var(--t-rose-bg); }
+.home-modules .tone-violet { --tile-fg: var(--t-violet-fg); --tile-bg: var(--t-violet-bg); }
+.home-modules .tone-teal { --tile-fg: var(--t-teal-fg); --tile-bg: var(--t-teal-bg); }
+.home-modules .tone-sky { --tile-fg: var(--t-sky-fg); --tile-bg: var(--t-sky-bg); }
+.home-modules .tone-lime { --tile-fg: var(--t-lime-fg); --tile-bg: var(--t-lime-bg); }
+.home-modules .tone-copper { --tile-fg: var(--t-copper-fg); --tile-bg: var(--t-copper-bg); }
+.application-shell .home-modules .hub-tile-ic { background: var(--tile-bg); color: var(--tile-fg); }
+.application-shell .home-modules :is(.home-module-tile, .home-shortcut) {
+  background: var(--surface-base);
+  background: color-mix(in srgb, var(--tile-bg) 12%, var(--surface-base));
+  box-shadow: var(--surface-edge), var(--shadow-1);
+}
+.application-shell .home-modules .home-pin-button[aria-pressed="true"] { color: var(--tile-fg); }
+
+/* دستیار: فیروزه‌ای خوانا روی سطح مستقل؛ ناوبری همان شیشهٔ خنثی را نگه می‌دارد. */
+.application-shell .floating-assistant { color: var(--t-teal-fg); }
+.modal-sheet .household-assistant,
+.application-shell .household-assistant {
+  --assistant-purple: var(--t-teal-fg);
+  --assistant-glow: var(--palette-teal-4);
+  background: var(--t-teal-bg);
+  box-shadow: var(--surface-edge);
+}
+.household-assistant .assistant-primary {
+  background: var(--primary-fill);
+  color: var(--accent-text);
+  box-shadow: var(--primary-edge), var(--shadow-1);
+}
+
+/* کاهش شفافیت: سطح‌های اصلی و فهرست‌ها بدون اتکا به blur خوانا می‌مانند. */
+@media (prefers-reduced-transparency: reduce) {
+  .application-shell .home-modules :is(.home-module-tile, .home-shortcut) { background: var(--surface-base); }
+}

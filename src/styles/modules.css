@@ -1,11 +1,13 @@
 /* هویت بخش‌ها: رنگ فقط به زمینه و نشانهٔ موضوع می‌رود؛ عمل اصلی زمردی می‌ماند. */
-.page-visit:is([data-route="children"], [data-route="activities"], [data-route="settings"]) { --module-accent: var(--t-violet-fg); --module-soft: var(--t-violet-bg); }
+.page-visit:is([data-route="children"], [data-route="activities"]) { --module-accent: var(--t-rose-fg); --module-soft: var(--t-rose-bg); }
+.page-visit:is([data-route="goals"], [data-route="settings"]) { --module-accent: var(--t-violet-fg); --module-soft: var(--t-violet-bg); }
 .page-visit[data-route="pets"] { --module-accent: var(--t-amber-fg); --module-soft: var(--t-amber-bg); }
-.page-visit:is([data-route="calendar"], [data-route="vehicles"]) { --module-accent: var(--t-sky-fg); --module-soft: var(--t-sky-bg); }
-.page-visit:is([data-route="equipment"], [data-route="documents"], [data-route="sms"]) { --module-accent: var(--t-indigo-fg); --module-soft: var(--t-indigo-bg); }
-.page-visit:is([data-route="inventory"], [data-route="meals"]) { --module-accent: var(--t-teal-fg); --module-soft: var(--t-teal-bg); }
-.page-visit:is([data-route="shopping"], [data-route="tasks"]) { --module-accent: var(--t-lime-fg); --module-soft: var(--t-lime-bg); }
-.page-visit[data-route="goals"] { --module-accent: var(--t-rose-fg); --module-soft: var(--t-rose-bg); }
+.page-visit:is([data-route="calendar"], [data-route="sms"]) { --module-accent: var(--t-sky-fg); --module-soft: var(--t-sky-bg); }
+.page-visit:is([data-route="vehicles"], [data-route="documents"], [data-route="reports"]) { --module-accent: var(--t-indigo-fg); --module-soft: var(--t-indigo-bg); }
+.page-visit:is([data-route="hub"], [data-route="sections"]) { --module-accent: var(--t-teal-fg); --module-soft: var(--t-teal-bg); }
+.page-visit:is([data-route="shopping"], [data-route="inventory"]) { --module-accent: var(--t-lime-fg); --module-soft: var(--t-lime-bg); }
+.page-visit:is([data-route="equipment"], [data-route="meals"]) { --module-accent: var(--t-copper-fg); --module-soft: var(--t-copper-bg); }
+.page-visit[data-route="market"] { --module-accent: var(--t-amber-fg); --module-soft: var(--t-amber-bg); }
 .application-shell .shared-app-page > .shared-page-header .add-btn { background: var(--module-soft); color: var(--module-accent); }
 
 /* چکیدهٔ هر بخش یک سطح رنگی است؛ ردیف‌ها سبک‌تر و بدون کادر تکراری‌اند. */

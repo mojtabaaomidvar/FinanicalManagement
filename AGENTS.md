@@ -2,6 +2,14 @@
 
 Keep the existing React/TypeScript, Persian RTL UI and FastAPI architecture. Preserve unrelated workspace changes and manual sandbox data.
 
+## Primary design skill (owner decision, KY-034)
+
+For UI/UX design, redesign, visual review, typography, layout, accessibility and interaction work, load `ui-ux-pro-max` first and use it as the primary design workflow. It is installed globally at `C:/Users/383/.agents/skills/ui-ux-pro-max/SKILL.md`; if unavailable on another machine, report the missing skill and follow `docs/design-workflow.md` without silently substituting a different primary designer.
+
+The owner's current brief and accepted product design remain authoritative. Preserve Persian/RTL, Vazirmatn, the approved KY-032 identity and existing semantic tokens, React/TypeScript, custom CSS/components, copy-editor coverage and all functional/data protections. Search results are recommendations; check their platform and version against the actual target. Do not adopt the skill's default HTML/Tailwind stack, React 19 APIs, icon packages or generated palettes merely because they appear in its data. An installation or search does not authorize changing application code, dependencies, business logic or releases.
+
+Other installed design skills are complements: Hallmark for deliberate art direction or its audits, Impeccable for focused critique/polish/hardening, and the selected Emil Kowalski skills for web interaction, mobile PWA behavior, motion, layout stability and edge cases. Load only the subset relevant to the owner's request; they do not replace the primary workflow, reselect an accepted direction or broaden the task. Read `docs/design-workflow.md` for precedence, installation evidence and the supported workflow. Carry this rule into new development worktrees; do not rewrite immutable release sources to copy it.
+
 ## Persistent feature and request bank (required)
 
 Before development, fixes, design, growth/marketing work or releases, read `docs/features/README.md`, `docs/features/INDEX.md` and the relevant request/capability detail. Follow `docs/features/WORKFLOW.md`. The shared bank lives in the main checkout: resolve `git rev-parse --path-format=absolute --git-common-dir` and use its parent's `docs/features/`; use that bank from worktrees, preserve this instruction in new worktrees, and do not modify immutable release sources merely to copy instructions. If the main checkout is unavailable, record the need to reconcile the checked-out bank.

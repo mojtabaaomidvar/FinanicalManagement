@@ -1,7 +1,7 @@
-/* دستیار واحد: همان نشانهٔ بنفشِ تأییدشده، با اندازه‌های نردبان و متن فارسی خوانا. */
+/* دستیار واحد: نشانهٔ فیروزه‌ای از پالت مالک، با اندازه‌های نردبان و متن فارسی خوانا. */
 .household-assistant {
-  --assistant-purple: #6d28d9;
-  --assistant-glow: #a78bfa;
+  --assistant-purple: var(--t-teal-fg);
+  --assistant-glow: var(--palette-teal-4);
   --fs-2: 13px;
   --fs-3: 14px;
   --fs-4: 16px;
@@ -47,4 +47,4 @@
 .household-assistant.is-analyzing .household-assistant-heading svg { animation: household-pulse calc(var(--dur-med) * 6) ease-in-out infinite alternate; }
 @keyframes household-pulse { from { opacity: .4; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .household-assistant.is-analyzing .household-assistant-heading svg { animation: none; } }
-[data-theme="dark"] .household-assistant { --assistant-purple: #c4b5fd; }
+[data-theme="dark"] .household-assistant { --assistant-purple: var(--t-teal-fg); }

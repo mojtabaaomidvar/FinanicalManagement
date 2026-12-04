@@ -10,8 +10,8 @@ import "./HomeModules.css";
 const byId = new Map(ACTIVE_MODULES.map(module => [module.id, module]));
 const groupById = new Map(HOME_GROUPS.map(group => [group.id, group]));
 const groupStyle: Record<HomeGroupId, { tone: string; icon: string }> = {
-  money: { tone: "emerald", icon: "i-wallet" }, daily: { tone: "amber", icon: "i-check" },
-  belongings: { tone: "indigo", icon: "i-briefcase" }, family: { tone: "rose", icon: "i-users" },
+  money: { tone: "emerald", icon: "i-wallet" }, daily: { tone: "lime", icon: "i-check" },
+  belongings: { tone: "copper", icon: "i-briefcase" }, family: { tone: "rose", icon: "i-users" },
 };
 function PinIcon() {
   return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

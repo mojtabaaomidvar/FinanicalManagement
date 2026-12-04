@@ -18,7 +18,8 @@ export type ModuleTone =
   | "violet"
   | "teal"
   | "sky"
-  | "lime";
+  | "lime"
+  | "copper";
 
 export type HubModule = {
   id: string;
@@ -52,7 +53,7 @@ export const ACTIVE_MODULES: HubModule[] = [
     id: "accounts",
     title: "کیف پول",
     icon: "i-wallet",
-    tone: "indigo",
+    tone: "emerald",
     route: "accounts",
   },
   {
@@ -87,14 +88,14 @@ export const ACTIVE_MODULES: HubModule[] = [
     id: "inventory",
     title: "انبار خانه",
     icon: "i-grid4",
-    tone: "teal",
+    tone: "lime",
     route: "inventory",
   },
   {
     id: "market",
     title: "ارز و بورس",
     icon: "i-trend",
-    tone: "rose",
+    tone: "amber",
     route: "market",
   },
   {
@@ -108,7 +109,7 @@ export const ACTIVE_MODULES: HubModule[] = [
     id: "reports",
     title: "نمای کلی",
     icon: "i-chart",
-    tone: "violet",
+    tone: "indigo",
     route: "reports",
   },
   {
@@ -124,7 +125,7 @@ export const ACTIVE_MODULES: HubModule[] = [
     title: "برنامهٔ غذایی",
     sub: "وعده‌های هفته و مواد لازم برای خرید",
     icon: "i-food",
-    tone: "amber",
+    tone: "copper",
     route: "meals",
   },
   {
@@ -132,7 +133,7 @@ export const ACTIVE_MODULES: HubModule[] = [
     title: "وسایل خانه",
     sub: "گارانتی و سرویس‌های دوره‌ای",
     icon: "i-grid4",
-    tone: "teal",
+    tone: "copper",
     route: "equipment",
   },
   {
@@ -140,7 +141,7 @@ export const ACTIVE_MODULES: HubModule[] = [
     title: "خودرو و نگهداری",
     sub: "سرویس، مدارک و هزینه‌های خودرو",
     icon: "i-car",
-    tone: "sky",
+    tone: "indigo",
     route: "vehicles",
   },
   {
@@ -164,7 +165,7 @@ export const ACTIVE_MODULES: HubModule[] = [
     title: "فرزندان و برنامه‌های آن‌ها",
     sub: "مشخصات، کارها، برنامه‌ها و تولد",
     icon: "i-users",
-    tone: "lime",
+    tone: "rose",
     route: "children",
   },
   {

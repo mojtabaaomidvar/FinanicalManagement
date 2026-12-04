@@ -2,6 +2,20 @@
   "schema_version": 1,
   "releases": [
     {
+      "id": "pwa-0.21.1", "component": "pwa", "version": "0.21.1", "released_on": "2026-12-04", "notes_status": "complete",
+      "user_notes": {
+        "summary": "رنگ‌های تازهٔ خانه‌یار با ترکیب زمردی و فیروزه‌ای و ظاهر هماهنگ روشن و تیره.",
+        "features": [],
+        "improvements": [
+          { "id": "balanced-module-palettes", "text": "هر بخش با رنگ مرتبط خودش مشخص می‌شود؛ مالی زمردی، تقویم آبی، خانواده رز و اهداف بنفش‌اند." },
+          { "id": "soft-surface-depth", "text": "کارت اصلی خانه و دکمه‌های مهم، گرادیان و نور لبهٔ ملایم دارند و فهرست‌ها خوانا و آرام مانده‌اند." },
+          { "id": "teal-household-assistant", "text": "دستیار با رنگ فیروزه‌ای هماهنگ با ظاهر روشن و تیره نمایش داده می‌شود." }
+        ],
+        "fixes": []
+      },
+      "technical_notes": [{ "id": "ky032-palette-only", "text": "KY-032: فقط پالت و سطوح PWA بر مبنای دقیق0.21.0؛ API source0.15.0/schema0043/management0.4.4 و هندسهٔ ناوبری حفظ‌اند. کارهای مستقل فاصله، فرم و دریافت داده وارد این بسته نشده‌اند. نصب‌گر فقط PWA با قفل canonical، backup و ادامهٔ همان journal؛ migration یا restart ندارد." }]
+    },
+    {
       "id": "pwa-0.21.0", "component": "pwa", "version": "0.21.0", "released_on": "2026-12-01", "notes_status": "complete",
       "user_notes": {
         "summary": "ظاهر تازهٔ خانه‌یار با کارت‌های شیشه‌ای روشن، رنگ‌های هماهنگ و خوانایی بهتر در همهٔ بخش‌ها.",
