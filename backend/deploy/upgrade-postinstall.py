@@ -22,8 +22,9 @@ palette.history.PWA_VERSION = VERSION
 DESIGN_STATE = Path("/var/lib/khaneyar/releases/design-0.21.0")
 PALETTE_STATE = Path("/var/lib/khaneyar/releases/palette-0.21.1")
 BASE_COMMITS = {"0.21.0": "4e2e4a2d84d27740268d88472633cfc7d87e826d",
-                "0.21.1": "cbf6f55c297ed0a7a3810315d51ac3997979b011"}
+                "0.21.1": "a26e484f013f257a52e62f8385536589409bb4b1"}
 BASELINE_MANIFEST = palette.BASELINE_MANIFEST
+PALETTE_MANIFEST = "2d4c73c08d8428a1fe5157c628633cd7ff9654f381ecdb078056ca7b548ceed2"
 
 
 class Installer(palette.Installer):
@@ -32,6 +33,8 @@ class Installer(palette.Installer):
         m = self.manifest
         if m.get("baseline_manifest_sha256") != palette.BASELINE_MANIFEST:
             raise ValueError("Unexpected pinned design manifest")
+        if m.get("palette_manifest_sha256") != PALETTE_MANIFEST:
+            raise ValueError("Unexpected pinned published palette manifest")
         if (m.get("baseline_tag"), m.get("baseline_commit")) not in {("v" + v, c) for v, c in BASE_COMMITS.items()}:
             raise ValueError("Unexpected baseline contract")
         previous = DESIGN_STATE / "journal.json"
@@ -59,7 +62,8 @@ class Installer(palette.Installer):
         receipt = json.loads(palette_path.read_bytes()) if palette_path.exists() else None
         if receipt and receipt.get("phase") != "completed":
             raise ValueError("Palette installation is incomplete; resume it first")
-        if version == "0.21.1" and (not receipt or receipt.get("new_pwa") != actual
+        if version == "0.21.1" and (not receipt or receipt.get("manifest_sha256") != PALETTE_MANIFEST
+                or receipt.get("new_pwa") != actual
                 or receipt.get("old_pwa") != design["new_pwa"] or receipt.get("protected", {}).get("management_web") != design["new_web"]):
             raise ValueError("Exact completed palette receipt is required")
         compact.BASELINE_VERSION, compact.BASELINE_COMMIT = version, BASE_COMMITS[version]

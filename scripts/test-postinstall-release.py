@@ -31,7 +31,7 @@ class PostinstallTests(base.PaletteTests):
         for name in ("upgrade-palette.py",):
             (self.bundle / name).write_bytes((ROOT / "backend/deploy" / name).read_bytes())
         (self.bundle / "pwa/version.json").write_text('{"version":"0.21.2"}')
-        self.manifest.update(tag="v0.21.2", software_version="0.21.2", files_sha256=c.tree(self.bundle),
+        self.manifest.update(tag="v0.21.2", software_version="0.21.2", palette_manifest_sha256=r.PALETTE_MANIFEST, files_sha256=c.tree(self.bundle),
                              pwa_sha256=c.tree(self.bundle / "pwa"), allowed_baselines={
             "0.21.0": {"commit": r.BASE_COMMITS["0.21.0"], "pwa_sha256": c.tree(c.PWA)},
             "0.21.1": {"commit": r.BASE_COMMITS["0.21.1"], "pwa_sha256": {"index.html": "f" * 64}},
@@ -56,7 +56,8 @@ class PostinstallTests(base.PaletteTests):
         old = c.tree(c.PWA)
         self.manifest["allowed_baselines"]["0.21.1"]["pwa_sha256"] = old
         r.PALETTE_STATE.mkdir()
-        receipt = {"phase": "completed", "old_pwa": self.manifest["baseline_pwa_sha256"], "new_pwa": old,
+        receipt = {"phase": "completed", "manifest_sha256": r.PALETTE_MANIFEST,
+                   "old_pwa": self.manifest["baseline_pwa_sha256"], "new_pwa": old,
                    "protected": {"management_web": c.tree(c.BASE / "web")}}
         path = r.PALETTE_STATE / "journal.json"; path.write_text(json.dumps(receipt)); before = path.read_bytes()
         self.write_manifest(); self.installer.apply(); self.installer.apply()
@@ -74,6 +75,30 @@ class PostinstallTests(base.PaletteTests):
         self.installer.manifest["allowed_baselines"]["0.21.1"]["commit"] = "unknown"
         with self.assertRaises(ValueError): self.installer.apply()
         self.assertFalse(self.release.common.BACKUPS.exists())
+
+    def test_published_palette_manifest_and_receipt_are_both_pinned(self):
+        r, c = self.release, self.release.common
+        (c.PWA / "version.json").write_text('{"version":"0.21.1"}')
+        old = c.tree(c.PWA)
+        self.manifest["allowed_baselines"]["0.21.1"]["pwa_sha256"] = old
+        r.PALETTE_STATE.mkdir()
+        path = r.PALETTE_STATE / "journal.json"
+        receipt = {"phase": "completed", "manifest_sha256": "unknown",
+                   "old_pwa": self.manifest["baseline_pwa_sha256"], "new_pwa": old,
+                   "protected": {"management_web": c.tree(c.BASE / "web")}}
+        path.write_text(json.dumps(receipt))
+        self.write_manifest()
+        with self.assertRaises(ValueError): self.installer.apply()
+        self.assertFalse(c.BACKUPS.exists())
+        receipt["manifest_sha256"] = r.PALETTE_MANIFEST
+        path.write_text(json.dumps(receipt))
+        self.manifest["palette_manifest_sha256"] = "unknown"
+        self.write_manifest()
+        with self.assertRaises(ValueError): self.installer.apply()
+        self.assertFalse(c.BACKUPS.exists())
+        self.manifest["palette_manifest_sha256"] = r.PALETTE_MANIFEST
+        self.write_manifest(); self.installer.apply()
+        self.assertEqual(c.tree(c.PWA), self.manifest["pwa_sha256"])
 
     def test_palette_inventory_requires_matching_completed_receipt(self):
         r, c = self.release, self.release.common

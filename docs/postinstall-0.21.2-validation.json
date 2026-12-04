@@ -362,18 +362,19 @@
       "management_fixture": "Existing exact0.4.4 build; not rebuilt or published"
     },
     "installer_linux": {
+      "baseline": "Final published0.21.1 a26e484 with exact manifest/receipt2d4c73c0",
       "exit_code": 0,
       "image": "sha256:f6906c3114e504fd1a218fcf028d7a0e46851118403a438b63956de6ea7c4331",
       "limits": "Docker/systemd/HTTPS/identity are explicit doubles; real temporary file/backup/swap/journal/lock behavior",
       "network": "none",
-      "passed": 15,
+      "passed": 16,
       "skipped": 0,
       "user": "0"
     },
     "installer_windows": {
       "command": "python scripts/test-postinstall-release.py",
       "exit_code": 0,
-      "passed": 13,
+      "passed": 14,
       "skipped": 2
     },
     "navigation_browser": {
@@ -406,7 +407,8 @@
     "Initial test double identity lambda had wrong signature; corrected test-only.",
     "First Linux runner was not root; root-owned lock check correctly refused it. Rerun same pinned offline image as user0 passes all15.",
     "Optional cross-product history check initially lacked local management build. Exact existing0.4.4 fixture copied to isolated test folder; all7groups pass; production management is unchanged.",
-    "Initial packaging correctly rejected a build missing explicit public API origin. Rebuilt with pinned public API/support/PWA origins and repeated4 real-bundle/PWA groups successfully; invalid build was never packaged or published."
+    "Initial packaging correctly rejected a build missing explicit public API origin. Rebuilt with pinned public API/support/PWA origins and repeated4 real-bundle/PWA groups successfully; invalid build was never packaged or published.",
+    "Continuation observed final0.21.1 already public/live. Replaced provisional cbf6f55 baseline inventory with pinned published a26e484 manifest2d4c73c0 and required its completed receipt. Fresh16Linux/14Windows+2skip tests pass; application/build unchanged."
   ],
   "frontend_passed": 1047,
   "limits": [
@@ -474,7 +476,7 @@
     "backend/deploy/upgrade-home2.py": "3b54930061d06e209b40f7b860757fd2c868f72631d9666b18918d9eab74a228",
     "backend/deploy/upgrade-notification.py": "f2c16f8b80428610a08dbda7486de9593ab71e4b6ac50911332a72cffba58bdc",
     "backend/deploy/upgrade-palette.py": "a0840d70f93216a16e006afe0ed8c27c30bd0e9d865cd80c7c8af1981983d83c",
-    "backend/deploy/upgrade-postinstall.py": "ca45632db99ea5408e34a528a8929215ccc0d32b621716b098fa40b0f2a78a8e",
+    "backend/deploy/upgrade-postinstall.py": "5a33e59aef85b55078516c692180d08c4d7a707c5b6981ed424d7e19a91e210b",
     "backend/deploy/upgrade-quick-add.py": "8526711c351695baec8aaec1936fb27534c771a9c7b1d94512dc790a5673792b",
     "backend/deploy/upgrade-visual.py": "80d80fc4f5f82b0aa131a3cd497864d85c91926ae37ecb14127e6c310547b30e",
     "backend/deploy/upgrade-wallet-compact.py": "01b18268a71df635112d5e70b15b19edb77cf30530c8a01424ade56a4075458d",
@@ -482,7 +484,7 @@
     "backend/deploy/upgrade-wallet.py": "4dd2c8e92ea766a0bf87f16cf4756ca10b6ad1f8255944f73f8f9895abbd9553",
     "backend/deploy/verify-support-release.py": "ba5e681f15f09e498c8762ad91350f2b9dd592718c91703aad98ee4c0de408e6",
     "backend/deploy/verify-wallet-backup.py": "383aa281d4ef468fdad5f61ec8ef1db2ba410fd55bc52bfef1b73983355ac65b",
-    "docs/deployment-postinstall-0.21.2.md": "1d5580375aca5d0af838624ea82a62e2095e073f22f03609628ed118ad1cbb03",
+    "docs/deployment-postinstall-0.21.2.md": "b4a374af74400e104ddd1de47fd28aa29a0e3b0217676d7bba43ab6400abc004",
     "index.html": "6270579e460348d3d2f7138132bba98bed13d1bea7a1a6e202fdc9bc79cae064",
     "package-lock.json": "ae9b2002c99775f67173fe92e6f34b83d1562d0a268d1c972b32a7292f3909f7",
     "package.json": "643f5f089c2146ef374543f7a6c32f89780d8583ac2c2a0ad2ea6314649d7502",
@@ -491,9 +493,9 @@
     "scripts/check-postinstall-navigation.mjs": "67b079e937c7682234b69295942a5a1d4751d2382bbd834de605941f5c3d7be7",
     "scripts/check-postinstall-save-insets.mjs": "a1e48e4af7a65693643bb9eba1a4589b567d360e43b06c4b21e4034b85999a9a",
     "scripts/check-postinstall-states.mjs": "19a77bc2b696b11363163e8a3c470107eb874e9a6db7c84b98828d87eb9eec71",
-    "scripts/package-postinstall-release.py": "e9b7de6c8f3d95b0da3d69b0a40676117bb35b5ec0c0f5c5383aeb69792d9507",
+    "scripts/package-postinstall-release.py": "95d74b7207d0078e7d8badb9dcf5ab695c0a7a11511672b9da758b50d739f6ac",
     "scripts/publish-postinstall-release.py": "3a7e4281dc49a0ae732dfd595f175a18e351577e3f19ae67506a67d119d906b1",
-    "scripts/test-postinstall-release.py": "f7e3a7bb984ed17e9b13b6debbaf989639236d2328d31f2a0ffb128d0ba6afc4",
+    "scripts/test-postinstall-release.py": "e009d00785b23adf693895d3ca9452e5355c52a0dae72b70d88cbb985a8a05e7",
     "src/app/App.tsx": "ae44d8241213d8a5b053d4bf0b97355fc3f14d41072bf3c1c2eb7dd1ecab372d",
     "src/app/Application.tsx": "89c2a22c3fd7e03d0516116f8670150b913db75004a0533217278ed8bb4bde89",
     "src/app/dev/DevPanel.tsx": "39dcdb48d6d32c727fdc71c7e9c8286b04932488f4b6e21a338160de2a58a0d2",

@@ -17,6 +17,8 @@ OUTPUT = ROOT / ".local-test/postinstall-release"
 VERSION, TAG, ARCHIVE = "0.21.2", "v0.21.2", "postinstall-0.21.2.tgz"
 BASE = "4e2e4a2d84d27740268d88472633cfc7d87e826d"
 PALETTE = "cbf6f55c297ed0a7a3810315d51ac3997979b011"
+PALETTE_RELEASE = "a26e484f013f257a52e62f8385536589409bb4b1"
+PALETTE_SHA = "2d4c73c08d8428a1fe5157c628633cd7ff9654f381ecdb078056ca7b548ceed2"
 BASE_SHA = "1f52a4dc33af290fd94854f804d06028972acd9090798410b666d751932538c4"
 EVIDENCE = ROOT / "docs/postinstall-0.21.2-validation.json"
 ASSETS = (ARCHIVE, "validation.json", "install.sh", "khaneyar-0.21.2-test.html", "test-build.json", "verification.json", "SHA256SUMS")
@@ -71,7 +73,8 @@ def record_evidence():
         "corrected_checks": ["Initial test double identity lambda had wrong signature; corrected test-only."]}
     data["corrected_checks"] += ["First Linux runner was not root; root-owned lock check correctly refused it. Rerun same pinned offline image as user0 passes all15.",
         "Optional cross-product history check initially lacked local management build. Exact existing0.4.4 fixture copied to isolated test folder; all7groups pass; production management is unchanged.",
-        "Initial packaging correctly rejected a build missing explicit public API origin. Rebuilt with pinned public API/support/PWA origins and repeated4 real-bundle/PWA groups successfully; invalid build was never packaged or published."]
+        "Initial packaging correctly rejected a build missing explicit public API origin. Rebuilt with pinned public API/support/PWA origins and repeated4 real-bundle/PWA groups successfully; invalid build was never packaged or published.",
+        "Continuation observed final0.21.1 already public/live. Replaced provisional cbf6f55 baseline inventory with pinned published a26e484 manifest2d4c73c0 and required its completed receipt. Fresh16Linux/14Windows+2skip tests pass; application/build unchanged."]
     EVIDENCE.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print("Source-bound postinstall evidence recorded")
 
@@ -103,8 +106,18 @@ def main():
     javascript = b"\n".join(v for n, v in files.items() if n.endswith(".js"))
     if b"https://api.khaanehyar.ir" not in javascript or any(v in javascript for v in (b"__COPY_PREVIEW__", b"data-copy-sources", b"localhost:5701")):
         raise ValueError("Production/fixture separation differs")
-    palette_evidence = json.loads(git("show", PALETTE + ":docs/palette-0.21.1-validation.json"))
+    palette_bytes = (OUTPUT / "palette-published-validation.json").read_bytes()
+    if sha(palette_bytes) != PALETTE_SHA: raise ValueError("Published palette manifest differs")
+    published_palette = json.loads(palette_bytes)
+    if (published_palette.get("tag"), published_palette.get("source_commit")) != ("v0.21.1", PALETTE_RELEASE):
+        raise ValueError("Published palette source differs")
+    for key in ("baseline_pwa_sha256", "baseline_web_sha256", "management_source_sha256", "container"):
+        expected = baseline["pwa_sha256" if key == "baseline_pwa_sha256" else "web_sha256" if key == "baseline_web_sha256" else key]
+        if published_palette.get(key) != expected: raise ValueError("Published palette protected contract differs")
+    palette_evidence = json.loads(git("show", PALETTE_RELEASE + ":docs/palette-0.21.1-validation.json"))
     palette_inventory = {n[4:]: v for n, v in palette_evidence["artifacts_sha256"].items() if n.startswith("pwa/")}
+    if not palette_inventory or palette_inventory != published_palette["pwa_sha256"]:
+        raise ValueError("Published palette inventory differs from its committed evidence")
     helpers = module("postinstall_palette_helpers", "scripts/package-palette-release.py").HELPERS + ("upgrade-postinstall.py",)
     for n in helpers: files[n] = (ROOT / "backend/deploy" / n).read_bytes().replace(b"\r\n", b"\n")
     files["verification.json"], files["release-notes.md"] = EVIDENCE.read_bytes(), (ROOT / "docs/deployment-postinstall-0.21.2.md").read_bytes()
@@ -114,7 +127,8 @@ def main():
         "deployment_scope": "pwa-only", "files_sha256": {n: sha(v) for n, v in files.items()}, "pwa_sha256": {n[4:]: sha(v) for n, v in files.items() if n.startswith("pwa/")},
         "baseline_pwa_sha256": baseline["pwa_sha256"], "baseline_web_sha256": baseline["web_sha256"],
         "management_source_sha256": baseline["management_source_sha256"], "container": baseline["container"],
-        "allowed_baselines": {"0.21.0": {"commit": BASE, "pwa_sha256": baseline["pwa_sha256"]}, "0.21.1": {"commit": PALETTE, "pwa_sha256": palette_inventory}},
+        "palette_manifest_sha256": PALETTE_SHA,
+        "allowed_baselines": {"0.21.0": {"commit": BASE, "pwa_sha256": baseline["pwa_sha256"]}, "0.21.1": {"commit": PALETTE_RELEASE, "pwa_sha256": palette_inventory}},
         "dependencies_unchanged": True, "api_source_unchanged": True, "contains_credentials": False, "contains_real_data": False, "installed_on_server": False}
     metadata = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode(); files["validation.json"] = metadata
     preview = load(ROOT / ".local-test/postinstall/spotlight/build.json"); preview_bytes = Path(preview["path"]).read_bytes()
