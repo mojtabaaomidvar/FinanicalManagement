@@ -44,7 +44,7 @@ def sources():
     names = subprocess.check_output(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--",
         "src", "index.html", "vite.config.ts", "package.json", "package-lock.json", "release-history.json",
         "backend/deploy", "scripts/package-palette-release.py", "scripts/test-palette-release.py",
-        "scripts/build-design-preview.mjs", "scripts/check-palette-preview.mjs", "scripts/publish-palette-release.py"], cwd=ROOT).decode().split("\0")
+        "scripts/build-design-preview.mjs", "scripts/check-palette-preview.mjs", "scripts/check-quick-add-built.mjs", "scripts/publish-palette-release.py"], cwd=ROOT).decode().split("\0")
     return {name: sha((ROOT / name).read_bytes().replace(b"\r\n", b"\n")) for name in sorted(set(names) - {""})}
 
 
@@ -62,14 +62,19 @@ def record_evidence():
     app = load(OUTPUT / "frontend-tests.json")
     if not app.get("success") or app.get("numFailedTests") or app.get("numFailedTestSuites"):
         raise ValueError("Frontend assertions incomplete")
-    result = load(ROOT / ".local-test/design-system/preview/palette-result.json")
+    result = load(OUTPUT / "palette-matrix.json")
     if len(result["checks"]) != 10 or any(result[key] for key in ("errors", "consoleErrors", "externalRequests")):
         raise ValueError("Palette matrix incomplete")
+    if result["buildId"] != load(ROOT / ".local-test/design-system/preview/build.json")["buildId"]:
+        raise ValueError("Palette matrix belongs to another application source")
     built = load(ROOT / ".local-test/quick-add-built/result.json")
     if len(built["checks"]) != 4 or built["errors"] or built["externalRequests"]:
         raise ValueError("Production/PWA checks incomplete")
+    if built.get("expectedApiOrigin") != "https://api.khaanehyar.ir" or built.get("apiOrigins") != ["https://api.khaanehyar.ir"]:
+        raise ValueError("Production browser API origin was not verified")
     data = {"passed": True, "source_sha256": sources(), "frontend_passed": app["numPassedTests"],
         "checks": checks, "browser_groups": len(result["checks"]), "production_groups": len(built["checks"]),
+        "production_api_origin": built["expectedApiOrigin"],
         "limits": ["Physical phone and human screen reader not observed; desktop/mobile test delivery recorded separately.",
                    "Installer tests use real temporary files/journals, Docker/systemd/HTTPS doubles; no production mutation."],
         "artifacts_sha256": {name: sha(value) for name, value in module("palette_collect", "scripts/package-history-release.py").collect_tree(ROOT / "dist", "pwa/").items()}}
@@ -113,9 +118,10 @@ def main():
         if name.startswith("meal-library/") and sha(files["pwa/" + name]) != checksum:
             raise ValueError("Unrelated recipe corpus changed")
     javascript = b"\n".join(value for name, value in files.items() if name.endswith(".js"))
-    if b"https://api.khaanehyar.ir" not in javascript or any(value in javascript for value in (
-            b"__COPY_PREVIEW__", b"data-copy-sources", b"127.0.0.1:5800", b"localhost:5701")):
-        raise ValueError("Production/fixture separation differs")
+    if b"https://api.khaanehyar.ir" not in javascript:
+        raise ValueError("Production API origin missing; build with the pinned VITE_API_URL")
+    if any(value in javascript for value in (b"__COPY_PREVIEW__", b"data-copy-sources", b"127.0.0.1:5800", b"localhost:5701")):
+        raise ValueError("Fixture or local sandbox code in production build")
     for name in HELPERS:
         files[name] = (ROOT / "backend/deploy" / name).read_bytes().replace(b"\r\n", b"\n")
     files["verification.json"], files["release-notes.md"] = EVIDENCE.read_bytes(), (ROOT / "docs/deployment-palette-0.21.1.md").read_bytes()

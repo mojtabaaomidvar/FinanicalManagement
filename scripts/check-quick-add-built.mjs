@@ -9,8 +9,11 @@ import { createPreviewSession, handlePreviewRequest } from './copy-workbench/fix
 
 const output = resolve('.local-test/quick-add-built'), root = resolve('dist');
 const currentVersion = JSON.parse(await readFile(resolve('package.json'), 'utf8')).version;
+const expectedApiOrigin = process.env.KHANEHYAR_EXPECTED_API_ORIGIN || null;
 await mkdir(output, { recursive: true });
 const result = { checks: [], screenshots: [], errors: [], externalRequests: [], productionWrites: 0, manualWrites: 0 };
+result.expectedApiOrigin = expectedApiOrigin;
+result.apiOrigins = [];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const server = createServer(async (request, response) => {
   try {
@@ -29,6 +32,8 @@ const fixture = createPreviewSession('full-owner', 'hub');
 await context.route('**/*', async route => {
   const request = route.request(), url = new URL(request.url());
   if (url.pathname.startsWith('/api/v1')) {
+    if (!result.apiOrigins.includes(url.origin)) result.apiOrigins.push(url.origin);
+    if (expectedApiOrigin) assert.equal(url.origin, expectedApiOrigin, 'Production bundle must use the pinned API origin');
     const response = handlePreviewRequest(fixture, { path: url.pathname + url.search, method: request.method(), body: request.postDataJSON() });
     return route.fulfill({ status: response.status, contentType: 'application/json', headers: {
       'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': '*',
@@ -102,6 +107,7 @@ try {
   await capture('production-offline-task'); await page.keyboard.press('Escape');
   pass('Actual service worker reload retains quick add and the permitted offline task form');
   assert.deepEqual(result.errors, []); assert.deepEqual(result.externalRequests, []);
+  if (expectedApiOrigin) assert.deepEqual(result.apiOrigins, [expectedApiOrigin]);
 } catch (error) { result.failure = error.stack; await capture('failure').catch(() => {}); throw error; }
 finally {
   await writeFile(resolve(output, 'result.json'), JSON.stringify(result, null, 2));

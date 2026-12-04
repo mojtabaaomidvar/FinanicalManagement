@@ -1,13 +1,13 @@
 {
   "artifacts_sha256": {
     "pwa/assets/Application-B0GX-cWw.css": "ceeb8f2ed9bc6421b3cb9c2da1512b5b3ec767301333bbc1cb44f16f569ececd",
-    "pwa/assets/Application-DkAWJO9k.js": "6faef9a202825bd1531ab770ad000ebdcd3b96d547bfb255d40125982434312e",
-    "pwa/assets/SupportPanel-HMfY4Mw0.js": "e334d08ff1154e5243a59864fc4216f52754592bf27c4758b0a25dde9f92ba06",
+    "pwa/assets/Application-BYK9GIhK.js": "942b3a8a75bc5b9d0935b44c956c599cc43aa702a7b92b0c0f23ddda4def80db",
+    "pwa/assets/SupportPanel-BXsztmsN.js": "af0f9253c3b44ff42e03b46e7cdcdcc6987171a5c1a9853a86d9ad83a5474df0",
     "pwa/assets/SupportPanel-SjOM5Dty.css": "f77de7e23e0ec2aa771ded3f1781110da14f73bb2846f15dca1cd0f48a35a9ac",
     "pwa/assets/Vazirmatn_wght_-BeciDpKm.woff2": "4e3fa217d38fdafc1fea4414ceb58ca5e662cf0ab5fa735a8c8c20e8b42cad92",
-    "pwa/assets/inventory.labels-WMGFqONP.js": "2a847d030efa3dae719cf5963952fa20a4c34cc936d81ad88aaaf1d3b0c84d78",
-    "pwa/assets/main-BBTwXNvH.js": "74fd6eb5fcaa9d80032e2ba653a944347d23f53d38e870b077aa087a9456d0c2",
+    "pwa/assets/inventory.labels-Ce5bEOHk.js": "d95be431c5d1eb6d8e118f0df3e368193256303612b4c237e0434926164cb91a",
     "pwa/assets/main-DKgSYEQX.css": "5c3f1093bd35255d8f69b5790610105af6724a6c43feb8916765b4d592dd46cc",
+    "pwa/assets/main-R3v6RUJP.js": "b55b78b6944e75339af4c350632bf3cf7354355eac346ffc9ce3d4d578137a35",
     "pwa/bank-logos/LICENSE": "3b27cd5d1e1980d0e93868dbf623b49d6979b8fe0da1a512d98978081448ed9c",
     "pwa/bank-logos/abank.png": "56652d2b15e6cd32a7146ccb792e965faaaa75964e8132ee6f4bd54bb4a1f1af",
     "pwa/bank-logos/ayandeh.png": "242c4333a179c8acdab5b04552cc6a10644bf88c2fcb43f8d59c1ed8decd67b5",
@@ -52,7 +52,7 @@
     "pwa/icons/support-192.png": "9b94fc72dbc17fa91a808ddeb5a738d2bd4669dc6982f2a7252232e0f098b53d",
     "pwa/icons/support-512.png": "7929f477c515148ced90e0215492ac42ed39b08f2ee247e5ca42daab64bf5dcd",
     "pwa/icons/support-maskable-512.png": "23885dbb013fcd37f92cf60052753859daa42fa2839a95fba060614086de9841",
-    "pwa/index.html": "6dc0207c47b6b33b8b0f3cef582ea124d30eda59c12e9d23e4cb0ce19105bac5",
+    "pwa/index.html": "69485b521029523b909b6d2ef1c5439ab6c6f62c1d423b937d14c502768fbfcb",
     "pwa/khaneyar-horizontal.svg": "73730625ef642cc39eab22e576ebddbb8dc4a4dcdf9d55225cf6863f76c766d0",
     "pwa/khaneyar-mark-dark.svg": "7c90309eaf966764a2a41970671b4ae504cb26af2c2f32e93c333c9f7134f98c",
     "pwa/khaneyar-mark-solid.svg": "7034142bb4aa89f6aaedaf3193c5a032088b7d273fb22351edb39d601445fe32",
@@ -320,22 +320,27 @@
     "pwa/meal-library/provenance.json": "a7e06fd635fe3a5010c3d71d24b517f30c58d1461f7317f84cc6c83455d76506",
     "pwa/registerSW.js": "9742073ef7fc795e7673d98f272992843298426a0ffd8cb3507784df5143608b",
     "pwa/support-mark.svg": "c4feb611940ab1e1c54ebb30b6876a4ad9b9d4a2e5d79039788135e16818d9e6",
-    "pwa/support.html": "00aa28794466aa800c53b66bcece24ffedc98fbad9cda1a43a87fc83e06b79c3",
+    "pwa/support.html": "9ad7167373136ce2089b22addbea749e6db5c74b8ea5ad9734b1de267b0c9070",
     "pwa/support.webmanifest": "0e33596a297c46622b0203b413b7596c6fd97f66890cb07e8cae2a457498aa8b",
-    "pwa/sw.js": "e83c6ccc509fa058bdf1bbaa93b4d03315e04b132163425ac896a2a704b78c09",
-    "pwa/version.json": "a4fb1452e1848db5bc551627488e9a383682ba0306ebb9b509d22b98c7106b70"
+    "pwa/sw.js": "f58f6aa3e62016576963cbacb595ff06d841f6ea8fc6aee03a87eb5e616d45b3",
+    "pwa/version.json": "de6da572cc75c2236f0abc7d7d5720c9eff5397bb439f55283fbc9ddf24e31ad"
   },
   "browser_groups": 10,
   "checks": {
     "build": {
+      "build_env": {
+        "VITE_API_URL": "https://api.khaanehyar.ir",
+        "VITE_APP_URL": "https://pwa.khaanehyar.ir",
+        "VITE_SUPPORT_HOST": "supp.khaanehyar.ir"
+      },
       "exit_code": 0,
       "passed": true,
-      "scope": "TypeScript,6411 editable texts,production build"
+      "scope": "TypeScript,6411 editable texts,production build; rebuilt with pinned public deployment origins after missing VITE_API_URL was detected"
     },
     "built": {
       "exit_code": 0,
       "passed": true,
-      "scope": "4 production bundle/service worker checks"
+      "scope": "4 production bundle/service worker checks rerun on the rebuilt bundle; all API requests fulfilled by isolated fixtures; every API request origin asserted as https://api.khaanehyar.ir;0 production/manual writes"
     },
     "copy": {
       "exit_code": 0,
@@ -369,6 +374,7 @@
     "Installer tests use real temporary files/journals, Docker/systemd/HTTPS doubles; no production mutation."
   ],
   "passed": true,
+  "production_api_origin": "https://api.khaanehyar.ir",
   "production_groups": 4,
   "source_sha256": {
     "backend/deploy/MIGRATE-SERVER.md": "017b4eab7e34acf40212bcc34111313e58b0b6103ad3f96e5b1b60d0bde52fc8",
@@ -440,7 +446,8 @@
     "release-history.json": "1a60d6043098dda34f22eb9ea3120e1611eea3a0623b93156477a55aa9d4ab2a",
     "scripts/build-design-preview.mjs": "b47e73b5959e6362f04f2399c0ee4946ffe82be4874146b80dcf5f908c04e751",
     "scripts/check-palette-preview.mjs": "9af4ba5840eb68a07e7cccddfaf7dc141690a2b2b27362798709cc992328f279",
-    "scripts/package-palette-release.py": "d264ed92e88099c156aaca6708089cff25b070a9c08643ac6310be366eccc148",
+    "scripts/check-quick-add-built.mjs": "2b123386085d9dc99862656df2b202136dafe88ea9f733b0808c1c26388313ba",
+    "scripts/package-palette-release.py": "345c9c6afb362c802b3eaaa09082f9ad9a604dfad56aa4f591c358a816b8308f",
     "scripts/publish-palette-release.py": "b09ed462cc62c886f7c7533cd85025211fc722cd53abd1cf0afdc338f6f94d4f",
     "scripts/test-palette-release.py": "266bddc8aaab0a794ec47cdc4605aad43e200e37abf93e331aa1a74043f2eb78",
     "src/app/App.tsx": "ae44d8241213d8a5b053d4bf0b97355fc3f14d41072bf3c1c2eb7dd1ecab372d",
