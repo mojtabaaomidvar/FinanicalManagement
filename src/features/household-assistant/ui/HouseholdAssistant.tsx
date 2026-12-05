@@ -25,7 +25,7 @@ export function HouseholdAssistant({ model, offline, lists, members, onShopping,
   model: HouseholdAssistantModel; offline: boolean; lists: ShoppingList[]; members: Member[];
   onShopping: () => void; onChanged: () => Promise<void>;
 }) {
-  const inputId = useId(), hintId = useId();
+  const inputId = useId();
   const dialogRef = useRef<HTMLElement | null>(null);
   const [selected, setSelected] = useState("");
   const [option, setOption] = useState<number | null>(null);
@@ -35,13 +35,36 @@ export function HouseholdAssistant({ model, offline, lists, members, onShopping,
   if (model.open && !wasOpen.current) opener.current = document.activeElement as HTMLElement | null;
   wasOpen.current = model.open;
   useEffect(() => {
-    if (model.open) document.getElementById(inputId)?.focus();
+    if (model.open) document.getElementById(inputId)?.focus({ preventScroll: true });
     else if (restoreFocus.current) {
       restoreFocus.current = false;
       const target = opener.current?.isConnected ? opener.current : document.querySelector<HTMLButtonElement>(".floating-assistant");
-      target?.focus();
+      target?.focus({ preventScroll: true });
     }
   }, [model.open, inputId]);
+  useEffect(() => {
+    if (!model.open) return;
+    const viewport = window.visualViewport;
+    let frame = 0;
+    const revealField = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (viewport && Math.abs(viewport.scale - 1) >= 0.01) return;
+        const field = document.activeElement;
+        if (!(field instanceof HTMLElement) || !dialogRef.current?.contains(field)
+            || !field.matches("textarea, input, select")) return;
+        field.scrollIntoView({ block: "nearest", inline: "nearest" });
+      });
+    };
+    revealField();
+    viewport?.addEventListener("resize", revealField);
+    window.addEventListener("resize", revealField);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport?.removeEventListener("resize", revealField);
+      window.removeEventListener("resize", revealField);
+    };
+  }, [model.open]);
   useEffect(() => { setSelected(""); setOption(null); setRefreshError(false); }, [model.result?.report_id]);
   const ready = model.capabilities?.status === "ready" && model.capabilities.protocol_version === 2;
   const locked = model.restoring || model.actionBusy || !!model.pendingAction;
@@ -54,20 +77,12 @@ export function HouseholdAssistant({ model, offline, lists, members, onShopping,
   const result = model.result;
   const visibleActions = result?.actions.filter(action => option === null || result.options[option]?.action_ids.includes(action.id)
     || action.kind === "shopping_list" && !lists.length) ?? [];
-  return <Modal open={model.open} onClose={close} title="دستیار خانه‌یار" dragToClose dialogSemantics={false} sheetClassName="household-assistant-sheet">
-    <section ref={dialogRef} role="dialog" aria-modal="true" aria-label="دستیار خانه‌یار"
-       className={`household-assistant ${model.busy ? "is-analyzing" : ""}`} aria-busy={model.restoring || model.busy || model.actionBusy}
-      onKeyDown={event => {
-        if (event.key !== "Tab") return;
-        const controls = [...(dialogRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled), textarea:not(:disabled), input:not(:disabled), select:not(:disabled), summary") ?? [])]
-          .filter(element => element.getClientRects().length > 0 && !element.closest("fieldset:disabled"));
-        const target = event.shiftKey ? controls.at(-1) : controls[0];
-        if (document.activeElement === (event.shiftKey ? controls[0] : controls.at(-1))) { event.preventDefault(); target?.focus(); }
-      }}>
+  return <Modal open={model.open} onClose={close} title="دستیار خانه‌یار" dragToClose sheetClassName="household-assistant-sheet">
+    <section ref={dialogRef} dir="rtl"
+       className={`household-assistant ${model.busy ? "is-analyzing" : ""}`} aria-busy={model.restoring || model.busy || model.actionBusy}>
       <div className="household-assistant-heading"><AssistantSparkle /><label htmlFor={inputId}>چه کاری برای خانه داری؟</label></div>
-      <p id={hintId}>با ارسال، اطلاعات محدود و مرتبطِ بخش‌های مجاز خانه برای بررسی به DeepSeek فرستاده می‌شود. هیچ تغییری بدون تأیید مشخص تو ثبت نمی‌شود.</p>
-      <textarea id={inputId} aria-describedby={hintId} value={model.text} onChange={event => model.change(event.target.value)}
-        rows={4} maxLength={8000} dir="auto" disabled={locked} placeholder="نون نداریم برای صبحونه؛ چه گزینه‌هایی داریم؟" />
+      <textarea id={inputId} value={model.text} onChange={event => model.change(event.target.value)}
+        rows={3} maxLength={8000} dir="rtl" disabled={locked} placeholder="نون نداریم برای صبحونه؛ چه گزینه‌هایی داریم؟" />
       <div className="home-assistant-actions">
         <button type="button" className="assistant-primary" disabled={!ready || offline || model.busy || locked || !model.text.trim()}
           onClick={() => void model.analyze()}>{model.busy ? "در حال بررسی…" : "ارسال"}</button>

@@ -6066,7 +6066,7 @@ button.set-row:active {
   cursor: default;
 }
 
-/* سگمنت سه‌گزینه‌ای «ظاهر»؛ ابعاد و نشانهٔ انتخاب در modules.css هماهنگ‌اند. */
+/* سه انتخاب مستقیم ظاهر، با نشانه و سطح لمس مستقل. */
 .set-theme-row {
   align-items: center;
 }
@@ -6074,32 +6074,43 @@ button.set-row:active {
   position: relative;
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: repeat(3, 34px);
+  grid-template-columns: repeat(3, var(--sp-8));
   gap: 0;
-  padding: 3px;
-  background: var(--card-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-md);
 }
 .set-theme-opt {
   position: relative;
+  isolation: isolate;
   z-index: 1;
-  height: 30px;
+  inline-size: var(--sp-8);
+  block-size: var(--sp-8);
   display: grid;
   place-items: center;
   background: none;
   border: 0;
   padding: 0;
   cursor: pointer;
-  color: var(--text-3);
+  color: var(--text-2);
   transition: color var(--dur-fast) ease;
 }
+.set-theme-opt::before {
+  content: "";
+  position: absolute;
+  inset: var(--sp-2);
+  z-index: -1;
+  border-radius: var(--r-sm);
+  background: var(--surface-neutral);
+}
+.set-theme-opt.active::before { background: var(--accent); }
 .set-theme-opt svg {
   width: 17px;
   height: 17px;
 }
 .set-theme-opt.active {
-  color: #fff;
+  color: var(--accent-text);
 }
 
 /* کارت ویژه بالا — پروفایل کاربر */

@@ -6,6 +6,7 @@
   --fs-3: 14px;
   --fs-4: 16px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-3);
   padding: var(--sp-4);
   border-radius: var(--r-lg);
@@ -15,6 +16,7 @@
   letter-spacing: 0;
   font-size: var(--fs-3);
   min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 .household-assistant-heading { display: flex; gap: var(--sp-2); align-items: center; color: var(--assistant-purple); font-size: var(--fs-4); font-weight: 700; }
 .household-assistant fieldset { display: grid; gap: var(--sp-3); margin: 0; padding: var(--sp-3); border: 1px solid var(--border); min-inline-size: 0; }
@@ -28,7 +30,8 @@
 .household-assistant svg { inline-size: var(--sp-6); block-size: var(--sp-6); flex-shrink: 0; }
 .household-assistant p { margin: 0; max-inline-size: 44em; }
 .household-assistant textarea, .household-assistant select { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; padding: var(--sp-3); font: inherit; line-height: 1.9; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: var(--r-sm); }
-.household-assistant textarea { resize: vertical; }
+.household-assistant :is(textarea, input:not([type="radio"]), select) { font-size: max(16px, var(--fs-4)); max-inline-size: 100%; }
+.household-assistant textarea { resize: vertical; block-size: clamp(64px, calc(var(--app-viewport-height, 100dvh) * .2), 128px); min-block-size: 64px; text-align: start; }
 .home-assistant-actions, .assistant-shortcuts { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
 .home-assistant-actions span, .assistant-review-note { color: var(--text-2); font-size: var(--fs-2); }
 .assistant-primary { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-block-size: calc(var(--sp-6) + var(--sp-5)); padding: var(--sp-2) var(--sp-4); background: #6d28d9; color: white; border: 0; border-radius: var(--r-sm); font: inherit; cursor: pointer; }
@@ -42,7 +45,7 @@
 .assistant-list-choice, .assistant-scope-label, .assistant-list-choice label { display: grid; gap: var(--sp-2); }
 .assistant-privacy { color: var(--text-2); font-size: var(--fs-2); }
 .assistant-privacy summary { min-block-size: calc(var(--sp-6) + var(--sp-5)); align-content: center; cursor: pointer; }
-.household-assistant-sheet { max-inline-size: 44em; }
+.modal-sheet.household-assistant-sheet { inline-size: 100%; max-inline-size: min(100%, 44em); min-inline-size: 0; overflow-x: hidden; scroll-padding-block: var(--sp-3); padding-block-end: max(var(--sp-3), calc(var(--navigation-bottom) - var(--sheet-edge-gap))); }
 /* تنها هنگام تحلیل، نشانگر با opacity حرکت می‌کند؛ ترجیح کاهش حرکت محترم است. */
 .household-assistant.is-analyzing .household-assistant-heading svg { animation: household-pulse calc(var(--dur-med) * 6) ease-in-out infinite alternate; }
 @keyframes household-pulse { from { opacity: .4; } to { opacity: 1; } }

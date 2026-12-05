@@ -99,14 +99,17 @@ async function check(name,work) {
   catch(error) { results.errors.push(name+': '+error.stack); console.log('FAIL '+name+': '+error.message); }
 }
 try {
-  await check('floating-only direct access, left purple geometry, unchanged navigation and keyboard',async () => {
+  await check('direct assistant access in the dock, keyboard and focus restoration',async () => {
     const page=await session();
     assert.equal(await page.locator('.home-assistant').count(),0);
     const nav=page.locator('.floating-navigation'), button=page.locator('.floating-assistant');
-    assert.deepEqual(await nav.locator('button > span:last-child').allTextContents(),['داشبورد','بخش‌های خانه','اعلان‌ها']);
+    assert.deepEqual(await nav.locator('button > span:last-child').allTextContents(),['خانه','بخش‌ها','اعلان‌ها']);
     const n=await nav.boundingBox(),a=await button.boundingBox();
-    assert.ok(a.x >= 0 && a.x+a.width <= n.x-8 && n.x+n.width <= 360 && a.width>=44 && a.height>=44);
-    assert.equal(await button.evaluate(el => getComputedStyle(el).backgroundColor),'rgb(109, 40, 217)');
+    assert.ok(a.x >= 0 && a.x+a.width <= n.x+1 && n.x+n.width <= 360 && a.width>=44 && a.height>=44);
+    assert.equal(await button.evaluate(el => {
+      const marker=document.createElement('span'); marker.style.color='var(--t-teal-fg)'; el.append(marker);
+      const matches=getComputedStyle(marker).color===getComputedStyle(el).color; marker.remove(); return matches;
+    }),true);
     await capture(page,'home-mobile-v2'); await open(page);
     assert.equal(await sheet(page).getByRole('combobox').count(),0);
     assert.equal(page.calls.length,0);
@@ -114,7 +117,10 @@ try {
     await capture(page,'opening-mobile-v2');
     await input.fill('پیش‌نویس خانه');
     const last=sheet(page).getByRole('button',{name:'بستن دستیار',exact:true});
-    await last.focus(); await page.keyboard.press('Tab'); assert.equal(await input.evaluate(el => el===document.activeElement),true);
+    const close=sheet(page).getByRole('button',{name:'بستن پنجره',exact:true});
+    await last.focus(); await page.keyboard.press('Tab'); assert.equal(await close.evaluate(el => el===document.activeElement),true);
+    await page.keyboard.press('Tab'); assert.equal(await input.evaluate(el => el===document.activeElement),true);
+    await page.keyboard.press('Shift+Tab'); assert.equal(await close.evaluate(el => el===document.activeElement),true);
     await page.keyboard.press('Shift+Tab'); assert.equal(await last.evaluate(el => el===document.activeElement),true);
     await page.keyboard.press('Escape'); await sheet(page).waitFor({state:'hidden'});
     assert.equal(await page.locator('.floating-assistant').evaluate(el => el===document.activeElement),true);

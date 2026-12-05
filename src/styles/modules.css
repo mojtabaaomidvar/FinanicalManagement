@@ -68,7 +68,7 @@
 .application-shell :is(.cal-nav-btn, .shop-add-more, .market-refresh, .set-theme-opt) { min-inline-size: var(--sp-8); min-block-size: var(--sp-8); }
 .application-shell .shared-page-header .market-refresh { inline-size: var(--sp-8); min-inline-size: var(--sp-8); flex-shrink: 0; }
 
-/* ظاهر تنظیمات: سه هدف لمس مستقل، با نشانهٔ ۳۲پیکسلی به‌جای کپسول کشیده. */
+/* ظاهر تنظیمات: سه هدف لمس مستقل، با نشانهٔ ۲۸پیکسلی و زمینهٔ جدا. */
 .application-shell .set-theme-row { min-block-size: calc(var(--sp-8) + var(--sp-4)); padding-block: var(--sp-2); gap: var(--sp-2); }
 .application-shell .set-theme-seg {
   grid-template-columns: repeat(3, var(--sp-8));
@@ -76,7 +76,7 @@
   padding: 0;
   border: 0;
   border-radius: var(--r-md);
-  background: var(--surface-neutral);
+  background: transparent;
 }
 .application-shell .set-theme-opt {
   isolation: isolate;
@@ -85,7 +85,7 @@
   border-radius: var(--r-btn);
   color: var(--text-2);
 }
-.application-shell .set-theme-opt::before { content: ""; position: absolute; inset: 6px; z-index: -1; border-radius: var(--r-sm); }
+.application-shell .set-theme-opt::before { content: ""; position: absolute; inset: var(--sp-2); z-index: -1; border-radius: var(--r-sm); background: var(--surface-neutral); }
 .application-shell .set-theme-opt.active { color: var(--accent-text); }
 .application-shell .set-theme-opt.active::before { background: var(--module-accent); }
 .application-shell .set-theme-opt:focus-visible { outline: 2px solid var(--module-accent); outline-offset: 0; }

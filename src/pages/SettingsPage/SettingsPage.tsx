@@ -705,7 +705,7 @@ export function SettingsPage({
 
         {/* ── برنامه ── */}
         <SettingsCard title="برنامه">
-          {/* سه انتخاب مستقیم؛ نشانهٔ فعال فشرده و مستقل از اندازهٔ لمس است. */}
+          {/* سه انتخاب مستقل؛ نشانهٔ کوچک با هدف لمس کامل. */}
           <div className="set-row set-theme-row">
             <span className="set-row-ico">
               <svg>
