@@ -7,6 +7,9 @@ import { chromium } from 'playwright';
 const previewDir = resolve(process.env.KHANEHYAR_DESIGN_PREVIEW_OUTPUT || '.local-test/design-system/preview');
 const artifactDir = resolve(process.env.KHANEHYAR_SETTINGS_REFRESH_OUTPUT || '.local-test/settings-refresh');
 const build = JSON.parse(await readFile(resolve(previewDir, 'build.json'), 'utf8'));
+const version = JSON.parse(await readFile(resolve('package.json'), 'utf8')).version;
+const versionText = version.replace(/\d/g, digit => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]);
+const versionPattern = new RegExp('نسخه\\s+' + versionText.replaceAll('.', '\\.'));
 await mkdir(artifactDir, { recursive: true });
 const result = { buildId: build.buildId, checks: [], screenshots: [], errors: [], externalRequests: [] };
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
@@ -68,11 +71,12 @@ try {
   assert.equal(await settings.getByRole('button', { name: /تشخیص تراکنش از پیامک/ }).count(), 0);
   assert.doesNotMatch(settingsText, /شناسهٔ ساخت|شناسه ساخت/);
   assert.equal(await settings.locator('.set-version').count(), 1);
-  assert.match(await settings.locator('.set-version').innerText(), /نسخه\s+۰\.۲۱\.۲/);
-  assert.doesNotMatch(await settings.locator('.page-scroll').innerText(), /نسخه\s+۰\.۲۱\.۲.*نسخه\s+۰\.۲۱\.۲/);
+  assert.match(await settings.locator('.set-version').innerText(), versionPattern);
+  assert.equal((settingsText.match(new RegExp(versionPattern.source, 'g')) ?? []).length, 1);
   await settings.getByRole('button', { name: 'درباره', exact: true }).click();
   await page.locator('.settings-visit:not([hidden])').waitFor();
-  assert.doesNotMatch(await page.locator('.settings-visit:not([hidden])').innerText(), /شناسهٔ ساخت|شناسه ساخت|نسخه\s+۰\.۲۱\.۲/);
+  assert.doesNotMatch(await page.locator('.settings-visit:not([hidden])').innerText(), /شناسهٔ ساخت|شناسه ساخت/);
+  assert.doesNotMatch(await page.locator('.settings-visit:not([hidden])').innerText(), versionPattern);
   result.checks.push('settings: SMS entry hidden; app version appears once at the footer; no build ID in settings/about');
 
   await navigate(page, 'notifications');
