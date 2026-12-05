@@ -48,11 +48,14 @@ appJS = '(()=>{const __previewBankLogos=' + JSON.stringify(bankLogos) + ';' + ap
 const settings = { portable: true, packageId: portable.packageId, session: portable.packageId,
   route: 'hub', scenario: preview.scenarios.find(scenario => scenario.id === 'full-owner'), buildId };
 const script = text => '<script>' + text.replace(/<\/script/gi, '<\\/script') + '</script>';
+// روی دریافت کند، حساب نمونه پس از رسیدن و اجرای بستهٔ برنامه راه‌اندازی می‌شود.
+const bridgeJS = '(()=>{const start=()=>{' + preview.bridgeJS + '};'
+  + 'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();})();';
 const html = preview.html.replace(/<title>[\s\S]*?<\/title>/i, '<title>پیش‌نمایش طراحی خانه‌یار — ' + buildId + '</title>')
   .replace('</head>', () => `<meta name="khaneyar-test-build" content="${buildId}"><meta name="khaneyar-test-source" content="${sourceHash}">`
     + '<style>' + preview.appCSS.replace(/<\/style/gi, '<\\/style') + '</style></head>')
   .replace('</body>', () => script('window.__COPY_PREVIEW__=' + JSON.stringify(settings).replaceAll('<', '\\u003c') + ';')
-    + [preview.fixturesJS, preview.adapterJS, preview.bridgeJS, appJS].map(script).join('') + '</body>');
+    + [preview.fixturesJS, preview.adapterJS, bridgeJS, appJS].map(script).join('') + '</body>');
 await mkdir(output, { recursive: true });
 const path = join(output, 'KhanehYar-Design-2-preview.html');
 await writeFile(path, html, 'utf8');
