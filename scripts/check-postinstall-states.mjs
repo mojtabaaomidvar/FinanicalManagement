@@ -55,7 +55,7 @@ try {
         return fetch(input, init);
       };
     });
-    await page.getByRole('button', { name: 'دریافت دوباره اعلان‌ها', exact: true }).click();
+    await page.getByRole('button', { name: 'تازه‌سازی', exact: true }).click();
     await page.locator('.notifications-failures li').filter({ hasText: 'اسناد خانه' }).waitFor();
     assert.equal(await page.locator('.notifications-empty:visible').count(), 0);
     assert.ok(await page.locator('.notif-item:visible').count() > 0);
@@ -80,7 +80,7 @@ try {
         return response;
       };
     });
-    await page.getByRole('button', { name: 'دریافت دوباره اعلان‌ها', exact: true }).click();
+    await page.getByRole('button', { name: 'تازه‌سازی', exact: true }).click();
     await page.waitForFunction(() => window.__awaitingOldVehicle === true);
     await page.evaluate(() => { Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }); window.dispatchEvent(new Event('offline')); window.__releaseOldVehicle(); });
     await page.waitForFunction(() => !document.querySelector('.notif-item[data-domain="vehicles"]'));
@@ -97,7 +97,7 @@ try {
       window.__fixtureCalls = []; const fetch = window.fetch;
       window.fetch = (input, init) => { window.__fixtureCalls.push(new URL(String(input), 'https://portable.invalid').pathname); return fetch(input, init); };
     });
-    await page.getByRole('button', { name: 'دریافت دوباره اعلان‌ها', exact: true }).click();
+    await page.getByRole('button', { name: 'تازه‌سازی', exact: true }).click();
     await page.locator('.notif-item:visible').first().waitFor();
     await page.locator('.notifications-error').waitFor({ state: 'hidden' });
     assert.equal(await page.evaluate(() => window.__fixtureCalls.some(p => p.endsWith('/join-requests'))), false);

@@ -1,11 +1,11 @@
 /* مرکز اعلان: عمق کارت از رتبهٔ بازنشده می‌آید؛ موضوع فقط رنگ آیکون است. */
 .notifications-page .notifications-content { inline-size: 100%; max-inline-size: var(--content-reading); margin-inline: auto; padding: var(--sp-3) var(--page-gutter) var(--sp-6); }
-.notifications-page .notifications-pull-indicator { position: sticky; inset-block-start: 0; z-index: 4; display: flex; align-items: center; justify-content: center; gap: var(--sp-2); block-size: var(--sp-8); margin-block-end: calc(var(--sp-8) * -1); color: var(--accent-strong); background: var(--card); border-radius: var(--r-pill); box-shadow: var(--shadow-1); opacity: 0; transform: translateY(-44px); transition: opacity 140ms var(--ease-standard), transform 140ms var(--ease-standard); pointer-events: none; }
-.notifications-page .notifications-pull-indicator[data-pulling], .notifications-page .notifications-pull-indicator[data-refreshing] { opacity: 1; }
-.notifications-page .notifications-pull-indicator[data-pulling] { transition: none; }
-.notifications-page .notifications-pull-indicator[data-pulling="ready"] { color: var(--accent-text); background: var(--accent); }
-.notifications-page .notifications-pull-indicator[data-refreshing] { transform: translateY(0); }
-.notifications-page .notifications-pull-indicator > span { font-size: var(--fs-2); }
+/* تازه‌سازی ردیف مستقل دارد؛ کشیدن صفحه آن را روی کارت‌ها جابه‌جا نمی‌کند. */
+.notifications-page .notifications-refresh-row { display: flex; align-items: center; justify-content: center; min-block-size: 44px; margin-block-end: var(--sp-2); }
+.notifications-page .notifications-refresh-action { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-block-size: 44px; min-inline-size: 44px; padding: 0 var(--sp-2); border: 0; border-radius: 0; color: var(--accent-strong); background: transparent; box-shadow: none; font: inherit; font-size: var(--fs-2); cursor: pointer; touch-action: manipulation; }
+.notifications-page .notifications-refresh-action:disabled { opacity: .55; cursor: default; }
+.notifications-page .notifications-refresh-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.notifications-page .notifications-refresh-row[data-pulling="ready"] .notifications-refresh-action { color: var(--accent); }
 .notifications-page .notifications-note { margin-block: var(--sp-4); color: var(--text-2); font-size: var(--fs-2); line-height: var(--line-body); }
 .notifications-overview { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); padding: var(--sp-4); border-radius: var(--r-xl); background: var(--surface-accent); }
 .notifications-overview-icon { display: grid; place-items: center; flex: 0 0 var(--sp-8); block-size: var(--sp-8); border-radius: var(--r-md); color: var(--accent-strong); background: var(--surface-elevated); }
@@ -36,9 +36,6 @@
 /* منشأ دریافت ناقص روشن است؛ پیام یا دادهٔ خام سرور وارد رابط نمی‌شود. */
 .notifications-failures { display: grid; gap: var(--sp-2); flex-basis: 100%; padding-inline-start: var(--sp-4); margin: 0; }
 .notifications-failures li > span { display: block; color: var(--text-2); }
-.notifications-page .notifications-refresh-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-inline-size: 44px; min-block-size: 44px; margin-block-start: var(--sp-4); padding-inline: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-btn); color: var(--accent-strong); background: var(--surface-neutral); font: inherit; font-size: var(--fs-2); cursor: pointer; }
-.notifications-page .notifications-refresh-button:disabled { opacity: .55; cursor: default; }
-.notifications-page .notifications-refresh-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* رنگ موضوع: مستقل از رنگ/شدت بازشدن و بدون تغییر ترتیب اعلان‌ها. */
 .notifications-page [data-domain="activities"], .notifications-page [data-domain="event"], .notifications-page [data-domain="membership"] { --module-accent: var(--t-violet-fg); --module-soft: var(--t-violet-bg); }
@@ -52,7 +49,4 @@
 @media (prefers-reduced-transparency: reduce) {
   .notifications-page .notif-item { background: var(--card); }
   .notifications-page .notif-item.is-unopened { box-shadow: var(--shadow-2); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .notifications-page .notifications-pull-indicator { transition: none; }
 }

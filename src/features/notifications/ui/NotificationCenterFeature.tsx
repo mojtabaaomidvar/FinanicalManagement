@@ -280,9 +280,12 @@ export function NotificationCenterFeature({
       </div>
     </header>
     <div className="notifications-content">
-      <span className="notifications-pull-indicator" data-pull-refresh-indicator aria-hidden="true">
-        <Icon name="i-repeat" size={18} /><span>برای تازه‌سازی پایین بکشید</span>
-      </span>
+      <div className="notifications-refresh-row" data-pull-refresh-indicator>
+        <button type="button" className="notifications-refresh-action" disabled={!m.canRefresh || loading}
+          aria-busy={refreshing} onClick={() => void refreshAll()}>
+          <Icon name="i-repeat" size={18} /><span>تازه‌سازی</span>
+        </button>
+      </div>
       {displayedItems.length ? <div className="notifications-overview" role="status">
         <span className="notifications-overview-icon" aria-hidden="true"><Icon name="i-bell" size={24} /></span>
         <div><b>{toFa(unopenedCount)} بازنشده</b><p>یادآوری‌های بازنشده، پیش از موارد دیده‌شده</p></div>
@@ -327,11 +330,6 @@ export function NotificationCenterFeature({
               onClick={() => void m.dismiss(n)}>نادیده بگیر</button> : null}
           </article>;
         })}</div>
-      <button type="button" className="notifications-refresh-button" disabled={!m.canRefresh || loading}
-        onClick={() => void refreshAll()}>
-        <Icon name="i-repeat" size={18} />
-        {loading ? "در حال دریافت اعلان‌ها…" : "دریافت دوباره اعلان‌ها"}
-      </button>
     </div>
   </AppPage>;
 }

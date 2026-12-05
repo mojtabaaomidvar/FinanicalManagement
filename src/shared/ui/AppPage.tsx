@@ -51,7 +51,6 @@ export function AppPage({ children, className = "", pullToRefresh, ...props }: H
       distance = 0;
       claimed = false;
       if (!indicator) return;
-      indicator.style.removeProperty("transform");
       delete indicator.dataset.pulling;
     };
     const onStart = (event: TouchEvent) => {
@@ -92,7 +91,6 @@ export function AppPage({ children, className = "", pullToRefresh, ...props }: H
       if (event.cancelable) event.preventDefault();
       if (indicator) {
         const threshold = pullToRefreshRef.current?.threshold ?? 68;
-        indicator.style.transform = `translateY(${Math.min(dy, threshold) - 44}px)`;
         indicator.dataset.pulling = dy >= threshold ? "ready" : "true";
       }
     };
@@ -113,7 +111,6 @@ export function AppPage({ children, className = "", pullToRefresh, ...props }: H
         running = false;
         if (indicator) {
           delete indicator.dataset.refreshing;
-          indicator.style.removeProperty("transform");
         }
       });
     };

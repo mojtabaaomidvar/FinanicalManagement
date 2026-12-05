@@ -90,7 +90,7 @@ try {
       };
     });
     await navigate(page, 'notifications');
-    await page.getByRole('button', { name: 'دریافت دوباره اعلان‌ها', exact: true }).click();
+    await page.getByRole('button', { name: 'تازه‌سازی', exact: true }).click();
     await page.locator('.notifications-disabled').waitFor();
     await page.locator('.notifications-error').waitFor({ state: 'hidden' });
     assert.equal(await page.locator('.notif-item[data-domain="documents"], .notif-item[data-domain="equipment"]:visible').count(), 0);
@@ -109,7 +109,7 @@ try {
 
     await page.evaluate(() => { window.__featureTest.mode = 'enabled'; });
     await navigate(page, 'notifications');
-    await page.getByRole('button', { name: 'دریافت دوباره اعلان‌ها', exact: true }).click();
+    await page.getByRole('button', { name: 'تازه‌سازی', exact: true }).click();
     await page.locator('.notifications-disabled').waitFor({ state: 'hidden' });
     await page.locator('.notif-item[data-domain="documents"]').first().waitFor();
     assert.equal(await page.locator('.notifications-error:visible').count(), 0);
@@ -119,7 +119,7 @@ try {
     result.checks.push('re-enabling modules restores fresh reminders without reload or duplicated writes');
 
     await page.evaluate(() => { window.__featureTest.mode = 'failure'; });
-    await page.getByRole('button', { name: 'دریافت دوباره اعلان‌ها', exact: true }).click();
+    await page.getByRole('button', { name: 'تازه‌سازی', exact: true }).click();
     await page.locator('.notifications-error').waitFor();
     assert.equal(await page.locator('.notifications-disabled:visible').count(), 0);
     assert.ok(await page.locator('.notif-item:visible').count() > 0);

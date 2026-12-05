@@ -15,7 +15,7 @@ async function files(directory) {
   return (await Promise.all(entries.map(entry => entry.isDirectory()
     ? files(join(directory, entry.name)) : join(directory, entry.name)))).flat();
 }
-const sourceFiles = [...await files(join(root, 'src')), ...['index.html', 'package.json', 'release-history.json', 'scripts/build-design-preview.mjs'].map(file => join(root, file))].sort();
+const sourceFiles = [...await files(join(root, 'src')), ...['index.html', 'package.json', 'release-history.json', 'scripts/build-design-preview.mjs', 'tools/copy-workbench/viewport-report.js'].map(file => join(root, file))].sort();
 const hash = createHash('sha256');
 for (const file of sourceFiles) { hash.update(relative(root, file).replaceAll('\\', '/')); hash.update(await readFile(file)); }
 const sourceHash = hash.digest('hex');
@@ -51,11 +51,12 @@ const script = text => '<script>' + text.replace(/<\/script/gi, '<\\/script') + 
 // روی دریافت کند، حساب نمونه پس از رسیدن و اجرای بستهٔ برنامه راه‌اندازی می‌شود.
 const bridgeJS = '(()=>{const start=()=>{' + preview.bridgeJS + '};'
   + 'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();})();';
+const viewportReportJS = await readFile(join(root, 'tools/copy-workbench/viewport-report.js'), 'utf8');
 const html = preview.html.replace(/<title>[\s\S]*?<\/title>/i, '<title>پیش‌نمایش طراحی خانه‌یار — ' + buildId + '</title>')
   .replace('</head>', () => `<meta name="khaneyar-test-build" content="${buildId}"><meta name="khaneyar-test-source" content="${sourceHash}">`
     + '<style>' + preview.appCSS.replace(/<\/style/gi, '<\\/style') + '</style></head>')
   .replace('</body>', () => script('window.__COPY_PREVIEW__=' + JSON.stringify(settings).replaceAll('<', '\\u003c') + ';')
-    + [preview.fixturesJS, preview.adapterJS, bridgeJS, appJS].map(script).join('') + '</body>');
+    + [preview.fixturesJS, preview.adapterJS, bridgeJS, appJS, viewportReportJS].map(script).join('') + '</body>');
 await mkdir(output, { recursive: true });
 const path = join(output, 'KhanehYar-Design-2-preview.html');
 await writeFile(path, html, 'utf8');

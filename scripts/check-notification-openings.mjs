@@ -135,7 +135,7 @@ try {
     await navigate(page);
     await expect(page.locator(`[data-notification-id="${id}"]`)).toHaveAttribute('data-opened', 'true');
     reject = false;
-    await page.getByRole('button', { name: 'دریافت دوباره اعلان‌ها', exact: true }).click();
+    await page.getByRole('button', { name: 'تازه‌سازی', exact: true }).click();
     await expect.poll(async () => (await api(page, '/notifications/prefs')).opened.length).toBe(1);
     await page.context().close();
   });
