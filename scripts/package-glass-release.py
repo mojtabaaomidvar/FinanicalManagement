@@ -63,6 +63,13 @@ def record_evidence():
         if "buildId" in report and report["buildId"] != preview["buildId"]:
             raise ValueError("Browser checks belong to another preview")
         reports[name] = {"groups": count, "sha256": sha(path.read_bytes())}
+    contrast_path = ROOT / ".local-test/glass-release/contrast/contrast.json"
+    contrast = load(contrast_path)
+    if contrast.get("passed") is not True or len(contrast.get("checks", [])) != 2 or len(contrast.get("contrast", [])) != 36:
+        raise ValueError("Glass contrast matrix incomplete")
+    reports["glass_contrast"] = {"groups": len(contrast["checks"]), "scenes": len(contrast["contrast"]),
+        "minimum_ratio": min(row["ratio"] for scene in contrast["contrast"] for row in scene["rows"]),
+        "sha256": sha(contrast_path.read_bytes())}
     collect = module("glass_collect_evidence", "scripts/package-history-release.py").collect_tree
     evidence = {"passed": True, "source_commit": git("rev-parse", "HEAD").decode().strip(), "source_sha256": sources(),
         "frontend_passed": app["numPassedTests"], "checks": checks, "browser_reports": reports,
