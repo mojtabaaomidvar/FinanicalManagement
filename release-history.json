@@ -2,6 +2,24 @@
   "schema_version": 1,
   "releases": [
     {
+      "id": "pwa-0.21.3", "component": "pwa", "version": "0.21.3", "released_on": "2026-12-05", "notes_status": "complete",
+      "user_notes": {
+        "summary": "نوار پایینِ متصل با عمق ملایم و دریافت مستقل اطلاعات بخش‌های فعال خانه.",
+        "features": [],
+        "improvements": [
+          { "id": "docked-navigation-depth", "text": "نوار به پایین صفحه متصل است و با نور لبه و سایهٔ ملایم عمق دارد؛ نشانگر نور فقط مقصد انتخاب‌شده را دنبال می‌کند." },
+          { "id": "circular-profile-avatar", "text": "عکس پروفایل بالای خانه دایره‌ای نمایش داده می‌شود." },
+          { "id": "settings-navigation-clearance", "text": "در تنظیمات و زیرصفحه‌های آن، نوار پایین و دکمهٔ افزودن پنهان می‌شوند و با بازگشت دوباره در دسترس‌اند." }
+        ],
+        "fixes": [
+          { "id": "no-inactive-hover-halo", "text": "رفتن موس یا نگه‌داشتن روی گزینهٔ انتخاب‌نشدهٔ نوار، هالهٔ اضافی نشان نمی‌دهد؛ فوکوس کیبورد مشخص می‌ماند." },
+          { "id": "disabled-feature-read-isolation", "text": "غیرفعال‌بودن یک قابلیت توسط مدیر، دریافت اطلاعات بخش‌های سالم را متوقف نمی‌کند و با خطای واقعی اینترنت یا سرور اشتباه نمی‌شود." },
+          { "id": "reenabled-feature-refresh", "text": "پس از فعال‌سازی دوبارهٔ قابلیت، تازه‌سازی اعلان‌ها اطلاعات همان بخش و خلاصهٔ خانه را نیز بازیابی می‌کند." }
+        ]
+      },
+      "technical_notes": [{ "id": "ky032-ky036-docked-release", "text": "KY-032/KY-036: انتشار diff محدود نوار/آواتار/تنظیمات و تفکیک FEATURE_DISABLED/FEATURE_READ_ONLY از خطای عمومی، با بارگذاری مستقل منابع و حفظ صف آفلاین. مبنا b619f45 و PWA0.21.2؛ API source0.15.0، schema0043 و management0.4.4 ثابت‌اند. نصب فقط PWA با inventory/receipt دقیق، backup، journal و resume؛ کار مستقل دکمه‌ها/تنظیمات دیگر ادغام نشده است." }]
+    },
+    {
       "id": "pwa-0.21.2", "component": "pwa", "version": "0.21.2", "released_on": "2026-12-04", "notes_status": "complete",
       "user_notes": {
         "summary": "نوار Spotlight و انتخاب ساده‌تر دسته‌های هزینه و درآمد، با فاصله‌های بهتر و پیام روشن‌تر هنگام دریافت ناقص اطلاعات.",

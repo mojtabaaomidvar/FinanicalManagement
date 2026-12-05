@@ -65,6 +65,7 @@ export function HubPage({
     shoppingSync,
     offlineSession,
     homeDataStatus,
+    disabledFeatures = [],
     useCases,
   } = useApp();
   const online = useOnline();
@@ -185,7 +186,9 @@ export function HubPage({
   };
   const subtitle = (module: HubModule): ReactNode => {
     if (restricted && !["chores", "shopping", "inventory"].includes(module.id)) return "نیاز به اتصال اینترنت";
-    const source = module.id === "docs" ? "documents" : module.id;
+    const source = module.id === "docs" ? "documents"
+      : module.id === "finance" || module.id === "reports" ? "transactions" : module.id;
+    if (disabledFeatures.includes(source) || summary.onlineSummaryState?.disabledSources?.some(item => item === source)) return "موقتاً توسط مدیر سامانه غیرفعال است";
     if (["documents", "equipment", "vehicles", "goals", "activities"].includes(source)) {
       if (summaryLoading) return "در حال دریافت اطلاعات…";
       if (summary.onlineSummaryState?.failedSources.some((failed) => failed === source)) return "اطلاعات این بخش دریافت نشد";
@@ -222,6 +225,7 @@ export function HubPage({
         dues={{ overdue: overview.overdue.length, today: overview.today.length, upcoming: overview.upcoming.length }}
         currency={cur} loading={loading} incomplete={incomplete}
         financialLoading={homeDataStatus.loading} financialIncomplete={homeDataStatus.incomplete} offline={restricted}
+        disabledFeatures={disabledFeatures}
         onTransaction={onAddTransaction} onAccounts={() => onNav("accounts")} onBudgets={() => onNav("budgets")}
         onRetry={() => { walletBalances.refresh(); onRetry(); }} onDues={() => {
           const title = document.getElementById("home-overview-title");

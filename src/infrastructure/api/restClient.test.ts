@@ -1,7 +1,29 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RestClient } from "./restClient";
+import { isFeatureDisabled } from "@/shared/lib/featureAccess";
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("managed feature error contract", () => {
+  it.each(["FEATURE_DISABLED", "FEATURE_READ_ONLY"])("retains explicit %s without retrying or using private server text", async code => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: code, message: "private-fixture-text" }), { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new RestClient({ getToken: async () => "token" });
+    const error = await client.get("/accounts").catch(error => error);
+    expect(error).toMatchObject({ code, serverCode: code, status: 503 });
+    if (!(error instanceof Error)) throw new Error("Expected a transport error");
+    expect(error.message).not.toContain("private-fixture-text");
+    expect(isFeatureDisabled(error)).toBe(code === "FEATURE_DISABLED");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("never converts an ordinary 503, unauthorized response or untrusted object into a disabled feature", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response('{"error":"SERVER"}', { status: 503 })));
+    const error = await new RestClient({ getToken: async () => "token" }).get("/accounts").catch(error => error);
+    expect(isFeatureDisabled(error)).toBe(false);
+    expect(isFeatureDisabled({ serverCode: "FEATURE_DISABLED", status: 503 })).toBe(false);
+  });
+});
 
 describe("exact-money wire contract", () => {
   it("sends the capability on financial reads and preserves exact request strings", async () => {

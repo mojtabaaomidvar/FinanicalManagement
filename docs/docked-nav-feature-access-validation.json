@@ -1,0 +1,68 @@
+{
+  "baseline": "b619f45646b0223faff058141f3680d297c17db5",
+  "browser_reports": {
+    "docked-feature-access-result.json": {
+      "groups": 11,
+      "sha256": "99a7679e201a8e9d9dc3f1091842ca5abce8efeb90d11f992c4072ce5cacdf16"
+    },
+    "navigation-result.json": {
+      "groups": 23,
+      "sha256": "ae2e4610cdf115f15ea7f2f28975bfa55c4fd8f157a4941d818926cd309c2274"
+    },
+    "save-and-insets.json": {
+      "groups": 4,
+      "sha256": "d2d0879e5e8eb98fd9ba84a29b5edc67f20f6484016e993fa9a6741c47afadee"
+    },
+    "states-result.json": {
+      "groups": 5,
+      "sha256": "03296e13774f56a5c026bd909cc142337257fb6be06a7826a062814b313ba37e"
+    }
+  },
+  "build": "TypeScript/Vite/PWA passed with approved public origins; existing bundle-size warning retained",
+  "copy_tests_passed": 147,
+  "corrected_checks": [
+    "Initial TypeScript errors in new test mock/unknown-error narrowed; tests corrected.",
+    "Recovery test initially expected an out-of-window fixture document reminder; fixture response date corrected to tomorrow, application guards unchanged.",
+    "Production test initially expected navigation visible in settings; assertion updated to hidden and real Back used before offline checks."
+  ],
+  "editable_texts": 6462,
+  "frontend_passed": 1058,
+  "installed": false,
+  "limits": [
+    "Physical phone hover/safe area/installed PWA hardware not observed; human confirmation pending.",
+    "Authenticated production failure not inspected; exact existing FEATURE_DISABLED/READ_ONLY contract reproduced locally with fixture data.",
+    "Separate module-button worktree not merged; coordinate before a future release."
+  ],
+  "passed": true,
+  "preview_build_id": "KY032-dev-de62e9f6a02c",
+  "preview_sha256": "ca8692663b2e5dcbe6436c8009ce1a976172afe23885925dd6c1601617e55c55",
+  "preview_source_hash": "de62e9f6a02cb77ef4b3c080b60187896fffb85e6e5a4a54b3fa51bd4be5f730",
+  "production_browser_groups": 4,
+  "production_browser_report_sha256": "8db90a2795e11c5ee163c2d34298922c973fcb7b24697a4ff6279fdac5146565",
+  "published": false,
+  "source_files_sha256": {
+    "scripts/check-docked-nav-feature-access.mjs": "5ac651e508ca2dc091fb930b68ccfbd8f31d711a6fbf7f000d1b8b478fc3f728",
+    "scripts/check-postinstall-navigation.mjs": "265c299d3fc4eef84a707128d50d4817b4aa7d626112e3985e0677854398d67d",
+    "scripts/check-postinstall-save-insets.mjs": "cbb5031bfb203ea911290450ab2f5cec84e9c96b1b9cec196f1414da623b4643",
+    "scripts/check-postinstall-states.mjs": "a9cdf0b16287898ab1da4264ca22748fb2d4103ce9f56dca722bc56a05d71d1c",
+    "scripts/check-quick-add-built.mjs": "e2aba636a9eb753bf05f313f607becae49495a7fc6d225675a3532fa474a1fda",
+    "src/app/App.tsx": "b42f02227154a3f2ce69231a7c9be9fe5ffaba341ce293a6d0552b42290a01ef",
+    "src/app/providers/AppProvider.tsx": "de2371dd40c5c6535c692bf1912b01e857a4501f1f223b81ccf7fc5a574660cd",
+    "src/app/providers/homeData.test.ts": "a78dfa5f142930a00813c83bdfcde12ec6c9bfc7529138461f2662642d3b4de7",
+    "src/app/providers/homeData.ts": "fcd840e1334cb3d1277a6d4473597c37a8453f54d29d87282dfc8e570edc47c6",
+    "src/features/notifications/model/useNotificationsModel.ts": "7316a5dc2270bda4ad0eb662a47a4c3da73a1ead8522f87ac5e2b4b40fe94d3e",
+    "src/features/notifications/ui/NotificationCenterFeature.tsx": "0bba0cddfd7285e7f798f8263bb1454372a07cacc0c4ad9b5bf1881fd5737453",
+    "src/infrastructure/api/restClient.test.ts": "f2b6b60893c33a89168da326f2a3781c48ad8b2a82f6f7abe842d81e9aa51468",
+    "src/infrastructure/api/restClient.ts": "eef2da5160ba19b97f87852bfe396887f74ca53c8d1bc560b1c2ecd3bf43999f",
+    "src/infrastructure/offline/shoppingOffline.test.ts": "44c6970e9a3357f4fb7f509209611aaf00b4fc25be1324e6be1aa3952ad3926d",
+    "src/infrastructure/offline/shoppingOffline.ts": "827e15496e2bbceb7551bbf0e6e537c02e7592f14c84c1a917ca418beee841a3",
+    "src/pages/HubPage/HomeBillboard.tsx": "fbcc50c4b7d0cc66c632e0d810e9515cc30c8e68b4fbcbff0d114b458b7ba70a",
+    "src/pages/HubPage/HubPage.css": "4f12acce426d698d956b2f990800e51628b1b42d6602ff2b9a7e50c47afce115",
+    "src/pages/HubPage/HubPage.tsx": "6f0b34e47a6c5086028a6089fd7b3a59ba006b4291435cdc6cbdd3eb32954a59",
+    "src/shared/lib/appError.ts": "b453210839013c20a955f0f7a80596fdc0a15dcd01e458ae720e3d7e0fde3a2a",
+    "src/shared/lib/featureAccess.ts": "77fe4f07aacb8405bf8cad967f574a655ff47822b6cf01a0cd38a8dce14b8ad8",
+    "src/shared/ui/AppPage.css": "7cd8c2295565dc2d15d5b32c43ed8a0fa25646c09a383ade357da4fa901bef15",
+    "src/styles/design-tokens.css": "365db2ae825ea6f225bda29c1086c054f34c62c6992d23281e7f9f286c297d6a",
+    "src/widgets/quick-actions/FloatingNavigation.css": "c33ec1bc35893e5f8154d4e55e6121c234173929896f6b7fb02b69c3b6bf17eb"
+  }
+}

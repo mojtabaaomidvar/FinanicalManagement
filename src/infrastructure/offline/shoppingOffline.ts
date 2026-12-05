@@ -83,6 +83,7 @@ function failure(error: unknown): { kind: "network" | "auth" | "conflict" | "fai
   const value = error as { code?: string; serverCode?: string; status?: number; message?: string } | null;
   const code = value?.code ?? value?.serverCode ?? "";
   const message = value?.message || "این تغییر به سرور نرسید؛ آن را بررسی کنید.";
+  if (policyRefusal(error)) return { kind: "failed", message };
   if (code === "NETWORK" || error instanceof TypeError || (value?.status ?? 0) >= 500) return { kind: "network", message };
   if (code === "TASK_FORBIDDEN" || value?.serverCode === "TASK_FORBIDDEN") return { kind: "failed", message };
   if (value?.status === 401 || value?.status === 403 || /SESSION_EXPIRED|UNAUTHORIZED|INVALID_TOKEN/.test(code)) {
@@ -92,6 +93,11 @@ function failure(error: unknown): { kind: "network" | "auth" | "conflict" | "fai
     return { kind: "conflict", message };
   }
   return { kind: "failed", message };
+}
+
+function policyRefusal(error: unknown): boolean {
+  const value = error as { status?: number; serverCode?: string; code?: string } | null;
+  return value?.status === 503 && ["FEATURE_DISABLED", "FEATURE_READ_ONLY"].includes(value.serverCode ?? value.code ?? "");
 }
 
 const payloadKeys: Record<OfflineMutationKind, readonly string[]> = {
@@ -400,7 +406,7 @@ export class ShoppingOfflineEngine {
   private async rejectSyncWork(work: SyncWork, error: unknown): Promise<void> {
     let reason = failure(error);
     let latestSnapshot: OfflineSnapshot | null = null;
-    if (reason.kind === "conflict") {
+    if (reason.kind === "conflict" || policyRefusal(error)) {
       try { latestSnapshot = sanitizeSnapshot(await this.transport.snapshot(work.token)); }
       catch (snapshotError) {
         const snapshotReason = failure(snapshotError);

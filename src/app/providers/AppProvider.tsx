@@ -25,6 +25,8 @@ import type { CustomCategory } from "@/domain/category/custom-category.types";
 import type { CategoryBudget } from "@/domain/category/category-budget.types";
 import type { FamilyEvent } from "@/domain/event/event.types";
 import type { Bill } from "@/domain/bill/bill.types";
+import { readHomeData } from "./homeData";
+import type { ModuleRead } from "@/shared/lib/featureAccess";
 import type {
   InventoryItem,
   ShoppingList,
@@ -85,6 +87,7 @@ interface AppState {
   offlineSession: boolean;
   /** Readiness of the existing data used by the household overview. */
   homeDataStatus: { loading: boolean; incomplete: boolean };
+  disabledFeatures: readonly string[];
   discardShoppingChange: (id: string) => Promise<void>;
   retryShoppingSync: () => Promise<void>;
   /** به‌روزرسانی عضو فعلی پس از ذخیره پروفایل */
@@ -126,7 +129,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [shoppingSync, setShoppingSync] = useState<ShoppingSyncStatus>(emptySync);
   const [offlineSession, setOfflineSession] = useState(false);
   const [homeSnapshot, setHomeSnapshot] = useState<{
-    scope: string; loading: boolean; incomplete: boolean;
+    scope: string; loading: boolean; incomplete: boolean; disabledFeatures: string[];
   } | null>(null);
   const homeScope = `${phase}:${member?.id ?? ""}:${family?.id ?? ""}`;
   const homeRestricted = offlineSession || shoppingSync.offline
@@ -248,10 +251,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const request = ++dataGeneration.current;
       const requestScope = `${actor.phase}:${actor.memberId ?? ""}:${actor.familyId ?? ""}`;
       if (!options?.silent) {
-        setHomeSnapshot({ scope: requestScope, loading: true, incomplete: false });
+        setHomeSnapshot(previous => ({ scope: requestScope, loading: true, incomplete: false,
+          disabledFeatures: previous?.scope === requestScope ? previous.disabledFeatures : [] }));
         setBillDataStatus("loading"); setBudgetDataStatus("loading");
       }
       let incomplete = !offlineEngine;
+      let disabledFeatures: string[] = [];
       if (!options?.silent) setEvents((rows) => rows.filter((row) => row.kind !== "activity"));
       const stillCurrent = () => mounted.current && dataGeneration.current === request && navigator.onLine !== false
         && identity.current.phase === actor.phase
@@ -275,52 +280,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (cached.offline || !cached.scope) return;
         }
 
-        const [
-          familyRow,
-          memberRows,
-          txRows,
-          accountRows,
-          subRows,
-          customCatRows,
-          eventRows,
-          budgetRows,
-          billRows,
-          shoppingRows,
-          inventoryRows,
-        ] = await Promise.all([
-          useCases.getFamily.execute(),
-          useCases.getMembers.execute(),
-          useCases.listTransactions.execute(),
-          useCases.listAccounts.execute(),
-          useCases.listSubcategories.execute(),
-          useCases.listCustomCategories.execute(),
-          (options?.silent ? Promise.resolve() : useCases.syncBirthdays.execute()).then(() => {
-            if (!stillCurrent()) return [];
-            return useCases.listEvents.execute();
-          }),
-          /* A failed budget read must not look like an empty allocation. */
-          useCases.listCategoryBudgets.execute().catch(() => { incomplete = true; return null; }),
-          /* Keep other modules available while exposing a distinct bill read
-             failure. Previously fetched bills must not become a false empty list. */
-          useCases.listBills.execute().catch(() => { incomplete = true; return null; }),
-          /* §۱.۸ خرید و انبار — همان الگو، برای مهاجرتِ 0011 */
-          useCases.listShoppingLists.execute().catch(() => { incomplete = true; return []; }),
-          useCases.listInventory.execute().catch(() => { incomplete = true; return []; }),
-        ]);
+        const reads = await readHomeData(useCases, !options?.silent, stillCurrent);
         if (!stillCurrent()) return;
-        setFamily(familyRow);
-        setMembers(memberRows);
-        setTxs(txRows);
-        setAccounts(accountRows);
-        setSubcategories(subRows);
-        setCustomCategories(customCatRows);
-        setEvents(eventRows);
-        if (budgetRows !== null) setBudgets(budgetRows);
-        setBudgetDataStatus(budgetRows === null ? "error" : "ready");
-        if (billRows !== null) setBills(billRows);
-        setBillDataStatus(billRows === null ? "error" : "ready");
-        setShoppingLists(shoppingRows);
-        setInventory(inventoryRows);
+        const values = Object.values(reads);
+        incomplete = incomplete || values.some(result => result.status === "error");
+        disabledFeatures = Object.entries(reads).filter(([, result]) => result.status === "disabled").map(([name]) => name);
+        const apply = <T,>(result: ModuleRead<T>, set: (value: T) => void, empty: T) => {
+          if (result.status === "ready") set(result.value);
+          else if (result.status === "disabled") set(empty);
+        };
+        if (reads.family.status === "ready") setFamily(reads.family.value);
+        apply(reads.members, setMembers, []);
+        apply(reads.transactions, setTxs, []);
+        apply(reads.accounts, setAccounts, []);
+        apply(reads.subcategories, setSubcategories, []);
+        apply(reads.categories, setCustomCategories, []);
+        apply(reads.calendar, setEvents, []);
+        apply(reads.budgets, setBudgets, []);
+        setBudgetDataStatus(reads.budgets.status === "error" ? "error" : "ready");
+        apply(reads.bills, setBills, []);
+        setBillDataStatus(reads.bills.status === "error" ? "error" : "ready");
+        apply(reads.shopping, setShoppingLists, []);
+        apply(reads.inventory, setInventory, []);
         const current = await useCases.restoreSession.execute();
         if (!current || current.offline) incomplete = true;
         if (stillCurrent() && current && !current.offline) { setMember(current.member); setOfflineSession(false); }
@@ -329,7 +310,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (stillCurrent()) { setBillDataStatus("error"); setBudgetDataStatus("error"); }
         throw error;
       } finally {
-        if (stillCurrent()) setHomeSnapshot({ scope: requestScope, loading: false, incomplete });
+        if (stillCurrent()) setHomeSnapshot({ scope: requestScope, loading: false, incomplete, disabledFeatures });
       }
     },
     [useCases, offlineEngine],
@@ -423,6 +404,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       shoppingSync,
       offlineSession,
       homeDataStatus,
+      disabledFeatures: !homeRestricted && homeSnapshot?.scope === homeScope ? homeSnapshot.disabledFeatures : [],
       discardShoppingChange: async (id) => { await offlineEngine?.discard(id); },
       retryShoppingSync: async () => { await refreshData(); },
       /* هر عضو به‌روزشده‌ای را می‌پذیرد؛ member فعلی فقط وقتی جابه‌جا

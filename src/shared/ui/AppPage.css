@@ -57,6 +57,7 @@ body:has(.application-shell) { overflow: hidden; }
 .application-shell.keyboard-open .floating-access { display: none; }
 .application-shell.keyboard-open .page-scroll { padding-block-end: calc(var(--sp-4) + env(safe-area-inset-bottom)); }
 .application-shell.keyboard-open .page-scroll { scroll-padding-block-end: var(--sp-4); }
+.application-shell[data-navigation-hidden="true"] .page-visit[data-route="settings"] .page-scroll { padding-block-end: calc(var(--sp-4) + var(--safe-bottom)); scroll-padding-block-end: var(--sp-4); }
 body:has(.application-shell) :is(.modal-overlay, .dp-overlay) {
   top: var(--app-viewport-top, 0px);
   bottom: auto;
