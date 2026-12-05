@@ -34,7 +34,7 @@ import { SettingsCard, SettingsRow, type RowTrailing } from "./SettingsCard";
 import { NotificationSettingsFeature } from "@/features/notifications";
 import { useTheme } from "@/app/providers/useTheme";
 import { usePwaUpdateState } from "@/app/pwaUpdate.tsx";
-import { APP_VERSION, buildId } from "@/shared/config/version";
+import { APP_VERSION } from "@/shared/config/version";
 import { toFa } from "@/shared/lib/digits";
 import { useBackGuard } from "@/shared/lib/useBackGuard";
 import { formatAmount } from "@/shared/lib/format";
@@ -518,14 +518,6 @@ export function SettingsPage({
             <p style={{ fontSize: 12, color: "var(--text-3)", marginTop: 4 }}>
               دستیار مالی خانواده
             </p>
-            <p style={{ fontSize: 11, color: "var(--text-3)", marginTop: 10 }}>
-              نسخه {toFa(APP_VERSION)}
-            </p>
-            {/* شناسه ساخت — با این می‌شود مطمئن شد نسخه روی دستگاه همان
-                نسخه‌ای است که تازه منتشر کرده‌اید */}
-            <p style={{ fontSize: 10, color: "var(--text-3)", marginTop: 4 }}>
-              شناسه ساخت: {toFa(buildId())}
-            </p>
           </div>
         </Card>
         <SettingsCard><SettingsRow icon="download" label="تاریخچهٔ نسخه‌ها" trailing={{ type: "chevron" }}
@@ -535,11 +527,6 @@ export function SettingsPage({
   }
 
   /* ─────────────── فهرست اصلی ─────────────── */
-  const themeIdx = Math.max(
-    0,
-    THEMES.findIndex((t) => t.value === themeMode),
-  );
-
   /* واحدی که همین حالا زیر کلید نوشته می‌شود — تا پاسخ سرور برسد،
      مقدار خوش‌بینانه کلید ملاک است تا متن با کلید همگام بماند */
   const shownCur = cur;
@@ -561,20 +548,6 @@ export function SettingsPage({
   const accountsTrailing: RowTrailing = accounts.length
     ? { type: "counter", count: accounts.length }
     : { type: "action", label: "افزودن" };
-
-  /* حالت این ردیف «رضایت» را نشان می‌دهد، نه وضعیت کلید پل: تنها چیزی که
-     واقعاً تعیین می‌کند پیامکی بررسی می‌شود یا نه، تعداد حساب‌های روشن است.
-     وضعیت کلید پل جای خودش داخل SmsBridgeCard می‌ماند.
-     شرط kind === "bank" عمدی است و باید با فهرست داخل همان زیرصفحه یکی
-     بماند؛ وگرنه یک کیف‌پولِ روشن (دادهٔ قدیمی) اینجا عدد می‌دهد ولی آنجا
-     نشان داده نمی‌شود و کاربر راهی برای خاموش‌کردنش ندارد. */
-  const smsEnabledCount = accounts.filter(
-    (a) => a.kind === "bank" && a.smsEnabled,
-  ).length;
-  const smsTrailing: RowTrailing =
-    smsEnabledCount > 0
-      ? { type: "counter", count: smsEnabledCount }
-      : { type: "value", value: "خاموش" };
 
   return (
     <AppPage className="page active">
@@ -732,8 +705,7 @@ export function SettingsPage({
 
         {/* ── برنامه ── */}
         <SettingsCard title="برنامه">
-          {/* ظاهر — سه‌گزینه‌ای با آیکون؛ گزینهٔ فعال کپسول لغزنده دارد.
-             استپر بالا/پایین قبلی جای زیادی می‌گرفت و ترتیبش گنگ بود. */}
+          {/* سه انتخاب مستقیم؛ نشانهٔ فعال فشرده و مستقل از اندازهٔ لمس است. */}
           <div className="set-row set-theme-row">
             <span className="set-row-ico">
               <svg>
@@ -755,13 +727,6 @@ export function SettingsPage({
               role="radiogroup"
               aria-label="انتخاب ظاهر"
             >
-              <span
-                className="set-theme-pill"
-                aria-hidden="true"
-                style={{
-                  insetInlineStart: `calc(${themeIdx} * 33.333% + 3px)`,
-                }}
-              />
               {THEMES.map((t) => (
                 <button
                   key={t.value}
@@ -780,15 +745,7 @@ export function SettingsPage({
               ))}
             </div>
           </div>
-          <SettingsRow
-            icon="sms"
-            label="تشخیص تراکنش از پیامک"
-            sub={/* @copy-text src/pages/SettingsPage/SettingsPage.tsx:393:jsx-attribute */ ""}
-            trailing={smsTrailing}
-            onClick={() => setSection("sms")}
-          />
-          {/* §۷ — اعلان‌ها. کنارِ «پیامک» نشست چون هر دو «چه چیزی به من
-              خبر بدهد»اند، و هر دو زیرصفحهٔ خودشان را دارند. */}
+          {/* تنظیم ترجیح و دامنهٔ یادآوری‌ها در این زیرصفحه نگه داشته می‌شود. */}
           <SettingsRow
             icon="bell"
             label="اعلان‌ها"
@@ -796,14 +753,11 @@ export function SettingsPage({
             trailing={{ type: "chevron" }}
             onClick={() => setSection("notifications")}
           />
-          {/* به‌روزرسانی و درباره دو ردیف جدا شدند (§۶.۱). بررسی/نصب همه
-              درجا روی همین ردیف انجام می‌شود — دیگر زیرصفحه‌ای باز نمی‌شود.
-              نسخه و شناسهٔ ساخت هم زیر همین ردیف نوشته شده تا هنگام OTA
-              بشود نسخهٔ روی دستگاه را همان‌جا تطبیق داد. */}
+          {/* بررسی/نصب به‌روزرسانی در همین ردیف انجام می‌شود؛ شمارهٔ نسخه
+              فقط یک‌بار، در پایین فهرست تنظیمات نمایش داده می‌شود. */}
           <SettingsRow
             icon="download"
             label="به‌روزرسانی"
-            sub={`نسخهٔ ${toFa(APP_VERSION)} · شناسهٔ ساخت ${toFa(buildId())}`}
             trailing={
               updateReady
                 ? { type: "action", label: "نصب" }

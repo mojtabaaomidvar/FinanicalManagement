@@ -55,6 +55,7 @@ export interface OnlineSummaryState {
 export interface NotificationsModel {
   list: AppNotification[];
   count: number;
+  canRefresh: boolean;
   open: boolean;
   setOpen: (v: boolean) => void;
   /** کلیدِ درحالِ‌پردازش — برای غیرفعال‌کردنِ دکمه */
@@ -385,6 +386,7 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
   return {
     list,
     count: list.length,
+    canRefresh: !restricted && phase === "ready" && Boolean(useCases && family && member),
     open,
     setOpen,
     busy,

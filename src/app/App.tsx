@@ -8,6 +8,8 @@ import { useMobileViewport } from "./useMobileViewport";
 import type { QuickAddKind } from "@/widgets/quick-actions/FloatingNavigation";
 import { PageActivityContext } from "@/shared/lib/pageActivity";
 import { PageNavigationContext } from "@/shared/ui/AppPage";
+import { ModuleTheme, ModuleToneContext } from "@/shared/ui/ModuleTheme";
+import { moduleToneForRoute } from "@/pages/HubPage/modules";
 import { FloatingNavigation } from "@/widgets/quick-actions/FloatingNavigation";
 import { useNativeSmsReader } from "./useNativeSmsReader";
 import { useTheme } from "./providers/useTheme";
@@ -508,7 +510,7 @@ function MainShell({
     <PageNavigationContext.Provider value={{ back: onBack, canBack }}>
     <div className={`application-shell${keyboard ? " keyboard-open" : ""}`}>
       {accessibleVisits.map(pageRoute => <PageActivityContext.Provider key={pageRoute} value={pageRoute === route}>
-      <div className="page-visit" data-route={pageRoute} hidden={pageRoute !== route} {...(pageRoute !== route ? { inert: "" } : {})}>
+      <ModuleTheme tone={moduleToneForRoute(pageRoute)} className="page-visit" data-route={pageRoute} hidden={pageRoute !== route} {...(pageRoute !== route ? { inert: "" } : {})}>
       {(() => { const route = pageRoute; return <>
         {route === "hub" || route === "sections" ? (
           <HubPage
@@ -627,21 +629,23 @@ function MainShell({
         await bumpRefresh(); await pendingSms.load({ review: true });
       }} /> : null}
        </>; })()}
-       </div>
+       </ModuleTheme>
        </PageActivityContext.Provider>)}
-      <FloatingNavigation home={route === "hub"} sections={route === "sections"} onHome={() => nav("hub")}
+      <FloatingNavigation tone={moduleToneForRoute(route)} home={route === "hub"} sections={route === "sections"} onHome={() => nav("hub")}
         sectionActive={route !== "hub" && route !== "notifications"}
         onQuickAdd={quickAdd}
         onSections={() => nav("sections")} notifications={route === "notifications"} count={notif.count}
         onNotifications={() => nav("notifications")} hidden={form.open || pendingSms.open || assistant.open}
         onAssistant={() => { if (!form.open && !form.busy && !pendingSms.open) assistant.show(route); }} />
-      <HouseholdAssistant model={assistant} offline={restricted} lists={shoppingLists} members={members}
+      <ModuleToneContext.Provider value="teal"><HouseholdAssistant model={assistant} offline={restricted} lists={shoppingLists} members={members}
         onChanged={async () => { await bumpRefresh(); await notif.reload(); }}
-        onShopping={() => { assistant.close(); nav("shopping"); }} />
+        onShopping={() => { assistant.close(); nav("shopping"); }} /></ModuleToneContext.Provider>
+      <ModuleToneContext.Provider value={moduleToneForRoute("transactions")}>
       {!restricted ? <TransactionFormFeature form={form} onImported={async () => {
         await bumpRefresh(); form.close(); nav("sms"); await pendingSms.load({ review: true });
       }} /> : null}
       {!restricted ? <PendingSmsFeature model={pendingSms} /> : null}
+      </ModuleToneContext.Provider>
 
     </div>
     </PageNavigationContext.Provider>

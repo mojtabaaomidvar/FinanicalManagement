@@ -3,22 +3,24 @@ import { toFa } from "@/shared/lib/digits";
 import { AssistantSparkle } from "@/features/household-assistant/ui/HouseholdAssistant";
 import "./FloatingNavigation.css";
 import { useBackGuard } from "@/shared/lib/useBackGuard";
+import type { ModuleTone } from "@/shared/ui/ModuleTheme";
 
 export type QuickAddKind = "expense" | "income" | "transfer" | "shopping" | "task" | "activity" | "meal";
 
-const QUICK_ITEMS: { kind: QuickAddKind; icon: string; label: string }[] = [
-  { kind: "shopping", icon: "i-cart", label: "قلم خرید" },
-  { kind: "task", icon: "i-check", label: "کار خانه" },
-  { kind: "activity", icon: "i-calendar", label: "رویداد خانوادگی" },
-  { kind: "meal", icon: "i-food", label: "وعدهٔ غذایی" },
+const QUICK_ITEMS: { kind: QuickAddKind; icon: string; label: string; tone: ModuleTone }[] = [
+  { kind: "shopping", icon: "i-cart", label: "قلم خرید", tone: "lime" },
+  { kind: "task", icon: "i-check", label: "کار خانه", tone: "emerald" },
+  { kind: "activity", icon: "i-calendar", label: "رویداد خانوادگی", tone: "rose" },
+  { kind: "meal", icon: "i-food", label: "وعدهٔ غذایی", tone: "copper" },
 ];
 
-export function FloatingNavigation({ home, sections, sectionActive, onHome, onSections, onNotifications, notifications, count, hidden, onAssistant, onQuickAdd }: {
+export function FloatingNavigation({ home, sections, sectionActive, onHome, onSections, onNotifications, notifications, count, hidden, onAssistant, onQuickAdd, tone = "teal" }: {
   home: boolean; sections: boolean; notifications: boolean; onHome: () => void; onSections: () => void;
   onNotifications: () => void; count: number; hidden: boolean;
   onAssistant: () => void;
   onQuickAdd: (kind: QuickAddKind) => void;
   sectionActive?: boolean;
+  tone?: ModuleTone;
 }) {
   const accessRef = useRef<HTMLDivElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
@@ -90,7 +92,7 @@ export function FloatingNavigation({ home, sections, sectionActive, onHome, onSe
     buttons[next]?.focus();
   }
 
-  return <div className="floating-access" hidden={hidden}>
+  return <div className="floating-access" data-module-tone={tone} hidden={hidden}>
     <div className="floating-access-controls">
     <nav className="floating-navigation" aria-label="دسترسی سریع">
       <span className="navigation-spotlight" aria-hidden="true" />
@@ -120,23 +122,22 @@ export function FloatingNavigation({ home, sections, sectionActive, onHome, onSe
           <svg aria-hidden="true"><use href="#i-arrow-r" /></svg><span>بازگشت به افزودن</span>
         </button>
         <p className="quick-add-heading">تراکنش مالی</p>
-        <button type="button" className="quick-add-item" onClick={() => runQuickAdd("expense")}>
+        <button type="button" className="quick-add-item" data-module-tone="sky" onClick={() => runQuickAdd("expense")}>
           <svg aria-hidden="true"><use href="#i-bill" /></svg><span>هزینه</span>
         </button>
-        <button type="button" className="quick-add-item" onClick={() => runQuickAdd("income")}>
+        <button type="button" className="quick-add-item" data-module-tone="sky" onClick={() => runQuickAdd("income")}>
           <svg aria-hidden="true"><use href="#i-arrow-l" /></svg><span>درآمد</span>
         </button>
-        <button type="button" className="quick-add-item" onClick={() => runQuickAdd("transfer")}>
+        <button type="button" className="quick-add-item" data-module-tone="sky" onClick={() => runQuickAdd("transfer")}>
           <svg aria-hidden="true"><use href="#i-repeat" /></svg><span>انتقال</span>
         </button>
       </> : <>
-        <p className="quick-add-heading">چه چیزی اضافه می‌کنید؟</p>
-        <button type="button" className="quick-add-item" aria-haspopup="true" aria-expanded={financeOpen}
+        <button type="button" className="quick-add-item" data-module-tone="sky" aria-haspopup="true" aria-expanded={financeOpen}
           onClick={() => setFinanceOpen(true)}>
           <svg aria-hidden="true"><use href="#i-wallet" /></svg><span>تراکنش مالی</span>
           <svg className="quick-add-arrow" aria-hidden="true"><use href="#i-arrow-l" /></svg>
         </button>
-        {QUICK_ITEMS.map(item => <button key={item.kind} type="button" className="quick-add-item"
+        {QUICK_ITEMS.map(item => <button key={item.kind} type="button" className="quick-add-item" data-module-tone={item.tone}
           onClick={() => runQuickAdd(item.kind)}>
           <svg aria-hidden="true"><use href={`#${item.icon}`} /></svg><span>{item.label}</span>
           <svg className="quick-add-arrow" aria-hidden="true"><use href="#i-arrow-l" /></svg>

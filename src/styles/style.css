@@ -6066,8 +6066,7 @@ button.set-row:active {
   cursor: default;
 }
 
-/* سگمنت سه‌گزینه‌ای «ظاهر» — خورشید/خودکار/ماه با کپسول لغزنده
-   جای استپر بالا/پایین را گرفت: انتخاب مستقیم، بدون فلش گنگ. */
+/* سگمنت سه‌گزینه‌ای «ظاهر»؛ ابعاد و نشانهٔ انتخاب در modules.css هماهنگ‌اند. */
 .set-theme-row {
   align-items: center;
 }
@@ -6081,18 +6080,6 @@ button.set-row:active {
   background: var(--card-2);
   border: 1px solid var(--border);
   border-radius: var(--r-pill);
-}
-/* کپسول محو پشت گزینهٔ فعال — یک‌سوم عرض، با لغزش نرم */
-.set-theme-pill {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  width: calc(33.333% - 4px);
-  border-radius: var(--r-pill);
-  background: var(--accent);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 45%, transparent);
-  transition: inset-inline-start var(--dur-med) var(--ease-out);
-  z-index: 0;
 }
 .set-theme-opt {
   position: relative;

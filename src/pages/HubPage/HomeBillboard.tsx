@@ -78,6 +78,7 @@ export function HomeBillboard({ wallets, budget, dues, currency, loading, incomp
     else settle(event.key === "ArrowLeft" ? 1 : -1, true);
   }
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+    if ((event.target as Element).closest(".home-billboard-controls")) return;
     if (!event.isPrimary || event.pointerType === "mouse" && event.button !== 0
       || current.current.phase !== "idle" || gesture.current) return;
     gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, started: performance.now(), dx: 0, horizontal: false };
@@ -205,7 +206,6 @@ export function HomeBillboard({ wallets, budget, dues, currency, loading, incomp
       </div>
         </div>;
       })}
-    </div>
     <div className="home-billboard-controls" role="tablist" aria-label="انتخاب کارت خانه">
       {sections.map((section, index) => <button key={section.id} type="button" role="tab"
         data-billboard-tab={section.id} aria-label={section.label} aria-selected={index === motion.index}
@@ -216,7 +216,8 @@ export function HomeBillboard({ wallets, budget, dues, currency, loading, incomp
           const next = wrap(index + (event.key === "ArrowLeft" ? 1 : -1));
           selectCard(next);
           event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-billboard-tab="${sections[next].id}"]`)?.focus();
-        }}><span aria-hidden="true" /></button>)}
+         }}><span aria-hidden="true" /></button>)}
+    </div>
     </div>
   </section>;
 }

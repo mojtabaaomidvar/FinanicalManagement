@@ -235,6 +235,8 @@
   --t-copper-bg: var(--palette-copper-6);
   --module-accent: var(--t-emerald-fg);
   --module-soft: var(--t-emerald-bg);
+  --module-on-accent: #ffffff;
+  --module-hover-mix: var(--brand-navy);
 
   --page-gutter: var(--sp-4);
   --content-max: 1200px;
@@ -277,6 +279,8 @@
   --accent-strong: var(--palette-emerald-6);
   --accent-soft: var(--palette-emerald-2);
   --accent-text: var(--palette-emerald-1);
+  --module-on-accent: var(--brand-navy);
+  --module-hover-mix: #ffffff;
   --income: var(--palette-emerald-5);
   --income-soft: var(--palette-emerald-2);
   --expense: var(--palette-coral-5);

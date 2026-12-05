@@ -13,7 +13,7 @@ vi.mock("@/app/providers/AppProvider", () => ({ useApp: () => ({
 
 function render(summary: OnlineSummaryState) {
   const m: NotificationsModel = {
-    list: [], count: 0, open: true, setOpen: vi.fn(), busy: null, dismiss: vi.fn(), reload: vi.fn(),
+    list: [], count: 0, canRefresh: true, open: true, setOpen: vi.fn(), busy: null, dismiss: vi.fn(), reload: vi.fn(),
     opened: new Set(), markOpened: vi.fn(), joinRequests: [], documents: [], equipment: [], vehicles: [], goals: [], activities: [],
     onlineSummaryState: summary,
   };

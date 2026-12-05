@@ -9,17 +9,8 @@
    --t-<tone>-fg / --t-<tone>-bg خوانده می‌شود تا تم تیره هم درست کار کند. */
 
 import type { Route } from "@/app/router";
-
-export type ModuleTone =
-  | "emerald"
-  | "indigo"
-  | "amber"
-  | "rose"
-  | "violet"
-  | "teal"
-  | "sky"
-  | "lime"
-  | "copper";
+import type { ModuleTone } from "@/shared/ui/ModuleTheme";
+export type { ModuleTone } from "@/shared/ui/ModuleTheme";
 
 export type HubModule = {
   id: string;
@@ -182,3 +173,10 @@ export const ACTIVE_MODULES: HubModule[] = [
    «قبوض و شارژ» و «تقویم و مناسبت‌ها» و «لیست خرید»/«انبار خانه» از این
    فهرست به ACTIVE_MODULES رفتند (۱۴۰۵/۰۷/۱۸ و ۱۴۰۵/۰۷/۱۹ و ۱۴۰۵/۰۷/۲۱). */
 export const SOON_MODULES: HubModule[] = [];
+
+/** Buttons and their portal forms use the same assigned tone as the home tile. */
+export function moduleToneForRoute(route: Route): ModuleTone {
+  if (route === "hub" || route === "sections") return "teal";
+  if (route === "settings") return "violet";
+  return ACTIVE_MODULES.find(module => module.route === route)?.tone ?? "emerald";
+}

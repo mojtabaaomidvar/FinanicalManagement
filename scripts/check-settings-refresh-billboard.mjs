@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+
+const previewDir = resolve(process.env.KHANEHYAR_DESIGN_PREVIEW_OUTPUT || '.local-test/design-system/preview');
+const artifactDir = resolve(process.env.KHANEHYAR_SETTINGS_REFRESH_OUTPUT || '.local-test/settings-refresh');
+const build = JSON.parse(await readFile(resolve(previewDir, 'build.json'), 'utf8'));
+await mkdir(artifactDir, { recursive: true });
+const result = { buildId: build.buildId, checks: [], screenshots: [], errors: [], externalRequests: [] };
+const browser = await chromium.launch({ channel: 'msedge', headless: true });
+
+async function navigate(page, route) {
+  await page.evaluate(route => window.dispatchEvent(new CustomEvent('copy-workbench:navigate', { detail: { route } })), route);
+  const root = page.locator(`.page-visit[data-route="${route}"]:not([hidden])`);
+  await root.waitFor();
+  await page.waitForFunction(() => !document.querySelector('.page-visit:not([hidden]) [aria-busy="true"], .page-visit:not([hidden]) .spinner'));
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  return root;
+}
+
+async function dispatchPull(page, { x = 160, endX = x, startY = 120, endY = 190, startScrollTop = 0 } = {}) {
+  return page.evaluate(({ x, endX, startY, endY, startScrollTop }) => {
+    const scroller = document.querySelector('.notifications-page .page-scroll');
+    const indicator = scroller?.querySelector('[data-pull-refresh-indicator]');
+    if (!scroller || !indicator || typeof Touch !== 'function') throw new Error('Touch preview is unavailable');
+    const id = 712;
+    const filler = startScrollTop > 0 ? document.createElement('div') : null;
+    if (filler) { filler.style.blockSize = '1200px'; scroller.append(filler); }
+    const touch = (clientX, clientY) => new Touch({ identifier: id, target: indicator, clientX, clientY, screenX: clientX, screenY: clientY });
+    const fire = (type, clientX, clientY, touches) => {
+      const point = touch(clientX, clientY);
+      const changedTouches = type === 'touchend' ? [point] : [point];
+      const event = new TouchEvent(type, { bubbles: true, cancelable: type === 'touchmove', touches, changedTouches });
+      indicator.dispatchEvent(event);
+      return event;
+    };
+    scroller.scrollTop = startScrollTop;
+    const first = touch(x, startY);
+    fire('touchstart', x, startY, [first]);
+    const moved = touch(endX, endY);
+    const moveEvent = new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [moved], changedTouches: [moved] });
+    indicator.dispatchEvent(moveEvent);
+    const ready = indicator.dataset.pulling ?? null;
+    const scrollTopAfterMove = scroller.scrollTop;
+    const ended = touch(endX, endY);
+    indicator.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: false, touches: [], changedTouches: [ended] }));
+    filler?.remove();
+    scroller.scrollTop = 0;
+    return { prevented: moveEvent.defaultPrevented, ready, scrollTopAfterMove, indicator: indicator.dataset.refreshing ?? null };
+  }, { x, endX, startY, endY, startScrollTop });
+}
+
+try {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
+  context.on('request', request => { if (/^https?:/.test(request.url())) result.externalRequests.push(request.url()); });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  page.on('pageerror', error => result.errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') result.errors.push(message.text()); });
+  await page.goto(pathToFileURL(build.path).href);
+  await page.waitForFunction(() => window.__COPY_PREVIEW_OBSERVED__ === true);
+  await page.evaluate(() => document.fonts.ready);
+
+  let settings = await navigate(page, 'settings');
+  const settingsText = await settings.innerText();
+  assert.equal(await settings.getByRole('button', { name: /تشخیص تراکنش از پیامک/ }).count(), 0);
+  assert.doesNotMatch(settingsText, /شناسهٔ ساخت|شناسه ساخت/);
+  assert.equal(await settings.locator('.set-version').count(), 1);
+  assert.match(await settings.locator('.set-version').innerText(), /نسخه\s+۰\.۲۱\.۲/);
+  assert.doesNotMatch(await settings.locator('.page-scroll').innerText(), /نسخه\s+۰\.۲۱\.۲.*نسخه\s+۰\.۲۱\.۲/);
+  await settings.getByRole('button', { name: 'درباره', exact: true }).click();
+  await page.locator('.settings-visit:not([hidden])').waitFor();
+  assert.doesNotMatch(await page.locator('.settings-visit:not([hidden])').innerText(), /شناسهٔ ساخت|شناسه ساخت|نسخه\s+۰\.۲۱\.۲/);
+  result.checks.push('settings: SMS entry hidden; app version appears once at the footer; no build ID in settings/about');
+
+  await navigate(page, 'notifications');
+  const header = page.locator('.notifications-page .shared-page-header');
+  assert.equal(await header.locator('.header-title p').count(), 0);
+  assert.equal(await header.getByRole('button', { name: 'دریافت دوباره اعلان‌ها' }).count(), 0);
+  const refreshButton = page.locator('.notifications-page .notifications-refresh-button');
+  await refreshButton.waitFor();
+  await page.waitForFunction(() => {
+    const button = document.querySelector('.notifications-page .notifications-refresh-button');
+    return button && !button.disabled;
+  });
+  assert.equal(await page.locator('.notifications-page .page-scroll [data-pull-refresh-indicator]').count(), 1);
+  await page.evaluate(() => {
+    const original = window.fetch.bind(window);
+    window.__pullRefreshRequests = [];
+    window.fetch = (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.includes('/api/v1/')) window.__pullRefreshRequests.push(url);
+      return original(input, init);
+    };
+  });
+  const horizontal = await dispatchPull(page, { x: 100, endX: 145, startY: 100, endY: 112 });
+  assert.equal(horizontal.prevented, false, 'horizontal gestures are not captured by pull-to-refresh');
+  assert.equal(horizontal.indicator, null);
+  const short = await dispatchPull(page, { startY: 100, endY: 130 });
+  assert.equal(short.prevented, true, 'vertical pull is claimed only after direction is established');
+  assert.notEqual(short.ready, 'ready', 'short pull does not refresh');
+  assert.equal(short.indicator, null, 'short pull never starts a refresh');
+  const atBottom = await dispatchPull(page, { startY: 100, endY: 190, startScrollTop: 20 });
+  assert.equal(atBottom.prevented, false, 'refresh cannot steal a gesture away from the top of the list');
+  assert.equal(await page.evaluate(() => window.__pullRefreshRequests.length), 0, 'non-refresh gestures do not issue requests');
+  const refreshStarted = await page.evaluate(() => {
+    const indicator = document.querySelector('.notifications-page [data-pull-refresh-indicator]');
+    const scroller = document.querySelector('.notifications-page .page-scroll');
+    if (!indicator || !scroller || typeof Touch !== 'function') throw new Error('Pull indicator unavailable');
+    scroller.scrollTop = 0;
+    const point = y => new Touch({ identifier: 713, target: indicator, clientX: 160, clientY: y, screenX: 160, screenY: y });
+    const start = point(100);
+    indicator.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [start], changedTouches: [start] }));
+    const end = point(182);
+    const move = new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [end], changedTouches: [end] });
+    indicator.dispatchEvent(move);
+    const ready = indicator.dataset.pulling;
+    indicator.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: false, touches: [], changedTouches: [end] }));
+    return { ready, prevented: move.defaultPrevented };
+  });
+  assert.equal(refreshStarted.ready, 'ready');
+  assert.equal(refreshStarted.prevented, true);
+  await page.waitForFunction(() => window.__pullRefreshRequests.length >= 2);
+  assert.ok(await refreshButton.getAttribute('type') === 'button');
+  result.checks.push('notifications: pull direction/threshold/top guard; refresh runs; text button remains as non-gesture alternative');
+  await context.close();
+
+  for (const width of [320, 390, 768, 1440]) for (const theme of ['light', 'dark']) {
+    const responsive = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width < 768, reducedMotion: 'reduce' });
+    responsive.on('request', request => { if (/^https?:/.test(request.url())) result.externalRequests.push(request.url()); });
+    const billboardPage = await responsive.newPage();
+    billboardPage.setDefaultTimeout(12000);
+    billboardPage.on('pageerror', error => result.errors.push(error.message));
+    billboardPage.on('console', message => { if (message.type() === 'error') result.errors.push(message.text()); });
+    await billboardPage.goto(pathToFileURL(build.path).href);
+    await billboardPage.waitForFunction(() => window.__COPY_PREVIEW_OBSERVED__ === true);
+    const appearance = await navigate(billboardPage, 'settings');
+    await appearance.getByRole('radio', { name: theme === 'dark' ? 'تیره' : 'روشن', exact: true }).click();
+    await billboardPage.waitForFunction(theme => document.documentElement.dataset.theme === theme, theme);
+    await navigate(billboardPage, 'hub');
+    const deck = billboardPage.locator('.home-billboard-deck');
+    const tabs = deck.locator('.home-billboard-controls');
+    await tabs.waitFor();
+    const geometry = await tabs.evaluate(node => {
+      const deck = node.parentElement;
+      const parent = deck.getBoundingClientRect(), rect = node.getBoundingClientRect();
+      const buttons = [...node.querySelectorAll('button')].map(button => {
+        const box = button.getBoundingClientRect();
+        return { width: box.width, height: box.height, left: box.left, right: box.right, top: box.top, bottom: box.bottom,
+          active: button.getAttribute('aria-selected') === 'true' };
+      });
+      return { inside: deck.contains(node), bounds: rect.toJSON(), parent: parent.toJSON(), buttons,
+        rtl: getComputedStyle(node).direction, overflow: document.documentElement.scrollWidth > innerWidth + 1 };
+    });
+    assert.equal(geometry.inside, true);
+    assert.equal(geometry.rtl, 'rtl');
+    assert.equal(geometry.overflow, false, `${width}/${theme} must not overflow`);
+    assert.ok(geometry.bounds.bottom <= geometry.parent.bottom + 0.5 && geometry.bounds.top >= geometry.parent.top - 0.5,
+      `${width}/${theme} tablist must remain inside the banner`);
+    assert.equal(geometry.buttons.length, 4);
+    assert.ok(geometry.buttons.every(button => button.width >= 43.5 && button.height >= 43.5));
+    assert.ok(geometry.buttons.every(button => button.left >= geometry.parent.left - 0.5 && button.right <= geometry.parent.right + 0.5));
+    await tabs.getByRole('tab', { name: 'بودجه', exact: true }).click();
+    assert.equal(await tabs.getByRole('tab', { name: 'بودجه', exact: true }).getAttribute('aria-selected'), 'true');
+    await tabs.getByRole('tab', { name: 'بودجه', exact: true }).press('ArrowLeft');
+    assert.equal(await tabs.getByRole('tab', { name: 'موعدها', exact: true }).getAttribute('aria-selected'), 'true');
+    assert.equal(await tabs.getByRole('tab', { name: 'موعدها', exact: true }).evaluate(button => button === document.activeElement), true);
+    const deckBox = await deck.boundingBox();
+    const tabBox = await tabs.boundingBox();
+    result.checks.push(`${width}/${theme}: in-banner billboard tabs,44px targets,keyboard semantics,RTL and overflow`);
+    if (width === 390) {
+      await billboardPage.screenshot({ path: resolve(artifactDir, `billboard-${theme}.png`), animations: 'disabled' });
+      result.screenshots.push(resolve(artifactDir, `billboard-${theme}.png`));
+      result.billboard = { ...(result.billboard ?? {}), [theme]: { deck: deckBox, tabs: tabBox, geometry } };
+    }
+    await responsive.close();
+  }
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.externalRequests, []);
+  await writeFile(resolve(artifactDir, 'settings-refresh-billboard.json'), JSON.stringify(result, null, 2));
+  console.log(JSON.stringify({ buildId: result.buildId, checks: result.checks, screenshots: result.screenshots, errors: result.errors, externalRequests: result.externalRequests }, null, 2));
+} catch (error) {
+  result.failure = error.stack;
+  await writeFile(resolve(artifactDir, 'settings-refresh-billboard-failure.json'), JSON.stringify(result, null, 2));
+  throw error;
+} finally {
+  await browser.close();
+}

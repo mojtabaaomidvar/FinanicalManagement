@@ -14,7 +14,7 @@ import { recurringTemplate } from "@/domain/transaction/recurring.rules";
    تنظیمات (نه فهرستِ تنظیمات) · رویداد → روز همان رویداد در تقویم.
    اعلانی که جایی نمی‌برد، فقط نگرانی تولید می‌کند. */
 
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/app/providers/AppProvider";
 import { Icon } from "@/shared/ui";
 import { buildCategoryResolver } from "@/domain/category/resolve";
@@ -85,6 +85,8 @@ export function NotificationCenterFeature({
   onOpenCalendar?: (dateIso: string) => void;
 }) {
   const { txs, events, cur, customCategories, bills, tasks, member, homeDataStatus, refreshData } = useApp();
+  const refreshingRef = useRef(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const resolve = useMemo(
     () => buildCategoryResolver(customCategories),
@@ -265,14 +267,22 @@ export function NotificationCenterFeature({
   const cards = orderNotificationCards(displayedItems, ({ n }) => m.opened.has(notificationOpeningKey(n)));
   const unopenedCount = cards.filter(card => !card.isOpened).length;
   const incomplete = Boolean(m.onlineSummaryState?.failedSources.length || homeDataStatus?.incomplete);
-  const loading = Boolean(m.onlineSummaryState?.loading || homeDataStatus?.loading);
-  return <AppPage className="page active notifications-page">
+  const loading = Boolean(refreshing || m.onlineSummaryState?.loading || homeDataStatus?.loading);
+  async function refreshAll() {
+    if (!m.canRefresh || loading || refreshingRef.current) return;
+    refreshingRef.current = true;
+    setRefreshing(true);
+    try { await Promise.allSettled([m.reload(), refreshData({ silent: true })]); }
+    finally { refreshingRef.current = false; setRefreshing(false); }
+  }
+  return <AppPage className="page active notifications-page" pullToRefresh={{ enabled: m.canRefresh && !loading, onRefresh: refreshAll }}>
     <header className="app-header"><div className="header-title"><h1>اعلان‌ها</h1>
-      <p>موضوع و توضیح هر یادآوری، در یک نگاه</p></div>
-      <button type="button" className="icon-btn" aria-label="دریافت دوباره اعلان‌ها" onClick={() => void m.reload()}>
-        <Icon name="i-repeat" size={21} /></button>
+      </div>
     </header>
     <div className="notifications-content">
+      <span className="notifications-pull-indicator" data-pull-refresh-indicator aria-hidden="true">
+        <Icon name="i-repeat" size={18} /><span>برای تازه‌سازی پایین بکشید</span>
+      </span>
       {displayedItems.length ? <div className="notifications-overview" role="status">
         <span className="notifications-overview-icon" aria-hidden="true"><Icon name="i-bell" size={24} /></span>
         <div><b>{toFa(unopenedCount)} بازنشده</b><p>یادآوری‌های بازنشده، پیش از موارد دیده‌شده</p></div>
@@ -282,8 +292,8 @@ export function NotificationCenterFeature({
       {loading ? <p role="status" className="section-hint">در حال دریافت اعلان‌ها…</p> : null}
       {incomplete ? <div className="notifications-error" role="alert">
         <span>بخشی از اطلاعات اعلان‌ها دریافت نشد.</span>
-        <button type="button" className="link-btn" disabled={loading}
-          onClick={() => void Promise.allSettled([m.reload(), refreshData({ silent: true })])}>تلاش دوباره</button>
+        <button type="button" className="link-btn" disabled={!m.canRefresh || loading}
+          onClick={() => void refreshAll()}>تلاش دوباره</button>
         {m.onlineSummaryState?.failedSources.length ? <ul className="notifications-failures">
           {m.onlineSummaryState.failedSources.map(source => {
             const failure = m.onlineSummaryState?.failures?.find(row => row.source === source);
@@ -314,6 +324,11 @@ export function NotificationCenterFeature({
               onClick={() => void m.dismiss(n)}>نادیده بگیر</button> : null}
           </article>;
         })}</div>
+      <button type="button" className="notifications-refresh-button" disabled={!m.canRefresh || loading}
+        onClick={() => void refreshAll()}>
+        <Icon name="i-repeat" size={18} />
+        {loading ? "در حال دریافت اعلان‌ها…" : "دریافت دوباره اعلان‌ها"}
+      </button>
     </div>
   </AppPage>;
 }

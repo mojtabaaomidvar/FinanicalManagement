@@ -1,13 +1,29 @@
-/* هویت بخش‌ها: رنگ فقط به زمینه و نشانهٔ موضوع می‌رود؛ عمل اصلی زمردی می‌ماند. */
-.page-visit:is([data-route="children"], [data-route="activities"]) { --module-accent: var(--t-rose-fg); --module-soft: var(--t-rose-bg); }
-.page-visit:is([data-route="goals"], [data-route="settings"]) { --module-accent: var(--t-violet-fg); --module-soft: var(--t-violet-bg); }
-.page-visit[data-route="pets"] { --module-accent: var(--t-amber-fg); --module-soft: var(--t-amber-bg); }
-.page-visit:is([data-route="calendar"], [data-route="sms"]) { --module-accent: var(--t-sky-fg); --module-soft: var(--t-sky-bg); }
-.page-visit:is([data-route="vehicles"], [data-route="documents"], [data-route="reports"]) { --module-accent: var(--t-indigo-fg); --module-soft: var(--t-indigo-bg); }
-.page-visit:is([data-route="hub"], [data-route="sections"]) { --module-accent: var(--t-teal-fg); --module-soft: var(--t-teal-bg); }
-.page-visit:is([data-route="shopping"], [data-route="inventory"]) { --module-accent: var(--t-lime-fg); --module-soft: var(--t-lime-bg); }
-.page-visit:is([data-route="equipment"], [data-route="meals"]) { --module-accent: var(--t-copper-fg); --module-soft: var(--t-copper-bg); }
-.page-visit[data-route="market"] { --module-accent: var(--t-amber-fg); --module-soft: var(--t-amber-bg); }
+/* یک هویت برای کاشی، دکمه و فرم؛ همین دامنه روی portalهای هر بخش نیز می‌نشیند. */
+[data-module-tone="emerald"] { --module-accent: var(--t-emerald-fg); --module-soft: var(--t-emerald-bg); }
+[data-module-tone="indigo"] { --module-accent: var(--t-indigo-fg); --module-soft: var(--t-indigo-bg); }
+[data-module-tone="amber"] { --module-accent: var(--t-amber-fg); --module-soft: var(--t-amber-bg); }
+[data-module-tone="rose"] { --module-accent: var(--t-rose-fg); --module-soft: var(--t-rose-bg); }
+[data-module-tone="violet"] { --module-accent: var(--t-violet-fg); --module-soft: var(--t-violet-bg); }
+[data-module-tone="teal"] { --module-accent: var(--t-teal-fg); --module-soft: var(--t-teal-bg); }
+[data-module-tone="sky"] { --module-accent: var(--t-sky-fg); --module-soft: var(--t-sky-bg); }
+[data-module-tone="lime"] { --module-accent: var(--t-lime-fg); --module-soft: var(--t-lime-bg); }
+[data-module-tone="copper"] { --module-accent: var(--t-copper-fg); --module-soft: var(--t-copper-bg); }
+[data-module-tone] {
+  --accent: var(--module-accent);
+  --accent-strong: var(--module-accent);
+  --accent-soft: var(--module-soft);
+  --accent-text: var(--module-on-accent);
+  --module-hover: color-mix(in srgb, var(--module-accent) 88%, var(--module-hover-mix));
+  --primary-fill: linear-gradient(135deg, var(--module-accent), var(--module-hover));
+  --primary-hover: var(--module-hover);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--module-accent) 28%, transparent);
+}
+[data-module-tone] .btn-secondary:not([class*="danger"]) { color: var(--module-accent); background: var(--module-soft); }
+[data-module-tone] :is(.btn-ghost, .link-btn, .action-btn):not([class*="danger"]) { color: var(--module-accent); }
+[data-module-tone] .icon-btn:not([class*="danger"]) { color: var(--module-accent); }
+.floating-access .floating-navigation button[aria-current] { color: var(--module-accent); }
+.quick-add-item[data-module-tone] { color: var(--module-accent); }
+.quick-add-item[data-module-tone] > svg:first-child { background: var(--module-soft); border-radius: var(--r-sm); }
 .application-shell .shared-app-page > .shared-page-header .add-btn { background: var(--module-soft); color: var(--module-accent); }
 
 /* چکیدهٔ هر بخش یک سطح رنگی است؛ ردیف‌ها سبک‌تر و بدون کادر تکراری‌اند. */
@@ -51,6 +67,28 @@
 /* کنترل‌های فشرده هم سطح لمس کامل دارند؛ اندازهٔ خود آیکون ثابت می‌ماند. */
 .application-shell :is(.cal-nav-btn, .shop-add-more, .market-refresh, .set-theme-opt) { min-inline-size: var(--sp-8); min-block-size: var(--sp-8); }
 .application-shell .shared-page-header .market-refresh { inline-size: var(--sp-8); min-inline-size: var(--sp-8); flex-shrink: 0; }
+
+/* ظاهر تنظیمات: سه هدف لمس مستقل، با نشانهٔ ۳۲پیکسلی به‌جای کپسول کشیده. */
+.application-shell .set-theme-row { min-block-size: calc(var(--sp-8) + var(--sp-4)); padding-block: var(--sp-2); gap: var(--sp-2); }
+.application-shell .set-theme-seg {
+  grid-template-columns: repeat(3, var(--sp-8));
+  inline-size: max-content;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface-neutral);
+}
+.application-shell .set-theme-opt {
+  isolation: isolate;
+  inline-size: var(--sp-8);
+  block-size: var(--sp-8);
+  border-radius: var(--r-btn);
+  color: var(--text-2);
+}
+.application-shell .set-theme-opt::before { content: ""; position: absolute; inset: 6px; z-index: -1; border-radius: var(--r-sm); }
+.application-shell .set-theme-opt.active { color: var(--accent-text); }
+.application-shell .set-theme-opt.active::before { background: var(--module-accent); }
+.application-shell .set-theme-opt:focus-visible { outline: 2px solid var(--module-accent); outline-offset: 0; }
 
 /* تقویم موبایل: هر هفت روز هدف لمس ۴۴ دارند و قاب داخلی فضا را نمی‌گیرد. */
 @media (max-width: 767px) {

@@ -24,7 +24,7 @@ const render = (activities: Activity[]) => {
   const m: NotificationsModel = {
     list: [{ id: "activities:activity-1:2026-11-15", domain: "activities", severity: "pending",
       dateIso: "2026-11-15", dismissible: false, ref: { kind: "activities", activityId: "activity-1" } }],
-    count: 1, open: true, setOpen: vi.fn(), busy: null, dismiss: vi.fn(), reload: vi.fn(),
+    count: 1, canRefresh: true, open: true, setOpen: vi.fn(), busy: null, dismiss: vi.fn(), reload: vi.fn(),
     opened: new Set(), markOpened: vi.fn(),
     joinRequests: [], documents: [], equipment: [], vehicles: [], goals: [], activities,
   };
