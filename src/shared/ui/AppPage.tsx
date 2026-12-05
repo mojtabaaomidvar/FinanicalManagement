@@ -12,7 +12,7 @@ export type PullToRefreshOptions = {
 };
 
 /** Existing source headers/copy stay intact; only scroll ownership is shared. */
-export function AppPage({ children, className = "", pullToRefresh, ...props }: HTMLAttributes<HTMLElement> & { pullToRefresh?: PullToRefreshOptions }) {
+export function AppPage({ children, className = "", pullToRefresh, showBack = true, ...props }: HTMLAttributes<HTMLElement> & { pullToRefresh?: PullToRefreshOptions; showBack?: boolean }) {
   const active = usePageActivity();
   const navigation = useContext(PageNavigationContext);
   const scroll = useRef<HTMLDivElement>(null);
@@ -127,7 +127,7 @@ export function AppPage({ children, className = "", pullToRefresh, ...props }: H
       container.removeEventListener("touchcancel", onCancel);
     };
   }, []);
-  const backButton = navigation?.canBack ? <button key="page-back" type="button" className="icon-btn shared-page-back"
+  const backButton = showBack && navigation?.canBack ? <button key="page-back" type="button" className="icon-btn shared-page-back"
     aria-label="بازگشت به صفحهٔ قبل" onClick={navigation.back}>
     <svg aria-hidden="true"><use href="#i-arrow-r" /></svg>
   </button> : null;

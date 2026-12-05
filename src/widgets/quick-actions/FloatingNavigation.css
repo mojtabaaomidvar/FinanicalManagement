@@ -6,7 +6,7 @@
 .floating-access { background: linear-gradient(180deg, var(--navigation-solid), var(--navigation-bg) 44%, var(--card-2)); box-shadow: var(--surface-edge), var(--navigation-dock-shadow); }
 .floating-access-controls { position: relative; display: flex; align-items: center; inline-size: min(100%, var(--navigation-max)); margin-inline: auto; pointer-events: none; }
 .floating-access[hidden] { display: none; }
-.floating-navigation { position: relative; isolation: isolate; flex: 1; min-inline-size: 0; block-size: var(--navigation-height); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-1); padding: var(--sp-1); border: 0; border-radius: 0; background: transparent; box-shadow: none; pointer-events: auto; }
+.floating-navigation { position: relative; isolation: isolate; flex: 1; min-inline-size: 0; block-size: var(--navigation-height); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-1); padding: var(--sp-1); padding-block-end: calc(var(--sp-1) + var(--app-viewport-covered-bottom, 0px)); border: 0; border-radius: 0; background: transparent; box-shadow: none; pointer-events: auto; }
 /* Spotlight منتخب مالک؛ پرتو با transform جابه‌جا می‌شود و مقصد فعال نشانهٔ مستقل دارد. */
 .navigation-spotlight { position: absolute; z-index: -1; inset-block: 0; inset-inline-start: var(--sp-1); inline-size: calc((100% - var(--sp-1) * 4) / 3); pointer-events: none; clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, var(--navigation-beam), transparent); opacity: 0; transform: translateX(0); transition: transform var(--duration-tab) var(--ease-standard), opacity var(--duration-micro) var(--ease-standard); }
 .navigation-spotlight::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: 36%; block-size: var(--sp-1); border-radius: 0 0 var(--r-sm) var(--r-sm); background: var(--navigation-active-text); box-shadow: 0 0 var(--sp-3) var(--navigation-beam); }
@@ -15,10 +15,10 @@
 .floating-navigation:has(> button:nth-of-type(3)[aria-current]) .navigation-spotlight { transform: translateX(calc(-200% - var(--sp-1) * 2)); }
 .floating-navigation:dir(ltr):has(> button:nth-of-type(2)[aria-current]) .navigation-spotlight { transform: translateX(calc(100% + var(--sp-1))); }
 .floating-navigation:dir(ltr):has(> button:nth-of-type(3)[aria-current]) .navigation-spotlight { transform: translateX(calc(200% + var(--sp-1) * 2)); }
-.floating-navigation button { position: relative; display: grid; justify-items: center; align-content: center; gap: var(--sp-1); min-block-size: var(--sp-8); min-inline-size: var(--sp-8); padding: 0 var(--sp-1); border: 0; border-radius: var(--r-lg); background: transparent; color: var(--navigation-muted); font: inherit; font-size: var(--fs-1); line-height: var(--line-compact); letter-spacing: 0; cursor: pointer; transition: background-color var(--duration-micro) var(--ease-standard), color var(--duration-micro) var(--ease-standard); touch-action: manipulation; }
+.floating-navigation button { position: relative; display: grid; justify-items: center; align-content: center; gap: var(--sp-1); min-block-size: var(--sp-8); min-inline-size: var(--sp-8); padding: 0 var(--sp-1); border: 0; border-radius: var(--r-lg); background: transparent; color: var(--navigation-muted); font: inherit; font-size: var(--fs-2); line-height: var(--line-compact); letter-spacing: 0; cursor: pointer; transition: background-color var(--duration-micro) var(--ease-standard), color var(--duration-micro) var(--ease-standard); touch-action: manipulation; }
 .floating-navigation button > span:last-child { white-space: nowrap; }
 .floating-navigation button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-.floating-navigation svg { inline-size: var(--sp-5); block-size: var(--sp-5); }
+.floating-navigation svg { inline-size: var(--navigation-icon-size); block-size: var(--navigation-icon-size); }
 .floating-navigation svg, .floating-assistant > svg { filter: drop-shadow(0 1px 0 var(--navigation-relief-light)); }
 .floating-navigation button[aria-current] svg { filter: drop-shadow(0 1px 0 var(--navigation-relief-light)) drop-shadow(0 2px 1px var(--navigation-relief-shade)); }
 .floating-navigation button[aria-current] { color: var(--navigation-active-text); }
@@ -29,8 +29,8 @@
   .floating-navigation button:hover { background: transparent; box-shadow: none; }
 }
 .floating-navigation button:disabled { opacity: .5; cursor: default; }
-.floating-assistant { flex: 0 0 var(--navigation-assistant-width); min-block-size: var(--navigation-height); display: grid; align-content: center; justify-items: center; gap: var(--sp-1); padding: var(--sp-1); border: 0; border-inline-start: 1px solid var(--navigation-line); border-radius: 0; background: transparent; color: var(--accent-strong); box-shadow: none; font: inherit; font-size: var(--fs-1); line-height: var(--line-compact); letter-spacing: 0; cursor: pointer; pointer-events: auto; }
-.floating-assistant svg { inline-size: var(--sp-5); block-size: var(--sp-5); }
+.floating-assistant { flex: 0 0 var(--navigation-assistant-width); min-block-size: var(--navigation-height); display: grid; align-content: center; justify-items: center; gap: var(--sp-1); padding: var(--sp-1); padding-block-end: calc(var(--sp-1) + var(--app-viewport-covered-bottom, 0px)); border: 0; border-inline-start: 1px solid var(--navigation-line); border-radius: 0; background: transparent; color: var(--accent-strong); box-shadow: none; font: inherit; font-size: var(--fs-2); line-height: var(--line-compact); letter-spacing: 0; cursor: pointer; pointer-events: auto; }
+.floating-assistant svg { inline-size: var(--navigation-icon-size); block-size: var(--navigation-icon-size); }
 .floating-bell { position: relative; display: flex; }
 .floating-bell b { position: absolute; inset-block-start: calc(var(--sp-1) * -1); inset-inline-end: calc(var(--sp-2) * -1); min-inline-size: var(--sp-4); padding-inline: var(--sp-1); border-radius: var(--r-pill); background: var(--danger-soft); color: var(--danger); font-size: var(--fs-1); font-weight: 700; line-height: var(--line-heading); }
 

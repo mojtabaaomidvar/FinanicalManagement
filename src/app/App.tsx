@@ -275,7 +275,7 @@ function AppBody() {
         setRoute={setRoute}
         replaceRoute={navigation.replace}
         onBack={navigation.back}
-        canBack={navigation.depth > 0 || route !== "hub"}
+        canBack={route !== "hub"}
         bumpRefresh={bumpRefresh}
         refreshKey={refreshKey}
         currentMemberId={member?.id ?? ""}

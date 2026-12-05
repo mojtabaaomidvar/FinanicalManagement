@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import { createWorkbench } from './copy-workbench/server.mjs';
 
 // Uses the isolated in-memory fixture launcher, never the production proxy.
-const output = resolve('.local-test/navigation-shell');
+const output = resolve(process.env.KHANEHYAR_NAVIGATION_OUTPUT || '.local-test/navigation-shell');
 await mkdir(output, { recursive: true });
 const workbench = await createWorkbench({ port: 0 }); await workbench.initialized;
 assert.equal(workbench.status().ready, true, workbench.status().message);
@@ -106,8 +106,9 @@ try {
     await navigate(page, 'vehicles'); await navigate(page, 'documents');
     await back(page, 'vehicles'); await back(page, 'sections', true);
     await page.evaluate(() => history.forward()); await current(page, 'vehicles');
-    await page.locator('.floating-navigation button').first().click(); await current(page, 'hub');
-    await back(page, 'vehicles'); await page.context().close();
+     await page.locator('.floating-navigation button').first().click(); await current(page, 'hub');
+     assert.equal(await visit(page).locator('.shared-page-back, .mobile-page-back').count(), 0, 'home never offers page Back after navigation');
+     await back(page, 'vehicles', true); await page.context().close();
   });
   await check('transaction search and content scroll survive return', async () => {
     const page = await session('transactions');

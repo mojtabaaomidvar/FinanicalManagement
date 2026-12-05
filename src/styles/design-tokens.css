@@ -244,9 +244,11 @@
   --page-gutter: var(--sp-4);
   --content-max: 1200px;
   --content-reading: 800px;
-  --navigation-height: 64px;
+  --navigation-content-height: 80px;
+  --navigation-height: calc(var(--navigation-content-height) + var(--app-viewport-covered-bottom, 0px));
+  --navigation-icon-size: calc(var(--sp-6) + var(--sp-1));
   --navigation-max: 520px;
-  --navigation-assistant-width: 56px;
+  --navigation-assistant-width: 64px;
   --navigation-offset: 8px;
   --header-safe-gap: var(--sp-5);
   --sheet-edge-gap: var(--sp-2);

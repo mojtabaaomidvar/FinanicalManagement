@@ -199,7 +199,7 @@ export function HubPage({
   const initial = (member?.name ?? "؟").trim().charAt(0);
 
   return (
-    <AppPage className={`page active hub-page${view === "sections" ? " home-sections-page" : ""}`}>
+    <AppPage showBack={view === "sections"} className={`page active hub-page${view === "sections" ? " home-sections-page" : ""}`}>
       <header className="hub-head">
         <div className="hub-id">
           <h1>{view === "sections" ? "بخش‌های خانه" : family?.name ?? "خانه‌ی من"}</h1>

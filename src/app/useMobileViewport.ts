@@ -25,6 +25,11 @@ export function useMobileViewport() {
       const canvasHeight = iosStandalone ? "100lvh" : "100dvh";
       root.style.setProperty("--app-viewport-height", fillCanvas ? canvasHeight : `${height}px`);
       root.style.setProperty("--app-viewport-top", fillCanvas ? "0px" : `${top}px`);
+      // Keep navigation labels above the part of the large iOS canvas that
+      // falls outside the visible viewport, while its surface still fills it.
+      const coveredBottom = fillCanvas && iosStandalone && normalScale
+        ? `max(0px, calc(100lvh - ${height + top}px))` : "0px";
+      root.style.setProperty("--app-viewport-covered-bottom", coveredBottom);
       // The visible viewport can already end above the browser's bottom area.
       // Reserve only the safe area still inside it, rather than adding it twice.
       const bottomGap = normalScale && !fillCanvas ? Math.max(0, root.clientHeight - height - top) : 0;
@@ -43,6 +48,7 @@ export function useMobileViewport() {
       document.removeEventListener("focusin", update); document.removeEventListener("focusout", update);
       root.style.removeProperty("--app-viewport-height"); root.style.removeProperty("--app-viewport-top");
       root.style.removeProperty("--app-viewport-bottom-gap");
+      root.style.removeProperty("--app-viewport-covered-bottom");
     };
   }, []);
   return keyboard;
