@@ -38,6 +38,7 @@ import { useOnline } from "@/shared/lib/useOnline";
 import { notificationOpeningKey } from "@/domain/notification/notification.opening";
 import { confirmOpening, mergeOpenings, readOpeningJournal, recordOpening } from "@/infrastructure/notificationOpeningJournal";
 import { summaryFailure, type OnlineSummarySource, type SummaryFailure } from "./summaryFailures";
+import { isFeatureDisabled } from "@/shared/lib/featureAccess";
 export type { OnlineSummarySource } from "./summaryFailures";
 
 const EMPTY_DOCUMENTS: HouseDocument[] = [];
@@ -50,6 +51,7 @@ export interface OnlineSummaryState {
   loading: boolean;
   failedSources: OnlineSummarySource[];
   failures?: SummaryFailure[];
+  disabledSources?: OnlineSummarySource[];
 }
 
 export interface NotificationsModel {
@@ -128,7 +130,7 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
   const onlineSummaryState = useMemo<OnlineSummaryState>(() => !summaryEligible
     ? { loading: false, failedSources: [] }
     : summarySnapshot?.scope === scope
-      ? { loading: summarySnapshot.loading, failedSources: summarySnapshot.failedSources, failures: summarySnapshot.failures }
+      ? { loading: summarySnapshot.loading, failedSources: summarySnapshot.failedSources, failures: summarySnapshot.failures, disabledSources: summarySnapshot.disabledSources }
       : { loading: true, failedSources: [] }, [summaryEligible, summarySnapshot, scope]);
   const requestVersion = useRef(0);
   const context = useRef({ scope, restricted });
@@ -169,12 +171,14 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
     }
     const failedSources: OnlineSummarySource[] = [];
     const failures: SummaryFailure[] = [];
+    const disabledSources: OnlineSummarySource[] = [];
     if (!silent) setSummarySnapshot({ scope, loading: true, failedSources: [] });
     const current = () => requestVersion.current === version
       && context.current.scope === scope && !context.current.restricted
       && (typeof navigator === "undefined" || navigator.onLine !== false);
     const failed = (source: OnlineSummarySource, error: unknown) => {
       if (!current()) return;
+      if (isFeatureDisabled(error)) { disabledSources.push(source); return; }
       failedSources.push(source);
       failures.push(summaryFailure(source, error));
     };
@@ -257,7 +261,7 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
         }
       })(),
     ]);
-    if (current()) setSummarySnapshot({ scope, loading: false, failedSources, failures });
+    if (current()) setSummarySnapshot({ scope, loading: false, failedSources, failures, disabledSources });
   }, [useCases, phase, role, member?.id, member?.status, member?.membershipState, family?.id, scope, restricted, openingScope]);
   useHouseholdRefresh(() => reload(true));
 

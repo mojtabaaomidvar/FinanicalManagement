@@ -104,8 +104,8 @@ try {
     assert.equal(await page.getByText('متقاضی عضویت نمونه', { exact: false }).count(), 0);
     await page.screenshot({ path: resolve(output, 'member-standalone.png'), animations: 'disabled' });
     const gap = await page.locator('.floating-access').evaluate(n => innerHeight - n.getBoundingClientRect().bottom);
-    assert.equal(gap, 8);
-    result.checks.push('member refresh excludes owner join requests; simulated standalone keeps nav edge8');
+    assert.equal(gap, 0);
+    result.checks.push('member refresh excludes owner join requests; simulated standalone attaches nav to bottom');
     await context.close();
   }
   assert.deepEqual(result.errors, []); assert.deepEqual(result.consoleErrors, []); assert.deepEqual(result.externalRequests, []);

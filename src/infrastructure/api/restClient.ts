@@ -31,6 +31,8 @@ const REST_ERROR_MAP: {
      می‌داند کدام‌یک رخ داده — نگاشتِ ثابتِ این‌سو ناچار دروغ می‌گفت. */
   keepServerMsg?: true;
 }[] = [
+  { re: /^FEATURE_DISABLED$/, code: "FEATURE_DISABLED", msg: "این بخش موقتاً توسط مدیر سامانه غیرفعال شده است؛ اطلاعات قبلی حفظ می‌شود." },
+  { re: /^FEATURE_READ_ONLY$/, code: "FEATURE_READ_ONLY", msg: "این بخش موقتاً فقط‌خواندنی است؛ تغییر شما هنوز روی سرور اعمال نشده است." },
   { re: /^(SYNC_CONFLICT|OFFLINE_CONFLICT|OPERATION_REUSED|OPERATION_CONFLICT|WALLET_CONFLICT|MEAL_SLOT_OCCUPIED|MEAL_REVIEW_REQUIRED|DISH_IN_USE)$/, code: "CONFLICT", msg: "این مورد تغییر کرده است؛ نسخهٔ سرور را بررسی کنید.", keepServerMsg: true },
   // نشست: UNAUTHORIZED/INVALID_TOKEN هم به SESSION_EXPIRED نگاشته می‌شوند تا ورود دوباره راه بیفتد
   {

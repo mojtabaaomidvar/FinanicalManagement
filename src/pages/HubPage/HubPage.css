@@ -117,7 +117,7 @@
 .home-loading-row > span:first-child { block-size: var(--sp-7); }
 
 /* صفحهٔ اصلی: آواتار لمس‌پذیر و موعدهای دو ستونی با خواندن راست‌به‌چپ. */
-.application-shell .hub-avatar { inline-size: var(--sp-8); block-size: var(--sp-8); border: 0; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-strong); }
+.application-shell .hub-avatar { inline-size: var(--sp-8); block-size: var(--sp-8); border: 0; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); }
 @media (min-width: 1024px) {
   .hub-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); padding: var(--sp-5); }
   .hub-overview > :is(.hub-overview-head, .hub-overview-status, .hub-overview-empty) { grid-column: 1 / -1; }

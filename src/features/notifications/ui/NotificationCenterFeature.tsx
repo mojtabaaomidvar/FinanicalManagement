@@ -84,7 +84,7 @@ export function NotificationCenterFeature({
   onOpenActivity?: (activityId: string) => void;
   onOpenCalendar?: (dateIso: string) => void;
 }) {
-  const { txs, events, cur, customCategories, bills, tasks, member, homeDataStatus, refreshData } = useApp();
+  const { txs, events, cur, customCategories, bills, tasks, member, homeDataStatus, refreshData, disabledFeatures = [] } = useApp();
   const refreshingRef = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -289,6 +289,9 @@ export function NotificationCenterFeature({
         <StatusBadge>{toFa(displayedItems.length)} یادآوری</StatusBadge>
       </div> : null}
       <p className="notifications-note">یادآوری‌های تاریخ‌دار فقط برای امروز و فردا نمایش داده می‌شوند.</p>
+      {disabledFeatures.length || m.onlineSummaryState?.disabledSources?.length ? <p className="notifications-note notifications-disabled" role="status">
+        بخش‌های غیرفعال‌شده توسط مدیر سامانه در یادآوری‌ها محاسبه نمی‌شوند؛ سایر بخش‌ها در دسترس‌اند.
+      </p> : null}
       {loading ? <p role="status" className="section-hint">در حال دریافت اعلان‌ها…</p> : null}
       {incomplete ? <div className="notifications-error" role="alert">
         <span>بخشی از اطلاعات اعلان‌ها دریافت نشد.</span>

@@ -89,9 +89,14 @@ try {
   assert.equal(centered, true);
   await capture('production-current-update-popup');
   await page.keyboard.press('Escape'); await updateDialog.waitFor({ state: 'hidden' });
-  await page.reload(); await page.locator('.floating-navigation').waitFor();
+  await page.reload(); await page.locator('.application-shell[data-navigation-hidden="true"]').waitFor();
+  assert.equal(await page.locator('.floating-navigation:visible').count(), 0);
   assert.equal(await updateDialog.count(), 0);
   pass('Production build automatically opens only current release notes once in a centered popup');
+  for (let step = 0; step < 4 && !await page.locator('.floating-navigation:visible').count(); step++) {
+    await page.getByRole('button', { name: 'بازگشت به صفحهٔ قبل', exact: true }).click();
+  }
+  await page.locator('.floating-navigation').waitFor();
   await page.locator('.floating-navigation').getByRole('button', { name: 'خانه', exact: true }).click();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.reload(); await page.waitForFunction(() => navigator.serviceWorker.controller !== null);

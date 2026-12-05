@@ -187,6 +187,9 @@
   --navigation-active: var(--accent-soft);
   --navigation-active-text: var(--accent-strong);
   --navigation-beam: rgb(16 185 129 / 25%);
+  --navigation-dock-shadow: 0 -3px 14px rgb(6 44 48 / 7%);
+  --navigation-relief-light: rgb(255 255 255 / 90%);
+  --navigation-relief-shade: rgb(13 27 42 / 18%);
   --tabbar-blur: var(--navigation-solid);
   --tabbar-glass: var(--navigation-bg);
   --tabbar-border: var(--navigation-line);
@@ -251,7 +254,7 @@
   --navigation-quick-gap: var(--sp-3);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --navigation-bottom: max(var(--navigation-offset), var(--safe-bottom));
+  --navigation-bottom: var(--safe-bottom);
   --navigation-clearance: calc(var(--navigation-height) + var(--navigation-bottom) + var(--navigation-quick-height) + var(--navigation-quick-gap) + var(--sp-4));
   --notification-unread-first: rgb(255 255 255 / 96%);
   --notification-unread-second: rgb(255 255 255 / 89%);
@@ -309,6 +312,9 @@
   --header-blur: rgb(11 24 29 / 92%);
   --navigation-bg: rgb(28 45 52 / 97%);
   --navigation-beam: rgb(110 231 183 / 30%);
+  --navigation-dock-shadow: 0 -3px 14px rgb(0 0 0 / 24%);
+  --navigation-relief-light: rgb(169 228 247 / 20%);
+  --navigation-relief-shade: rgb(0 0 0 / 40%);
   --navigation-solid: #1c2d34;
   --home-feature-bg: var(--palette-teal-1);
   --ambient-mint: rgb(94 190 151 / 6%);

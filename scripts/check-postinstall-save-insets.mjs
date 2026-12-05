@@ -43,7 +43,8 @@ try {
   });
   result.geometry = geometry;
   assert.equal(geometry.shell.top, 32); assert.equal(geometry.shell.bottom, 682);
-  assert.equal(geometry.shell.bottom - geometry.nav.bottom, 34); assert.equal(geometry.header.paddingTop, 67);
+  assert.equal(geometry.shell.bottom - geometry.nav.bottom, 0); assert.equal(geometry.header.paddingTop, 67);
+  assert.equal(await page.locator('.floating-access').evaluate(n => parseFloat(getComputedStyle(n).paddingBottom)), 34);
   result.checks.push('simulated safe top47/bottom34 and viewport offset32/height650: no duplicated nav inset');
   await navigate('accounts');
   await page.locator('.page-visit:not([hidden]) [role="button"][aria-label^="جزئیات "]').first().click();

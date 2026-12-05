@@ -56,6 +56,7 @@ class Server implements ShoppingOfflineTransport {
   loseNextReply = false;
   authRejected = false;
   taskForbidden = false;
+  policy: string | null = null;
   readonly receipts = new Map<string, OfflineMutationResult>();
   private requireConnection(): void {
     if (!this.online) throw { code: "NETWORK", message: "قطع" };
@@ -67,6 +68,7 @@ class Server implements ShoppingOfflineTransport {
   }
   async mutate(operation: OfflineMutation): Promise<OfflineMutationResult> {
     this.requireConnection();
+    if (this.policy) throw { code: this.policy, serverCode: this.policy, status: 503, message: "این بخش توسط مدیر محدود شده است." };
     if (this.taskForbidden && operation.kind.startsWith("task.")) {
       throw { code: "FORBIDDEN", serverCode: "TASK_FORBIDDEN", status: 403, message: "مجوز تغییر این کار را ندارید." };
     }
@@ -155,6 +157,23 @@ async function setup(storage = new PersistentMemory(), server = new Server()) {
 }
 
 describe("encrypted outbox orchestration", () => {
+  it.each(["FEATURE_DISABLED", "FEATURE_READ_ONLY"])("retains a %s rejected write for review without making the whole app offline", async code => {
+    const { engine, server } = await setup();
+    server.online = false;
+    await engine.mutate("inventory.adjust", inventoryId, { delta: 1 });
+    const queued = (await engine.readState()).pending[0].operation;
+    server.online = true; server.policy = code; server.data.inventory = [];
+    const state = await engine.sync();
+    expect(state.offline).toBe(false);
+    expect(state.pending[0].operation).toEqual(queued);
+    expect(state.issues[0].kind).toBe("failed");
+    expect(state.view.inventory).toEqual([]);
+    expect(server.applied).toBe(0);
+    server.policy = null;
+    await engine.sync();
+    expect(server.applied).toBe(0);
+    expect((await engine.readState()).pending[0].operation).toEqual(queued);
+  });
   it("persists custom category across projection and encrypted reload", async () => {
     const { engine, storage, server } = await setup();
     server.online = false;

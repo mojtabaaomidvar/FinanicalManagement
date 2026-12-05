@@ -19,6 +19,8 @@ export type AppErrorCode =
   | "INVALID_SMS"
   | "NOT_FOUND"
   | "FORBIDDEN"
+  | "FEATURE_DISABLED"
+  | "FEATURE_READ_ONLY"
   | "CATEGORY_IN_USE"
   | "CANNOT_REMOVE_OWNER"
   | "NOT_CONFIGURED"

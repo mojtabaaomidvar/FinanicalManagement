@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-05",
+  "request": "KY-032",
+  "baseline": "b619f45646b0223faff058141f3680d297c17db5",
+  "passed": true,
+  "preview_build_id": "KY032-dev-1dd9bec8d589",
+  "preview_source_hash": "1dd9bec8d58949997e766b244f078d2ccc2ab7bd9795f4b73978fe79d66948f5",
+  "preview_sha256": "b949e15996911ec290b7e0cfabada87942262f040d15db7e0ceb0456da54b33c",
+  "preview_path": "prototypes/docked-nav-feature-access/khaneyar-KY032-dev-1dd9bec8d589.html",
+  "source_hash_verified_files": 623,
+  "prior_validation": "docs/docked-nav-feature-access-validation.json",
+  "prior_preview_build_id": "KY032-dev-de62e9f6a02c",
+  "prior_artifacts": ".local-test/docked-nav/prior-de62e9",
+  "changed_files_sha256": {
+    "scripts/check-docked-nav-feature-access.mjs": "608803c066edbe7e33be68d1c2d76a8156e6a48d0673b516f584d17ae721868b",
+    "scripts/check-postinstall-navigation.mjs": "ac445eb4b6fdd3d74802b58fcefb442837c7b6389062006476068fda6e371926",
+    "src/styles/design-tokens.css": "b930893ba9dde2068e993d42853a547f2f0c29b4657f3446bd273de13fd76a28",
+    "src/widgets/quick-actions/FloatingNavigation.css": "9fa2a39784d761dbfa69589de3a8ef82f78cd0bc9bcab4bf30a5344a5dc210e7"
+  },
+  "application_change": "Only two CSS files changed since the prior verified preview: static dock rim, gradient, upward shadow and icon relief. All prior application logic, texts and data protections match the prior file hashes.",
+  "build": "Completed TypeScript/Vite/PWA build recovered from prior session sh_24498c6c4001okwPhiZc8A42d8; 6462 editable texts passed. Existing bundle-size warning retained. Exact preview source and bytes freshly verified without rebuilding.",
+  "browser_reports_directory": ".local-test/postinstall/spotlight",
+  "browser_reports": {
+    "navigation-result.json": {
+      "groups": 23,
+      "sha256": "0d96b1e90cc8ab2683b3af8bf85e1a26d2411cc052326ac52ba03ecc88bc6041"
+    },
+    "docked-feature-access-result.json": {
+      "groups": 11,
+      "sha256": "08b2363deec5f5e70f74c7286720dffd259686a698fd8be8751a1ed6eba9cab5"
+    }
+  },
+  "corrected_check": "Initial dark capture became light after settings applied the fixture profile theme. First outputs retained in .local-test/docked-nav/depth-first-theme-run. Both browser setups now choose the actual appearance radio and assert the resolved theme. All 34 groups rerun successfully on the same preview; application source unchanged by this test correction.",
+  "final_screenshots_sha256": {
+    "docked-390-light.png": "ced7fa06cd548892ec4f0e2605d9f469bd1aad575953fdf7b67109de777aa0fe",
+    "docked-390-dark.png": "d262c369267305d2bcea8aa092d78071443ce982cf7441cee3ed0324ee057bfe"
+  },
+  "initial_incorrect_dark_sha256": "df88519e69ddac7ef7bdd90aaedc787109569b8537a3ace2df50743cb3e8f9c1",
+  "desktop_delivery": {
+    "opened": true,
+    "tab": "tab_317dc578-102a-4f4f-b316-be2f602fe6dc",
+    "fixture_observed": true,
+    "actual_settings_theme_selection": ["dark", "light"],
+    "avatar_border_radius": "50%",
+    "dock_to_shell_bottom_delta_px": 0.000016,
+    "theme_gradient_shadow_and_active_icon_filter_observed": true,
+    "console_errors": 0
+  },
+  "checks_not_rerun": "1058 application tests, 147 copy-editor tests, four save/inset groups, five state groups and four production/offline browser groups belong to the prior verified preview. They are retained as earlier evidence; no new execution claimed for this CSS-only finish.",
+  "limits": [
+    "Physical phone execution and owner visual acceptance remain unobserved.",
+    "Authenticated production failure remains uninspected; prior isolated disabled-feature verification is preserved.",
+    "Separate button/settings/refresh work remains unmerged; coordinate before a future release."
+  ],
+  "published": false,
+  "installed": false
+}

@@ -18,7 +18,11 @@ async function load(width, height, theme, touch = true, motion = 'reduce') {
   await page.waitForFunction(() => window.__COPY_PREVIEW_OBSERVED__ === true);
   await page.locator('.application-shell').waitFor();
   await page.waitForFunction(() => !document.body.textContent.includes('در حال دریافت اطلاعات خانه…'));
-  await page.evaluate(theme => { document.documentElement.dataset.theme = theme; document.documentElement.classList.toggle('dark', theme === 'dark'); }, theme);
+  await page.getByRole('button', { name: 'پروفایل و تنظیمات', exact: true }).click();
+  await page.getByRole('radio', { name: theme === 'dark' ? 'تیره' : 'روشن', exact: true }).click();
+  await page.waitForFunction(theme => document.documentElement.dataset.theme === theme, theme);
+  await go(page, 'hub');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme);
   return { page, context };
 }
 async function paint(page, name) {
@@ -48,6 +52,7 @@ try {
     const { page, context } = await load(width, 844, theme, width < 768);
     for (const [index, route] of ['hub', 'sections', 'notifications'].entries()) {
       if (index) { await page.locator('.floating-navigation button').nth(index).click(); await current(page, route); }
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme);
       await paint(page, `nav-${width}-${theme}-${route}`);
       await beam(page, index, width);
     }
@@ -61,17 +66,19 @@ try {
     assert.equal(await nav.locator('.navigation-spotlight').evaluate(n => getComputedStyle(n).transitionDuration), '0.2s, 0.14s');
     await nav.locator('button').nth(2).hover(); await paint(page, 'desktop-hover');
     const hovered = await nav.evaluate(n => {
-      const a = n.querySelector('.navigation-spotlight').getBoundingClientRect(), b = n.querySelectorAll('button')[2].getBoundingClientRect();
-      return { delta: Math.abs(a.x + a.width / 2 - b.x - b.width / 2), current: n.querySelector('button[aria-current]').textContent };
+      const a = n.querySelector('.navigation-spotlight').getBoundingClientRect(), b = n.querySelector('button[aria-current]').getBoundingClientRect();
+      return { delta: Math.abs(a.x + a.width / 2 - b.x - b.width / 2), current: n.querySelector('button[aria-current]').textContent,
+        hoverBackground: getComputedStyle(n.querySelectorAll('button')[2]).backgroundColor };
     });
     assert.ok(hovered.delta < 1); assert.equal(hovered.current, 'خانه');
+    assert.equal(hovered.hoverBackground, 'rgba(0, 0, 0, 0)');
     await page.mouse.move(1, 1); await nav.locator('button').first().focus();
     await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); await current(page, 'sections');
     await paint(page, 'desktop-keyboard'); await beam(page, 1, 1440, false);
     await page.evaluate(() => history.back()); await current(page, 'hub');
     await paint(page, 'desktop-back'); await beam(page, 0, 1440, false);
     await go(page, 'accounts'); await paint(page, 'desktop-subsection'); await beam(page, 1, 1440, false);
-    result.checks.push('mouse hover previews without routing; keyboard activation instant; Back and nested section keep route marker');
+    result.checks.push('inactive hover adds no halo and keeps selected Spotlight; keyboard, Back and nested section retain correct marker');
     await context.close();
   }
   for (const theme of ['light', 'dark']) {
@@ -84,7 +91,7 @@ try {
       return { contentBottom: r.bottom, controlsTop: document.querySelector('.floating-quick-zone').getBoundingClientRect().top, navBottom: nav.getBoundingClientRect().bottom, height: innerHeight, overflow: document.documentElement.scrollWidth };
     });
     assert.ok(geometry.contentBottom <= geometry.controlsTop + 1, JSON.stringify(geometry));
-    assert.ok(geometry.navBottom <= geometry.height - 7); assert.ok(geometry.overflow <= 844);
+    assert.equal(geometry.navBottom, geometry.height); assert.ok(geometry.overflow <= 844);
     await page.getByRole('button', { name: 'افزودن سریع', exact: true }).click();
     await page.locator('#quick-add-menu').getByRole('button', { name: 'کار خانه', exact: true }).click();
     await page.locator('.modal-overlay').waitFor(); assert.equal(await page.locator('.floating-access:visible').count(), 0);

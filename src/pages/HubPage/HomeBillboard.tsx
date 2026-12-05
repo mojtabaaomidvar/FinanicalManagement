@@ -16,12 +16,13 @@ const sections: { id: BillboardSection; label: string; icon: string }[] = [
   { id: "dues", label: "موعدها", icon: "i-clock" },
 ];
 
-export function HomeBillboard({ wallets, budget, dues, currency, loading, incomplete, financialLoading = loading, financialIncomplete = incomplete, offline,
+export function HomeBillboard({ wallets, budget, dues, currency, loading, incomplete, financialLoading = loading, financialIncomplete = incomplete, offline, disabledFeatures = [],
   onTransaction, onAccounts, onBudgets, onDues, onRetry }: {
    wallets: { count: number; balance: string | null; status?: "ready" | "loading" | "error"; reconciled?: boolean }; budget: { limit: number; spent: string };
   dues: { overdue: number; today: number; upcoming: number }; currency: string;
    loading: boolean; incomplete: boolean; offline: boolean;
-   financialLoading?: boolean; financialIncomplete?: boolean;
+    financialLoading?: boolean; financialIncomplete?: boolean;
+    disabledFeatures?: readonly string[];
   onTransaction: (type: TxType) => void; onAccounts: () => void; onBudgets: () => void;
   onDues: () => void; onRetry: () => void;
 }) {
@@ -135,7 +136,10 @@ export function HomeBillboard({ wallets, budget, dues, currency, loading, incomp
          // successful wallet or budget snapshot.
          const cardLoading = active === "dues" ? loading : financialLoading;
          const cardIncomplete = active === "dues" ? incomplete : financialIncomplete;
-         const unavailable = cardLoading || cardIncomplete || offline;
+          const featureDisabled = active === "transaction" ? disabledFeatures.includes("transactions")
+            : active === "wallets" ? disabledFeatures.includes("accounts")
+              : active === "budget" ? disabledFeatures.includes("budgets") || disabledFeatures.includes("transactions") : false;
+          const unavailable = cardLoading || cardIncomplete || offline || featureDisabled;
         return <div key={active} className={`home-billboard-stage is-${active}`} data-billboard-card={active}
           data-billboard-layer={front ? "front" : behind ? "underneath" : "hidden"} role="group"
           aria-label={section.label} aria-hidden={!front} ref={element => element?.toggleAttribute("inert", !front)}
@@ -188,18 +192,19 @@ export function HomeBillboard({ wallets, budget, dues, currency, loading, incomp
         <HomeBillboardArt section={active} />
       </div>
       {unavailable ? <div className="home-billboard-status" role="status">
-        <span>{offline ? active === "dues" ? "موعدهای آفلاین شامل کارهای خانه است." : "اطلاعات مالی با اتصال به اینترنت در دسترس است."
+        <span>{featureDisabled ? "این بخش موقتاً توسط مدیر سامانه غیرفعال است؛ اطلاعات قبلی حفظ می‌شود."
+          : offline ? active === "dues" ? "موعدهای آفلاین شامل کارهای خانه است." : "اطلاعات مالی با اتصال به اینترنت در دسترس است."
           : cardLoading ? "در حال دریافت اطلاعات خانه…" : "بخشی از اطلاعات خانه دریافت نشد."}</span>
-        {!offline && !cardLoading && cardIncomplete ? <button type="button" onClick={onRetry}>تلاش دوباره</button> : null}
+        {!offline && !cardLoading && (cardIncomplete || featureDisabled) ? <button type="button" onClick={onRetry}>{featureDisabled ? "بررسی دوباره" : "تلاش دوباره"}</button> : null}
       </div> : null}
       <div className="home-billboard-actions">
         {active === "transaction" ? <>
-          <button type="button" className="home-billboard-primary" disabled={offline} onClick={() => onTransaction("expense")}>
+          <button type="button" className="home-billboard-primary" disabled={offline || featureDisabled} onClick={() => onTransaction("expense")}>
             <Icon name="i-plus" size={18} />ثبت هزینه</button>
-          <button type="button" className="home-billboard-secondary" disabled={offline} onClick={() => onTransaction("income")}>ثبت درآمد</button>
-          <button type="button" className="home-billboard-transfer" disabled={offline} onClick={() => onTransaction("transfer")}>
+          <button type="button" className="home-billboard-secondary" disabled={offline || featureDisabled} onClick={() => onTransaction("income")}>ثبت درآمد</button>
+          <button type="button" className="home-billboard-transfer" disabled={offline || featureDisabled} onClick={() => onTransaction("transfer")}>
             <Icon name="i-swap" size={18} /><span>انتقال</span></button>
-        </> : <button type="button" className="home-billboard-primary" disabled={offline && active !== "dues"}
+        </> : <button type="button" className="home-billboard-primary" disabled={featureDisabled || offline && active !== "dues"}
           onClick={active === "wallets" ? onAccounts : active === "budget" ? onBudgets : onDues}>
           {active === "wallets" ? unavailable || wallets.count ? "مشاهدهٔ کیف‌پول‌ها" : "ساخت کیف‌پول نقدی"
             : active === "budget" ? "مشاهدهٔ بودجه‌ها" : "مشاهدهٔ موعدها"}<Icon name="i-arrow-l" size={17} /></button>}

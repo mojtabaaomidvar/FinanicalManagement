@@ -508,7 +508,7 @@ function MainShell({
 
   return (
     <PageNavigationContext.Provider value={{ back: onBack, canBack }}>
-    <div className={`application-shell${keyboard ? " keyboard-open" : ""}`}>
+    <div className={`application-shell${keyboard ? " keyboard-open" : ""}`} data-navigation-hidden={route === "settings" || undefined}>
       {accessibleVisits.map(pageRoute => <PageActivityContext.Provider key={pageRoute} value={pageRoute === route}>
       <ModuleTheme tone={moduleToneForRoute(pageRoute)} className="page-visit" data-route={pageRoute} hidden={pageRoute !== route} {...(pageRoute !== route ? { inert: "" } : {})}>
       {(() => { const route = pageRoute; return <>
@@ -635,7 +635,7 @@ function MainShell({
         sectionActive={route !== "hub" && route !== "notifications"}
         onQuickAdd={quickAdd}
         onSections={() => nav("sections")} notifications={route === "notifications"} count={notif.count}
-        onNotifications={() => nav("notifications")} hidden={form.open || pendingSms.open || assistant.open}
+        onNotifications={() => nav("notifications")} hidden={route === "settings" || form.open || pendingSms.open || assistant.open}
         onAssistant={() => { if (!form.open && !form.busy && !pendingSms.open) assistant.show(route); }} />
       <ModuleToneContext.Provider value="teal"><HouseholdAssistant model={assistant} offline={restricted} lists={shoppingLists} members={members}
         onChanged={async () => { await bumpRefresh(); await notif.reload(); }}
