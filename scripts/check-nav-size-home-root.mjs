@@ -50,8 +50,14 @@ async function measure(page) {
   return page.evaluate(() => {
     const rect = node => { const r = node.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height, width: r.width }; };
     const dock = document.querySelector('.floating-access'), nav = document.querySelector('.floating-navigation');
-    const controls = document.querySelector('.floating-access-controls'), glass = getComputedStyle(controls, '::before');
+    const controls = document.querySelector('.floating-access-controls'), glass = getComputedStyle(nav);
+    const assistant = document.querySelector('.floating-assistant'), a = assistant.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    const assistantStyle = getComputedStyle(assistant), canvas = document.createElement('canvas'); canvas.width = 1; canvas.height = 1;
+    const ctx = canvas.getContext('2d'); ctx.fillStyle = assistantStyle.backgroundColor; ctx.fillRect(0, 0, 1, 1);
     return { shell: rect(document.querySelector('.application-shell')), dock: rect(dock), nav: rect(nav), controls: rect(controls),
+      assistant: rect(assistant), assistantBackground: [...ctx.getImageData(0, 0, 1, 1).data],
+      gap: n.left - a.right, gapHit: document.elementFromPoint((n.left + a.right) / 2, n.top + n.height / 2)?.closest('.floating-access')?.className ?? null,
+      commonBackground: getComputedStyle(controls).backgroundColor, commonFilter: getComputedStyle(controls).backdropFilter,
       offset: parseFloat(getComputedStyle(dock).bottom), radius: parseFloat(glass.borderRadius), blur: glass.backdropFilter,
       webkitBlur: glass.webkitBackdropFilter, glassBackground: glass.backgroundColor, shadow: glass.boxShadow,
       padding: parseFloat(getComputedStyle(dock).paddingBottom), visibleBottom: visualViewport.height + visualViewport.offsetTop,
@@ -67,9 +73,13 @@ function verifyGeometry(row, visibleBottom = row.shell.bottom) {
   assert.equal(row.nav.height, 80);
   assert.ok(visibleBottom - row.controls.bottom >= 11.5, JSON.stringify(row));
   assert.ok(row.controls.left >= row.shell.left + 16 && row.controls.right <= row.shell.right - 16);
-  assert.ok(row.controls.width <= 520); assert.equal(row.radius, 32);
-  assert.match(row.blur || row.webkitBlur, /blur\(24px\)/); assert.notEqual(row.shadow, 'none');
+  assert.ok(row.controls.width <= 520); assert.ok(row.radius >= row.nav.height / 2);
+  assert.match(row.blur || row.webkitBlur, /blur\(10px\)/); assert.match(row.shadow, /inset/);
   assert.match(row.glassBackground, /rgba\(/);
+  assert.equal(row.gap, 12); assert.equal(row.gapHit, null);
+  assert.equal(row.commonBackground, 'rgba(0, 0, 0, 0)'); assert.equal(row.commonFilter, 'none');
+  assert.equal(row.assistant.width, 64); assert.equal(row.assistant.height, 80);
+  assert.ok(row.assistantBackground[2] > row.assistantBackground[0] + 25 && row.assistantBackground[0] > row.assistantBackground[1] + 25, JSON.stringify(row.assistantBackground));
   for (const item of row.items) {
     assert.ok(item.box.width >= 44 && item.box.height >= 44, JSON.stringify(item));
     assert.equal(item.icon.width, 28); assert.equal(item.icon.height, 28);
@@ -96,7 +106,7 @@ try {
       assert.ok(clearance.last <= clearance.add + 1, JSON.stringify(clearance));
       await scroller.evaluate(node => { node.scrollTop = 0; }); await frame(page);
       if (width === 390) await screenshot(page, `home-nav-${theme}`);
-      result.checks.push(`${width}x${height}/${theme}: rounded translucent floating80px nav,24px blur,28px icons,full labels,last content reachable and home has no Back`);
+      result.checks.push(`${width}x${height}/${theme}: clear glossy80px capsule/10px backdrop blur,independent purple assistant/12px clickable gap,28px icons,full labels,reachable content,no home Back`);
     } finally { await context.close(); }
   }
   for (const theme of ['light', 'dark']) {
