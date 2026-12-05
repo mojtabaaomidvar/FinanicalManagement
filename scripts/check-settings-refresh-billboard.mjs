@@ -31,12 +31,13 @@ async function dispatchPull(page, { x = 160, endX = x, startY = 120, endY = 190,
     const id = 712;
     const filler = startScrollTop > 0 ? document.createElement('div') : null;
     if (filler) { filler.style.blockSize = '1200px'; scroller.append(filler); }
-    const touch = (clientX, clientY) => new Touch({ identifier: id, target: indicator, clientX, clientY, screenX: clientX, screenY: clientY });
+    const target = scroller.querySelector('.notifications-overview, .notifications-note');
+    const touch = (clientX, clientY) => new Touch({ identifier: id, target, clientX, clientY, screenX: clientX, screenY: clientY });
     const fire = (type, clientX, clientY, touches) => {
       const point = touch(clientX, clientY);
       const changedTouches = type === 'touchend' ? [point] : [point];
       const event = new TouchEvent(type, { bubbles: true, cancelable: type === 'touchmove', touches, changedTouches });
-      indicator.dispatchEvent(event);
+      target.dispatchEvent(event);
       return event;
     };
     scroller.scrollTop = startScrollTop;
@@ -44,11 +45,11 @@ async function dispatchPull(page, { x = 160, endX = x, startY = 120, endY = 190,
     fire('touchstart', x, startY, [first]);
     const moved = touch(endX, endY);
     const moveEvent = new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [moved], changedTouches: [moved] });
-    indicator.dispatchEvent(moveEvent);
+    target.dispatchEvent(moveEvent);
     const ready = indicator.dataset.pulling ?? null;
     const scrollTopAfterMove = scroller.scrollTop;
     const ended = touch(endX, endY);
-    indicator.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: false, touches: [], changedTouches: [ended] }));
+    target.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: false, touches: [], changedTouches: [ended] }));
     filler?.remove();
     scroller.scrollTop = 0;
     return { prevented: moveEvent.defaultPrevented, ready, scrollTopAfterMove, indicator: indicator.dataset.refreshing ?? null };
@@ -91,7 +92,9 @@ try {
     const button = document.querySelector('.notifications-page .notifications-refresh-action');
     return button && !button.disabled;
   });
-  assert.equal(await refreshButton.innerText(), 'تازه‌سازی');
+   assert.equal(await refreshButton.textContent(), 'تازه‌سازی…');
+   assert.equal(await page.locator('[data-pull-refresh-indicator]').evaluate(node => node.getBoundingClientRect().height), 0,
+     'idle refresh leaves no visible row or reserved space');
   assert.equal(await page.locator('.notifications-page .page-scroll [data-pull-refresh-indicator]').count(), 1);
   await page.evaluate(() => {
     const original = window.fetch.bind(window);
@@ -117,14 +120,15 @@ try {
     const scroller = document.querySelector('.notifications-page .page-scroll');
     if (!indicator || !scroller || typeof Touch !== 'function') throw new Error('Pull indicator unavailable');
     scroller.scrollTop = 0;
-    const point = y => new Touch({ identifier: 713, target: indicator, clientX: 160, clientY: y, screenX: 160, screenY: y });
+     const target = scroller.querySelector('.notifications-overview, .notifications-note');
+     const point = y => new Touch({ identifier: 713, target, clientX: 160, clientY: y, screenX: 160, screenY: y });
     const start = point(100);
-    indicator.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [start], changedTouches: [start] }));
+     target.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [start], changedTouches: [start] }));
     const end = point(182);
     const move = new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [end], changedTouches: [end] });
-    indicator.dispatchEvent(move);
+     target.dispatchEvent(move);
     const ready = indicator.dataset.pulling;
-    indicator.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: false, touches: [], changedTouches: [end] }));
+     target.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: false, touches: [], changedTouches: [end] }));
     return { ready, prevented: move.defaultPrevented };
   });
   assert.equal(refreshStarted.ready, 'ready');
@@ -132,12 +136,14 @@ try {
   await page.waitForFunction(() => window.__pullRefreshRequests.length >= 2);
   assert.ok(await refreshButton.getAttribute('type') === 'button');
   await page.waitForFunction(() => !document.querySelector('.notifications-refresh-action')?.disabled);
-  await refreshButton.focus();
+   await refreshButton.focus();
+   assert.ok(await page.locator('[data-pull-refresh-indicator]').evaluate(node => node.getBoundingClientRect().height) >= 44,
+     'keyboard focus reveals an accessible non-gesture alternative');
   const beforeKeyboard = await page.evaluate(() => window.__pullRefreshRequests.length);
   await page.keyboard.press('Enter');
   await page.waitForFunction(count => window.__pullRefreshRequests.length > count, beforeKeyboard);
   await page.waitForFunction(() => !document.querySelector('.notifications-refresh-action')?.disabled);
-  result.checks.push('notifications: top plain refresh action supports pull direction/threshold/top guard and keyboard; no footer button or pull instruction');
+   result.checks.push('notifications: hidden idle refresh supports pull direction/threshold/top guard and focus-only keyboard alternative; no footer button or pull instruction');
   await context.close();
 
   for (const width of [320, 390, 768, 1440]) for (const theme of ['light', 'dark']) {
@@ -191,31 +197,58 @@ try {
     await navigate(billboardPage, 'notifications');
     const measureRefresh = async () => billboardPage.locator('[data-pull-refresh-indicator]').evaluate(node => {
       const button = node.querySelector('button'), overview = document.querySelector('.notifications-overview');
-      const row = node.getBoundingClientRect(), action = button.getBoundingClientRect(), next = overview.getBoundingClientRect();
+      const nextNode = overview ?? document.querySelector('.notifications-note');
+      const row = node.getBoundingClientRect(), action = button.getBoundingClientRect(), next = nextNode.getBoundingClientRect();
       const style = getComputedStyle(button);
-      return { rowBottom: row.bottom, actionTop: action.top, actionBottom: action.bottom, overviewTop: next.top,
-        position: getComputedStyle(node).position, transform: getComputedStyle(node).transform,
-        background: style.backgroundColor, border: parseFloat(style.borderTopWidth), shadow: style.boxShadow,
-        text: button.textContent, height: action.height, disabled: button.disabled };
-    });
-    const assertSeparate = bounds => {
-      assert.ok(bounds.actionBottom <= bounds.overviewTop && bounds.rowBottom <= bounds.overviewTop, JSON.stringify(bounds));
-      assert.equal(bounds.position, 'static'); assert.equal(bounds.transform, 'none');
-      assert.equal(bounds.background, 'rgba(0, 0, 0, 0)'); assert.equal(bounds.border, 0); assert.equal(bounds.shadow, 'none');
-      assert.equal(bounds.text, 'تازه‌سازی'); assert.ok(bounds.height >= 44);
-    };
-    assertSeparate(await measureRefresh());
-    await billboardPage.evaluate(() => {
-      const indicator = document.querySelector('[data-pull-refresh-indicator]');
-      const point = y => new Touch({ identifier: 714, target: indicator, clientX: 150, clientY: y, screenX: 150, screenY: y });
-      const first = point(120), end = point(205);
-      indicator.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [first], changedTouches: [first] }));
-      indicator.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [end], changedTouches: [end] }));
-    });
+       return { rowTop: row.top, rowHeight: row.height, rowBottom: row.bottom, actionTop: action.top, actionBottom: action.bottom, overviewTop: next.top,
+         position: getComputedStyle(node).position, transform: getComputedStyle(node).transform,
+         background: style.backgroundColor, border: parseFloat(style.borderTopWidth), shadow: style.boxShadow,
+         text: button.textContent, height: action.height, disabled: button.disabled, clip: style.clipPath, pointer: style.pointerEvents,
+         hasOverview: Boolean(overview), margin: parseFloat(getComputedStyle(node).marginBlockEnd) };
+     });
+      const assertSeparate = bounds => {
+       result.lastRefreshGeometry = bounds;
+       assert.ok(bounds.actionBottom <= bounds.overviewTop && bounds.rowBottom <= bounds.overviewTop, JSON.stringify(bounds));
+       assert.equal(bounds.position, 'relative'); assert.equal(bounds.transform, 'none');
+       assert.equal(bounds.background, 'rgba(0, 0, 0, 0)'); assert.equal(bounds.border, 0); assert.equal(bounds.shadow, 'none');
+       assert.equal(bounds.text, 'تازه‌سازی…'); assert.ok(bounds.height >= 44, JSON.stringify(bounds)); assert.ok(bounds.rowHeight >= 44, JSON.stringify(bounds));
+       assert.equal(bounds.clip, 'none'); assert.equal(bounds.pointer, 'auto');
+     };
+     const assertCollapsed = bounds => {
+       assert.equal(bounds.rowHeight, 0, JSON.stringify(bounds));
+       assert.equal(bounds.margin, 0, 'idle refresh leaves no reserved margin');
+       if (bounds.hasOverview) assert.equal(bounds.rowTop, bounds.overviewTop, 'idle refresh leaves no gap above content');
+       assert.notEqual(bounds.clip, 'none'); assert.equal(bounds.pointer, 'none');
+     };
+     assertCollapsed(await measureRefresh());
+     if (width === 390) {
+       const path = resolve(artifactDir, `notifications-idle-${theme}.png`);
+       await billboardPage.screenshot({ path, animations: 'disabled' }); result.screenshots.push(path);
+     }
+     await billboardPage.evaluate(() => {
+       const indicator = document.querySelector('[data-pull-refresh-indicator]');
+       const target = document.querySelector('.notifications-overview');
+       const point = y => new Touch({ identifier: 714, target, clientX: 150, clientY: y, screenX: 150, screenY: y });
+       const first = point(120), end = point(205);
+       target.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [first], changedTouches: [first] }));
+       target.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [end], changedTouches: [end] }));
+     });
     assert.equal(await billboardPage.locator('[data-pull-refresh-indicator]').getAttribute('data-pulling'), 'ready');
-    assertSeparate(await measureRefresh());
-    await billboardPage.evaluate(() => {
-      const nativeFetch = window.fetch.bind(window);
+     assertSeparate(await measureRefresh());
+     await billboardPage.locator('.notifications-overview').dispatchEvent('touchcancel');
+     assertCollapsed(await measureRefresh());
+     await dispatchPull(billboardPage, { startY: 100, endY: 130 });
+     assertCollapsed(await measureRefresh());
+     await billboardPage.evaluate(() => {
+       const target = document.querySelector('.notifications-overview');
+       const point = y => new Touch({ identifier: 714, target, clientX: 150, clientY: y, screenX: 150, screenY: y });
+       const first = point(120), end = point(205);
+       target.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [first], changedTouches: [first] }));
+       target.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [end], changedTouches: [end] }));
+     });
+     await billboardPage.evaluate(() => {
+       const nativeFetch = window.fetch.bind(window);
+       window.__nativeRefreshFetch = nativeFetch;
       window.__refreshCalls = 0;
       let release;
       const held = new Promise(done => { release = done; });
@@ -228,8 +261,9 @@ try {
         return nativeFetch(input, init);
       };
       const indicator = document.querySelector('[data-pull-refresh-indicator]');
-      const end = new Touch({ identifier: 714, target: indicator, clientX: 150, clientY: 205, screenX: 150, screenY: 205 });
-      indicator.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [end] }));
+       const target = document.querySelector('.notifications-overview');
+       const end = new Touch({ identifier: 714, target, clientX: 150, clientY: 205, screenX: 150, screenY: 205 });
+       target.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [end] }));
     });
     await billboardPage.waitForFunction(() => document.querySelector('[data-pull-refresh-indicator]')?.dataset.refreshing === 'true');
     assertSeparate(await measureRefresh());
@@ -241,11 +275,22 @@ try {
       const path = resolve(artifactDir, `notifications-refresh-${theme}.png`);
       await billboardPage.screenshot({ path, animations: 'disabled' }); result.screenshots.push(path);
     }
-    await billboardPage.evaluate(() => window.__releaseRefresh());
-    await billboardPage.waitForFunction(() => !document.querySelector('.notifications-refresh-action')?.disabled);
-    assertSeparate(await measureRefresh());
+     await billboardPage.evaluate(() => window.__releaseRefresh());
+     await billboardPage.waitForFunction(() => !document.querySelector('.notifications-refresh-action')?.disabled);
+     await billboardPage.waitForFunction(() => !document.querySelector('[data-pull-refresh-indicator]')?.hasAttribute('data-refreshing'));
+     assertCollapsed(await measureRefresh());
+      await billboardPage.evaluate(() => {
+        window.fetch = (input, init) => String(input instanceof Request ? input.url : input).includes('/api/v1/')
+          ? Promise.resolve(new Response(JSON.stringify({ error: 'SERVER', message: 'Synthetic refresh failure' }),
+            { status: 503, headers: { 'Content-Type': 'application/json' } })) : window.__nativeRefreshFetch(input, init);
+      });
+     await dispatchPull(billboardPage, { startY: 100, endY: 190 });
+      await billboardPage.waitForFunction(() => document.querySelector('.notifications-refresh-action')?.getAttribute('aria-busy') !== 'true'
+        && !document.querySelector('[data-pull-refresh-indicator]')?.hasAttribute('data-refreshing'));
+     assertCollapsed(await measureRefresh());
+     assert.ok(await billboardPage.locator('.notifications-error').count(), 'failed refresh retains an explicit retry state');
     assert.equal(await billboardPage.locator('.notifications-refresh-button').count(), 0);
-    result.checks.push(`${width}/${theme}: plain top refresh never overlaps overview/cards while idle/pulling/loading; footer absent; no duplicate refresh`);
+     result.checks.push(`${width}/${theme}: no idle refresh/space; pull and loading reveal plain non-overlapping text; cancel/short/success/failure hide it; footer absent; no duplicate refresh`);
     await responsive.close();
   }
   assert.deepEqual(result.errors, []);

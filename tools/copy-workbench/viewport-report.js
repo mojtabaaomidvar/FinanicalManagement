@@ -51,9 +51,9 @@
       keyboard: shell?.classList.contains('keyboard-open') === true,
     };
     const end = data.bounds.controls?.bottom;
-    data.gaps = end == null ? null : { toWindow: innerHeight - end, toDocument: root.clientHeight - end, toDvh: cssHeight.dvh - end, toFixedCanvas: fixedCanvas.bottom - end, toScreen: screen.height - end };
+    data.gaps = end == null ? null : { toWindow: innerHeight - end, toDocument: root.clientHeight - end, toDvh: cssHeight.dvh - end, toLvh: cssHeight.lvh - end, toFixedCanvas: fixedCanvas.bottom - end, toScreen: screen.height - end };
     const installed = Object.values(data.installed).slice(0, 3).some(Boolean);
-    panel.querySelector('[data-summary]').textContent = `ساخت: ${data.build} · ${installed ? 'اجرا از آیکون' : 'اجرا در مرورگر'} · ارتفاع صفحه: ${innerHeight} · ارتفاع قاب: ${data.bounds.shell?.height ?? '—'} · فاصله تا انتهای قاب ثابت: ${data.gaps?.toFixedCanvas ?? '—'}`;
+    panel.querySelector('[data-summary]').textContent = `ساخت: ${data.build} · ${installed ? 'اجرا از آیکون' : 'اجرا در مرورگر'} · ارتفاع صفحه: ${innerHeight} · ارتفاع قاب: ${data.bounds.shell?.height ?? '—'} · فاصله تا انتهای نمای بزرگ: ${data.gaps?.toLvh ?? '—'}`;
     panel.querySelector('pre').textContent = JSON.stringify(data, null, 2);
   }
   toggle.addEventListener('click', () => {

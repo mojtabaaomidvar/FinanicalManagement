@@ -12,13 +12,18 @@ export function useMobileViewport() {
       const top = normalScale ? viewport?.offsetTop ?? 0 : 0;
       const editing = document.activeElement?.matches("textarea, input:not([type=checkbox]):not([type=radio]), [contenteditable=true]") ?? false;
       const keyboardOpen = normalScale && (window.innerHeight - height > 120 || editing && matchMedia("(pointer: coarse)").matches);
+      const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
       const installed = matchMedia("(display-mode: standalone)").matches
         || matchMedia("(display-mode: fullscreen)").matches
-        || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+        || iosStandalone;
       // An installed app owns the full CSS canvas. A shorter visual viewport
       // must only shrink it while editing, not leave a permanent bottom strip.
       const fillCanvas = installed && !keyboardOpen;
-      root.style.setProperty("--app-viewport-height", fillCanvas ? "100dvh" : `${height}px`);
+      // The owner's iOS Home Screen reports dvh=813 but lvh=844 on an 844px
+      // screen. Use that CSS canvas only here; browser chrome and keyboards
+      // still follow the visual viewport rather than a physical screen size.
+      const canvasHeight = iosStandalone ? "100lvh" : "100dvh";
+      root.style.setProperty("--app-viewport-height", fillCanvas ? canvasHeight : `${height}px`);
       root.style.setProperty("--app-viewport-top", fillCanvas ? "0px" : `${top}px`);
       // The visible viewport can already end above the browser's bottom area.
       // Reserve only the safe area still inside it, rather than adding it twice.

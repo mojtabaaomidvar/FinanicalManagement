@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
-const output = resolve('.local-test/postinstall/spotlight');
-const build = JSON.parse(await readFile(resolve(output, 'build.json'), 'utf8'));
+const output = resolve(process.env.KHANEHYAR_DOCKED_OUTPUT || '.local-test/postinstall/spotlight');
+const preview = resolve(process.env.KHANEHYAR_DESIGN_PREVIEW_OUTPUT || output);
+await mkdir(output, { recursive: true });
+const build = JSON.parse(await readFile(resolve(preview, 'build.json'), 'utf8'));
 const result = { buildId: build.buildId, checks: [], errors: [], externalRequests: [], screenshots: [] };
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const navigate = async (page, route) => {
@@ -90,7 +92,8 @@ try {
       };
     });
     await navigate(page, 'notifications');
-    await page.getByRole('button', { name: 'تازه‌سازی', exact: true }).click();
+    await page.locator('.notifications-refresh-action').focus();
+    await page.keyboard.press('Enter');
     await page.locator('.notifications-disabled').waitFor();
     await page.locator('.notifications-error').waitFor({ state: 'hidden' });
     assert.equal(await page.locator('.notif-item[data-domain="documents"], .notif-item[data-domain="equipment"]:visible').count(), 0);
@@ -109,7 +112,8 @@ try {
 
     await page.evaluate(() => { window.__featureTest.mode = 'enabled'; });
     await navigate(page, 'notifications');
-    await page.getByRole('button', { name: 'تازه‌سازی', exact: true }).click();
+    await page.locator('.notifications-refresh-action').focus();
+    await page.keyboard.press('Enter');
     await page.locator('.notifications-disabled').waitFor({ state: 'hidden' });
     await page.locator('.notif-item[data-domain="documents"]').first().waitFor();
     assert.equal(await page.locator('.notifications-error:visible').count(), 0);
@@ -119,7 +123,8 @@ try {
     result.checks.push('re-enabling modules restores fresh reminders without reload or duplicated writes');
 
     await page.evaluate(() => { window.__featureTest.mode = 'failure'; });
-    await page.getByRole('button', { name: 'تازه‌سازی', exact: true }).click();
+    await page.locator('.notifications-refresh-action').focus();
+    await page.keyboard.press('Enter');
     await page.locator('.notifications-error').waitFor();
     assert.equal(await page.locator('.notifications-disabled:visible').count(), 0);
     assert.ok(await page.locator('.notif-item:visible').count() > 0);

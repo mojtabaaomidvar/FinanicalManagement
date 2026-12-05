@@ -283,7 +283,7 @@ export function NotificationCenterFeature({
       <div className="notifications-refresh-row" data-pull-refresh-indicator>
         <button type="button" className="notifications-refresh-action" disabled={!m.canRefresh || loading}
           aria-busy={refreshing} onClick={() => void refreshAll()}>
-          <Icon name="i-repeat" size={18} /><span>تازه‌سازی</span>
+          <Icon name="i-repeat" size={18} /><span>تازه‌سازی…</span>
         </button>
       </div>
       {displayedItems.length ? <div className="notifications-overview" role="status">

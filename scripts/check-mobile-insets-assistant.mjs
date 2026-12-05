@@ -183,7 +183,7 @@ async function installedCanvas(browser, engine) {
           heightRule: document.documentElement.style.getPropertyValue('--app-viewport-height'),
         }));
         assert.equal(bounds.controlsBottom, bounds.layoutBottom, JSON.stringify(bounds));
-        assert.equal(bounds.shellTop, 0); assert.equal(bounds.heightRule, '100dvh');
+         assert.equal(bounds.shellTop, 0); assert.equal(bounds.heightRule, mode === 'legacy-ios' ? '100lvh' : '100dvh');
         result.checks.push(`${engine}/${mode}/visual${height}+${top}: nav reaches full installed canvas instead of shortened visual viewport`);
         if (mode === 'legacy-ios' && height === 800) await shot(page, `${engine}-installed-canvas`);
       }
