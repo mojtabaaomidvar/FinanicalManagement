@@ -50,7 +50,7 @@ def record_evidence():
         raise ValueError("Required checks incomplete")
     preview = load(PREVIEW / "build.json")
     paths = {".local-test/glass-release/preview/mobile-insets-assistant-result.json": 78,
-        ".local-test/glass-release/navigation/nav-size-home-root.json": 13,
+        ".local-test/glass-release/navigation/nav-size-home-root.json": 16,
         ".local-test/glass-release/features/docked-feature-access-result.json": 11,
         ".local-test/glass-release/settings/settings-refresh-billboard.json": 18,
         ".local-test/quick-add-built/result.json": 4}
