@@ -254,7 +254,8 @@
   --navigation-quick-gap: var(--sp-3);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --navigation-bottom: max(0px, calc(var(--safe-bottom) - var(--app-viewport-bottom-gap, 0px)));
+  /* خواستهٔ مالک: هیچ فضای اضافه‌ای زیر ردیف کنترل‌های نوار نماند. */
+  --navigation-bottom: 0px;
   --navigation-clearance: calc(var(--navigation-height) + var(--navigation-bottom) + var(--navigation-quick-height) + var(--navigation-quick-gap) + var(--sp-4));
   --notification-unread-first: rgb(255 255 255 / 96%);
   --notification-unread-second: rgb(255 255 255 / 89%);

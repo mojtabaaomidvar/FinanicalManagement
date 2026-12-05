@@ -108,8 +108,8 @@ async function matrix(browser, engine) {
 async function viewports(browser, engine) {
   const { page, context } = await start(browser, 390, 844, true);
   try {
-    await page.evaluate(() => document.documentElement.style.setProperty('--safe-bottom', '34px'));
-    for (const [height, top, expected] of [[844, 0, 34], [824, 0, 14], [790, 0, 0], [812, 32, 34], [790, 32, 12]]) {
+    for (const safeBottom of [0, 20, 34]) for (const [height, top] of [[844, 0], [824, 0], [790, 0], [812, 32], [790, 32]]) {
+      await page.evaluate(value => document.documentElement.style.setProperty('--safe-bottom', `${value}px`), safeBottom);
       await page.evaluate(({ height, top }) => window.__setTestViewport({ height, offsetTop: top, scale: 1 }), { height, top });
       await frame(page);
       const row = await page.evaluate(() => {
@@ -117,22 +117,25 @@ async function viewports(browser, engine) {
         const root = document.documentElement;
         return { padding: parseFloat(getComputedStyle(dock).paddingBottom), gap: n.bottom - controls.bottom, bottom: n.bottom, viewportGap: root.style.getPropertyValue('--app-viewport-bottom-gap') };
       });
-      assert.ok(Math.abs(row.padding - expected) < .5, JSON.stringify(row)); assert.ok(Math.abs(row.gap - expected) < .5);
+      assert.equal(row.padding, 0, JSON.stringify(row)); assert.equal(row.gap, 0, JSON.stringify(row));
       assert.ok(Math.abs(row.bottom - height - top) < .5);
-      if (height === 790 && top === 0) await shot(page, `${engine}-nav-visible-bottom`);
+      if (safeBottom === 34 && height === 844 && top === 0) await shot(page, `${engine}-nav-zero-bottom`);
       const scroller = page.locator('.page-visit:not([hidden]) .page-scroll');
       await scroller.evaluate(node => { node.scrollTop = node.scrollHeight; }); await frame(page);
       const content = await scroller.evaluate(node => ({ bottom: node.lastElementChild.getBoundingClientRect().bottom,
         controlsTop: document.querySelector('.floating-quick-zone').getBoundingClientRect().top }));
       assert.ok(content.bottom <= content.controlsTop + 1, JSON.stringify(content));
-      result.checks.push(`${engine}/visualViewport ${height}+${top}: remaining safe bottom${expected}, dock attached`);
+      result.checks.push(`${engine}/safeBottom${safeBottom}/visualViewport ${height}+${top}: controls and dock reach visible edge with0gap; last content remains reachable`);
     }
     await page.evaluate(() => window.__setTestViewport({ height: 844, offsetTop: 0, scale: 1 }));
     await frame(page); await page.locator('.floating-assistant').click();
     const input = page.locator('.household-assistant textarea'); await input.waitFor(); await input.fill('متن آزمایشی کیبورد');
+    assert.equal(await page.locator('.household-assistant-sheet').evaluate(node => parseFloat(getComputedStyle(node).paddingBottom)), 26);
     for (const height of [480, 360, 300, 430, 844]) {
       await page.evaluate(height => window.__setTestViewport({ height, offsetTop: height < 844 ? 24 : 0 }), height);
       await frame(page); assertInput(await inputBounds(page), 390);
+      const sheetPadding = await page.locator('.household-assistant-sheet').evaluate(node => parseFloat(getComputedStyle(node).paddingBottom));
+      assert.equal(sheetPadding, height === 844 ? 26 : 12, 'assistant safe padding stays independent of zero-gap navigation');
       assert.equal(await input.inputValue(), 'متن آزمایشی کیبورد');
       result.checks.push(`${engine}/keyboard visualViewport${height}: input visible, draft retained`);
       if (height === 360) await shot(page, `${engine}-keyboard360`);
@@ -147,6 +150,8 @@ async function viewports(browser, engine) {
     await page.keyboard.press('Escape'); await page.locator('.household-assistant-sheet').waitFor({ state: 'hidden' });
     await page.setViewportSize({ width: 844, height: 390 });
     await page.evaluate(() => window.__setTestViewport({ height: 390, width: 844, offsetTop: 0, scale: 1 }));
+    await frame(page);
+    assert.equal(await page.locator('.floating-access-controls').evaluate(node => node.getBoundingClientRect().bottom), 390);
     await page.locator('.floating-assistant').click(); await frame(page); assertInput(await inputBounds(page), 844);
     result.checks.push(`${engine}: phone landscape input remains bounded`);
   } finally { await context.close(); }
