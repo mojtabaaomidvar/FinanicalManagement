@@ -2,6 +2,20 @@
   "schema_version": 1,
   "releases": [
     {
+      "id": "pwa-0.22.1", "component": "pwa", "version": "0.22.1", "released_on": "2026-12-05", "notes_status": "complete",
+      "user_notes": {
+        "summary": "فاصلهٔ بهتر نوار پایین و دستیار راست‌به‌چپ با کادر تایپ خواناتر در گوشی.",
+        "features": [],
+        "improvements": [{ "id": "compact-appearance-controls", "text": "سه گزینهٔ ظاهر، نشانه‌های کوچک و سطح لمس مستقل دارند." }],
+        "fixes": [
+          { "id": "visible-bottom-safe-area", "text": "فضای امن پایین با محدودهٔ قابل‌دید مرورگر هماهنگ می‌شود تا فاصلهٔ اضافه دوباره حساب نشود." },
+          { "id": "assistant-mobile-input", "text": "ورودی دستیار راست‌به‌چپ و خواناتر است؛ عرض پنجره محدود می‌ماند و کادر فعال با تغییر ارتفاع کیبورد در دید نگه داشته می‌شود." },
+          { "id": "assistant-focus-and-intro", "text": "توضیح آغازین دستیار برداشته شده و حرکت کیبورد بین ورودی و دکمه‌های بستن هماهنگ شده است." }
+        ]
+      },
+      "technical_notes": [{ "id": "ky032-mobile-viewport", "text": "KY-032: انتقال اصلاح محدود UI به منبع رسمی نصب‌شدهٔ e40b769/PWA۰٫۲۲٫۰؛ حفظ رنگ دکمه‌ها، تنظیمات و تازه‌سازی همان نسخه. نصب فقط PWA با receipt/hash دقیق، backup و journal؛ API source۰٫۱۵٫۰، schema۰۰۴۳ و مدیریت۰٫۴٫۴ ثابت‌اند. اجرای انسانی آیفون مستقل از آزمون خودکار است." }]
+    },
+    {
       "id": "pwa-0.22.0",
       "component": "pwa",
       "version": "0.22.0",

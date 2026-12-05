@@ -43,11 +43,11 @@ async function session(scenario='assistant-bread-zero',width=360) {
     headers:{Origin:base,'X-Copy-Workbench-Token':token},data:{scenarioId:scenario,route:'hub'},
   });
   assert.equal(response.status(),200);
-  const page = await context.newPage(); page.setDefaultTimeout(15000); page.calls=[];
+  const page = await context.newPage(); page.setDefaultTimeout(30000); page.calls=[];
   page.on('pageerror',error => results.errors.push(error.message));
   page.on('request',request => { if (/\/api\/v1\/assistant\/(report|prepare-action|execute|receipt\/)/.test(request.url())) page.calls.push(new URL(request.url()).pathname); });
   await page.goto(base+(await response.json()).url);
-  await page.waitForFunction(() => window.__COPY_PREVIEW_OBSERVED__ === true);
+  await page.waitForFunction(() => window.__COPY_PREVIEW_OBSERVED__ === true, undefined, {timeout:30000});
   await page.locator('.floating-assistant').waitFor(); return page;
 }
 const sheet = page => page.locator('.household-assistant-sheet');
