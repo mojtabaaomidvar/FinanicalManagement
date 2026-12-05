@@ -2,6 +2,22 @@
   "schema_version": 1,
   "releases": [
     {
+      "id": "pwa-0.22.2", "component": "pwa", "version": "0.22.2", "released_on": "2026-12-05", "notes_status": "complete",
+      "user_notes": {
+        "summary": "نوار پایین شیشه‌ای و خواناتر، با دستیار بنفش و مستقل.",
+        "features": [],
+        "improvements": [
+          { "id": "clear-floating-navigation", "text": "نوار پایین با شیشهٔ شفاف‌تر، آیکون‌های بزرگ‌تر و عنوان‌های کامل نمایش داده می‌شود؛ دکمهٔ دستیار با فاصله و زمینهٔ بنفش مستقل کنار آن قرار دارد." }
+        ],
+        "fixes": [
+          { "id": "home-without-back", "text": "صفحهٔ خانه پس از رفت‌وبرگشت بین بخش‌ها هم دکمهٔ بازگشت اضافه نشان نمی‌دهد." },
+          { "id": "notification-refresh-on-demand", "text": "نشانگر تازه‌سازی اعلان‌ها هنگام کشیدن صفحه ظاهر می‌شود و پس از پایان دوباره جمع می‌شود." },
+          { "id": "installed-ios-canvas", "text": "ارتفاع صفحه و جای نوار پایین در اجرای نصب‌شدهٔ آیفون با فضای قابل‌دید و بازشدن کیبورد هماهنگ می‌شود." }
+        ]
+      },
+      "technical_notes": [{ "id": "ky032-glass-pwa-only", "text": "KY-032: انتشار اصلاح‌های تأییدشدهٔ b34799a بر مبنای نصب رسمی 5906f5d/PWA۰٫۲۲٫۱؛ فقط PWA با receipt، checksum، backup و journal دقیق. API source۰٫۱۵٫۰، schema۰۰۴۳ و مدیریت۰٫۴٫۴ حفظ می‌شوند. آزمون واقعی آیفون و صفحه‌خوان انسانی مستقل از بررسی خودکار است." }]
+    },
+    {
       "id": "pwa-0.22.1", "component": "pwa", "version": "0.22.1", "released_on": "2026-12-05", "notes_status": "complete",
       "user_notes": {
         "summary": "فاصلهٔ بهتر نوار پایین و دستیار راست‌به‌چپ با کادر تایپ خواناتر در گوشی.",
