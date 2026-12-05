@@ -18,7 +18,7 @@ async function shot(page, name) {
   const path = resolve(output, name + '.png');
   await page.screenshot({ path, animations: 'disabled' }); result.screenshots.push(path);
 }
-async function start(browser, width, height = 844, syntheticViewport = false) {
+async function start(browser, width, height = 844, syntheticViewport = false, installedMode = null) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 768, hasTouch: width < 768, offline: true, reducedMotion: 'reduce' });
   context.on('request', request => { if (/^https?:/.test(request.url())) result.externalRequests.push(request.url()); });
   if (syntheticViewport) await context.addInitScript(() => {
@@ -27,6 +27,18 @@ async function start(browser, width, height = 844, syntheticViewport = false) {
     Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true });
     window.__setTestViewport = values => { Object.assign(viewport, values); viewport.dispatchEvent(new Event('resize')); };
   });
+  if (installedMode) await context.addInitScript(mode => {
+    if (mode === 'legacy-ios') {
+      Object.defineProperty(navigator, 'standalone', { configurable: true, value: true });
+    } else {
+      const nativeMatchMedia = window.matchMedia.bind(window);
+      window.matchMedia = query => {
+        const media = nativeMatchMedia(query);
+        if (query === `(display-mode: ${mode})`) Object.defineProperty(media, 'matches', { value: true });
+        return media;
+      };
+    }
+  }, installedMode);
   const page = await context.newPage(); page.setDefaultTimeout(12000);
   page.on('pageerror', error => result.errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') result.errors.push(message.text()); });
@@ -156,6 +168,47 @@ async function viewports(browser, engine) {
     result.checks.push(`${engine}: phone landscape input remains bounded`);
   } finally { await context.close(); }
 }
+async function installedCanvas(browser, engine) {
+  for (const mode of ['standalone', 'fullscreen', 'legacy-ios']) {
+    const { page, context } = await start(browser, 390, 844, true, mode);
+    try {
+      await page.evaluate(() => document.documentElement.style.setProperty('--safe-bottom', '34px'));
+      for (const [height, top] of [[844, 0], [800, 0], [778, 0], [812, 32], [790, 32]]) {
+        await page.evaluate(({ height, top }) => window.__setTestViewport({ height, offsetTop: top, scale: 1 }), { height, top });
+        await frame(page);
+        const bounds = await page.locator('.floating-access-controls').evaluate(node => ({
+          controlsBottom: node.getBoundingClientRect().bottom,
+          layoutBottom: document.documentElement.clientHeight,
+          shellTop: document.querySelector('.application-shell').getBoundingClientRect().top,
+          heightRule: document.documentElement.style.getPropertyValue('--app-viewport-height'),
+        }));
+        assert.equal(bounds.controlsBottom, bounds.layoutBottom, JSON.stringify(bounds));
+        assert.equal(bounds.shellTop, 0); assert.equal(bounds.heightRule, '100dvh');
+        result.checks.push(`${engine}/${mode}/visual${height}+${top}: nav reaches full installed canvas instead of shortened visual viewport`);
+        if (mode === 'legacy-ios' && height === 800) await shot(page, `${engine}-installed-canvas`);
+      }
+      await page.locator('.floating-assistant').click();
+      const input = page.locator('.household-assistant textarea');
+      await input.waitFor(); await input.fill('متن آزمایشی اجرای نصب‌شده');
+      for (const height of [480, 360, 300, 430, 800]) {
+        await page.evaluate(height => window.__setTestViewport({ height, offsetTop: height < 800 ? 24 : 0, scale: 1 }), height);
+        await frame(page); assertInput(await inputBounds(page), 390);
+        assert.equal(await input.inputValue(), 'متن آزمایشی اجرای نصب‌شده');
+        result.checks.push(`${engine}/${mode}/keyboard${height}: visual viewport keeps focused input visible`);
+      }
+      await page.keyboard.press('Escape'); await page.locator('.household-assistant-sheet').waitFor({ state: 'hidden' });
+      await page.locator('.floating-assistant').waitFor(); await frame(page);
+      assert.equal(await page.locator('.floating-access-controls').evaluate(node => node.getBoundingClientRect().bottom), 844);
+      result.checks.push(`${engine}/${mode}: closing keyboard restores full installed canvas`);
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.evaluate(() => window.__setTestViewport({ height: 346, width: 844, offsetTop: 0, scale: 1 }));
+      await frame(page);
+      assert.equal(await page.locator('.floating-access-controls').evaluate(node => node.getBoundingClientRect().bottom), 390);
+      assert.deepEqual(await page.evaluate(() => window.__assistantTestCalls), []);
+      result.checks.push(`${engine}/${mode}: landscape fills installed canvas with no inference`);
+    } finally { await context.close(); }
+  }
+}
 try {
   for (const [engine, type, options] of [['chromium', chromium, { channel: 'msedge' }], ['webkit', webkit, {}]]) {
     let browser;
@@ -169,7 +222,7 @@ try {
       throw error;
     }
     result.engines.push(engine);
-    try { await matrix(browser, engine); await viewports(browser, engine); } finally { await browser.close(); }
+    try { await matrix(browser, engine); await viewports(browser, engine); await installedCanvas(browser, engine); } finally { await browser.close(); }
   }
   assert.deepEqual(result.errors, []); assert.deepEqual(result.externalRequests, []);
   result.passed = true;

@@ -10,14 +10,21 @@ export function useMobileViewport() {
       const normalScale = !viewport || Math.abs(viewport.scale - 1) < 0.01;
       const height = normalScale ? viewport?.height ?? window.innerHeight : window.innerHeight;
       const top = normalScale ? viewport?.offsetTop ?? 0 : 0;
-      root.style.setProperty("--app-viewport-height", `${height}px`);
-      root.style.setProperty("--app-viewport-top", `${top}px`);
+      const editing = document.activeElement?.matches("textarea, input:not([type=checkbox]):not([type=radio]), [contenteditable=true]") ?? false;
+      const keyboardOpen = normalScale && (window.innerHeight - height > 120 || editing && matchMedia("(pointer: coarse)").matches);
+      const installed = matchMedia("(display-mode: standalone)").matches
+        || matchMedia("(display-mode: fullscreen)").matches
+        || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      // An installed app owns the full CSS canvas. A shorter visual viewport
+      // must only shrink it while editing, not leave a permanent bottom strip.
+      const fillCanvas = installed && !keyboardOpen;
+      root.style.setProperty("--app-viewport-height", fillCanvas ? "100dvh" : `${height}px`);
+      root.style.setProperty("--app-viewport-top", fillCanvas ? "0px" : `${top}px`);
       // The visible viewport can already end above the browser's bottom area.
       // Reserve only the safe area still inside it, rather than adding it twice.
-      const bottomGap = normalScale ? Math.max(0, root.clientHeight - height - top) : 0;
+      const bottomGap = normalScale && !fillCanvas ? Math.max(0, root.clientHeight - height - top) : 0;
       root.style.setProperty("--app-viewport-bottom-gap", `${bottomGap}px`);
-      const editing = document.activeElement?.matches("textarea, input:not([type=checkbox]):not([type=radio]), [contenteditable=true]") ?? false;
-      setKeyboard(normalScale && (window.innerHeight - height > 120 || editing && matchMedia("(pointer: coarse)").matches));
+      setKeyboard(keyboardOpen);
     };
     update();
     viewport?.addEventListener("resize", update);
