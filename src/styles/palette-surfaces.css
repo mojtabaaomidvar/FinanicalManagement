@@ -53,7 +53,7 @@
 .application-shell .home-modules .home-pin-button[aria-pressed="true"] { color: var(--tile-fg); }
 
 /* دستیار: فیروزه‌ای خوانا روی سطح مستقل؛ ناوبری همان شیشهٔ خنثی را نگه می‌دارد. */
-.application-shell .floating-assistant { color: var(--t-teal-fg); }
+.application-shell .floating-assistant { color: var(--navigation-assistant-text); }
 .modal-sheet .household-assistant,
 .application-shell .household-assistant {
   --assistant-purple: var(--t-teal-fg);

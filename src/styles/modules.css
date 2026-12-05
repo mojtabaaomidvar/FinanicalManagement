@@ -21,7 +21,7 @@
 [data-module-tone] .btn-secondary:not([class*="danger"]) { color: var(--module-accent); background: var(--module-soft); }
 [data-module-tone] :is(.btn-ghost, .link-btn, .action-btn):not([class*="danger"]) { color: var(--module-accent); }
 [data-module-tone] .icon-btn:not([class*="danger"]) { color: var(--module-accent); }
-.floating-access .floating-navigation button[aria-current] { color: var(--module-accent); }
+.floating-access .floating-navigation button[aria-current] { color: var(--navigation-active-text); }
 .quick-add-item[data-module-tone] { color: var(--module-accent); }
 .quick-add-item[data-module-tone] > svg:first-child { background: var(--module-soft); border-radius: var(--r-sm); }
 .application-shell .shared-app-page > .shared-page-header .add-btn { background: var(--module-soft); color: var(--module-accent); }

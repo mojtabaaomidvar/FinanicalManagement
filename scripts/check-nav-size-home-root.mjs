@@ -50,7 +50,10 @@ async function measure(page) {
   return page.evaluate(() => {
     const rect = node => { const r = node.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height, width: r.width }; };
     const dock = document.querySelector('.floating-access'), nav = document.querySelector('.floating-navigation');
-    return { shell: rect(document.querySelector('.application-shell')), dock: rect(dock), nav: rect(nav),
+    const controls = document.querySelector('.floating-access-controls'), glass = getComputedStyle(controls, '::before');
+    return { shell: rect(document.querySelector('.application-shell')), dock: rect(dock), nav: rect(nav), controls: rect(controls),
+      offset: parseFloat(getComputedStyle(dock).bottom), radius: parseFloat(glass.borderRadius), blur: glass.backdropFilter,
+      webkitBlur: glass.webkitBackdropFilter, glassBackground: glass.backgroundColor, shadow: glass.boxShadow,
       padding: parseFloat(getComputedStyle(dock).paddingBottom), visibleBottom: visualViewport.height + visualViewport.offsetTop,
       overflow: document.documentElement.scrollWidth > innerWidth + 1,
       items: [...nav.querySelectorAll('button'), document.querySelector('.floating-assistant')].map(button => ({
@@ -59,10 +62,14 @@ async function measure(page) {
   });
 }
 function verifyGeometry(row, visibleBottom = row.shell.bottom) {
-  assert.ok(Math.abs(row.dock.bottom - row.shell.bottom) < .5);
+  assert.ok(Math.abs(row.shell.bottom - row.dock.bottom - row.offset) < .5);
   assert.equal(row.padding, 0); assert.equal(row.overflow, false);
-  assert.ok(row.nav.height >= 80);
-  assert.ok(Math.abs(visibleBottom - row.dock.top - 81) < 1, JSON.stringify(row));
+  assert.equal(row.nav.height, 80);
+  assert.ok(visibleBottom - row.controls.bottom >= 11.5, JSON.stringify(row));
+  assert.ok(row.controls.left >= row.shell.left + 16 && row.controls.right <= row.shell.right - 16);
+  assert.ok(row.controls.width <= 520); assert.equal(row.radius, 32);
+  assert.match(row.blur || row.webkitBlur, /blur\(24px\)/); assert.notEqual(row.shadow, 'none');
+  assert.match(row.glassBackground, /rgba\(/);
   for (const item of row.items) {
     assert.ok(item.box.width >= 44 && item.box.height >= 44, JSON.stringify(item));
     assert.equal(item.icon.width, 28); assert.equal(item.icon.height, 28);
@@ -89,12 +96,12 @@ try {
       assert.ok(clearance.last <= clearance.add + 1, JSON.stringify(clearance));
       await scroller.evaluate(node => { node.scrollTop = 0; }); await frame(page);
       if (width === 390) await screenshot(page, `home-nav-${theme}`);
-      result.checks.push(`${width}x${height}/${theme}: visible80px nav,28px icons,full labels,zero outer gap,last content reachable and home has no Back`);
+      result.checks.push(`${width}x${height}/${theme}: rounded translucent floating80px nav,24px blur,28px icons,full labels,last content reachable and home has no Back`);
     } finally { await context.close(); }
   }
   for (const theme of ['light', 'dark']) {
-    // Actual reported portrait: dynamic/visible813,large843.984. This clips the
-    // old label row despite a zero gap to the large canvas. Check children too.
+    // Actual reported portrait: dynamic/visible813,large843.984. The whole
+    // floating bar now sits above the covered area with its80px content intact.
     const { page, context } = await start(390, 813, true);
     try {
       await navigate(page, 'settings'); await page.getByRole('radio', { name: theme === 'dark' ? 'تیره' : 'روشن', exact: true }).click();
@@ -102,7 +109,7 @@ try {
       const row = await measure(page); verifyGeometry(row, 813); result.geometry.push({ mode: 'reported-ios-813-visible-844-large', theme, row });
       await noHomeBack(page, 'reported iOS');
       await screenshot(page, `reported-ios-visible-${theme}`);
-      result.checks.push(`reported iOS/${theme}: full labels and28px icons inside813px visible area,background still reaches843.984px canvas`);
+      result.checks.push(`reported iOS/${theme}: full80px floating bar/28px icons above813px visible edge; covered31px only affects external position`);
     } finally { await context.close(); }
   }
   {

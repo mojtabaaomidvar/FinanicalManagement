@@ -99,7 +99,8 @@ async function matrix(browser, engine) {
       if (width === 390) await shot(page, `${engine}-appearance-${theme}`);
       await navigate(page, 'hub');
       const dock = await page.locator('.floating-access').boundingBox(), shell = await page.locator('.application-shell').boundingBox();
-      assert.ok(Math.abs(dock.y + dock.height - shell.y - shell.height) < 1);
+      const offset = await page.locator('.floating-access').evaluate(node => parseFloat(getComputedStyle(node).bottom));
+      assert.ok(Math.abs(dock.y + dock.height - shell.y - shell.height + offset) < 1);
       await page.locator('.floating-assistant').click();
       await page.locator('.household-assistant textarea').waitFor(); await frame(page);
       assertInput(await inputBounds(page), width);
@@ -127,17 +128,19 @@ async function viewports(browser, engine) {
       const row = await page.evaluate(() => {
         const dock = document.querySelector('.floating-access'), n = dock.getBoundingClientRect(), controls = dock.querySelector('.floating-access-controls').getBoundingClientRect();
         const root = document.documentElement;
-        return { padding: parseFloat(getComputedStyle(dock).paddingBottom), gap: n.bottom - controls.bottom, bottom: n.bottom, viewportGap: root.style.getPropertyValue('--app-viewport-bottom-gap') };
+        return { padding: parseFloat(getComputedStyle(dock).paddingBottom), gap: n.bottom - controls.bottom, bottom: n.bottom,
+          offset: parseFloat(getComputedStyle(dock).bottom), viewportGap: root.style.getPropertyValue('--app-viewport-bottom-gap') };
       });
       assert.equal(row.padding, 0, JSON.stringify(row)); assert.equal(row.gap, 0, JSON.stringify(row));
-      assert.ok(Math.abs(row.bottom - height - top) < .5);
-      if (safeBottom === 34 && height === 844 && top === 0) await shot(page, `${engine}-nav-zero-bottom`);
+      assert.ok(Math.abs(row.bottom + row.offset - height - top) < .5);
+      assert.ok(row.offset >= 12);
+      if (safeBottom === 34 && height === 844 && top === 0) await shot(page, `${engine}-nav-floating`);
       const scroller = page.locator('.page-visit:not([hidden]) .page-scroll');
       await scroller.evaluate(node => { node.scrollTop = node.scrollHeight; }); await frame(page);
       const content = await scroller.evaluate(node => ({ bottom: node.lastElementChild.getBoundingClientRect().bottom,
         controlsTop: document.querySelector('.floating-quick-zone').getBoundingClientRect().top }));
       assert.ok(content.bottom <= content.controlsTop + 1, JSON.stringify(content));
-      result.checks.push(`${engine}/safeBottom${safeBottom}/visualViewport ${height}+${top}: controls and dock reach visible edge with0gap; last content remains reachable`);
+      result.checks.push(`${engine}/safeBottom${safeBottom}/visualViewport ${height}+${top}: floating bar respects viewport/safe clearance; last content remains reachable`);
     }
     await page.evaluate(() => window.__setTestViewport({ height: 844, offsetTop: 0, scale: 1 }));
     await frame(page); await page.locator('.floating-assistant').click();
@@ -147,7 +150,7 @@ async function viewports(browser, engine) {
       await page.evaluate(height => window.__setTestViewport({ height, offsetTop: height < 844 ? 24 : 0 }), height);
       await frame(page); assertInput(await inputBounds(page), 390);
       const sheetPadding = await page.locator('.household-assistant-sheet').evaluate(node => parseFloat(getComputedStyle(node).paddingBottom));
-      assert.equal(sheetPadding, height === 844 ? 26 : 12, 'assistant safe padding stays independent of zero-gap navigation');
+      assert.equal(sheetPadding, height === 844 ? 26 : 12, 'assistant safe padding stays independent of floating navigation');
       assert.equal(await input.inputValue(), 'متن آزمایشی کیبورد');
       result.checks.push(`${engine}/keyboard visualViewport${height}: input visible, draft retained`);
       if (height === 360) await shot(page, `${engine}-keyboard360`);
@@ -163,7 +166,7 @@ async function viewports(browser, engine) {
     await page.setViewportSize({ width: 844, height: 390 });
     await page.evaluate(() => window.__setTestViewport({ height: 390, width: 844, offsetTop: 0, scale: 1 }));
     await frame(page);
-    assert.equal(await page.locator('.floating-access-controls').evaluate(node => node.getBoundingClientRect().bottom), 390);
+    assert.ok(await page.locator('.floating-access-controls').evaluate(node => node.getBoundingClientRect().bottom) <= 378);
     await page.locator('.floating-assistant').click(); await frame(page); assertInput(await inputBounds(page), 844);
     result.checks.push(`${engine}: phone landscape input remains bounded`);
   } finally { await context.close(); }
@@ -181,10 +184,11 @@ async function installedCanvas(browser, engine) {
           layoutBottom: document.documentElement.clientHeight,
           shellTop: document.querySelector('.application-shell').getBoundingClientRect().top,
           heightRule: document.documentElement.style.getPropertyValue('--app-viewport-height'),
+          offset: parseFloat(getComputedStyle(document.querySelector('.floating-access')).bottom),
         }));
-        assert.equal(bounds.controlsBottom, bounds.layoutBottom, JSON.stringify(bounds));
+        assert.ok(Math.abs(bounds.controlsBottom + bounds.offset - bounds.layoutBottom) < .5, JSON.stringify(bounds));
          assert.equal(bounds.shellTop, 0); assert.equal(bounds.heightRule, mode === 'legacy-ios' ? '100lvh' : '100dvh');
-        result.checks.push(`${engine}/${mode}/visual${height}+${top}: nav reaches full installed canvas instead of shortened visual viewport`);
+        result.checks.push(`${engine}/${mode}/visual${height}+${top}: floating nav stays inside installed canvas with explicit clearance`);
         if (mode === 'legacy-ios' && height === 800) await shot(page, `${engine}-installed-canvas`);
       }
       await page.locator('.floating-assistant').click();
@@ -198,12 +202,12 @@ async function installedCanvas(browser, engine) {
       }
       await page.keyboard.press('Escape'); await page.locator('.household-assistant-sheet').waitFor({ state: 'hidden' });
       await page.locator('.floating-assistant').waitFor(); await frame(page);
-      assert.equal(await page.locator('.floating-access-controls').evaluate(node => node.getBoundingClientRect().bottom), 844);
+      assert.ok(await page.locator('.floating-access-controls').evaluate(node => node.getBoundingClientRect().bottom) <= 810);
       result.checks.push(`${engine}/${mode}: closing keyboard restores full installed canvas`);
       await page.setViewportSize({ width: 844, height: 390 });
       await page.evaluate(() => window.__setTestViewport({ height: 346, width: 844, offsetTop: 0, scale: 1 }));
       await frame(page);
-      assert.equal(await page.locator('.floating-access-controls').evaluate(node => node.getBoundingClientRect().bottom), 390);
+      assert.ok(await page.locator('.floating-access-controls').evaluate(node => node.getBoundingClientRect().bottom) <= 356);
       assert.deepEqual(await page.evaluate(() => window.__assistantTestCalls), []);
       result.checks.push(`${engine}/${mode}: landscape fills installed canvas with no inference`);
     } finally { await context.close(); }

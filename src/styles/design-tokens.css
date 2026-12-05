@@ -103,7 +103,7 @@
   --r-lg: 18px;
   --r-xl: 22px;
   --r-hero: 26px;
-  --r-navigation: 24px;
+  --r-navigation: 32px;
   --r-pill: 999px;
   --r-btn: var(--r-sm);
   --r-card: var(--r-lg);
@@ -179,11 +179,14 @@
   --scrim: rgb(13 27 42 / 36%);
   --focus-ring: 0 0 0 3px rgb(46 125 91 / 20%);
   --header-blur: rgb(244 248 247 / 88%);
-  --navigation-bg: rgb(255 255 255 / 92%);
+  --navigation-bg: rgb(255 255 255 / 72%);
+  --navigation-glass-line: rgb(255 255 255 / 78%);
+  --navigation-glass-sheen: linear-gradient(145deg, rgb(255 255 255 / 28%), rgb(255 255 255 / 3%) 55%, rgb(200 241 229 / 12%));
+  --navigation-glass-blur: 24px;
   --navigation-solid: #ffffff;
   --navigation-line: rgb(13 27 42 / 9%);
   --navigation-text: var(--text);
-  --navigation-muted: var(--text-2);
+  --navigation-muted: color-mix(in srgb, var(--text-2) 60%, var(--text));
   --navigation-active: var(--accent-soft);
   --navigation-active-text: var(--accent-strong);
   --navigation-beam: rgb(16 185 129 / 25%);
@@ -245,19 +248,19 @@
   --content-max: 1200px;
   --content-reading: 800px;
   --navigation-content-height: 80px;
-  --navigation-height: calc(var(--navigation-content-height) + var(--app-viewport-covered-bottom, 0px));
+  --navigation-height: var(--navigation-content-height);
   --navigation-icon-size: calc(var(--sp-6) + var(--sp-1));
   --navigation-max: 520px;
   --navigation-assistant-width: 64px;
-  --navigation-offset: 8px;
+  --navigation-offset: var(--sp-3);
   --header-safe-gap: var(--sp-5);
   --sheet-edge-gap: var(--sp-2);
   --navigation-quick-height: 48px;
   --navigation-quick-gap: var(--sp-3);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  /* خواستهٔ مالک: هیچ فضای اضافه‌ای زیر ردیف کنترل‌های نوار نماند. */
-  --navigation-bottom: 0px;
+  /* نوار شناور از لبهٔ قابل‌دید و ناحیهٔ امن فاصله می‌گیرد؛ بوم پوشیده دوباره شمرده نمی‌شود. */
+  --navigation-bottom: calc(var(--app-viewport-covered-bottom, 0px) + max(var(--navigation-offset), calc(var(--safe-bottom) - var(--app-viewport-bottom-gap, 0px) - var(--app-viewport-covered-bottom, 0px))));
   --navigation-clearance: calc(var(--navigation-height) + var(--navigation-bottom) + var(--navigation-quick-height) + var(--navigation-quick-gap) + var(--sp-4));
   --notification-unread-first: rgb(255 255 255 / 96%);
   --notification-unread-second: rgb(255 255 255 / 89%);
@@ -313,7 +316,9 @@
   --shadow-navigation: 0 8px 30px rgb(0 0 0 / 28%);
   --scrim: rgb(0 0 0 / 55%);
   --header-blur: rgb(11 24 29 / 92%);
-  --navigation-bg: rgb(28 45 52 / 97%);
+  --navigation-bg: rgb(11 24 29 / 84%);
+  --navigation-glass-line: rgb(192 244 233 / 24%);
+  --navigation-glass-sheen: linear-gradient(145deg, rgb(192 244 233 / 10%), rgb(192 244 233 / 1%) 55%, rgb(62 141 128 / 9%));
   --navigation-beam: rgb(110 231 183 / 30%);
   --navigation-dock-shadow: 0 -3px 14px rgb(0 0 0 / 24%);
   --navigation-relief-light: rgb(169 228 247 / 20%);

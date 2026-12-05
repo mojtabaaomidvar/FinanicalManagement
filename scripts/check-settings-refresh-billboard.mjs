@@ -114,7 +114,8 @@ try {
   assert.equal(short.indicator, null, 'short pull never starts a refresh');
   const atBottom = await dispatchPull(page, { startY: 100, endY: 190, startScrollTop: 20 });
   assert.equal(atBottom.prevented, false, 'refresh cannot steal a gesture away from the top of the list');
-  assert.equal(await page.evaluate(() => window.__pullRefreshRequests.length), 0, 'non-refresh gestures do not issue requests');
+  result.nonRefreshRequests = await page.evaluate(() => window.__pullRefreshRequests);
+  assert.equal(result.nonRefreshRequests.length, 0, 'non-refresh gestures do not issue requests: ' + JSON.stringify(result.nonRefreshRequests));
   const refreshStarted = await page.evaluate(() => {
     const indicator = document.querySelector('.notifications-page [data-pull-refresh-indicator]');
     const scroller = document.querySelector('.notifications-page .page-scroll');

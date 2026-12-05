@@ -39,10 +39,11 @@ try {
     const bounds = await page.evaluate(() => {
       const shell = document.querySelector('.application-shell').getBoundingClientRect();
       const dock = document.querySelector('.floating-access'), r = dock.getBoundingClientRect();
-      return { bottom: r.bottom, shellBottom: shell.bottom, left: r.left, right: r.right, shellLeft: shell.left, shellRight: shell.right,
+       return { bottom: r.bottom, shellBottom: shell.bottom, left: r.left, right: r.right, shellLeft: shell.left, shellRight: shell.right,
+         offset: parseFloat(getComputedStyle(dock).bottom),
         avatar: getComputedStyle(document.querySelector('.hub-avatar')).borderRadius };
     });
-    assert.equal(bounds.bottom, bounds.shellBottom); assert.equal(bounds.left, bounds.shellLeft); assert.equal(bounds.right, bounds.shellRight);
+    assert.equal(bounds.bottom + bounds.offset, bounds.shellBottom); assert.equal(bounds.left, bounds.shellLeft); assert.equal(bounds.right, bounds.shellRight);
     assert.equal(bounds.avatar, '50%');
     await page.getByRole('button', { name: 'پروفایل و تنظیمات', exact: true }).click();
     await page.locator('.page-visit[data-route="settings"]:not([hidden])').waitFor();
@@ -64,7 +65,7 @@ try {
     await navigate(page, 'hub');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme);
     await capture(page, `docked-${width}-${theme}`);
-    result.checks.push(`${width}/${theme}: edge-attached nav, circular avatar, settings hides nav/add, inactive hold/hover has no halo`);
+    result.checks.push(`${width}/${theme}: floating nav, circular avatar, settings hides nav/add, inactive hold/hover has no halo`);
     await context.close();
   }
   {
