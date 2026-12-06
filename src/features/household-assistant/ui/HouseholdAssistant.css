@@ -43,8 +43,8 @@
 .assistant-proposal, .assistant-unsupported { padding: var(--sp-3); border-block-start: 1px solid var(--border); display: grid; gap: var(--sp-2); overflow-wrap: anywhere; }
 .assistant-proposal blockquote, .assistant-unsupported blockquote { margin: 0; padding-inline-start: var(--sp-3); border-inline-start: 2px solid var(--border); color: var(--text-2); }
 .assistant-list-choice, .assistant-scope-label, .assistant-list-choice label { display: grid; gap: var(--sp-2); }
-.assistant-privacy { color: var(--text-2); font-size: var(--fs-2); }
-.assistant-privacy summary { min-block-size: calc(var(--sp-6) + var(--sp-5)); align-content: center; cursor: pointer; }
+.assistant-context-details { color: var(--text-2); font-size: var(--fs-2); }
+.assistant-context-details summary { min-block-size: calc(var(--sp-6) + var(--sp-5)); align-content: center; cursor: pointer; }
 /* فاصلهٔ شیت مستقل از نوار است و همان باقیماندهٔ ناحیهٔ امن را نگه می‌دارد. */
 .modal-sheet.household-assistant-sheet { inline-size: 100%; max-inline-size: min(100%, 44em); min-inline-size: 0; overflow-x: hidden; scroll-padding-block: var(--sp-3); padding-block-end: max(var(--sp-3), calc(var(--safe-bottom) - var(--app-viewport-bottom-gap, 0px) - var(--sheet-edge-gap))); }
 /* تنها هنگام تحلیل، نشانگر با opacity حرکت می‌کند؛ ترجیح کاهش حرکت محترم است. */

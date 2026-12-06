@@ -56,15 +56,15 @@ export function ContextRows({ rows }: { rows: ContextRow[] }) {
 }
 
 export function ContextSources({ sections }: { sections: ContextSection[] }) {
-  return <section className="assistant-results"><h4>بخش‌های بررسی‌شده</h4>
-    <p>مبنا اطلاعات ثبت‌شدهٔ همین بررسی است، نه مشاهدهٔ موجودی فیزیکی یا وضعیت زندهٔ خانه.</p>
+  if (!sections.length) return null;
+  return <details className="assistant-context-details"><summary>جزئیات بررسی</summary>
     {sections.map(source => <details key={source.section} className="assistant-proposal">
       <summary>{SECTION_LABELS[source.section]} · {STATUS_LABELS[source.status]}</summary>
       <p>تاریخ مبنا: <bdi>{toFa(source.reference_date)}</bdi></p>
       <p>رکوردها و بازهٔ خواندن محدودند؛ نبود رکورد، به معنی نبودن آن در خانه نیست.</p>
       <ContextRows rows={source.rows} />
     </details>)}
-  </section>;
+  </details>;
 }
 
 export function GroundedFinding({ fact }: { fact: ContextFact }) {

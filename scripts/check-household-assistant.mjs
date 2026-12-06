@@ -82,7 +82,7 @@ async function open(page) { await page.locator('.floating-assistant').click(); a
 async function report(page,text='نون نداریم برای صبحونه') {
   await open(page); await sheet(page).locator('textarea').fill(text);
   await sheet(page).getByRole('button',{name:'ارسال',exact:true}).click();
-  await sheet(page).getByRole('heading',{name:'گزارشِ اطلاعات ثبت‌شده',exact:true}).waitFor();
+  await sheet(page).locator('.assistant-results').waitFor();
 }
 function shoppingAction(page) { return sheet(page).locator('article.assistant-proposal').filter({has:page.getByText('افزودن قلم خرید',{exact:true})}).first(); }
 async function shoppingReview(page) {
@@ -132,6 +132,10 @@ try {
   });
   await check('bread zero yields contextual alternatives without any expense, price or business writes',async () => {
     const page=await session(),before=await snapshot(page); await report(page);
+    const details=sheet(page).locator('.assistant-context-details');
+    assert.equal(await details.getAttribute('open'),null);
+    assert.equal(await sheet(page).locator('.assistant-privacy').count(),0);
+    assert.equal(await sheet(page).locator('.assistant-results').getByRole('heading').count(),0);
     await sheet(page).getByText('موجودی ثبت‌شده صفر است.',{exact:true}).waitFor();
     await sheet(page).getByText('مقدار ثبت‌شده کافی است',{exact:true}).waitFor();
     await sheet(page).getByText('مواد ثبت‌شده کافی نیست',{exact:true}).waitFor();
@@ -237,7 +241,7 @@ try {
     await page.waitForResponse(response=>response.url().endsWith('/assistant/report'));
     // Drain rendering after the held response, without sleep or polling a job.
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-    assert.equal(await sheet(page).getByRole('heading',{name:'گزارشِ اطلاعات ثبت‌شده',exact:true}).count(),0);
+    assert.equal(await sheet(page).locator('.assistant-results').count(),0);
     assert.equal(page.calls.filter(path=>path.endsWith('/report')).length,1); await page.context().close();
   });
   await check('closing and reopening during execution preserves recovery but never revives the report',async () => {
@@ -249,7 +253,7 @@ try {
     await sheet(page).getByRole('button',{name:'بستن دستیار',exact:true}).click(); await open(page); assert.equal(await sheet(page).locator('textarea').inputValue(),'');
     await sheet(page).getByText('نتیجهٔ این تغییر هنوز روشن نیست',{exact:true}).waitFor(); release();
     await sheet(page).getByText('نتیجهٔ این تغییر هنوز روشن نیست',{exact:true}).waitFor({state:'hidden'});
-    assert.equal(await sheet(page).getByRole('heading',{name:'گزارشِ اطلاعات ثبت‌شده',exact:true}).count(),0);
+    assert.equal(await sheet(page).locator('.assistant-results').count(),0);
     assert.equal((await api(page,'/shopping/lists'))[0].items.length,1);
     assert.equal(page.calls.filter(path=>path.endsWith('/execute')).length,1); assert.equal(page.calls.filter(path=>path.endsWith('/report')).length,1);
     await page.context().close();
@@ -261,7 +265,7 @@ try {
     await sheet(page).locator('textarea').fill('نون نداریم برای صبحونه'); await sheet(page).getByRole('button',{name:'ارسال',exact:true}).click(); await called;
     await capture(page,'analyzing-mobile-v2'); await sheet(page).locator('textarea').fill('درخواست تازه'); release();
     await page.waitForFunction(() => document.querySelector('.household-assistant')?.getAttribute('aria-busy')==='false');
-    assert.equal(await sheet(page).getByRole('heading',{name:'گزارشِ اطلاعات ثبت‌شده',exact:true}).count(),0);
+    assert.equal(await sheet(page).locator('.assistant-results').count(),0);
     assert.equal(await sheet(page).locator('textarea').inputValue(),'درخواست تازه'); assert.equal(analyzeCalls(page),1); await page.context().close();
   });
   await check('failed durable pending storage blocks execution before any business request',async () => {
@@ -308,7 +312,9 @@ try {
     const page=await session('assistant-bread-zero',1440); await page.evaluate(() => document.documentElement.dataset.theme='dark');
     await page.emulateMedia({reducedMotion:'reduce'}); await report(page); await capture(page,'report-desktop-dark-v2'); await page.context().close();
     const empty=await session('empty-owner'); await report(empty,'سلام');
-    await sheet(empty).getByText('برای گزارش، شاهد کافی پیدا نشد؛ درخواست را روشن‌تر بنویس.',{exact:true}).waitFor();
+    await sheet(empty).getByText('چه بخش یا کاری از خانه را بررسی کنیم؟',{exact:true}).waitFor();
+    assert.equal((await sheet(empty).locator('.assistant-results').innerText()).trim(),'چه بخش یا کاری از خانه را بررسی کنیم؟');
+    assert.equal(await sheet(empty).locator('.assistant-context-details,.assistant-privacy,h4').count(),0);
     assert.equal(executeCalls(empty),0); await capture(empty,'empty-mobile-v2'); await empty.context().close();
   });
 } finally {

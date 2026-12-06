@@ -136,7 +136,7 @@ try {
     assert.ok((await field(page).inputValue()).length > 0); assert.equal(page.calls.length, calls);
     await field(page).fill('نون نداریم برای صبحونه');
     await sheet(page).getByRole('button', { name: 'ارسال', exact: true }).click();
-    await sheet(page).getByRole('heading', { name: 'گزارشِ اطلاعات ثبت‌شده', exact: true }).waitFor();
+    await sheet(page).locator('.assistant-results').waitFor();
     assert.equal(page.calls.filter(item => item.path.endsWith('/assistant/report')).length, 1);
     assert.deepEqual(await snapshot(page), before); await close(page);
     await navigate(page, 'transactions'); await open(page);

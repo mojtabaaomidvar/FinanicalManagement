@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
 
-const output = resolve('.local-test/assistant-suggestions/preview');
+const output = resolve(process.env.KHANEHYAR_SUGGESTIONS_PREVIEW_OUTPUT || '.local-test/assistant-suggestions/preview');
 const build = JSON.parse(await readFile(resolve(output, 'build.json'), 'utf8'));
 const artifact = resolve('prototypes/ky-003-assistant-suggestions', build.buildId.replace('-dev-', '-') + '.html');
 assert.equal(createHash('sha256').update(await readFile(artifact)).digest('hex'), build.sha256);

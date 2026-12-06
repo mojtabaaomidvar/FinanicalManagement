@@ -107,10 +107,6 @@ export function HouseholdAssistant({ model, offline, lists, members, onShopping,
       </div> : null}
       {model.storageError ? <p role="status" className="field-error">ذخیره یا دریافت اطلاعات بازیابی در این مرورگر ناموفق بود. اجرای تازه به ذخیرهٔ امنِ اطلاعات بازیابی نیاز دارد.</p> : null}
       {model.error !== null ? <p role="alert" className="field-error">{model.error}</p> : null}
-      <details className="assistant-privacy"><summary>حریم خصوصی دستیار</summary>
-        <p>فقط متن درخواست و دادهٔ محدود، مرتبط و مجازِ خانه از سرور خانه‌یار به DeepSeek ارسال می‌شوند؛ نه تمام اطلاعات خانه. شماره‌های حساسِ قابل‌شناسایی پنهان می‌شوند. عکس، PDF، محتوای فایل، رمز و اطلاعات حساب عضو دیگر ارسال نمی‌شوند. اطلاعات شخصی غیرضروری را ننویس.</p>
-        <p>متن و اطلاعات خام در درگاه نگهداری نمی‌شوند؛ این به معنی تضمین نگهداری‌نشدن نزد ارائه‌دهنده نیست. بازکردن پنجره، متن یا اطلاعات خانه را برای تحلیل ارسال نمی‌کند.</p>
-      </details>
       {model.pendingAction ? <section className="assistant-proposal" aria-live="polite">
         <strong>نتیجهٔ این تغییر هنوز روشن نیست</strong>
         <PreparedSummary review={model.pendingAction.review} members={members} lists={lists} />
@@ -124,10 +120,10 @@ export function HouseholdAssistant({ model, offline, lists, members, onShopping,
         <button type="button" className="btn-ghost" onClick={() => void onChanged().then(() => setRefreshError(false)).catch(() => setRefreshError(true))}>تازه‌کردن بخش‌ها</button>
       </div> : null}
       {result ? <div className="assistant-results" aria-live="polite">
-        <ContextSources sections={result.sections} />
-        <h4>گزارشِ اطلاعات ثبت‌شده</h4>
-        {!result.facts.length ? <p>برای گزارش، شاهد کافی پیدا نشد؛ درخواست را روشن‌تر بنویس.</p> : result.facts.map(fact => <GroundedFinding key={fact.id} fact={fact} />)}
-        {result.questions.length ? <section><h4>پیش از تصمیم روشن کنیم</h4><ul>{result.questions.map((question, index) => <li key={index}>{question}</li>)}</ul></section> : null}
+        {result.facts.map(fact => <GroundedFinding key={fact.id} fact={fact} />)}
+        {result.questions.map((question, index) => <p key={index}>{question}</p>)}
+        {!result.facts.length && !result.questions.length && !result.actions.length && !result.options.length
+          && !result.unsupported.length && !result.proposals.length ? <p>چه چیزی را برایت بررسی کنم؟</p> : null}
         {result.options.length ? <fieldset disabled={locked}><legend>کدام گزینه را می‌خواهی دنبال کنی؟</legend>
           {result.options.map((choice, index) => <label className="assistant-option" key={index}>
             <input type="radio" name="assistant-option" checked={option === index} onChange={() => { setOption(index); setSelected(""); model.cancelReview(); }} />
@@ -135,7 +131,6 @@ export function HouseholdAssistant({ model, offline, lists, members, onShopping,
           </label>)}
           <button type="button" className="btn-ghost" onClick={() => { setOption(null); setSelected(""); model.cancelReview(); }}>بررسی تغییرهای دیگر</button>
         </fieldset> : null}
-        <p>گزینه‌ها فقط پیشنهادند؛ هر تغییر را جدا بررسی و تأیید می‌کنی. انتخاب یک گزینه، اجرای خودکار نیست.</p>
         {visibleActions.map(action => <article className="assistant-proposal" key={action.id}>
           <strong>{ACTION_LABELS[action.kind]}</strong>{action.title ? <p>{action.title}</p> : null}
           {action.existing_in?.length ? <p>این قلم در لیست خرید باز دیده شد؛ در مقصد منتخب دوباره اضافه نمی‌شود.</p> : null}
@@ -149,6 +144,7 @@ export function HouseholdAssistant({ model, offline, lists, members, onShopping,
         {!lists.length && result.actions.some(action => action.kind === "shopping_item") ? <button type="button" className="btn-ghost" disabled={locked} onClick={onShopping}>ادامه در بخش خرید</button> : null}
         {result.proposals.some(proposal => proposal.kind === "transaction") ? <p>دستیار در ثبت تراکنش مالی نقشی ندارد؛ از بخش تراکنش‌ها استفاده کنید.</p> : null}
         {result.unsupported.map((item, index) => <div className="assistant-unsupported" key={index}><blockquote>{item.source_text}</blockquote><p>{UNSUPPORTED_LABELS[item.reason]}</p></div>)}
+        <ContextSources sections={result.sections} />
       </div> : null}
       <button type="button" className="btn-ghost" onClick={close}>بستن دستیار</button>
     </section>
