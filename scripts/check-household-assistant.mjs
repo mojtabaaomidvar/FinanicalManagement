@@ -83,6 +83,8 @@ async function report(page,text='نون نداریم برای صبحونه') {
   await open(page); await sheet(page).locator('textarea').fill(text);
   await sheet(page).getByRole('button',{name:'ارسال',exact:true}).click();
   await sheet(page).locator('.assistant-results').waitFor();
+  const findings = sheet(page).locator('.assistant-findings');
+  if(await findings.count()) await findings.locator(':scope > summary').click();
 }
 function shoppingAction(page) { return sheet(page).locator('article.assistant-proposal').filter({has:page.getByText('افزودن قلم خرید',{exact:true})}).first(); }
 async function shoppingReview(page) {
@@ -182,9 +184,7 @@ try {
     assert.equal(await sheet(page).locator('textarea').isEnabled(),false);
     const saved=await savedAssistantDrafts(page); assert.equal(saved.length,1); assert.ok(saved[0].draft.session.pending);
     await page.reload(); await page.locator('.floating-assistant').waitFor();
-    const homeStarters = page.locator('.page-visit:not([hidden]) .assistant-suggestion');
-    await homeStarters.first().waitFor();
-    assert.equal(await homeStarters.evaluateAll(buttons => buttons.every(button => button.disabled)), true);
+    assert.equal(await page.locator('.page-visit .assistant-suggestion').count(), 0);
     await open(page);
     try { await sheet(page).getByText('نتیجهٔ این تغییر هنوز روشن نیست',{exact:true}).waitFor(); }
     catch(error) {

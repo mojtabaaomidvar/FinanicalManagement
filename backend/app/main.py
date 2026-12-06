@@ -42,6 +42,10 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app):
+        from app.services.assistant_catalog_access import validate_catalog
+        from app.services.household_context import READERS
+
+        validate_catalog(READERS)
         app.state.household_changes = HouseholdChanges()
         try:
             yield

@@ -2,10 +2,17 @@
 .assistant-suggestions-heading { display: grid; gap: var(--sp-1); }
 .assistant-suggestions-heading h2 { margin: 0; font: inherit; font-size: var(--fs-4); font-weight: 700; color: var(--text); }
 .assistant-suggestions-heading p, .assistant-suggestions-note { margin: 0; color: var(--text-2); font-size: var(--fs-3); line-height: 1.8; max-inline-size: 55em; }
-.assistant-suggestions-list { display: flex; flex-wrap: wrap; gap: var(--sp-2); min-inline-size: 0; }
+.assistant-suggestions-list { display: grid; gap: var(--sp-3); min-inline-size: 0; }
+.assistant-suggestion-card { display: grid; gap: var(--sp-1); min-inline-size: 0; }
+.assistant-feedback-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.assistant-feedback-actions button, .assistant-topic { min-block-size: 44px; }
+.assistant-preferences { min-inline-size: 0; color: var(--text-2); }
+.assistant-preferences summary { cursor: pointer; min-block-size: 44px; display: list-item; align-content: center; }
+.assistant-preferences p { max-inline-size: 60ch; line-height: 1.8; }
+.assistant-topic { display: flex; align-items: center; gap: var(--sp-2); overflow-wrap: anywhere; }
+.assistant-topic input { flex-shrink: 0; }
 .assistant-suggestion { min-block-size: 44px; min-inline-size: 44px; max-inline-size: 100%; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--card); color: var(--text); font: inherit; font-size: var(--fs-3); line-height: 1.8; text-align: start; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
 .assistant-suggestion:focus-visible { outline: 2px solid var(--t-teal-fg); outline-offset: 3px; }
 .assistant-suggestion:active:not(:disabled) { background: var(--surface-2, var(--bg)); border-color: var(--t-teal-fg); }
 .assistant-suggestion:disabled { opacity: .55; cursor: default; }
-.assistant-suggestions-home { margin-block: var(--sp-4); padding: var(--sp-4); border-radius: var(--r-lg); background: var(--card); box-shadow: var(--shadow-1); }
 @media (hover: hover) and (pointer: fine) { .assistant-suggestion:hover:not(:disabled) { border-color: var(--t-teal-fg); } }

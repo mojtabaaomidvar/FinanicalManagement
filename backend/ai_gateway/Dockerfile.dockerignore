@@ -15,3 +15,4 @@
 !app/services/sms_ai_protocol.py
 !app/services/sms_ai_provider.py
 !app/services/household_ai_protocol.py
+!app/services/assistant_catalog.py

@@ -10,6 +10,7 @@ from decimal import Decimal
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.errors import AppError
+from app.core.feature_policy import feature_state
 from app.db.document_scope import bind_member, clear_member
 from app.schemas.data import EventOut
 from app.services import (
@@ -33,6 +34,9 @@ from app.services import (
 )
 from app.services.sms_assistant import _mask_text
 from app.services.sms_parser import normalize_sms
+from app.services.assistant_catalog import CAPABILITIES
+from app.services.assistant_catalog_access import require_capability
+from app.services.clock import utcnow
 
 MAX_ROWS = 40
 MAX_CONTEXT_BYTES = 90000
@@ -109,15 +113,17 @@ def _read(db, actor, section: str, day: date) -> list[dict]:
         return [_data(row) for row in bills.list_for_family(db, actor)]
     if section == "finance":
         # Deliberately exclude another member's account details from the provider.
-        own = {row.id for row in accounts.list_for_family(db, actor)
-               if row.member_id == actor.id}
+        visible_accounts = accounts.list_for_family(db, actor) if feature_state("accounts") != "disabled" else []
+        own = {row.id for row in visible_accounts
+                if row.member_id == actor.id}
         rows = [_fields(row, "id title initial_balance kind") for row in
-                accounts.list_for_family(db, actor) if row.id in own]
+                visible_accounts if row.id in own]
         for row, _photos in transactions.list_for_family(db, actor.family_id, actor):
             if row.account_id in own or row.member_id == actor.id and row.account_id is None:
                 rows.append(_fields(row, "id type amount category date note"))
-        rows += [_fields(row, "id category amount")
-                 for row in categories.list_category_budgets(db, actor.family_id)]
+        if feature_state("budgets") != "disabled":
+            rows += [_fields(row, "id category amount")
+                     for row in categories.list_category_budgets(db, actor.family_id)]
         return rows
     if section == "goals":
         return [_data(row) for row in goals.list_goals(db, actor).goals]
@@ -145,25 +151,20 @@ def shopping_lists(db, actor):
     return shopping.list_for_family(db, actor)
 
 
-FIELDS = {
-    "inventory": "id title quantity unit category revision",
-    "shopping": "id title items",
-    "meals": "id title ingredients planned revision",
-    "tasks": "id title description due_date completed assignee_id revision",
-    "events": "id title date kind",
-    "equipment": "id title brand model warranty_until service_due_date services revision",
-    "vehicles": "id title brand model odometer insurance_until inspection_until "
-                "service_due_date service_due_odometer services revision",
-    "bills": "id title kind amount due_date state paid_at",
-    "finance": "id title type amount initial_balance kind category date note",
-    "goals": "id title note kind target_date status",
-    "activities": "id title date location status participant_ids",
-    "children": "child tasks activities birthday",
-    "pets": "pet care_tasks",
-    "documents": "id title category expiry_date revision",
-    "holdings": "id name kind quantity unit symbol",
-    "market": "symbol name price unit cached_at stale",
-}
+# Dispatch is a local allowlist of callables; no model-supplied import, URL or SQL.
+READERS = {key: (lambda db, actor, day, section=key: _read(db, actor, section, day))
+           for key in ("inventory", "shopping", "meals", "tasks", "events", "equipment",
+                       "vehicles", "bills", "finance", "goals", "activities", "children",
+                       "pets", "documents", "holdings", "market")}
+READERS["finance_summary"] = lambda db, actor, day: [transactions.assistant_month_summary(db, actor, day)]
+
+
+def _shopping_history(db, actor, day):
+    from app.services.shopping import assistant_history
+    return assistant_history(db, actor, day, limit=MAX_ROWS + 1)
+
+
+READERS["shopping_history"] = _shopping_history
 NESTED_FIELDS = {
     "items": "id title qty unit checked revision",
     "ingredients": "title qty unit",
@@ -174,6 +175,7 @@ NESTED_FIELDS = {
     "care_tasks": "id title due_date completed",
     "child": "id name age_years status", "pet": "id name species birth_date",
     "birthday": "id title date", "participants": "id name",
+    "categories": "category amount count",
 }
 
 
@@ -231,16 +233,15 @@ def read_context(db, actor, sections: list[str], terms: list[str], day: date) ->
     bind_member(db, actor.id)
     try:
         for section in dict.fromkeys(sections):
-            if section not in FIELDS:
-                continue
             try:
+                capability = require_capability(section)
                 # Failed adapters cannot poison the remaining reads/transaction.
                 with db.begin_nested():
-                    rows = _read(db, actor, section, day)
+                    rows = READERS[section](db, actor, day)
                 selected = []
                 nested_truncated = False
                 for row in rows:
-                    projected = _fields(row, FIELDS[section])
+                    projected = _fields(row, capability.fields)
                     nested_truncated |= any(isinstance(value, list) and len(value) > MAX_ROWS
                                             for value in projected.values())
                     nested_truncated |= _has_long_text(projected)
@@ -254,7 +255,7 @@ def read_context(db, actor, sections: list[str], terms: list[str], day: date) ->
                                     continue
                             except ValueError:
                                 continue
-                    if terms and section not in {"inventory", "shopping", "meals", "finance"}:
+                    if terms and section not in {"inventory", "shopping", "meals", "finance", "finance_summary"}:
                         text = normalize_title(json.dumps(
                             projected, ensure_ascii=False, default=str,
                         ))
@@ -270,14 +271,19 @@ def read_context(db, actor, sections: list[str], terms: list[str], day: date) ->
                 if len(bounded.encode("utf-8")) > MAX_CONTEXT_BYTES // max(1, len(sections)):
                     projected = []
                     truncated = True
-                result.append({"section": section,
-                               "status": "limited" if truncated else "ok" if selected else
-                               "unavailable" if section == "market" else "empty",
-                               "rows": json.loads(json.dumps(projected, default=str)),
-                               "reference_date": day.isoformat(), "window_days": 31})
+                empty_summary = section == "finance_summary" and rows and not rows[0]["count"] and not rows[0]["previous_count"]
+                result.append({"section": section, "label": capability.label,
+                                "status": "limited" if truncated else "ok" if selected else
+                                "unavailable" if section == "market" else "empty",
+                                "rows": json.loads(json.dumps(projected, default=str)),
+                                "reference_date": day.isoformat(), "window_days": 31,
+                                "retrieved_at": utcnow().isoformat()})
+                if empty_summary:
+                    result[-1]["status"] = "empty"
             except AppError as error:
                 result.append({"section": section,
-                               "status": "forbidden" if error.http_status == 403 else "unavailable",
+                                "status": "disabled" if error.code == "FEATURE_DISABLED" else
+                                "forbidden" if error.http_status == 403 else "unavailable",
                                "rows": [], "reference_date": day.isoformat(), "window_days": 31})
             except (ValueError, TypeError, AttributeError, SQLAlchemyError):
                 result.append({"section": section, "status": "unavailable", "rows": [],
@@ -327,5 +333,6 @@ def build_facts(context: list[dict], terms: list[str], *, declared_missing=False
         if item["section"] in {"inventory", "meals"}:
             continue
         facts.append({"id": f"section-{len(facts)}", "kind": "section",
-                      "section": item["section"], "status": item["status"], "rows": item["rows"]})
+                      "section": item["section"], "status": item["status"], "rows": item["rows"],
+                      "label": item.get("label", CAPABILITIES[item["section"]].label)})
     return facts[:80]

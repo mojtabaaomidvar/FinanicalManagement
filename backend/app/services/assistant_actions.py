@@ -24,6 +24,7 @@ from app.schemas.meals import MealEntryWrite
 from app.schemas.tasks import TaskWrite
 from app.services import inventory, meals, shopping, tasks
 from app.services.household_context import normalize_title, stock_fingerprint
+from app.services.assistant_catalog import TOOLS
 
 
 def _bytes(value):
@@ -133,8 +134,7 @@ def prepare(db, actor, body: PrepareActionIn):
     candidate = next((item for item in report["actions"] if item["id"] == body.action_id), None)
     if candidate is None:
         raise AppError("AI_REVIEW_INVALID", "این پیشنهاد معتبر نیست؛ دوباره بررسی کنید.", 422)
-    require_feature({"shopping_list": "shopping", "shopping_item": "shopping",
-                     "task": "tasks", "meal_entry": "meals"}[candidate["kind"]], write=True)
+    require_feature(TOOLS[candidate["kind"]].feature, write=True)
     # Shopping checkout takes its destination before inventory; use that same
     # order, so freshness checks do not introduce a lock inversion.
     if candidate["kind"] == "shopping_item" and body.list_id is not None:
@@ -179,8 +179,7 @@ def execute(db, actor, token: str):
             raise AppError("AI_REVIEW_EXPIRED",
                            "زمان تأیید گذشته است؛ تغییرها را دوباره بررسی کنید.", 409)
         kind, values = payload["kind"], payload["values"]
-        require_feature({"shopping_list": "shopping", "shopping_item": "shopping",
-                         "task": "tasks", "meal_entry": "meals"}[kind], write=True)
+        require_feature(TOOLS[kind].feature, write=True)
         if kind == "shopping_item":
             shopping._get_list(db, actor, uuid.UUID(values["list_id"]))
         _check_evidence(db, actor, payload["expected"])

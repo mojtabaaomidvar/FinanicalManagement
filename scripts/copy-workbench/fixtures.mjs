@@ -421,7 +421,9 @@ function fixtureAssistantReport(data, text) {
   if (shoppingIds.length) options.push({title:'افزودن نیازها به خرید، بدون ثبت هزینه',action_ids:shoppingIds});
   if (!sections.length && !actions.length && !proposals.length) questions.push('چه بخش یا کاری از خانه را بررسی کنیم؟');
   const reportId = randomUUID(), reportToken = randomUUID();
-  const result = {protocol_version:2,report_id:reportId,report_token:reportToken,reference_date:data.today,sections,facts,actions:actions.slice(0,10),options,questions,proposals,unsupported:[],inferences:sections.length || actions.length || proposals.length ? 2 : 1};
+  const answer = food && sections.length ? ['می‌تونیم از غذاها و مواد ثبت‌شدهٔ خونه شروع کنیم؛ جزئیات مقدارهای معلوم و نامعلوم رو پایین می‌بینی.']
+    : actions.length ? ['می‌تونیم این کار رو آماده کنیم؛ قبل از ثبت، جزئیاتش رو با هم بررسی می‌کنیم.'] : [];
+  const result = {protocol_version:2,report_id:reportId,report_token:reportToken,reference_date:data.today,sections,facts,actions:actions.slice(0,10),options,questions,proposals,unsupported:[],answer,inferences:sections.length || actions.length || proposals.length ? 2 : 1};
   data.assistantReports.set(reportToken,{actor:data.actor.id,result:clone(result)});
   return result;
 }
@@ -497,6 +499,41 @@ export function handlePreviewRequest(session, request) {
   const data = session.data, mode = session.scenario.mode;
   data.requests.push({ method, path }); if (data.requests.length > 200) data.requests.shift();
   // Display fixtures, not inference: no provider call, persistence, or source-text mutation.
+  if (path === '/assistant/preferences' && method === 'PATCH') {
+    if (session.guest) return error('UNAUTHORIZED','نشست نمونه لازم است.',401);
+    if (mode === 'save-errors') return error('SAVE_FAILED','بازخورد نمونه ذخیره نشد.',422);
+    const prefs = data.assistantPreferences ??= {hidden_topics:[],dismissed:[]};
+    if(body.reset) {prefs.hidden_topics=[];prefs.dismissed=[];}
+    if(Array.isArray(body.hidden_topics)) prefs.hidden_topics=[...body.hidden_topics];
+    return response({hidden_topics:prefs.hidden_topics});
+  }
+  if (path === '/assistant/suggestions/feedback' && method === 'POST') {
+    if (session.guest) return error('UNAUTHORIZED','نشست نمونه لازم است.',401);
+    if (mode === 'save-errors') return error('SAVE_FAILED','بازخورد نمونه ذخیره نشد.',422);
+    const item = data.assistantSuggestionTokens?.get(body.suggestion_token);
+    if(!item || item.actor !== data.actor.id) return error('AI_REVIEW_INVALID','پیشنهاد نمونه معتبر نیست.',422);
+    const prefs = data.assistantPreferences ??= {hidden_topics:[],dismissed:[]};
+    prefs.dismissed.push(item.id); return response({status:'saved'});
+  }
+  if (path === '/assistant/suggestions' && method === 'GET') {
+    if (session.guest) return error('UNAUTHORIZED','نشست نمونه لازم است.',401);
+    if (mode === 'errors') return error('SUGGESTIONS_UNAVAILABLE','پیشنهادها دریافت نشدن؛ دوباره امتحان کن.',503);
+    const prefs = data.assistantPreferences ??= {hidden_topics:[],dismissed:[]};
+    const topics = [{id:'inventory',label:'انبار خانه'},{id:'meals',label:'غذاهای خانه'},{id:'tasks',label:'کارهای خانه'},{id:'shopping',label:'خرید خانه'}];
+    const zero = data.inventory.filter(row=>Number(row.quantity)===0), items=[];
+    if(zero.length && !prefs.hidden_topics.includes('inventory') && !prefs.dismissed.includes('zero-stock')) {
+      const token=randomUUID(); data.assistantSuggestionTokens ??= new Map();
+      data.assistantSuggestionTokens.set(token,{actor:data.actor.id,id:'zero-stock'});
+      items.push({id:'zero-stock',kind:'grounded',topic:'inventory',label:`خرید ${zero[0].title} رو بررسی کنیم؟`,
+        prompt:'موجودی ثبت‌شدهٔ انبار و خریدهای باز رو بررسی کن؛ هنوز چیزی ثبت نکن.',
+        evidence:`موجودی ${zero[0].title} توی انبار صفر ثبت شده.`,suggestion_token:token,reference_date:data.today,expires_in:900});
+    }
+    const examples=topics.filter(item=>!prefs.hidden_topics.includes(item.id)).slice(0,3)
+      .map(item=>({id:'starter-'+item.id,kind:'starter',topic:item.id,label:`مثلاً: ${item.label} رو بررسی کن`,prompt:`می‌خوام ${item.label} رو از اطلاعات مجاز بررسی کنیم.`}));
+    return response({catalog_revision:'synthetic-catalog',generated_at:new Date().toISOString(),mode:items.length?'grounded':'starter',
+      knowledge:data.inventory.length||data.tasks.length?'recorded':'empty',incomplete:mode==='loading',
+      suggestions:items.length?items:examples,preferences:{hidden_topics:prefs.hidden_topics},topics,inferences:0},200,{delayMs:mode==='loading'?20000:0});
+  }
   if (path === '/assistant/capabilities' && method === 'GET') {
     if (session.guest) return error('UNAUTHORIZED', 'نشست نمونه لازم است.', 401);
     return response(mode === 'errors' ? { status: 'unavailable', protocol_version: null, kinds: [] }

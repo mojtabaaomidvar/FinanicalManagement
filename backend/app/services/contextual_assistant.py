@@ -9,7 +9,11 @@ from pydantic import ValidationError
 
 from app.core.config import settings
 from app.core.errors import AppError
-from app.core.feature_policy import require_feature
+from app.core.feature_policy import feature_state
+from app.services import assistant_preferences
+from app.services.assistant_answer import compose
+from app.services.assistant_catalog import CAPABILITIES, TOOLS, revision
+from app.services.assistant_catalog_access import available, require_capability
 from app.services import household_assistant as legacy
 from app.services import sms_assistant
 from app.services.ai_controls import connection_mode, family_calls
@@ -75,32 +79,43 @@ def _report_context(facts, actions, context):
 
 @family_calls
 def analyze(db, actor, text: str):
-    legacy.require_nonfinancial_registration(text)
+    legacy.require_nonfinancial_registration(text, allow_read=True)
     if not text.strip():
         raise AppError("AI_EMPTY_TEXT", "متن درخواست را بنویسید.", 422)
     reference = today_tehran()
-    accounts = sms_assistant._owned_bank_accounts(db, actor)
+    accounts = sms_assistant._owned_bank_accounts(db, actor) if feature_state("accounts") != "disabled" else []
     masked, aliases, hits = sms_assistant._mask_text(text, accounts)
     masked = normalize_financial_text(sanitize_text(masked))
+    catalog = available(actor)
     plan = _infer(ContextPlanIn(text=masked, reference_date=reference.isoformat(),
-                                account_aliases=list(aliases)), ContextPlan, "/v1/assistant/plan")
+                                account_aliases=list(aliases),
+                                capabilities=[item.metadata() for item in catalog],
+                                tools=[item.metadata() for item in TOOLS.values()
+                                       if feature_state(item.feature) == "enabled"],
+                                catalog_revision=revision()), ContextPlan, "/v1/assistant/plan")
     if any(item.source_text not in masked for item in plan.proposals):
         raise AppError("AI_INVALID_RESULT", legacy.INVALID_RESULT, 502)
     terms = [term for term in plan.terms if normalize_title(term) in normalize_title(masked)
              or normalize_title(term) == "نان" and "نون" in masked]
     sections = list(dict.fromkeys(plan.sections))
+    if any(section not in CAPABILITIES for section in sections):
+        raise AppError("AI_INVALID_RESULT", legacy.INVALID_RESULT, 502)
     # Food requests cannot omit their source-of-truth inventory and shopping checks.
     food_request = bool(re.search(r"صبحونه|صبحانه|غذا|ناهار|شام", masked))
     if "meals" in sections or food_request:
         sections = list(dict.fromkeys([*sections, "meals", "inventory", "shopping"]))
     elif any(item.kind == "shopping_item" for item in plan.proposals):
         sections = list(dict.fromkeys([*sections, "inventory", "shopping"]))
+    # Relations come from the registry; adding a capability does not edit the prompt.
+    sections = list(dict.fromkeys([*sections, *(related for key in sections
+                                              for related in CAPABILITIES[key].related
+                                              if feature_state(CAPABILITIES[related].feature) != "disabled")]))
     grounded = legacy.ground_result(
         {"proposals": [item.model_dump() for item in plan.proposals]},
         masked, aliases, hits, accounts, reference,
     )
     for section in sections:
-        require_feature(section)
+        require_capability(section)
     context = read_context(db, actor, sections, terms, reference)
     declared_missing = bool(re.search(r"نداریم|تمام شده|تموم شده|نیاز داریم", masked))
     facts = build_facts(context, terms, declared_missing=declared_missing)
@@ -142,7 +157,8 @@ def analyze(db, actor, text: str):
     if (shopping and shopping["status"] in {"ok", "empty"} and not lists
             and any(action["kind"] == "shopping_item" for action in actions)):
         actions.insert(0, {"id": str(uuid.uuid4()), "kind": "shopping_list", "title": None})
-    actions = actions[:10]
+    actions = [action for action in actions if action["kind"] in TOOLS
+               and feature_state(TOOLS[action["kind"]].feature) == "enabled"][:10]
     action_fields = {"id", "kind", "title", "qty", "unit", "description", "due_date",
                      "dish_id", "source_fact", "status", "existing_in"}
     actions = [{key: value for key, value in action.items() if key in action_fields}
@@ -222,7 +238,10 @@ def analyze(db, actor, text: str):
         # @copy-text assistant.clarify_request
         questions.append("کدام بخش از این درخواست را با چه تغییر مشخصی می‌خواهید دنبال کنید؟")
     # All deterministic facts are shown, even if the model omitted an inconvenient one.
+    answer = compose(masked, context, facts, actions)
+    assistant_preferences.record_request(db, actor, sections)
     return {"protocol_version": 2, "reference_date": reference.isoformat(),
+            "catalog_revision": revision(), "answer": answer,
             "report_id": report_id, "report_token": token, "sections": context, "facts": facts,
             "actions": actions, "options": options,
             "questions": list(dict.fromkeys(questions))[:5],

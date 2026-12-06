@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from app.core.config import settings
 from app.core.errors import AppError
 from app.services import sms_assistant
+from app.services.assistant_catalog import CATALOG_VERSION
 from app.services.ai_controls import connection_mode, family_calls
 from app.services.financial_text import normalize_financial_text
 from app.services.household_ai_protocol import (
@@ -106,6 +107,7 @@ def capabilities() -> dict:
             if (not isinstance(result, dict) or type(result.get("protocol_version")) is not int
                     or result.get("protocol_version") != 2 or result.get("kinds") != KINDS
                     or result.get("contextual") is not True or result.get("max_inferences") != 2
+                    or result.get("catalog_version") != CATALOG_VERSION
                     or result.get("status") != "ready"):
                 return {"status": "upgrade_required", "protocol_version": None, "kinds": []}
         except AppError as error:
@@ -162,10 +164,14 @@ def _quantity(value: Decimal | None, evidence: str) -> Decimal | None:
     return value if any(_value(token) == value for token in tokens) else None
 
 
-def require_nonfinancial_registration(text: str, scope: str = "auto") -> None:
-    financial = bool(re.search(r"تراکنش|واریز|برداشت|پرداخت|خرج|درآمد|حقوق|تومان|ریال|کرایه|دادم|بانک|transaction|deposit|withdraw|payment|paid|income|expense|rial|toman", text, re.I))
+def require_nonfinancial_registration(text: str, scope: str = "auto", *, allow_read=False) -> None:
+    financial = bool(re.search(r"تراکنش|واریز|برداشت|پرداخت|خرج|هزینه|درآمد|حقوق|تومان|ریال|کرایه|دادم|بانک|transaction|deposit|withdraw|payment|paid|income|expense|rial|toman", text, re.I))
+    reading = bool(re.search(r"چقدر|چقد|چند|کجا|کدوم|کدام|مقایسه|گزارش|بررسی|مرور|جمع|how much|report|compare", text, re.I))
+    writing = bool(re.search(r"(?:ثبت|حذف|ویرایش)(?:ش|شون)?\s*(?:کن|بکن|بده)|(?:ثبت|حذف|ویرایش)\s+(?:تراکنش|هزینه|درآمد)|اضافه کن|منتقل کن|انتقال بده|واریز کن|پرداخت کن|بپرداز|برداشت کن", text))
+    if allow_read and scope == "auto" and financial and reading and not writing:
+        return
     other_request = bool(re.search(r"لیست|اضافه کن|یادآور|نظافت|صبحانه|صبحونه|ناهار|شام|موجودی مواد|وظیفه|کارها", text))
-    if scope == "finance" or scope == "auto" and financial and not other_request:
+    if scope == "finance" or scope == "auto" and financial and (not other_request or allow_read and writing):
         raise AppError("AI_FINANCE_DISABLED", "دستیار در ثبت تراکنش مالی نقشی ندارد؛ از بخش تراکنش‌ها استفاده کنید.", 422)
 
 

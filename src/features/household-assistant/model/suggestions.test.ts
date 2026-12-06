@@ -1,52 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { assistantSuggestions, type SuggestionSnapshot } from "./suggestions";
+import { validSuggestionFeed } from "./suggestions";
 
-const snapshot = (overrides: Partial<SuggestionSnapshot> = {}): SuggestionSnapshot => ({
-  route: "hub", memberId: "member", familyId: "family", offline: false, loading: false, incomplete: false,
-  disabledFeatures: [], tasks: [], shoppingLists: [], inventory: [], ...overrides,
-});
-
-describe("assistant request starters", () => {
-  it("requires the current member and family, with no anonymous carry-over", () => {
-    expect(assistantSuggestions(snapshot({ memberId: "" }))).toEqual([]);
-    expect(assistantSuggestions(snapshot({ familyId: "" }))).toEqual([]);
+const starter = {
+  catalog_revision: "revision", generated_at: "2026-12-06T12:00:00Z", inferences: 0,
+  mode: "starter", knowledge: "empty", incomplete: false,
+  topics: [{ id: "registered_future_reader", label: "قابلیت تازه" }], preferences: { hidden_topics: [] },
+  suggestions: [{ id: "example", kind: "starter", topic: "registered_future_reader", label: "نمونه", prompt: "بررسی کن" }],
+};
+describe("server suggestion boundary", () => {
+  it("accepts labelled examples and newly registered topics without a UI registry edit", () => {
+    expect(validSuggestionFeed(starter)).toBe(true);
   });
-
-  it("uses the opened route while preserving finance as a read-only request", () => {
-    expect(assistantSuggestions(snapshot({ route: "meals" }))[0].id).toBe("meals");
-    expect(assistantSuggestions(snapshot({ route: "transactions" }))[0].id).toBe("finance");
-    expect(assistantSuggestions(snapshot({ route: "goals" }))[0].id).toBe("goals");
-    expect(assistantSuggestions(snapshot({ route: "tasks" }))[0].id).toBe("task-start");
+  it("requires evidence and a scoped expiring token for household claims", () => {
+    const suggestion = { ...starter.suggestions[0], kind: "grounded" };
+    const feed = { ...starter, mode: "grounded", knowledge: "recorded", suggestions: [suggestion] };
+    expect(validSuggestionFeed(feed)).toBe(false);
+    expect(validSuggestionFeed({ ...feed, suggestions: [{ ...suggestion, evidence: "شاهد ثبت‌شده",
+      reference_date: "2026-12-06", expires_in: 900, suggestion_token: "signed" }] })).toBe(true);
   });
-
-  it("ranks only observed zero stock; an absent row is not a shortage", () => {
-    expect(assistantSuggestions(snapshot())[0].id).toBe("task-start");
-    expect(assistantSuggestions(snapshot({ inventory: [{ quantity: 0 }] }))[0].id).toBe("stock");
-    expect(assistantSuggestions(snapshot({ inventory: [{ quantity: 1 }] }))[0].id).toBe("task-start");
-  });
-
-  it.each(["offline", "loading", "incomplete"] as const)("does not derive household claims from %s data", state => {
-    const input = snapshot({ [state]: true, inventory: [{ quantity: 0 }], tasks: [{ completed: false }] });
-    expect(assistantSuggestions(input)[0].id).toBe("task-start");
-  });
-
-  it("omits explicitly disabled feature combinations and handles every feature unavailable", () => {
-    const input = snapshot({ route: "transactions", disabledFeatures: ["accounts", "tasks", "meals"] });
-    const ids = assistantSuggestions(input).map(item => item.id);
-    expect(ids).not.toContain("finance");
-    expect(ids).not.toContain("tasks");
-    expect(ids).not.toContain("task-start");
-    expect(ids).not.toContain("meals");
-    expect(assistantSuggestions(snapshot({ disabledFeatures: ["tasks", "shopping", "inventory", "meals"] }))).toEqual([]);
-  });
-
-  it("never copies record content or mutates the snapshot", () => {
-    const input = snapshot({ tasks: [{ completed: false }], inventory: [{ quantity: 0 }] });
-    const before = JSON.stringify(input);
-    const suggestions = assistantSuggestions(input);
-    expect(JSON.stringify(input)).toBe(before);
-    expect(new Set(suggestions.map(item => item.id)).size).toBe(suggestions.length);
-    expect(suggestions.length).toBeLessThanOrEqual(3);
-    expect(suggestions.every(item => typeof item.prompt === "string" && typeof item.label === "string")).toBe(true);
-  });
+  it.each([
+    null, { ...starter, inferences: 1 }, { ...starter, mode: "personalized" },
+    { ...starter, suggestions: [...starter.suggestions, ...starter.suggestions] },
+    { ...starter, suggestions: [{ ...starter.suggestions[0], topic: "unregistered" }] },
+    { ...starter, generated_at: "not a date" },
+  ])("rejects invalid feed %#", value => expect(validSuggestionFeed(value)).toBe(false));
 });

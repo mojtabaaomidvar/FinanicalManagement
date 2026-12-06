@@ -18,6 +18,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.core.errors import AppError
 from app.core.logging import configure_logging
+from app.services.assistant_catalog import CATALOG_VERSION
 from app.services.household_ai_protocol import (
     KINDS,
     ContextPlan,
@@ -195,7 +196,7 @@ def create_app(config: GatewaySettings | None = None) -> FastAPI:
     def household_capabilities():
         return JSONResponse(
             {"status": "ready", "protocol_version": 2, "kinds": KINDS,
-             "contextual": True, "max_inferences": 2}, headers=NO_STORE,
+             "contextual": True, "max_inferences": 2, "catalog_version": CATALOG_VERSION}, headers=NO_STORE,
         )
 
     @app.post("/v1/assistant/analyze")

@@ -35,6 +35,7 @@ FILES = (
     "backend/app/core/logging.py", "backend/app/services/__init__.py",
     "backend/app/services/sms_ai_protocol.py", "backend/app/services/sms_ai_provider.py",
     "backend/app/services/household_ai_protocol.py",
+    "backend/app/services/assistant_catalog.py",
     "backend/ai_gateway/__init__.py", "backend/ai_gateway/app.py", "backend/ai_gateway/check.py",
     "backend/ai_gateway/requirements.txt", "backend/ai_gateway/Dockerfile",
     "backend/ai_gateway/Dockerfile.dockerignore", "backend/ai_gateway/compose.yml",

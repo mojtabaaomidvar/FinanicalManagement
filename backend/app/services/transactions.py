@@ -13,11 +13,11 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import date as _date
+from datetime import date as _date, timedelta
 from decimal import Decimal
 from typing import Literal
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert
 
@@ -43,13 +43,61 @@ _FIXED_CATEGORIES = frozenset(CATEGORY_TYPES)
 
 
 # ── خواندن (فاز ۶) ───────────────────────────────────────────
+def _visible_query(family_id, actor):
+    query = select(Transaction).where(Transaction.family_id == family_id)
+    if actor is not None and document_age_restricted(actor):
+        query = query.where(Transaction.source_kind.is_distinct_from("vehicle_service"))
+    return query
+
+
+def assistant_month_summary(db: Session, actor: Member, day: _date) -> dict:
+    """Exact visible transactions, no account fields/photos or display-row cap.
+
+    Compare elapsed days of the Solar Hijri month with the same elapsed window
+    of the previous month. Transfers are neither spending nor income.
+    """
+    import jdatetime
+
+    require_feature("transactions")
+    current = jdatetime.date.fromgregorian(date=day)
+    start = jdatetime.date(current.year, current.month, 1).togregorian()
+    year, month = (current.year - 1, 12) if current.month == 1 else (current.year, current.month - 1)
+    previous = jdatetime.date(year, month, 1).togregorian()
+    end = day + timedelta(days=1)
+    previous_end = min(start, previous + (end - start))
+
+    def totals(left, right):
+        rows = _visible_query(actor.family_id, actor).where(
+            Transaction.date >= left, Transaction.date < right,
+            Transaction.type.in_(("expense", "income")),
+        ).subquery()
+        grouped = db.execute(select(rows.c.type, rows.c.category,
+                                    func.sum(rows.c.amount), func.count(rows.c.id))
+                             .group_by(rows.c.type, rows.c.category)).all()
+        return {
+            "expense": str(sum((amount for kind, _, amount, _ in grouped
+                                if kind == "expense"), Decimal(0))),
+            "income": str(sum((amount for kind, _, amount, _ in grouped
+                               if kind == "income"), Decimal(0))),
+            "count": sum(count for _, _, _, count in grouped),
+            "categories": sorted([
+                {"category": category, "amount": str(amount), "count": count}
+                for kind, category, amount, count in grouped if kind == "expense"
+            ], key=lambda item: (-Decimal(item["amount"]), item["category"])),
+        }
+
+    value, old = totals(start, end), totals(previous, previous_end)
+    return {**value, "period_start": start.isoformat(), "period_end": end.isoformat(),
+            "previous_start": previous.isoformat(), "previous_end": previous_end.isoformat(),
+            "previous_expense": old["expense"], "previous_count": old["count"],
+            "scope": "visible_family_transactions", "money_unit": "toman"}
+
+
 def list_for_family(
     db: Session, family_id: uuid.UUID, actor: Member | None = None
 ) -> list[tuple[Transaction, list[TransactionPhoto]]]:
     """تراکنش‌های خانواده (نزولی بر created_at) به‌همراه عکس‌های هر تراکنش."""
-    query = select(Transaction).where(Transaction.family_id == family_id)
-    if actor is not None and document_age_restricted(actor):
-        query = query.where(Transaction.source_kind.is_distinct_from("vehicle_service"))
+    query = _visible_query(family_id, actor)
     txs = list(db.scalars(query.order_by(Transaction.created_at.desc())))
     photos = list(
         db.execute(

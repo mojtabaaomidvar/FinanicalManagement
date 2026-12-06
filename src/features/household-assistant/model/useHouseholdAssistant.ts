@@ -5,12 +5,18 @@ import type { ContextSession, PendingAction, PreparedAction, PrepareActionFields
 import { assistantCapabilities, assistantDraftKey } from "./assistant";
 import { restoredContextSession, validActionReceipt, validContextResult, validPreparedAction } from "./contextual";
 import { AppError } from "@/shared/lib/appError";
+import { useAssistantSuggestions } from "./useAssistantSuggestions";
 
 const emptySession = (): ContextSession => ({ result: null, pending: null, receipts: {} });
 
 export function useHouseholdAssistant(useCases: UseCases, familyId: string, memberId: string, offline: boolean) {
   const key = assistantDraftKey(familyId, memberId);
-  const [open, setOpen] = useState(false);
+  // An identity change closes the sheet in the same render. Waiting for the
+  // reset effect could briefly show old state and start a new-member feed read.
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
+  const open = openedFor === key;
+  const setOpen = (value: boolean) => setOpenedFor(value ? key : null);
+  const suggestions = useAssistantSuggestions(useCases, key, open, offline);
   const [contextRoute, setContextRoute] = useState("hub");
   const openRef = useRef(open);
   openRef.current = open;
@@ -238,7 +244,7 @@ export function useHouseholdAssistant(useCases: UseCases, familyId: string, memb
     // An in-flight confirmed write owns its durable recovery record until it settles.
     if (!actionLock.current && !restoring) void store(next).catch(() => { if (mounted.current) setStorageError(true); });
   }
-  return { open, contextRoute, text, capabilities, checking, restoring, busy, error, storageError, result: session.result, outcomes,
+  return { open, contextRoute, text, capabilities, checking, restoring, busy, error, storageError, result: session.result, outcomes, suggestions,
     actionBusy, review, receipts: session.receipts, pendingAction: session.pending,
     change, chooseSuggestion, analyze, prepare, execute, recover, cancelReview: () => { reviewFor.current = null; setReview(null); },
     resume: () => session.pending ? execute(session.pending.action_id, true) : Promise.resolve(undefined),

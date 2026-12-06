@@ -110,7 +110,7 @@ def test_report_bread_grounding_has_no_price_financial_write_or_unknown_zero(
     dish = next(fact for fact in value["facts"] if fact["kind"] == "dish")
     assert dish["status"] == expected and value["proposals"] == []
     assert "price" not in str(value["actions"])
-    assert {item["section"] for item in value["sections"]} == {"inventory", "shopping", "meals"}
+    assert {item["section"] for item in value["sections"]} == {"inventory", "shopping", "meals", "shopping_history"}
     assert value["inferences"] == len(calls) == 2
     for path, rows in before.items():
         assert client.get(API + path, headers=home_a.h).json() == rows
@@ -227,7 +227,7 @@ def test_report_cannot_omit_food_sources(client, home_a, contextual_provider):
     plan.update(sections=[], terms=[])
     value = expect_status(report(client, home_a), 200).json()
     assert {source["section"] for source in value["sections"]} == {
-        "inventory", "shopping", "meals",
+        "inventory", "shopping", "meals", "shopping_history",
     }
 
 

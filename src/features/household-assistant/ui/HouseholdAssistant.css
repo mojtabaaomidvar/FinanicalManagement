@@ -20,7 +20,7 @@
 }
 .household-assistant-heading { display: flex; gap: var(--sp-2); align-items: center; color: var(--assistant-purple); font-size: var(--fs-4); font-weight: 700; }
 .household-assistant fieldset { display: grid; gap: var(--sp-3); margin: 0; padding: var(--sp-3); border: 1px solid var(--border); min-inline-size: 0; }
-.household-assistant input:not([type="radio"]), .household-assistant select { inline-size: 100%; box-sizing: border-box; min-inline-size: 0; font: inherit; padding: var(--sp-3); color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); }
+.household-assistant input:not([type="radio"]):not([type="checkbox"]), .household-assistant select { inline-size: 100%; box-sizing: border-box; min-inline-size: 0; font: inherit; padding: var(--sp-3); color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); }
 .household-assistant input:focus-visible { outline: 2px solid var(--assistant-purple); outline-offset: 2px; }
 .assistant-option { display: flex; align-items: center; gap: var(--sp-2); min-block-size: 44px; }
 .assistant-source-rows { padding-inline-start: var(--sp-4); overflow-wrap: anywhere; }
@@ -30,7 +30,7 @@
 .household-assistant svg { inline-size: var(--sp-6); block-size: var(--sp-6); flex-shrink: 0; }
 .household-assistant p { margin: 0; max-inline-size: 44em; }
 .household-assistant textarea, .household-assistant select { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; padding: var(--sp-3); font: inherit; line-height: 1.9; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: var(--r-sm); }
-.household-assistant :is(textarea, input:not([type="radio"]), select) { font-size: max(16px, var(--fs-4)); max-inline-size: 100%; }
+.household-assistant :is(textarea, input:not([type="radio"]):not([type="checkbox"]), select) { font-size: max(16px, var(--fs-4)); max-inline-size: 100%; }
 .household-assistant textarea { resize: vertical; block-size: clamp(64px, calc(var(--app-viewport-height, 100dvh) * .2), 128px); min-block-size: 64px; text-align: start; }
 .home-assistant-actions, .assistant-shortcuts { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
 .home-assistant-actions span, .assistant-review-note { color: var(--text-2); font-size: var(--fs-2); }
@@ -52,3 +52,6 @@
 @keyframes household-pulse { from { opacity: .4; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .household-assistant.is-analyzing .household-assistant-heading svg { animation: none; } }
 [data-theme="dark"] .household-assistant { --assistant-purple: var(--t-teal-fg); }
+.assistant-answer { max-inline-size: 62ch; overflow-wrap: anywhere; line-height: 1.9; }
+.assistant-answer p { margin-block: 0 var(--sp-3); }
+.assistant-findings > summary { cursor: pointer; min-block-size: 44px; align-content: center; color: var(--text-2); }

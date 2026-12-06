@@ -32,6 +32,7 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy import select, text
@@ -183,6 +184,25 @@ def _pending_of(db: Session, actor: Member, list_id: uuid.UUID) -> list[Shopping
 
 
 # ── خواندن ───────────────────────────────────────────────────
+def assistant_history(db: Session, actor: Member, day: date, *, limit: int = 41) -> list[dict]:
+    """Bounded completed purchases, through this domain's family boundary.
+
+    Return one extra row so callers can honestly report limited coverage. No
+    prices, payer accounts or financial links enter assistant context.
+    """
+    require_feature("shopping")
+    start = datetime.combine(day - timedelta(days=90), time.min, tzinfo=timezone.utc)
+    end = datetime.combine(day + timedelta(days=1), time.min, tzinfo=timezone.utc)
+    rows = db.scalars(select(ShoppingItem).where(
+        ShoppingItem.family_id == actor.family_id, ShoppingItem.bought_at >= start,
+        ShoppingItem.bought_at < end,
+    ).order_by(ShoppingItem.bought_at.desc(), ShoppingItem.id).limit(limit)).all()
+    return [{"id": str(row.id), "title": row.title, "qty": str(row.qty), "unit": row.unit,
+             "bought_at": row.bought_at.isoformat(),
+             "trip_id": str(row.transaction_id) if row.transaction_id else row.bought_at.isoformat()}
+            for row in rows]
+
+
 def list_for_family(db: Session, actor: Member) -> list[ShoppingListOut]:
     """همهٔ لیست‌ها، هرکدام با اقلامِ **نخریده‌اش**.
 

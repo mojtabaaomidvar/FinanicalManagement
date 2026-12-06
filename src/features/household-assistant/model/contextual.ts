@@ -1,4 +1,4 @@
-import { HOUSEHOLD_SECTIONS, type ActionReceipt, type ContextResult, type ContextSession, type PreparedAction } from "@/domain/assistant/contextual.types";
+import { type ActionReceipt, type ContextResult, type ContextSession, type PreparedAction } from "@/domain/assistant/contextual.types";
 import { validAssistantResult } from "./assistant";
 
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
@@ -6,9 +6,9 @@ const text = (value: unknown, max = 2000): value is string => typeof value === "
 const uuid = (value: unknown): value is string => text(value, 36) && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 const list = (value: unknown, max: number): value is unknown[] => Array.isArray(value) && value.length <= max;
 const kinds = ["shopping_list", "shopping_item", "task", "meal_entry"];
-const statuses = ["ok", "empty", "limited", "forbidden", "unavailable"];
+const statuses = ["ok", "empty", "limited", "forbidden", "unavailable", "disabled"];
 const foodStatuses = ["available", "missing", "unknown"];
-const section = (value: unknown) => HOUSEHOLD_SECTIONS.includes(value as typeof HOUSEHOLD_SECTIONS[number]);
+const section = (value: unknown) => text(value, 64) && /^[a-z][a-z0-9_]*$/.test(value);
 const json = (value: unknown, depth = 0): boolean => depth <= 6 && (value === null
   || text(value) || typeof value === "boolean" || typeof value === "number" && Number.isFinite(value)
   || list(value, 40) && value.every(item => json(item, depth + 1))
@@ -24,10 +24,12 @@ export function validContextResult(value: unknown): value is ContextResult {
     || !value.report_token || value.inferences !== 1 && value.inferences !== 2
     || !validAssistantResult({ ...value, protocol_version: 1 })
     || !(value.proposals as { kind: string }[]).every(item => item.kind === "transaction")
-    || !list(value.sections, 16) || !value.sections.every(item => record(item) && section(item.section)
-      && statuses.includes(String(item.status)) && rows(item.rows) && day(item.reference_date) && item.window_days === 31)
+    || !list(value.sections, 24) || !value.sections.every(item => record(item) && section(item.section)
+      && statuses.includes(String(item.status)) && rows(item.rows) && day(item.reference_date) && item.window_days === 31
+      && (item.label === undefined || text(item.label, 2000)))
     || !list(value.actions, 10) || !list(value.facts, 80) || !list(value.options, 10)
-    || !list(value.questions, 5) || !value.questions.every(item => text(item, 400))) return false;
+    || !list(value.questions, 5) || !value.questions.every(item => text(item, 400))
+    || value.answer !== undefined && (!list(value.answer, 8) || !value.answer.every(item => text(item, 2000)))) return false;
   const actionIds = new Set<string>(), factIds = new Set<string>();
   if (!value.actions.every(item => {
     if (!record(item) || !uuid(item.id) || actionIds.has(item.id) || !kinds.includes(String(item.kind))) return false;
@@ -42,12 +44,13 @@ export function validContextResult(value: unknown): value is ContextResult {
   if (!value.facts.every(item => {
     if (!record(item) || !text(item.id, 64) || factIds.has(item.id) || !section(item.section)) return false;
     factIds.add(item.id);
-    if (item.kind === "section") return statuses.includes(String(item.status)) && rows(item.rows);
+    if (item.kind === "section") return statuses.includes(String(item.status)) && rows(item.rows)
+      && (item.label === undefined || text(item.label, 2000));
     if (!text(item.title, 2000) || !foodStatuses.includes(String(item.status))) return false;
     if (item.kind === "stock") return rows(item.rows) && typeof item.conflicts_with_request === "boolean";
     return item.kind === "dish" && uuid(item.dish_id) && rows(item.planned) && list(item.ingredients, 40)
       && item.ingredients.every(ingredient => record(ingredient) && text(ingredient.title, 120)
-        && quantity(ingredient.qty) && nullableText(ingredient.unit, 20) && foodStatuses.includes(String(ingredient.status))
+        && (ingredient.qty === null || quantity(ingredient.qty)) && nullableText(ingredient.unit, 20) && foodStatuses.includes(String(ingredient.status))
         && (ingredient.shortage === null || quantity(ingredient.shortage, true))
         && (ingredient.inventory_id === null || uuid(ingredient.inventory_id)));
   })) return false;

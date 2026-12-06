@@ -8,6 +8,7 @@ from __future__ import annotations
 from app.db.base import Base
 from app.models.ai_capacity import AiCapacityLease, AiDailyAllowance
 from app.models.assistant_execution import AssistantExecutionReceipt
+from app.models.assistant_preferences import AssistantPreferences
 from app.models.inventory_catalog import InventoryCatalogEntry, InventoryCatalogProposal
 from app.models.account import Account, CardBin
 from app.models.wallet_correction import WalletCorrection
@@ -41,6 +42,7 @@ from app.models.transaction import Transaction, TransactionPhoto
 from app.models.vehicle import Vehicle
 
 __all__ = [
+    "AssistantPreferences",
     "AiCapacityLease",
     "AiDailyAllowance",
     "Base",

@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.services.household_ai_protocol import NarrowModel, Scope
 
@@ -35,3 +35,21 @@ class PrepareActionIn(NarrowModel):
 class ExecuteActionIn(NarrowModel):
     review_token: str = Field(min_length=1, max_length=16000)
     confirmed: Literal[True]
+
+
+class SuggestionFeedbackIn(NarrowModel):
+    suggestion_token: str = Field(min_length=1, max_length=4000)
+    outcome: Literal["helpful", "dismissed"]
+
+
+class AssistantPreferencesIn(NarrowModel):
+    hidden_topics: list[str] | None = Field(default=None, max_length=32)
+    reset: bool = False
+
+    @field_validator("hidden_topics")
+    @classmethod
+    def known_topics(cls, value):
+        from app.services.assistant_catalog import CAPABILITIES
+        if value is not None and any(key not in CAPABILITIES for key in value):
+            raise ValueError("Unknown assistant topic")
+        return value

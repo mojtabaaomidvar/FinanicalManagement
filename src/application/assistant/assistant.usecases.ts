@@ -17,6 +17,9 @@ export class ContextualHouseholdUseCase {
   prepare(token: string, actionId: string, fields: PrepareActionFields) { return this.repo.prepare(token, actionId, fields); }
   execute(token: string) { return this.repo.execute(token); }
   receipt(operationId: string) { return this.repo.receipt(operationId); }
+  suggestions() { return this.repo.suggestions(); }
+  feedback(token: string, outcome: "helpful" | "dismissed") { return this.repo.feedback(token, outcome); }
+  preferences(hiddenTopics: string[] | null, reset = false) { return this.repo.preferences(hiddenTopics, reset); }
 }
 export interface AssistantDraft { text: string; scope: AssistantScope; session?: ContextSession }
 export class AssistantDraftUseCase {
