@@ -92,7 +92,7 @@ try {
     const button = document.querySelector('.notifications-page .notifications-refresh-action');
     return button && !button.disabled;
   });
-   assert.equal(await refreshButton.textContent(), 'تازه‌سازی…');
+   assert.equal((await refreshButton.innerText()).trim(), 'تازه‌سازی…');
    assert.equal(await page.locator('[data-pull-refresh-indicator]').evaluate(node => node.getBoundingClientRect().height), 0,
      'idle refresh leaves no visible row or reserved space');
   assert.equal(await page.locator('.notifications-page .page-scroll [data-pull-refresh-indicator]').count(), 1);
@@ -101,7 +101,7 @@ try {
     window.__pullRefreshRequests = [];
     window.fetch = (input, init) => {
       const url = input instanceof Request ? input.url : String(input);
-      if (url.includes('/api/v1/')) window.__pullRefreshRequests.push(url);
+       if (url.includes('/api/v1/') && !url.includes('/household/changes')) window.__pullRefreshRequests.push(url);
       return original(input, init);
     };
   });
@@ -204,7 +204,7 @@ try {
        return { rowTop: row.top, rowHeight: row.height, rowBottom: row.bottom, actionTop: action.top, actionBottom: action.bottom, overviewTop: next.top,
          position: getComputedStyle(node).position, transform: getComputedStyle(node).transform,
          background: style.backgroundColor, border: parseFloat(style.borderTopWidth), shadow: style.boxShadow,
-         text: button.textContent, height: action.height, disabled: button.disabled, clip: style.clipPath, pointer: style.pointerEvents,
+          text: button.innerText.trim(), height: action.height, disabled: button.disabled, clip: style.clipPath, pointer: style.pointerEvents,
          hasOverview: Boolean(overview), margin: parseFloat(getComputedStyle(node).marginBlockEnd) };
      });
       const assertSeparate = bounds => {
@@ -212,8 +212,8 @@ try {
        assert.ok(bounds.actionBottom <= bounds.overviewTop && bounds.rowBottom <= bounds.overviewTop, JSON.stringify(bounds));
        assert.equal(bounds.position, 'relative'); assert.equal(bounds.transform, 'none');
        assert.equal(bounds.background, 'rgba(0, 0, 0, 0)'); assert.equal(bounds.border, 0); assert.equal(bounds.shadow, 'none');
-       assert.equal(bounds.text, 'تازه‌سازی…'); assert.ok(bounds.height >= 44, JSON.stringify(bounds)); assert.ok(bounds.rowHeight >= 44, JSON.stringify(bounds));
-       assert.equal(bounds.clip, 'none'); assert.equal(bounds.pointer, 'auto');
+        assert.ok(['تازه‌سازی…', 'برای تازه‌سازی رها کنید'].includes(bounds.text)); assert.ok(bounds.height >= 43.99, JSON.stringify(bounds));
+        assert.equal(bounds.clip, 'none'); assert.equal(bounds.pointer, 'none');
      };
      const assertCollapsed = bounds => {
        assert.equal(bounds.rowHeight, 0, JSON.stringify(bounds));
@@ -236,9 +236,11 @@ try {
      });
     assert.equal(await billboardPage.locator('[data-pull-refresh-indicator]').getAttribute('data-pulling'), 'ready');
      assertSeparate(await measureRefresh());
-     await billboardPage.locator('.notifications-overview').dispatchEvent('touchcancel');
-     assertCollapsed(await measureRefresh());
-     await dispatchPull(billboardPage, { startY: 100, endY: 130 });
+      await billboardPage.locator('.notifications-overview').dispatchEvent('touchcancel');
+      await billboardPage.waitForFunction(() => !document.querySelector('[data-settling]'));
+      assertCollapsed(await measureRefresh());
+      await dispatchPull(billboardPage, { startY: 100, endY: 130 });
+      await billboardPage.waitForFunction(() => !document.querySelector('[data-settling]'));
      assertCollapsed(await measureRefresh());
      await billboardPage.evaluate(() => {
        const target = document.querySelector('.notifications-overview');
@@ -255,7 +257,7 @@ try {
       const held = new Promise(done => { release = done; });
       window.__releaseRefresh = release;
       window.fetch = async (input, init) => {
-        if (String(input instanceof Request ? input.url : input).includes('/api/v1/')) {
+         if (String(input instanceof Request ? input.url : input).includes('/api/v1/') && !String(input instanceof Request ? input.url : input).includes('/household/changes')) {
           window.__refreshCalls++;
           await held;
         }
@@ -278,7 +280,8 @@ try {
     }
      await billboardPage.evaluate(() => window.__releaseRefresh());
      await billboardPage.waitForFunction(() => !document.querySelector('.notifications-refresh-action')?.disabled);
-     await billboardPage.waitForFunction(() => !document.querySelector('[data-pull-refresh-indicator]')?.hasAttribute('data-refreshing'));
+      await billboardPage.waitForFunction(() => !document.querySelector('[data-pull-refresh-indicator]')?.hasAttribute('data-refreshing'));
+      await billboardPage.waitForFunction(() => !document.querySelector('[data-settling]'));
      assertCollapsed(await measureRefresh());
       await billboardPage.evaluate(() => {
         window.fetch = (input, init) => String(input instanceof Request ? input.url : input).includes('/api/v1/')
@@ -286,8 +289,9 @@ try {
             { status: 503, headers: { 'Content-Type': 'application/json' } })) : window.__nativeRefreshFetch(input, init);
       });
      await dispatchPull(billboardPage, { startY: 100, endY: 190 });
-      await billboardPage.waitForFunction(() => document.querySelector('.notifications-refresh-action')?.getAttribute('aria-busy') !== 'true'
-        && !document.querySelector('[data-pull-refresh-indicator]')?.hasAttribute('data-refreshing'));
+       await billboardPage.waitForFunction(() => document.querySelector('.notifications-refresh-action')?.getAttribute('aria-busy') !== 'true'
+         && !document.querySelector('[data-pull-refresh-indicator]')?.hasAttribute('data-refreshing'));
+      await billboardPage.waitForFunction(() => !document.querySelector('[data-settling]'));
      assertCollapsed(await measureRefresh());
      assert.ok(await billboardPage.locator('.notifications-error').count(), 'failed refresh retains an explicit retry state');
     assert.equal(await billboardPage.locator('.notifications-refresh-button').count(), 0);

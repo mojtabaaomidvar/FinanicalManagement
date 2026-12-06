@@ -56,13 +56,14 @@ async function measure(page) {
     const ctx = canvas.getContext('2d'); ctx.fillStyle = assistantStyle.backgroundColor; ctx.fillRect(0, 0, 1, 1);
     return { shell: rect(document.querySelector('.application-shell')), dock: rect(dock), nav: rect(nav), controls: rect(controls),
       assistant: rect(assistant), assistantBackground: [...ctx.getImageData(0, 0, 1, 1).data],
-      gap: n.left - a.right, gapHit: document.elementFromPoint((n.left + a.right) / 2, n.top + n.height / 2)?.closest('.floating-access')?.className ?? null,
+      gap: n.top - a.bottom, gapHit: document.elementFromPoint(a.left + a.width / 2, (n.top + a.bottom) / 2)?.closest('.floating-access')?.className ?? null,
       commonBackground: getComputedStyle(controls).backgroundColor, commonFilter: getComputedStyle(controls).backdropFilter,
       offset: parseFloat(getComputedStyle(dock).bottom), radius: parseFloat(glass.borderRadius), blur: glass.backdropFilter,
       webkitBlur: glass.webkitBackdropFilter, glassBackground: glass.backgroundColor, shadow: glass.boxShadow,
       padding: parseFloat(getComputedStyle(dock).paddingBottom), visibleBottom: visualViewport.height + visualViewport.offsetTop,
       overflow: document.documentElement.scrollWidth > innerWidth + 1,
-      items: [...nav.querySelectorAll('button'), document.querySelector('.floating-assistant')].map(button => ({
+      robotIcon: rect(assistant.querySelector('svg')),
+      items: [...nav.querySelectorAll('button')].map(button => ({
         box: rect(button), icon: rect(button.querySelector('svg')), label: rect(button.querySelector(':scope > span:last-child')),
       })) };
   });
@@ -78,7 +79,9 @@ function verifyGeometry(row, visibleBottom = row.shell.bottom) {
   assert.match(row.glassBackground, /rgba\(/);
   assert.equal(row.gap, 12); assert.equal(row.gapHit, null);
   assert.equal(row.commonBackground, 'rgba(0, 0, 0, 0)'); assert.equal(row.commonFilter, 'none');
-  assert.equal(row.assistant.width, 64); assert.equal(row.assistant.height, 80);
+  assert.equal(row.assistant.width, 48); assert.equal(row.assistant.height, 48);
+  assert.equal(row.assistant.left, row.nav.left);
+  assert.equal(row.robotIcon.width, 32); assert.equal(row.robotIcon.height, 32);
   assert.ok(row.assistantBackground[2] > row.assistantBackground[0] + 25 && row.assistantBackground[0] > row.assistantBackground[1] + 25, JSON.stringify(row.assistantBackground));
   for (const item of row.items) {
     assert.ok(item.box.width >= 44 && item.box.height >= 44, JSON.stringify(item));
@@ -106,7 +109,7 @@ try {
       assert.ok(clearance.last <= clearance.add + 1, JSON.stringify(clearance));
       await scroller.evaluate(node => { node.scrollTop = 0; }); await frame(page);
       if (width === 390) await screenshot(page, `home-nav-${theme}`);
-      result.checks.push(`${width}x${height}/${theme}: clear glossy80px capsule/10px backdrop blur,independent purple assistant/12px clickable gap,28px icons,full labels,reachable content,no home Back`);
+      result.checks.push(`${width}x${height}/${theme}: clear glossy80px capsule/10px backdrop blur,above-nav purple48px robot/12px pass-through gap,28px navigation icons,full labels,reachable content,no home Back`);
     } finally { await context.close(); }
   }
   for (const theme of ['light', 'dark']) {

@@ -1,12 +1,27 @@
 /* مرکز اعلان: عمق کارت از رتبهٔ بازنشده می‌آید؛ موضوع فقط رنگ آیکون است. */
 .notifications-page .notifications-content { inline-size: 100%; max-inline-size: var(--content-reading); margin-inline: auto; padding: var(--sp-3) var(--page-gutter) var(--sp-6); }
-/* ردیف فقط حین کشیدن/دریافت باز می‌شود؛ فوکوس، راه جایگزین کیبورد را آشکار می‌کند. */
+/* محتوا با انگشت پایین می‌رود؛ نشانگر در فضای آزاد بالای آن است. */
 .notifications-page .notifications-refresh-row { position: relative; display: flex; align-items: center; justify-content: center; block-size: 0; margin: 0; }
 .notifications-page .notifications-refresh-action { position: absolute; display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); inline-size: 1px; block-size: 1px; min-block-size: 0; min-inline-size: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; pointer-events: none; border: 0; border-radius: 0; color: var(--accent-strong); background: transparent; box-shadow: none; font: inherit; font-size: var(--fs-2); cursor: pointer; touch-action: manipulation; }
-.notifications-page .notifications-refresh-row:is([data-pulling], [data-refreshing], :focus-within) { block-size: auto; min-block-size: 44px; margin-block-end: var(--sp-2); }
-.notifications-page .notifications-refresh-row:is([data-pulling], [data-refreshing], :focus-within) .notifications-refresh-action { position: static; inline-size: auto; block-size: auto; min-block-size: 44px; min-inline-size: 44px; padding: 0 var(--sp-2); overflow: visible; clip-path: none; white-space: normal; pointer-events: auto; }
-/* قانون عمومی کاهش حرکت نباید بین حالت جمع و باز، اندازهٔ ژست را انیمیت کند. */
-.notifications-page :is(.notifications-refresh-row, .notifications-refresh-action) { transition-property: none; }
+.notifications-page .notifications-refresh-row:is([data-pulling], [data-refreshing], [data-settling]) .notifications-refresh-action { inset-block-end: var(--sp-2); inline-size: max-content; max-inline-size: 100%; block-size: 44px; min-inline-size: 44px; padding: 0 var(--sp-2); overflow: visible; clip-path: none; white-space: normal; }
+.notifications-page .notifications-refresh-row:focus-within:not([data-pulling], [data-refreshing]) { min-block-size: 44px; margin-block-end: var(--sp-2); }
+.notifications-page .notifications-refresh-row:focus-within:not([data-pulling], [data-refreshing]) .notifications-refresh-action { position: static; inline-size: auto; block-size: auto; min-block-size: 44px; min-inline-size: 44px; padding: 0 var(--sp-2); overflow: visible; clip-path: none; white-space: normal; pointer-events: auto; opacity: 1 !important; }
+.notifications-page .notifications-refresh-row { transition: none; }
+.notifications-page .notifications-refresh-action { transition: opacity var(--duration-micro) var(--ease-standard); }
+.notifications-page .notifications-refresh-row[data-pulling] .notifications-refresh-action { transition: none; }
+.notifications-refresh-icon { display: inline-flex; }
+.notifications-refresh-copy { display: grid; gap: var(--sp-1); text-align: center; }
+.notifications-refresh-ready { display: none; }
+.notifications-refresh-meter { display: block; block-size: 2px; overflow: hidden; border-radius: var(--r-pill); background: var(--accent-soft); }
+.notifications-refresh-meter > span { display: block; block-size: 100%; background: currentColor; transform: scaleX(0); transform-origin: right; }
+.notifications-refresh-row[data-pulling="ready"] .notifications-refresh-label { display: none; }
+.notifications-refresh-row[data-pulling="ready"] .notifications-refresh-ready { display: inline; }
+.notifications-refresh-row[data-refreshing] .notifications-refresh-icon svg { animation: notification-refresh-spin 800ms linear infinite; }
+@keyframes notification-refresh-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .notifications-page .notifications-refresh-action { transition: none; }
+  .notifications-refresh-row[data-refreshing] .notifications-refresh-icon svg { animation: none; }
+}
 .notifications-page .notifications-refresh-action:disabled { opacity: .55; cursor: default; }
 .notifications-page .notifications-refresh-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .notifications-page .notifications-refresh-row[data-pulling="ready"] .notifications-refresh-action { color: var(--accent); }

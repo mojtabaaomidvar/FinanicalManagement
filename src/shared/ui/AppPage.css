@@ -49,6 +49,11 @@ body:has(.application-shell) { overflow: hidden; }
   scroll-padding-block: var(--sp-4) var(--navigation-clearance);
 }
 .page-scroll > .content { min-height: 0; }
+.page-pull-surface { min-block-size: 100%; transition: transform var(--duration-tab) var(--ease-standard); }
+.page-pull-surface[data-pull-tracking] { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .page-pull-surface { transition: none; }
+}
 .application-shell .shared-app-page { inline-size: 100%; max-inline-size: none; margin: 0; }
 .shared-app-page .content { inline-size: 100%; max-inline-size: var(--content-max); padding: var(--sp-3) var(--page-gutter) var(--sp-6); gap: var(--sp-5); }
 .shared-app-page.hub-page { padding-inline: 0; }

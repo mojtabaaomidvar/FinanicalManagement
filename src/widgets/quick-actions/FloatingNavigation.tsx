@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { toFa } from "@/shared/lib/digits";
-import { AssistantSparkle } from "@/features/household-assistant/ui/HouseholdAssistant";
 import "./FloatingNavigation.css";
 import { useBackGuard } from "@/shared/lib/useBackGuard";
 import type { ModuleTone } from "@/shared/ui/ModuleTheme";
@@ -102,7 +101,12 @@ export function FloatingNavigation({ home, sections, sectionActive, onHome, onSe
         {count > 0 ? <b>{toFa(count)}</b> : null}</span><span>اعلان‌ها</span></button>
     </nav>
     <button type="button" className="floating-assistant" aria-label="بازکردن دستیار خانه‌یار" onClick={onAssistant}>
-      <AssistantSparkle /><span>دستیار</span>
+      <svg className="navigation-robot" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M16 5v4m-2-4h4M6 18H4m24 0h-2" />
+        <rect x="6" y="9" width="20" height="18" rx="6" />
+        <g className="navigation-robot-eyes"><path d="M11 16v3m10-3v3" /></g>
+        <path d="M13 23h6" />
+      </svg>
     </button>
     <div ref={accessRef} className="floating-quick-zone">
     <button ref={addButtonRef} type="button" className={`floating-quick-add${collapsed ? " is-collapsed" : ""}`}

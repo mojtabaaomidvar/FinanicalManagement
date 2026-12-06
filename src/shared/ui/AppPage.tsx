@@ -16,6 +16,8 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
   const active = usePageActivity();
   const navigation = useContext(PageNavigationContext);
   const scroll = useRef<HTMLDivElement>(null);
+  const pullSurface = useRef<HTMLDivElement>(null);
+  const cancelPull = useRef<(() => void) | null>(null);
   const position = useRef(0);
   const wasActive = useRef(active);
   const pullToRefreshRef = useRef(pullToRefresh);
@@ -28,6 +30,8 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
   wasActive.current = active;
   const elements = Children.toArray(children);
   const header = elements.find(child => isValidElement(child) && child.type === "header") as ReactElement<HTMLAttributes<HTMLElement>> | undefined;
+  const hasPullToRefresh = Boolean(pullToRefresh);
+  useEffect(() => { if (!active) cancelPull.current?.(); }, [active]);
   useBrowserLayoutEffect(() => {
     if (!active) return;
     const restore = () => { if (scroll.current) scroll.current.scrollTop = position.current; };
@@ -37,22 +41,53 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
   }, [active]);
   useEffect(() => {
     const container = scroll.current;
-    if (!container || !pullToRefreshRef.current) return;
+    const surface = pullSurface.current;
+    if (!container || !surface || !pullToRefreshRef.current) return;
     const indicator = container.querySelector<HTMLElement>("[data-pull-refresh-indicator]");
+    const visual = indicator?.querySelector<HTMLElement>("[data-pull-refresh-visual]");
+    const progress = indicator?.querySelector<HTMLElement>("[data-pull-refresh-progress]");
+    const icon = indicator?.querySelector<HTMLElement>("[data-pull-refresh-icon]");
     let identifier: number | null = null;
     let startX = 0;
     let startY = 0;
     let distance = 0;
     let claimed = false;
     let running = false;
+    let disposed = false;
+    let settleTimer: ReturnType<typeof setTimeout> | undefined;
+    const threshold = () => {
+      const value = pullToRefreshRef.current?.threshold ?? 68;
+      return Number.isFinite(value) && value > 0 ? value : 68;
+    };
+    const finishSettle = () => {
+      clearTimeout(settleTimer);
+      delete surface.dataset.pullSettling;
+      surface.style.removeProperty("transform");
+      if (indicator) delete indicator.dataset.settling;
+      visual?.style.removeProperty("opacity");
+      icon?.style.removeProperty("transform");
+      progress?.style.removeProperty("transform");
+    };
+    const settle = () => {
+      delete surface.dataset.pullTracking;
+      surface.dataset.pullSettling = "true";
+      if (indicator) indicator.dataset.settling = "true";
+      surface.style.transform = "translateY(0px)";
+      if (visual) visual.style.opacity = "0";
+      // The fallback also cleans up when the page is hidden before transitionend.
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(finishSettle, 250);
+    };
 
     const resetGesture = () => {
       identifier = null;
       distance = 0;
       claimed = false;
-      if (!indicator) return;
-      delete indicator.dataset.pulling;
+      if (indicator) delete indicator.dataset.pulling;
+      delete surface.dataset.pullTracking;
+      if (!running) settle();
     };
+    cancelPull.current = resetGesture;
     const onStart = (event: TouchEvent) => {
       const options = pullToRefreshRef.current;
       if (!activeRef.current || !options?.enabled || running || event.touches.length !== 1 || container.scrollTop > 1) {
@@ -72,6 +107,7 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
       }
       const touch = event.changedTouches[0];
       if (!touch) return;
+      finishSettle();
       identifier = touch.identifier;
       startX = touch.clientX;
       startY = touch.clientY;
@@ -83,24 +119,31 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
       if (!touch || event.touches.length !== 1 || !activeRef.current || !pullToRefreshRef.current?.enabled || container.scrollTop > 1) { resetGesture(); return; }
       const dx = touch.clientX - startX;
       const dy = touch.clientY - startY;
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (!claimed && Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       if (dy <= 0 || Math.abs(dx) > Math.abs(dy) * .8 || !event.cancelable) { resetGesture(); return; }
       distance = dy;
-      if (dy < 8) return;
       claimed = true;
       if (event.cancelable) event.preventDefault();
-      if (indicator) {
-        const threshold = pullToRefreshRef.current?.threshold ?? 68;
-        indicator.dataset.pulling = dy >= threshold ? "ready" : "true";
-      }
+      const limit = threshold();
+      const fraction = Math.min(1, dy / limit);
+      // Direct manipulation: no React render or inherited CSS variable per move.
+      const travel = Math.min(dy, limit) + (dy > limit ? Math.min(24, (dy - limit) * .2) : 0);
+      surface.dataset.pullTracking = "true";
+      surface.style.transform = `translateY(${travel}px)`;
+      if (indicator) indicator.dataset.pulling = dy >= limit ? "ready" : "true";
+      if (visual) visual.style.opacity = String(fraction);
+      if (progress) progress.style.transform = `scaleX(${fraction})`;
+      if (icon) icon.style.transform = `rotate(${fraction * 180}deg)`;
     };
     const onEnd = (event: TouchEvent) => {
-      if (identifier === null || !Array.from(event.changedTouches).some(item => item.identifier === identifier)) return;
-      const threshold = pullToRefreshRef.current?.threshold ?? 68;
-      const shouldRefresh = claimed && distance >= threshold && activeRef.current && pullToRefreshRef.current?.enabled && !running;
-      resetGesture();
-      if (!shouldRefresh) return;
+      const ended = Array.from(event.changedTouches).find(item => item.identifier === identifier);
+      if (identifier === null || !ended) return;
+      distance = Math.max(0, ended.clientY - startY);
+      const shouldRefresh = claimed && distance >= threshold() && activeRef.current && pullToRefreshRef.current?.enabled && !running;
+      if (!shouldRefresh) { resetGesture(); return; }
       running = true;
+      resetGesture();
+      surface.style.transform = "translateY(52px)";
       if (indicator) {
         indicator.dataset.refreshing = "true";
       }
@@ -109,9 +152,11 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
       catch { result = undefined; }
       void Promise.resolve(result).catch(() => undefined).finally(() => {
         running = false;
+        if (disposed) return;
         if (indicator) {
           delete indicator.dataset.refreshing;
         }
+        settle();
       });
     };
     const onCancel = () => resetGesture();
@@ -121,12 +166,16 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
     container.addEventListener("touchend", onEnd, { passive: true });
     container.addEventListener("touchcancel", onCancel, { passive: true });
     return () => {
+      disposed = true;
+      cancelPull.current = null;
+      finishSettle();
+      if (indicator) { delete indicator.dataset.pulling; delete indicator.dataset.refreshing; }
       container.removeEventListener("touchstart", onStart);
       container.removeEventListener("touchmove", onMove);
       container.removeEventListener("touchend", onEnd);
       container.removeEventListener("touchcancel", onCancel);
     };
-  }, []);
+  }, [hasPullToRefresh]);
   const backButton = showBack && navigation?.canBack ? <button key="page-back" type="button" className="icon-btn shared-page-back"
     aria-label="بازگشت به صفحهٔ قبل" onClick={navigation.back}>
     <svg aria-hidden="true"><use href="#i-arrow-r" /></svg>
@@ -135,6 +184,6 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
     {header ? cloneElement(header, { className: `${header.props.className ?? ""} shared-page-header` }, backButton, header.props.children) : null}
     <div ref={scroll} className="page-scroll" onScroll={event => {
       if (active) position.current = event.currentTarget.scrollTop;
-    }}>{elements.filter(child => child !== header)}</div>
+    }}>{hasPullToRefresh ? <div ref={pullSurface} className="page-pull-surface">{elements.filter(child => child !== header)}</div> : elements.filter(child => child !== header)}</div>
   </section>;
 }

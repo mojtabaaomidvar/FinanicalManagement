@@ -1,4 +1,4 @@
-/* دو کپسول مستقل؛ قاب و فاصلهٔ بین آن‌ها شفاف و قابل عبور لمس است. */
+/* ناوبری شیشه‌ای؛ دو اقدام بالای نوار و فضای میان آن‌ها قابل عبور لمس است. */
 .floating-access { --navigation-active-text: color-mix(in srgb, var(--module-accent) 20%, var(--text)); position: fixed; inset-block-end: var(--navigation-bottom); inset-inline: 0; padding-inline: max(var(--sp-4), env(safe-area-inset-left), env(safe-area-inset-right)); z-index: 45; pointer-events: none; }
 .application-shell .floating-access { position: absolute; }
 .floating-access-controls { position: relative; display: flex; align-items: center; gap: var(--navigation-assistant-gap); inline-size: min(100%, var(--navigation-max)); margin-inline: auto; pointer-events: none; }
@@ -27,8 +27,11 @@
   .floating-navigation button:hover { background: transparent; box-shadow: none; }
 }
 .floating-navigation button:disabled { opacity: .5; cursor: default; }
-.floating-assistant { position: relative; z-index: 1; flex: 0 0 var(--navigation-assistant-width); min-block-size: var(--navigation-height); display: grid; align-content: center; justify-items: center; gap: var(--sp-1); padding: var(--sp-1); border: 1px solid var(--navigation-assistant-line); border-radius: var(--r-navigation); background: var(--navigation-assistant-sheen), var(--navigation-assistant-bg); color: var(--navigation-assistant-text); box-shadow: var(--navigation-glass-shadow); -webkit-backdrop-filter: blur(var(--navigation-glass-blur)) saturate(var(--glass-saturation)); backdrop-filter: blur(var(--navigation-glass-blur)) saturate(var(--glass-saturation)); font: inherit; font-size: var(--fs-2); line-height: var(--line-compact); letter-spacing: 0; cursor: pointer; pointer-events: auto; }
-.floating-assistant svg { inline-size: var(--navigation-icon-size); block-size: var(--navigation-icon-size); }
+.floating-assistant { position: absolute; inset-inline-end: 0; inset-block-end: calc(100% + var(--navigation-quick-gap)); z-index: 1; inline-size: var(--navigation-quick-height); block-size: var(--navigation-quick-height); display: grid; place-items: center; padding: var(--sp-2); border: 1px solid var(--navigation-assistant-line); border-radius: var(--r-pill); background: var(--navigation-assistant-sheen), var(--navigation-assistant-bg); color: var(--navigation-assistant-text); box-shadow: var(--shadow-md); -webkit-backdrop-filter: blur(var(--navigation-glass-blur)) saturate(var(--glass-saturation)); backdrop-filter: blur(var(--navigation-glass-blur)) saturate(var(--glass-saturation)); cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.floating-assistant svg { inline-size: var(--sp-7); block-size: var(--sp-7); }
+.navigation-robot-eyes { transform-box: fill-box; transform-origin: center; animation: navigation-robot-blink 6s linear infinite; }
+@keyframes navigation-robot-blink { 0%, 46%, 50%, 100% { transform: scaleY(1); } 48% { transform: scaleY(.12); } }
+.floating-assistant:active { opacity: .7; }
 .floating-bell { position: relative; display: flex; }
 .floating-bell b { position: absolute; inset-block-start: calc(var(--sp-1) * -1); inset-inline-end: calc(var(--sp-2) * -1); min-inline-size: var(--sp-4); padding-inline: var(--sp-1); border-radius: var(--r-pill); background: var(--danger-soft); color: var(--danger); font-size: var(--fs-1); font-weight: 700; line-height: var(--line-heading); }
 
@@ -64,4 +67,4 @@ body:has(.modal-overlay, .dp-overlay, dialog[open]) .mobile-page-back { display:
 .mobile-page-back:focus-visible, .floating-quick-add:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: var(--sp-1); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .floating-navigation { background: var(--navigation-solid); } .floating-assistant { background: var(--navigation-assistant-solid); } }
 @media (prefers-reduced-transparency: reduce) { .floating-navigation { background: var(--navigation-solid); } .floating-assistant { background: var(--navigation-assistant-solid); } .floating-navigation, .floating-assistant { backdrop-filter: none; -webkit-backdrop-filter: none; } }
-@media (prefers-reduced-motion: reduce) { .navigation-spotlight, .floating-navigation button, .floating-quick-add, .floating-quick-add svg, .quick-add-menu, .quick-add-menu * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .navigation-robot-eyes { animation: none; } .navigation-spotlight, .floating-navigation button, .floating-quick-add, .floating-quick-add svg, .quick-add-menu, .quick-add-menu * { transition: none !important; } }
