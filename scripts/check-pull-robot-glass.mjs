@@ -36,21 +36,22 @@ async function gesture(page, type, dy = 0, dx = 0, options = {}) {
     const extra = new Touch({ identifier: 902, target, clientX: 190, clientY: 140 + dy });
     const touches = type === 'touchend' || type === 'touchcancel' ? [] : options.multi ? [point, extra] : [point];
     const event = new TouchEvent(type, { bubbles: true, cancelable: options.cancelable !== false, touches, changedTouches: [point] });
+    if (type === 'touchend') window.__pullReleasedAt = performance.now();
     target.dispatchEvent(event);
     const row = scroll.querySelector('[data-pull-refresh-indicator]');
     const surface = scroll.querySelector('.page-pull-surface');
     const visual = row.querySelector('button');
     const overview = scroll.querySelector('.notifications-overview');
-    return { prevented: event.defaultPrevented, state: row.dataset.pulling ?? null, refreshing: row.dataset.refreshing ?? null,
+    return { prevented: event.defaultPrevented, state: row.dataset.pulling ?? null, holding: row.dataset.holding ?? null, refreshing: row.dataset.refreshing ?? null,
       travel: new DOMMatrixReadOnly(getComputedStyle(surface).transform).m42,
       progress: new DOMMatrixReadOnly(getComputedStyle(row.querySelector('[data-pull-refresh-progress]')).transform).m11,
       opacity: Number(getComputedStyle(visual).opacity), transition: getComputedStyle(surface).transitionProperty,
       gap: overview ? overview.getBoundingClientRect().top - visual.getBoundingClientRect().bottom : null,
-      requests: window.__pullRequests?.length ?? 0 };
+      requests: window.__pullRequests?.length ?? 0, haptics: [...(window.__haptics ?? [])] };
   }, { type, dy, dx, options });
 }
 async function idle(page) {
-  await page.waitForFunction(() => !document.querySelector('.notifications-page [data-settling], .notifications-page [data-refreshing]'));
+  await page.waitForFunction(() => !document.querySelector('.notifications-page [data-settling], .notifications-page [data-holding], .notifications-page [data-refreshing]'));
   await frame(page);
 }
 async function screenshot(page, name) {
@@ -66,6 +67,9 @@ try {
     await page.evaluate(() => {
       const original = window.fetch.bind(window);
       window.__pullRequests = [];
+      window.__pullRequestTimes = [];
+      window.__haptics = [];
+      Object.defineProperty(navigator, 'vibrate', { configurable: true, value: duration => { window.__haptics.push(duration); return true; } });
       window.__holdPull = false;
       window.__pendingPull = [];
       window.__releasePull = () => { window.__holdPull = false; window.__pendingPull.splice(0).forEach(release => release()); };
@@ -73,6 +77,7 @@ try {
         const url = input instanceof Request ? input.url : String(input);
         if (url.includes('/api/v1/') && !url.includes('/api/v1/household/changes')) {
           window.__pullRequests.push(url);
+          window.__pullRequestTimes.push(performance.now());
           if (window.__holdPull) await new Promise(release => window.__pendingPull.push(release));
         }
         return original(input, init);
@@ -123,12 +128,24 @@ try {
 
     await page.evaluate(() => { window.__holdPull = true; });
     await gesture(page, 'touchstart');
+    const hapticsBefore = await page.evaluate(() => window.__haptics.length);
     const ready = await gesture(page, 'touchmove', 68);
     assert.equal(ready.state, 'ready'); assert.equal(ready.requests, 0);
+    await gesture(page, 'touchmove', 64); await gesture(page, 'touchmove', 90); await gesture(page, 'touchmove', 80);
+    assert.equal(await page.evaluate(() => window.__haptics.length), hapticsBefore + 1);
+    assert.equal(await page.evaluate(() => window.__haptics.at(-1)), 12);
     assert.equal(await page.locator('.notifications-refresh-ready').isVisible(), true);
     await screenshot(page, 'pull-ready');
-    await gesture(page, 'touchend', 68);
+    const held = await gesture(page, 'touchend', 80);
+    const releasedAt = await page.evaluate(() => window.__pullReleasedAt);
+    assert.equal(held.holding, 'true'); assert.equal(held.refreshing, null); assert.equal(held.requests, 0);
+    assert.ok(Math.abs(held.travel - 70.4) < .01); assert.equal(held.opacity, 1);
+    await gesture(page, 'touchstart'); await gesture(page, 'touchmove', 100); await gesture(page, 'touchend', 100);
+    await screenshot(page, 'pull-released-hold');
     await page.waitForFunction(() => window.__pullRequests.length > 0);
+    const delay = await page.evaluate(releasedAt => window.__pullRequestTimes[0] - releasedAt, releasedAt);
+    assert.ok(delay >= 390 && delay < 2000, `release-to-request delay: ${delay}ms`);
+    result.releaseDelayMs = delay;
     const firstBatch = await page.evaluate(() => [...window.__pullRequests]);
     await gesture(page, 'touchstart'); await gesture(page, 'touchmove', 100); await gesture(page, 'touchend', 100);
     const repeated = await page.evaluate(() => [...window.__pullRequests]);
@@ -142,7 +159,7 @@ try {
     assert.ok((await page.locator('.notifications-refresh-action').boundingBox()).height >= 44);
     await page.keyboard.press('Enter');
     await page.waitForFunction(before => window.__pullRequests.length > before, once);
-    result.checks.push('gesture: exact68px threshold waits for release, pending refresh blocks duplicates, completion resets, keyboard Enter remains available');
+    result.checks.push('gesture: one12ms threshold haptic despite oscillation, released pose holds400ms, pending/holding locks duplicates, completion resets, keyboard Enter remains available');
     await navigate(page, 'hub');
     assert.equal(await page.locator('.page-visit[data-route="hub"] .page-pull-surface').count(), 0);
     await context.close();
@@ -173,7 +190,7 @@ try {
     assert.equal(geometry.assistant.left, geometry.nav.left);
     assert.equal(geometry.add.right, geometry.nav.right);
     assert.ok(geometry.assistant.width >= 48 && geometry.assistant.height >= 48);
-    assert.equal(geometry.robotIcon.width, 32); assert.equal(geometry.robotIcon.height, 32);
+    assert.equal(geometry.robotIcon.width, 40); assert.equal(geometry.robotIcon.height, 40);
     assert.ok(geometry.robotIcon.left >= geometry.assistant.left && geometry.robotIcon.right <= geometry.assistant.right);
     assert.ok(geometry.add.width >= 48 && geometry.add.height >= 48);
     assert.equal(geometry.robotText, ''); assert.match(geometry.robotName, /دستیار/);
@@ -206,9 +223,34 @@ try {
   {
     const { page, context } = await start(390, 844, 'no-preference');
     assert.equal(await page.locator('.navigation-robot-eyes').evaluate(node => getComputedStyle(node).animationName), 'navigation-robot-blink');
+    const samples = [];
+    for (const seconds of [0, 1.25, 1.9, 2.5, 3.1, 3.55, 4.7]) {
+      samples.push(await page.locator('.floating-assistant').evaluate((button, seconds) => {
+        const robot = button.querySelector('.navigation-robot');
+        for (const node of robot.querySelectorAll('[class]')) { node.style.animationDelay = `-${seconds}s`; node.style.animationPlayState = 'paused'; }
+        const outer = button.getBoundingClientRect(), icon = robot.getBoundingClientRect();
+        const limbs = [...robot.querySelectorAll('.navigation-robot-walk, .navigation-robot-leg')].map(node => node.getBoundingClientRect().toJSON());
+        return { seconds, button: outer.toJSON(), icon: icon.toJSON(), limbs,
+          translation: new DOMMatrixReadOnly(getComputedStyle(robot.querySelector('.navigation-robot-walk')).transform).m41,
+          leg: getComputedStyle(robot.querySelector('.navigation-robot-leg')).transform,
+          gradientCount: robot.querySelectorAll('linearGradient, radialGradient').length };
+      }, seconds));
+    }
+    assert.ok(samples.some(sample => sample.translation > 1) && samples.some(sample => sample.translation < -1));
+    assert.ok(new Set(samples.map(sample => sample.leg)).size > 1);
+    for (const sample of samples) {
+      assert.equal(sample.gradientCount, 3);
+      assert.equal(sample.button.x, samples[0].button.x); assert.equal(sample.button.y, samples[0].button.y);
+      for (const limb of sample.limbs) assert.ok(limb.left >= sample.button.left && limb.right <= sample.button.right && limb.top >= sample.button.top && limb.bottom <= sample.button.bottom, JSON.stringify(sample));
+    }
+    result.robotSamples = samples;
+    result.checks.push('robot: sampled short stroll moves artwork/feet both ways inside fixed48px hit target, three shaded gradients, ends at rest');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     assert.equal(await page.locator('.navigation-robot-eyes').evaluate(node => getComputedStyle(node).animationName), 'none');
-    result.checks.push('robot: subtle eyes-only blink exists and stops under reduced motion');
+    for (const selector of ['.navigation-robot-walk', '.navigation-robot-leg', '.navigation-robot-sculpture']) {
+      assert.equal(await page.locator(selector).first().evaluate(node => getComputedStyle(node).animationName), 'none');
+    }
+    result.checks.push('robot: sculpted40px artwork, blink/walk/legs/body all stop under reduced motion');
     const cdp = await context.newCDPSession(page);
     await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
     assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches), true);
@@ -216,6 +258,52 @@ try {
     assert.equal(await page.locator('.floating-navigation').evaluate(node => getComputedStyle(node).backdropFilter), 'none');
     assert.match(await page.locator('.floating-navigation').evaluate(node => getComputedStyle(node).backgroundColor), /^rgb\(/);
     result.checks.push('accessibility: reduced transparency selects opaque fallback and disables backdrop filtering');
+    await context.close();
+  }
+  {
+    const { page, context } = await start(390, 844);
+    await navigate(page, 'notifications');
+    await page.waitForFunction(() => !document.querySelector('.notifications-refresh-action').disabled);
+    await page.evaluate(() => {
+      const original = window.fetch.bind(window); window.__pullRequests = [];
+      window.fetch = (input, init) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (url.includes('/api/v1/') && !url.includes('/household/changes')) window.__pullRequests.push(url);
+        return original(input, init);
+      };
+    });
+    await gesture(page, 'touchstart'); await gesture(page, 'touchmove', 85); await gesture(page, 'touchend', 85);
+    assert.equal(await page.locator('[data-holding]').count(), 1);
+    await navigate(page, 'hub');
+    assert.equal(await page.locator('[data-holding]').count(), 0);
+    const navigationRequests = await page.evaluate(() => [...window.__pullRequests]);
+    await page.evaluate(() => new Promise(done => setTimeout(done, 500)));
+    assert.deepEqual(await page.evaluate(() => window.__pullRequests), navigationRequests, 'only the hub navigation may fetch; the deferred notification refresh must be cancelled');
+    await navigate(page, 'notifications'); await idle(page);
+    result.checks.push('lifecycle: navigating away during400ms hold cancels deferred refresh and clears pose');
+    for (const mode of ['absent', 'false', 'throws']) {
+      await page.evaluate(mode => {
+        Object.defineProperty(navigator, 'vibrate', { configurable: true, value: mode === 'absent' ? undefined : () => {
+          if (mode === 'throws') throw new Error('Vibration unavailable'); return false;
+        } });
+        window.__pullRequests.length = 0;
+      }, mode);
+      await gesture(page, 'touchstart'); await gesture(page, 'touchmove', 68); await gesture(page, 'touchend', 68);
+      await page.waitForFunction(() => window.__pullRequests.length > 0); await idle(page);
+      await page.waitForFunction(() => !document.querySelector('.notifications-refresh-action').disabled);
+      result.checks.push(`haptic fallback/${mode}: same deferred refresh succeeds without vibration`);
+    }
+    await page.evaluate(() => { window.__pullRequests.length = 0; });
+    await gesture(page, 'touchstart'); await gesture(page, 'touchmove', 68); await gesture(page, 'touchend', 68);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.evaluate(() => new Promise(done => setTimeout(done, 500)));
+    assert.equal(await page.evaluate(() => window.__pullRequests.length), 0);
+    assert.equal(await page.locator('[data-holding]').count(), 0);
+    result.checks.push('lifecycle: hiding document during released hold cancels the timer and never fetches');
     await context.close();
   }
   {

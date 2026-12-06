@@ -289,8 +289,9 @@ try {
             { status: 503, headers: { 'Content-Type': 'application/json' } })) : window.__nativeRefreshFetch(input, init);
       });
      await dispatchPull(billboardPage, { startY: 100, endY: 190 });
-       await billboardPage.waitForFunction(() => document.querySelector('.notifications-refresh-action')?.getAttribute('aria-busy') !== 'true'
-         && !document.querySelector('[data-pull-refresh-indicator]')?.hasAttribute('data-refreshing'));
+        await billboardPage.waitForFunction(() => document.querySelector('.notifications-refresh-action')?.getAttribute('aria-busy') !== 'true'
+          && !document.querySelector('[data-pull-refresh-indicator]')?.hasAttribute('data-holding')
+          && !document.querySelector('[data-pull-refresh-indicator]')?.hasAttribute('data-refreshing'));
       await billboardPage.waitForFunction(() => !document.querySelector('[data-settling]'));
      assertCollapsed(await measureRefresh());
      assert.ok(await billboardPage.locator('.notifications-error').count(), 'failed refresh retains an explicit retry state');

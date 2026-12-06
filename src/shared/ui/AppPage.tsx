@@ -4,6 +4,7 @@ import "./AppPage.css";
 
 export const PageNavigationContext = createContext<{ back: () => void; canBack: boolean } | null>(null);
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+const PULL_RELEASE_HOLD_MS = 400;
 
 export type PullToRefreshOptions = {
   enabled: boolean;
@@ -31,7 +32,7 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
   const elements = Children.toArray(children);
   const header = elements.find(child => isValidElement(child) && child.type === "header") as ReactElement<HTMLAttributes<HTMLElement>> | undefined;
   const hasPullToRefresh = Boolean(pullToRefresh);
-  useEffect(() => { if (!active) cancelPull.current?.(); }, [active]);
+  useEffect(() => { if (!active || !pullToRefresh?.enabled) cancelPull.current?.(); }, [active, pullToRefresh?.enabled]);
   useBrowserLayoutEffect(() => {
     if (!active) return;
     const restore = () => { if (scroll.current) scroll.current.scrollTop = position.current; };
@@ -54,6 +55,8 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
     let claimed = false;
     let running = false;
     let disposed = false;
+    let hapticSent = false;
+    let releaseTimer: ReturnType<typeof setTimeout> | undefined;
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
     const threshold = () => {
       const value = pullToRefreshRef.current?.threshold ?? 68;
@@ -87,7 +90,16 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
       delete surface.dataset.pullTracking;
       if (!running) settle();
     };
-    cancelPull.current = resetGesture;
+    const cancelPending = () => {
+      if (releaseTimer !== undefined) {
+        clearTimeout(releaseTimer);
+        releaseTimer = undefined;
+        running = false;
+        if (indicator) delete indicator.dataset.holding;
+      }
+      resetGesture();
+    };
+    cancelPull.current = cancelPending;
     const onStart = (event: TouchEvent) => {
       const options = pullToRefreshRef.current;
       if (!activeRef.current || !options?.enabled || running || event.touches.length !== 1 || container.scrollTop > 1) {
@@ -112,6 +124,7 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
       startX = touch.clientX;
       startY = touch.clientY;
       distance = 0;
+      hapticSent = false;
     };
     const onMove = (event: TouchEvent) => {
       if (identifier === null) return;
@@ -126,6 +139,13 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
       if (event.cancelable) event.preventDefault();
       const limit = threshold();
       const fraction = Math.min(1, dy / limit);
+      if (dy >= limit && !hapticSent) {
+        hapticSent = true;
+        // Haptics are optional: unsupported, denied or silent hardware never
+        // changes the gesture or causes repeated pulses near the threshold.
+        try { if (typeof navigator.vibrate === "function") navigator.vibrate(12); }
+        catch { /* The visual ready state remains sufficient. */ }
+      }
       // Direct manipulation: no React render or inherited CSS variable per move.
       const travel = Math.min(dy, limit) + (dy > limit ? Math.min(24, (dy - limit) * .2) : 0);
       surface.dataset.pullTracking = "true";
@@ -141,39 +161,61 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
       distance = Math.max(0, ended.clientY - startY);
       const shouldRefresh = claimed && distance >= threshold() && activeRef.current && pullToRefreshRef.current?.enabled && !running;
       if (!shouldRefresh) { resetGesture(); return; }
+      const limit = threshold();
+      const releasedTravel = Math.min(distance, limit) + Math.min(24, Math.max(0, distance - limit) * .2);
       running = true;
       resetGesture();
-      surface.style.transform = "translateY(52px)";
-      if (indicator) {
-        indicator.dataset.refreshing = "true";
-      }
-      let result: void | Promise<unknown>;
-      try { result = pullToRefreshRef.current?.onRefresh(); }
-      catch { result = undefined; }
-      void Promise.resolve(result).catch(() => undefined).finally(() => {
-        running = false;
-        if (disposed) return;
-        if (indicator) {
-          delete indicator.dataset.refreshing;
+      // Keep exactly the released pose before starting the existing callback.
+      // The same lock covers both this hold and the network request.
+      surface.dataset.pullTracking = "true";
+      surface.style.transform = `translateY(${releasedTravel}px)`;
+      if (visual) visual.style.opacity = "1";
+      if (indicator) indicator.dataset.holding = "true";
+      releaseTimer = setTimeout(() => {
+        releaseTimer = undefined;
+        if (disposed || !activeRef.current || !pullToRefreshRef.current?.enabled || document.hidden) {
+          running = false;
+          if (indicator) delete indicator.dataset.holding;
+          resetGesture();
+          return;
         }
-        settle();
-      });
+        delete surface.dataset.pullTracking;
+        surface.dataset.pullSettling = "true";
+        surface.style.transform = "translateY(52px)";
+        if (indicator) {
+          delete indicator.dataset.holding;
+          indicator.dataset.refreshing = "true";
+        }
+        let result: void | Promise<unknown>;
+        try { result = pullToRefreshRef.current?.onRefresh(); }
+        catch { result = undefined; }
+        void Promise.resolve(result).catch(() => undefined).finally(() => {
+          running = false;
+          if (disposed) return;
+          if (indicator) delete indicator.dataset.refreshing;
+          settle();
+        });
+      }, PULL_RELEASE_HOLD_MS);
     };
     const onCancel = () => resetGesture();
+    const onVisibility = () => { if (document.hidden) cancelPending(); };
 
     container.addEventListener("touchstart", onStart, { passive: true });
     container.addEventListener("touchmove", onMove, { passive: false });
     container.addEventListener("touchend", onEnd, { passive: true });
     container.addEventListener("touchcancel", onCancel, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       disposed = true;
       cancelPull.current = null;
+      clearTimeout(releaseTimer);
       finishSettle();
-      if (indicator) { delete indicator.dataset.pulling; delete indicator.dataset.refreshing; }
+      if (indicator) { delete indicator.dataset.pulling; delete indicator.dataset.holding; delete indicator.dataset.refreshing; }
       container.removeEventListener("touchstart", onStart);
       container.removeEventListener("touchmove", onMove);
       container.removeEventListener("touchend", onEnd);
       container.removeEventListener("touchcancel", onCancel);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [hasPullToRefresh]);
   const backButton = showBack && navigation?.canBack ? <button key="page-back" type="button" className="icon-btn shared-page-back"

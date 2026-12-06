@@ -81,7 +81,7 @@ function verifyGeometry(row, visibleBottom = row.shell.bottom) {
   assert.equal(row.commonBackground, 'rgba(0, 0, 0, 0)'); assert.equal(row.commonFilter, 'none');
   assert.equal(row.assistant.width, 48); assert.equal(row.assistant.height, 48);
   assert.equal(row.assistant.left, row.nav.left);
-  assert.equal(row.robotIcon.width, 32); assert.equal(row.robotIcon.height, 32);
+  assert.equal(row.robotIcon.width, 40); assert.equal(row.robotIcon.height, 40);
   assert.ok(row.assistantBackground[2] > row.assistantBackground[0] + 25 && row.assistantBackground[0] > row.assistantBackground[1] + 25, JSON.stringify(row.assistantBackground));
   for (const item of row.items) {
     assert.ok(item.box.width >= 44 && item.box.height >= 44, JSON.stringify(item));
