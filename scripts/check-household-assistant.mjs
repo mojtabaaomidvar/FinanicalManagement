@@ -6,7 +6,8 @@ import { createWorkbench } from './copy-workbench/server.mjs';
 
 // Only in-memory Copy Studio data, on an ephemeral loopback port. No manual
 // database, provider, deployment or source-Apply route is used.
-const output = resolve('.local-test/household-assistant');
+const output = resolve(process.env.KHANEHYAR_ASSISTANT_CHECK_OUTPUT || '.local-test/household-assistant');
+const filter = process.env.KHANEHYAR_ASSISTANT_CHECK_FILTER || '';
 await mkdir(output,{recursive:true});
 const workbench = await createWorkbench({port:0});
 await workbench.initialized;
@@ -95,6 +96,7 @@ async function shoppingReview(page) {
 }
 async function capture(page,name) { const path=resolve(output,name+'.png'); await page.screenshot({path,animations:'disabled'}); results.screenshots.push(path); }
 async function check(name,work) {
+  if(filter && !name.includes(filter)) return;
   try { await work(); results.checks.push(name); console.log('PASS '+name); }
   catch(error) { results.errors.push(name+': '+error.stack); console.log('FAIL '+name+': '+error.message); }
 }
@@ -105,9 +107,10 @@ try {
     const nav=page.locator('.floating-navigation'), button=page.locator('.floating-assistant');
     assert.deepEqual(await nav.locator('button > span:last-child').allTextContents(),['خانه','بخش‌ها','اعلان‌ها']);
     const n=await nav.boundingBox(),a=await button.boundingBox();
-    assert.ok(a.x >= 0 && a.x+a.width <= n.x+1 && n.x+n.width <= 360 && a.width>=44 && a.height>=44);
+    assert.ok(a.x >= 0 && a.x+a.width <= n.x+n.width && n.x+n.width <= 360 && a.width>=44 && a.height>=44);
+    assert.ok(a.y+a.height <= n.y - 11.5 && Math.abs(a.x-n.x)<1);
     assert.equal(await button.evaluate(el => {
-      const marker=document.createElement('span'); marker.style.color='var(--t-teal-fg)'; el.append(marker);
+      const marker=document.createElement('span'); marker.style.color='var(--navigation-assistant-text)'; el.append(marker);
       const matches=getComputedStyle(marker).color===getComputedStyle(el).color; marker.remove(); return matches;
     }),true);
     await capture(page,'home-mobile-v2'); await open(page);
@@ -174,7 +177,11 @@ try {
     await sheet(page).getByText('نتیجهٔ این تغییر هنوز روشن نیست',{exact:true}).waitFor();
     assert.equal(await sheet(page).locator('textarea').isEnabled(),false);
     const saved=await savedAssistantDrafts(page); assert.equal(saved.length,1); assert.ok(saved[0].draft.session.pending);
-    await page.reload(); await page.locator('.floating-assistant').waitFor(); await open(page);
+    await page.reload(); await page.locator('.floating-assistant').waitFor();
+    const homeStarters = page.locator('.page-visit:not([hidden]) .assistant-suggestion');
+    await homeStarters.first().waitFor();
+    assert.equal(await homeStarters.evaluateAll(buttons => buttons.every(button => button.disabled)), true);
+    await open(page);
     try { await sheet(page).getByText('نتیجهٔ این تغییر هنوز روشن نیست',{exact:true}).waitFor(); }
     catch(error) {
       await capture(page,'recovery-failure-mobile-v2');
@@ -182,6 +189,8 @@ try {
       throw error;
     }
     await capture(page,'recovery-mobile-v2');
+    const starters = sheet(page).locator('.assistant-suggestion');
+    assert.equal(await starters.evaluateAll(buttons => buttons.every(button => button.disabled)), true);
     await sheet(page).getByRole('button',{name:'بررسی نتیجهٔ قبلی',exact:true}).click();
     await sheet(page).getByText('نتیجهٔ این تغییر هنوز روشن نیست',{exact:true}).waitFor({state:'hidden'});
     assert.equal((await api(page,'/shopping/lists'))[0].items.length,1);

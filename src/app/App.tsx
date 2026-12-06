@@ -70,6 +70,7 @@ import { useOnline } from "@/shared/lib/useOnline";
 import type { NotificationRef } from "@/domain/notification/notification.types";
 import { useHouseholdAssistant } from "@/features/household-assistant/model/useHouseholdAssistant";
 import { HouseholdAssistant } from "@/features/household-assistant/ui/HouseholdAssistant";
+import { assistantSuggestions } from "@/features/household-assistant/model/suggestions";
 import { ReleaseHistoryDialog } from "@/features/release-history/ReleaseHistory";
 import { claimReleaseNotice } from "@/features/release-history/update-notice";
 import { APP_VERSION } from "@/shared/config/version";
@@ -351,7 +352,8 @@ function MainShell({
   filterSignal: number;
   bumpFilterSignal: () => void;
 }) {
-  const { useCases, members, family, shoppingLists, cur, subcategories, shoppingSync, offlineSession, refreshTasks } = useApp();
+  const { useCases, member, members, family, shoppingLists, inventory, tasks, homeDataStatus, disabledFeatures,
+    cur, subcategories, shoppingSync, offlineSession, refreshTasks } = useApp();
   const online = useOnline();
   const restricted = !online || shoppingSync.offline || offlineSession;
   const keyboard = useMobileViewport();
@@ -398,6 +400,16 @@ function MainShell({
      دارد (لمسِ سررسید فرمِ تراکنش را باز می‌کند) و به ناوبریِ زیرصفحهٔ
      تنظیمات. refreshKey را می‌گیرد تا پس از هر رفرشِ داده دوباره بخواند. */
   const notif = useNotificationsModel(refreshKey);
+  const suggestionSnapshot = {
+    memberId: member?.id === currentMemberId && member.familyId === family?.id ? currentMemberId : "",
+    familyId: family?.id ?? "", offline: restricted,
+    loading: homeDataStatus.loading || Boolean(notif.onlineSummaryState?.loading),
+    incomplete: homeDataStatus.incomplete || Boolean(notif.onlineSummaryState?.failedSources.length),
+    disabledFeatures: [...disabledFeatures, ...(notif.onlineSummaryState?.disabledSources ?? [])],
+    tasks, shoppingLists, inventory,
+  };
+  const suggestions = assistantSuggestions({ ...suggestionSnapshot, route: assistant.contextRoute });
+  const homeSuggestions = assistantSuggestions({ ...suggestionSnapshot, route: "hub" });
   useHouseholdRefresh(() => { if (!restricted) return pendingSms.load(); });
   const pendingSms = usePendingSmsModel(useCases!, currentMemberId, show, cur, !restricted);
   useEffect(() => { if (!restricted) void pendingSms.load(); }, [refreshKey, useCases, currentMemberId, restricted]);
@@ -523,6 +535,11 @@ function MainShell({
             summary={notif}
             onOpenItem={openRecord}
             onRetry={() => { void Promise.allSettled([bumpRefresh(), notif.reload()]); }}
+            assistantSuggestions={homeSuggestions}
+            assistantLocked={assistant.restoring || assistant.busy || assistant.actionBusy || !!assistant.pendingAction}
+            onAssistantSuggestion={suggestion => {
+              if (!form.open && !form.busy && !pendingSms.open) assistant.chooseSuggestion(suggestion.prompt, "hub");
+            }}
           />
         ) : null}
         {route === "dashboard" ? (
@@ -638,6 +655,7 @@ function MainShell({
         onNotifications={() => nav("notifications")} hidden={route === "settings" || form.open || pendingSms.open || assistant.open}
         onAssistant={() => { if (!form.open && !form.busy && !pendingSms.open) assistant.show(route); }} />
       <ModuleToneContext.Provider value="teal"><HouseholdAssistant model={assistant} offline={restricted} lists={shoppingLists} members={members}
+        suggestions={suggestions} incomplete={suggestionSnapshot.loading || suggestionSnapshot.incomplete}
         onChanged={async () => { await bumpRefresh(); await notif.reload(); }}
         onShopping={() => { assistant.close(); nav("shopping"); }} /></ModuleToneContext.Provider>
       <ModuleToneContext.Provider value={moduleToneForRoute("transactions")}>

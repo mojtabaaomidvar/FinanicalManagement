@@ -12,6 +12,8 @@ Other installed design skills are complements: Hallmark for deliberate art direc
 
 ## Persistent feature and request bank (required)
 
+Include the current feature bank ID in each working chat title (owner request, 2026-12-06), for example `KY-003 — پیشنهادهای آمادهٔ دستیار`. On continuation, keep the title aligned with the active request; do not rename unrelated historical chats.
+
 Before development, fixes, design, growth/marketing work or releases, read `docs/features/README.md`, `docs/features/INDEX.md` and the relevant request/capability detail. Follow `docs/features/WORKFLOW.md`. The shared bank lives in the main checkout: resolve `git rev-parse --path-format=absolute --git-common-dir` and use its parent's `docs/features/`; use that bank from worktrees, preserve this instruction in new worktrees, and do not modify immutable release sources merely to copy instructions. If the main checkout is unavailable, record the need to reconcile the checked-out bank.
 
 Search before adding a request. Register new owner requests with a stable `KY-NNN` ID, exact source/date, expected behavior and acceptance criteria; extend an existing record for repeated requests. Keep ideas, requested work, approved designs and observed capabilities distinct. For growth work use the owner charter in `docs/features/requests/KY-012-growth-charter.md` and verify advertised capabilities against actual release/access evidence.

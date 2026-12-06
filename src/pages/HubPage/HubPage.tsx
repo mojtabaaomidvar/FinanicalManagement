@@ -33,6 +33,8 @@ import "./HubPage.css";
 import { addMoney } from "@/shared/lib/money";
 import { useWalletBalances } from "@/features/accounts/model/useWalletBalances";
 import { summarizeWalletBalances } from "@/features/accounts/model/walletBalanceSummary";
+import type { AssistantSuggestion } from "@/features/household-assistant/model/suggestions";
+import { AssistantSuggestions } from "@/features/household-assistant/ui/AssistantSuggestions";
 
 export function HubPage({
   onNav,
@@ -41,6 +43,9 @@ export function HubPage({
   onOpenItem,
   onRetry,
   view = "dashboard",
+  assistantSuggestions,
+  assistantLocked,
+  onAssistantSuggestion,
 }: {
   onNav: (r: Route) => void;
   onAddTransaction: (type: TxType) => void;
@@ -48,6 +53,9 @@ export function HubPage({
   onOpenItem: (ref: NotificationRef) => void;
   onRetry: () => void;
   view?: "dashboard" | "sections";
+  assistantSuggestions: readonly AssistantSuggestion[];
+  assistantLocked: boolean;
+  onAssistantSuggestion: (suggestion: AssistantSuggestion) => void;
 }) {
   const {
     member,
@@ -232,6 +240,9 @@ export function HubPage({
           title?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
           title?.focus({ preventScroll: true });
         }} /> : null}
+
+      {view === "dashboard" ? <AssistantSuggestions home suggestions={assistantSuggestions} disabled={assistantLocked}
+        onChoose={onAssistantSuggestion} offline={restricted} incomplete={loading || incomplete} /> : null}
 
       <HomeModules key={`${family?.id}:${member?.id}`} preferences={homePreferences.preferences}
         onChange={homePreferences.changePreferences} disabled={!homePreferences.ready}

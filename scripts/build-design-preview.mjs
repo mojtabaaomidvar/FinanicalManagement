@@ -19,7 +19,9 @@ const sourceFiles = [...await files(join(root, 'src')), ...['index.html', 'packa
 const hash = createHash('sha256');
 for (const file of sourceFiles) { hash.update(relative(root, file).replaceAll('\\', '/')); hash.update(await readFile(file)); }
 const sourceHash = hash.digest('hex');
-const buildId = 'KY032-dev-' + sourceHash.slice(0, 12);
+const feature = process.env.KHANEHYAR_DESIGN_PREVIEW_FEATURE || 'KY-032';
+if (!/^KY-\d{3}$/.test(feature)) throw new Error('Expected a feature bank ID such as KY-003');
+const buildId = feature.replace('-', '') + '-dev-' + sourceHash.slice(0, 12);
 const catalog = await collectCatalog(root);
 const portable = await createPortablePackage(root, catalog, { interactive: true });
 const preview = await buildPortablePreview(root, portable, { catalog });

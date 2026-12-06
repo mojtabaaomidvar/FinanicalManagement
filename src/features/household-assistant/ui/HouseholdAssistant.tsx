@@ -7,6 +7,8 @@ import type { HouseholdAssistantModel } from "../model/useHouseholdAssistant";
 import { Modal } from "@/shared/ui";
 import { ContextSources, GroundedFinding } from "./ContextReport";
 import { ACTION_LABELS, ActionReview, PreparedSummary } from "./ActionReview";
+import type { AssistantSuggestion } from "../model/suggestions";
+import { AssistantSuggestions } from "./AssistantSuggestions";
 import "./HouseholdAssistant.css";
 
 const UNSUPPORTED_LABELS: Record<UnsupportedReason, string> = {
@@ -21,9 +23,10 @@ export function AssistantSparkle() {
   return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3L12 3Z" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>;
 }
 
-export function HouseholdAssistant({ model, offline, lists, members, onShopping, onChanged }: {
+export function HouseholdAssistant({ model, offline, lists, members, onShopping, onChanged, suggestions, incomplete }: {
   model: HouseholdAssistantModel; offline: boolean; lists: ShoppingList[]; members: Member[];
   onShopping: () => void; onChanged: () => Promise<void>;
+  suggestions: readonly AssistantSuggestion[]; incomplete: boolean;
 }) {
   const inputId = useId();
   const dialogRef = useRef<HTMLElement | null>(null);
@@ -89,6 +92,10 @@ export function HouseholdAssistant({ model, offline, lists, members, onShopping,
         <button type="button" className="btn-ghost" disabled={model.busy || locked || !model.text}
           onClick={() => { if (confirm("متن و برنامهٔ تأییدنشدهٔ این درخواست پاک شوند؟")) model.change(""); }}>پاک‌کردن متن</button>
       </div>
+      {!model.text.trim() && !result ? <AssistantSuggestions suggestions={suggestions} disabled={locked || model.busy}
+        offline={offline} incomplete={incomplete} onChoose={suggestion => {
+          if (model.chooseSuggestion(suggestion.prompt)) document.getElementById(inputId)?.focus({ preventScroll: true });
+        }} /> : null}
       {model.busy ? <p role="status">شناخت درخواست، بررسی بخش‌های مرتبط و آماده‌سازی گزارش؛ هنوز هیچ تغییری ثبت نشده است.</p> : null}
       {model.actionBusy ? <p role="status">در حال بررسی تغییر یا دریافت نتیجهٔ ثبت…</p> : null}
       {model.checking ? <p role="status">در حال بررسی اتصال دستیار…</p> : null}

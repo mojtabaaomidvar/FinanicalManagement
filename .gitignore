@@ -63,3 +63,6 @@ _shots/
 # روی khaanehyar.ir/khanehyar.apk سرو شود. خودِ فایل باینری است و
 # نباید در مخزن بماند؛ `git add -A` وگرنه جاروش می‌کند.
 site/*.apk
+
+# Generated KY-003 review HTML stays local with its recorded checksum.
+prototypes/ky-003-assistant-suggestions/*.html
