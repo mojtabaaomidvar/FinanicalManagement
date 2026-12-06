@@ -11,11 +11,8 @@
 .notifications-page .notifications-refresh-row[data-pulling] .notifications-refresh-action { transition: none; }
 .notifications-refresh-icon { display: inline-flex; }
 .notifications-refresh-copy { display: grid; gap: var(--sp-1); text-align: center; }
-.notifications-refresh-ready { display: none; }
 .notifications-refresh-meter { display: block; block-size: 2px; overflow: hidden; border-radius: var(--r-pill); background: var(--accent-soft); }
 .notifications-refresh-meter > span { display: block; block-size: 100%; background: currentColor; transform: scaleX(0); transform-origin: right; }
-.notifications-refresh-row[data-pulling="ready"] .notifications-refresh-label { display: none; }
-.notifications-refresh-row[data-pulling="ready"] .notifications-refresh-ready { display: inline; }
 .notifications-refresh-row[data-refreshing] .notifications-refresh-icon svg { animation: notification-refresh-spin 800ms linear infinite; }
 @keyframes notification-refresh-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {

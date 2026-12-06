@@ -102,7 +102,7 @@ export function FloatingNavigation({ home, sections, sectionActive, onHome, onSe
         {count > 0 ? <b>{toFa(count)}</b> : null}</span><span>اعلان‌ها</span></button>
     </nav>
     <button type="button" className="floating-assistant" aria-label="بازکردن دستیار خانه‌یار" onClick={onAssistant}>
-      <AssistantRobot />
+      <span className="navigation-robot-track"><AssistantRobot /></span>
     </button>
     <div ref={accessRef} className="floating-quick-zone">
     <button ref={addButtonRef} type="button" className={`floating-quick-add${collapsed ? " is-collapsed" : ""}`}

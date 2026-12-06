@@ -283,8 +283,8 @@ export function NotificationCenterFeature({
       <div className="notifications-refresh-row" data-pull-refresh-indicator>
         <button type="button" className="notifications-refresh-action" data-pull-refresh-visual disabled={!m.canRefresh || loading}
           aria-busy={refreshing} onClick={() => void refreshAll()}>
-          <span className="notifications-refresh-icon" data-pull-refresh-icon aria-hidden="true"><Icon name="i-repeat" size={18} /></span>
-          <span className="notifications-refresh-copy"><span className="notifications-refresh-label">تازه‌سازی…</span><span className="notifications-refresh-ready">برای تازه‌سازی رها کنید</span>
+          <span className="notifications-refresh-icon" data-pull-refresh-icon aria-hidden="true"><Icon name="i-refresh" size={18} /></span>
+          <span className="notifications-refresh-copy"><span className="notifications-refresh-label">تازه‌سازی…</span>
             <span className="notifications-refresh-meter" aria-hidden="true"><span data-pull-refresh-progress /></span>
           </span>
         </button>

@@ -264,12 +264,13 @@
   --header-safe-gap: var(--sp-5);
   --sheet-edge-gap: var(--sp-2);
   --navigation-quick-height: 48px;
+  --navigation-robot-size: var(--sp-9);
   --navigation-quick-gap: var(--sp-3);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   /* نوار شناور از لبهٔ قابل‌دید و ناحیهٔ امن فاصله می‌گیرد؛ بوم پوشیده دوباره شمرده نمی‌شود. */
   --navigation-bottom: calc(var(--app-viewport-covered-bottom, 0px) + max(var(--navigation-offset), calc(var(--safe-bottom) - var(--app-viewport-bottom-gap, 0px) - var(--app-viewport-covered-bottom, 0px))));
-  --navigation-clearance: calc(var(--navigation-height) + var(--navigation-bottom) + var(--navigation-quick-height) + var(--navigation-quick-gap) + var(--sp-4));
+  --navigation-clearance: calc(var(--navigation-height) + var(--navigation-bottom) + max(var(--navigation-quick-height), var(--navigation-robot-size)) + var(--navigation-quick-gap) + var(--sp-4));
   --notification-unread-first: rgb(255 255 255 / 96%);
   --notification-unread-second: rgb(255 255 255 / 89%);
   --notification-unread-third: rgb(255 255 255 / 82%);

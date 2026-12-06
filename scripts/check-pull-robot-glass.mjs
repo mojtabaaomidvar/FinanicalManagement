@@ -134,11 +134,15 @@ try {
     await gesture(page, 'touchmove', 64); await gesture(page, 'touchmove', 90); await gesture(page, 'touchmove', 80);
     assert.equal(await page.evaluate(() => window.__haptics.length), hapticsBefore + 1);
     assert.equal(await page.evaluate(() => window.__haptics.at(-1)), 12);
-    assert.equal(await page.locator('.notifications-refresh-ready').isVisible(), true);
+    assert.equal(await page.locator('.notifications-refresh-label').isVisible(), true);
+    assert.equal(await page.locator('.notifications-refresh-action').innerText(), 'تازه‌سازی…');
+    assert.equal(await page.locator('.notifications-refresh-ready').count(), 0);
+    assert.equal(await page.locator('.notifications-refresh-icon use').getAttribute('href'), '#i-refresh');
     await screenshot(page, 'pull-ready');
     const held = await gesture(page, 'touchend', 80);
     const releasedAt = await page.evaluate(() => window.__pullReleasedAt);
     assert.equal(held.holding, 'true'); assert.equal(held.refreshing, null); assert.equal(held.requests, 0);
+    assert.equal(await page.locator('.notifications-refresh-action').innerText(), 'تازه‌سازی…');
     assert.ok(Math.abs(held.travel - 70.4) < .01); assert.equal(held.opacity, 1);
     await gesture(page, 'touchstart'); await gesture(page, 'touchmove', 100); await gesture(page, 'touchend', 100);
     await screenshot(page, 'pull-released-hold');
@@ -151,6 +155,7 @@ try {
     const repeated = await page.evaluate(() => [...window.__pullRequests]);
     for (const url of new Set(firstBatch)) assert.equal(repeated.filter(value => value === url).length, firstBatch.filter(value => value === url).length, url);
     assert.equal(await page.locator('[data-refreshing]').count(), 1);
+    assert.equal(await page.locator('.notifications-refresh-action').innerText(), 'تازه‌سازی…');
     await screenshot(page, 'pull-loading');
     await page.evaluate(() => window.__releasePull()); await idle(page);
     await page.waitForFunction(() => !document.querySelector('.notifications-refresh-action').disabled);
@@ -179,18 +184,25 @@ try {
         filter: style.backdropFilter || style.webkitBackdropFilter, background: style.backgroundColor,
         direction: style.direction, motion: getComputedStyle(document.querySelector('.navigation-robot-eyes')).animationName,
         labels: [...nav.querySelectorAll('button')].map(node => ({ text: node.textContent, box: node.getBoundingClientRect().toJSON() })),
+        assistantBackground: getComputedStyle(document.querySelector('.floating-assistant')).backgroundColor,
+        assistantImage: getComputedStyle(document.querySelector('.floating-assistant')).backgroundImage,
+        assistantBorder: getComputedStyle(document.querySelector('.floating-assistant')).borderWidth,
+        assistantShadow: getComputedStyle(document.querySelector('.floating-assistant')).boxShadow,
         robotName: document.querySelector('.floating-assistant').getAttribute('aria-label'),
         robotText: document.querySelector('.floating-assistant').textContent.trim() };
     });
     assert.equal(geometry.overflow, false); assert.equal(geometry.direction, 'rtl');
     assert.equal(geometry.nav.height, 80); assert.equal(geometry.nav.width, geometry.controls.width);
     assert.ok(geometry.assistant.bottom <= geometry.nav.top - 11.5);
-    assert.equal(geometry.assistant.top, geometry.add.top);
+    assert.equal(geometry.assistant.bottom, geometry.add.bottom);
     assert.ok(geometry.assistant.right < geometry.add.left);
     assert.equal(geometry.assistant.left, geometry.nav.left);
     assert.equal(geometry.add.right, geometry.nav.right);
     assert.ok(geometry.assistant.width >= 48 && geometry.assistant.height >= 48);
-    assert.equal(geometry.robotIcon.width, 40); assert.equal(geometry.robotIcon.height, 40);
+    assert.equal(geometry.robotIcon.width, 64); assert.equal(geometry.robotIcon.height, 64);
+    assert.ok(Math.abs(geometry.assistant.width - geometry.labels[2].box.width) < .1);
+    assert.equal(geometry.assistantBackground, 'rgba(0, 0, 0, 0)');
+    assert.equal(geometry.assistantImage, 'none'); assert.equal(geometry.assistantBorder, '0px'); assert.equal(geometry.assistantShadow, 'none');
     assert.ok(geometry.robotIcon.left >= geometry.assistant.left && geometry.robotIcon.right <= geometry.assistant.right);
     assert.ok(geometry.add.width >= 48 && geometry.add.height >= 48);
     assert.equal(geometry.robotText, ''); assert.match(geometry.robotName, /دستیار/);
@@ -217,46 +229,54 @@ try {
     await gesture(page, 'touchcancel', 68); await idle(page);
     if (width === 390) { await navigate(page, 'hub'); await screenshot(page, `home-${theme}`); }
     result.geometry.push({ width, height, theme, ...geometry });
-    result.checks.push(`${width}x${height}/${theme}: RTL glass/full nav, left48px robot/right add above, no overflow/occlusion, quick menu Escape, assistant opens, reduced motion and pull spacing`);
+    result.checks.push(`${width}x${height}/${theme}: RTL glass/full nav, unframed64px robot in notification-width lane/right add above, no overflow/occlusion, quick menu Escape, assistant opens, reduced motion and pull spacing`);
     await context.close();
   }
-  {
-    const { page, context } = await start(390, 844, 'no-preference');
+  for (const width of [320, 390, 1440]) {
+    const { page, context } = await start(width, 844, 'no-preference');
     assert.equal(await page.locator('.navigation-robot-eyes').evaluate(node => getComputedStyle(node).animationName), 'navigation-robot-blink');
     const samples = [];
-    for (const seconds of [0, 1.25, 1.9, 2.5, 3.1, 3.55, 4.7]) {
+    for (const seconds of [0, .96, 1.92, 2.5, 3.12, 4.32, 4.8]) {
       samples.push(await page.locator('.floating-assistant').evaluate((button, seconds) => {
         const robot = button.querySelector('.navigation-robot');
-        for (const node of robot.querySelectorAll('[class]')) { node.style.animationDelay = `-${seconds}s`; node.style.animationPlayState = 'paused'; }
+        for (const node of button.querySelectorAll('.navigation-robot-track, .navigation-robot [class]')) {
+          for (const animation of node.getAnimations()) { animation.pause(); animation.currentTime = seconds * 1000; }
+        }
         const outer = button.getBoundingClientRect(), icon = robot.getBoundingClientRect();
         const limbs = [...robot.querySelectorAll('.navigation-robot-walk, .navigation-robot-leg')].map(node => node.getBoundingClientRect().toJSON());
         return { seconds, button: outer.toJSON(), icon: icon.toJSON(), limbs,
-          translation: new DOMMatrixReadOnly(getComputedStyle(robot.querySelector('.navigation-robot-walk')).transform).m41,
+          translation: new DOMMatrixReadOnly(getComputedStyle(button.querySelector('.navigation-robot-track')).transform).m41,
           leg: getComputedStyle(robot.querySelector('.navigation-robot-leg')).transform,
           gradientCount: robot.querySelectorAll('linearGradient, radialGradient').length };
       }, seconds));
     }
-    assert.ok(samples.some(sample => sample.translation > 1) && samples.some(sample => sample.translation < -1));
+    const travel = samples[0].button.width - samples[0].icon.width;
+    assert.ok(travel > 20);
+    assert.ok(Math.abs(Math.max(...samples.map(sample => sample.translation)) - travel) < .1);
+    assert.ok(Math.abs(Math.min(...samples.map(sample => sample.translation))) < .1);
     assert.ok(new Set(samples.map(sample => sample.leg)).size > 1);
     for (const sample of samples) {
       assert.equal(sample.gradientCount, 3);
       assert.equal(sample.button.x, samples[0].button.x); assert.equal(sample.button.y, samples[0].button.y);
+      assert.equal(sample.button.width, samples[0].button.width);
       for (const limb of sample.limbs) assert.ok(limb.left >= sample.button.left && limb.right <= sample.button.right && limb.top >= sample.button.top && limb.bottom <= sample.button.bottom, JSON.stringify(sample));
     }
-    result.robotSamples = samples;
-    result.checks.push('robot: sampled short stroll moves artwork/feet both ways inside fixed48px hit target, three shaded gradients, ends at rest');
+    result.robotSamples ??= [];
+    result.robotSamples.push({ width, travel, samples });
+    result.checks.push(`robot/${width}: mascot and shadow cross full notification-width lane, fixed hit region, no clipping, three shaded gradients, ends at rest`);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     assert.equal(await page.locator('.navigation-robot-eyes').evaluate(node => getComputedStyle(node).animationName), 'none');
-    for (const selector of ['.navigation-robot-walk', '.navigation-robot-leg', '.navigation-robot-sculpture']) {
+    for (const selector of ['.navigation-robot-track', '.navigation-robot-walk', '.navigation-robot-leg', '.navigation-robot-sculpture']) {
       assert.equal(await page.locator(selector).first().evaluate(node => getComputedStyle(node).animationName), 'none');
     }
-    result.checks.push('robot: sculpted40px artwork, blink/walk/legs/body all stop under reduced motion');
+    result.checks.push(`robot/${width}: sculpted64px artwork, blink/track/legs/body all stop under reduced motion`);
     const cdp = await context.newCDPSession(page);
     await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
     assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches), true);
     await frame(page);
     assert.equal(await page.locator('.floating-navigation').evaluate(node => getComputedStyle(node).backdropFilter), 'none');
     assert.match(await page.locator('.floating-navigation').evaluate(node => getComputedStyle(node).backgroundColor), /^rgb\(/);
+    assert.equal(await page.locator('.floating-assistant').evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)');
     result.checks.push('accessibility: reduced transparency selects opaque fallback and disables backdrop filtering');
     await context.close();
   }

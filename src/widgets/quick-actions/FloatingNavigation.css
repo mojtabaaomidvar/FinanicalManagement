@@ -27,22 +27,21 @@
   .floating-navigation button:hover { background: transparent; box-shadow: none; }
 }
 .floating-navigation button:disabled { opacity: .5; cursor: default; }
-.floating-assistant { position: absolute; inset-inline-end: 0; inset-block-end: calc(100% + var(--navigation-quick-gap)); z-index: 1; inline-size: var(--navigation-quick-height); block-size: var(--navigation-quick-height); display: grid; place-items: center; padding: var(--sp-2); border: 1px solid var(--navigation-assistant-line); border-radius: var(--r-pill); background: var(--navigation-assistant-sheen), var(--navigation-assistant-bg); color: var(--navigation-assistant-text); box-shadow: var(--shadow-md); -webkit-backdrop-filter: blur(var(--navigation-glass-blur)) saturate(var(--glass-saturation)); backdrop-filter: blur(var(--navigation-glass-blur)) saturate(var(--glass-saturation)); cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.floating-assistant { padding: var(--sp-1); }
-.floating-assistant .navigation-robot { inline-size: calc(var(--sp-5) * 2); block-size: calc(var(--sp-5) * 2); filter: none; pointer-events: none; }
-/* A short welcome stroll ends at rest; the 48px touch target never moves. */
-.navigation-robot-walk { animation: navigation-robot-stroll 4.8s ease-in-out; }
+.floating-assistant { position: absolute; inset-inline-end: 0; inset-block-end: calc(100% + var(--navigation-quick-gap)); z-index: 1; inline-size: calc((100% - var(--sp-1) * 4 - 2px) / 3); block-size: var(--navigation-robot-size); display: flex; align-items: center; justify-content: flex-end; padding: 0; border: 0; border-radius: var(--r-btn); background: transparent; color: var(--navigation-assistant-text); box-shadow: none; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.floating-assistant .navigation-robot { display: block; inline-size: var(--navigation-robot-size); block-size: var(--navigation-robot-size); filter: none; pointer-events: none; }
+/* The whole mascot crosses an unframed lane as wide as one nav destination. */
+.navigation-robot-track { flex: 0 0 calc(100% - var(--navigation-robot-size)); min-inline-size: 0; block-size: var(--navigation-robot-size); direction: ltr; transform: translateX(50%); animation: navigation-robot-stroll 4.8s ease-in-out; pointer-events: none; }
 .navigation-robot-leg { transform-box: fill-box; transform-origin: center top; animation: navigation-robot-step 4.8s linear; }
 .navigation-robot-leg-right { animation-name: navigation-robot-step-back; }
 .navigation-robot-sculpture { animation: navigation-robot-bob 4.8s linear; }
 .navigation-robot-eyes { transform-box: fill-box; transform-origin: center; animation: navigation-robot-blink 4.8s linear; }
-@keyframes navigation-robot-stroll { 0%, 20%, 90%, 100% { transform: translateX(0); } 40% { transform: translateX(4px); } 65% { transform: translateX(-4px); } }
+@keyframes navigation-robot-stroll { 0%, 20%, 90%, 100% { transform: translateX(50%); } 40% { transform: translateX(100%); } 65% { transform: translateX(0); } }
 @keyframes navigation-robot-step { 0%, 20%, 32%, 44%, 56%, 68%, 80%, 100% { transform: translateY(0) rotate(0); } 26%, 50%, 74% { transform: translateY(-2px) rotate(12deg); } 38%, 62% { transform: translateY(0) rotate(-8deg); } }
 @keyframes navigation-robot-step-back { 0%, 20%, 32%, 44%, 56%, 68%, 80%, 100% { transform: translateY(0) rotate(0); } 38%, 62% { transform: translateY(-2px) rotate(-12deg); } 26%, 50%, 74% { transform: translateY(0) rotate(8deg); } }
 @keyframes navigation-robot-bob { 0%, 20%, 32%, 44%, 56%, 68%, 80%, 100% { transform: translateY(0); } 26%, 38%, 50%, 62%, 74% { transform: translateY(-1px); } }
 @keyframes navigation-robot-blink { 0%, 12%, 17%, 82%, 87%, 100% { transform: scaleY(1); } 14.5%, 84.5% { transform: scaleY(.12); } }
-.floating-assistant:is(:focus-visible, :active) .navigation-robot * { animation-play-state: paused; }
-@media (hover: hover) and (pointer: fine) { .floating-assistant:hover .navigation-robot * { animation-play-state: paused; } }
+.floating-assistant:is(:focus-visible, :active) :is(.navigation-robot-track, .navigation-robot *) { animation-play-state: paused; }
+@media (hover: hover) and (pointer: fine) { .floating-assistant:hover :is(.navigation-robot-track, .navigation-robot *) { animation-play-state: paused; } }
 .floating-assistant:active { opacity: .7; }
 .floating-bell { position: relative; display: flex; }
 .floating-bell b { position: absolute; inset-block-start: calc(var(--sp-1) * -1); inset-inline-end: calc(var(--sp-2) * -1); min-inline-size: var(--sp-4); padding-inline: var(--sp-1); border-radius: var(--r-pill); background: var(--danger-soft); color: var(--danger); font-size: var(--fs-1); font-weight: 700; line-height: var(--line-heading); }
@@ -77,6 +76,6 @@ body:has(.modal-overlay, .dp-overlay, dialog[open]) .mobile-page-back { display:
 .floating-navigation button:focus-visible, .floating-assistant:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
 .floating-assistant:focus-visible { outline-color: var(--purple-text); }
 .mobile-page-back:focus-visible, .floating-quick-add:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: var(--sp-1); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .floating-navigation { background: var(--navigation-solid); } .floating-assistant { background: var(--navigation-assistant-solid); } }
-@media (prefers-reduced-transparency: reduce) { .floating-navigation { background: var(--navigation-solid); } .floating-assistant { background: var(--navigation-assistant-solid); } .floating-navigation, .floating-assistant { backdrop-filter: none; -webkit-backdrop-filter: none; } }
-@media (prefers-reduced-motion: reduce) { .navigation-robot * { animation: none !important; } .navigation-spotlight, .floating-navigation button, .floating-quick-add, .floating-quick-add svg, .quick-add-menu, .quick-add-menu * { transition: none !important; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .floating-navigation { background: var(--navigation-solid); } }
+@media (prefers-reduced-transparency: reduce) { .floating-navigation { background: var(--navigation-solid); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+@media (prefers-reduced-motion: reduce) { .navigation-robot-track, .navigation-robot * { animation: none !important; } .navigation-spotlight, .floating-navigation button, .floating-quick-add, .floating-quick-add svg, .quick-add-menu, .quick-add-menu * { transition: none !important; } }
