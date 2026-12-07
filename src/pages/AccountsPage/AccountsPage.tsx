@@ -30,6 +30,7 @@ import { useWalletTransactionNavigation } from "@/features/accounts/model/useWal
 import { WalletTransactionsFeature } from "@/features/accounts/ui/WalletTransactionsFeature";
 import type { AccountsModel } from "@/features/accounts/model/useAccountsModel";
 import type { Account } from "@/domain/account/account.types";
+import { FamilySavingsFeature } from "@/features/family-savings/FamilySavingsFeature";
 
 /* بازه‌های آماده نمودار دارایی — کنار دکمه سه‌نقطه (بازه دلخواه) */
 const RANGE_OPTIONS: { value: WealthRange; label: string }[] = [
@@ -120,7 +121,7 @@ function AccountsOverview({ m, onOpenTransactions }: { m: AccountsModel; onOpenT
         <div className="balance-card wealth-card">
           <div className="wealth-top">
             <p className="balance-label">{!m.canViewFamilyWallets || m.selectedOwnerId === m.member?.id
-              ? "دارایی کل من" : m.selectedOwnerId ? "دارایی عضو انتخاب‌شده" : "دارایی کل خانواده"}</p>
+              ? "دارایی کل من" : m.selectedOwnerId ? "دارایی عضو انتخاب‌شده" : "دارایی حساب‌های شخصی خانواده"}</p>
             {m.totalWealth === null ? <b className="wealth-total">{/* @copy-text accounts.wealth_unavailable */ "—"}</b> :
               <WalletAmount className={`wealth-total${compareMoney(m.totalWealth, "0") < 0 ? " is-negative" : ""}`}
                 formattedAmount={formatMoney(m.totalWealth, m.cur)} currency={m.cur} />}
@@ -198,6 +199,7 @@ function AccountsOverview({ m, onOpenTransactions }: { m: AccountsModel; onOpenT
 
         {/* لیست حساب‌ها و کیف‌پول‌ها + فرم افزودن/ویرایش — کامپوننت مشترک */}
         <AccountsFeature m={m} showAddAction={false} showOwnerFilter={false} onOpenTransactions={onOpenTransactions} />
+        <FamilySavingsFeature walletsOnly />
       </div>
 
       {/* بازه دلخواه نمودار دارایی — از طریق سه‌نقطه */}

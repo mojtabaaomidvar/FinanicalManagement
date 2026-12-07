@@ -275,6 +275,7 @@ def create_uncommitted(
     *,
     source_kind: Literal["vehicle_service", "wallet_correction"] | None = None,
     actor: Member | None = None,
+    transaction_id: uuid.UUID | None = None,
 ) -> Transaction:
     """تراکنش را می‌سازد و `flush` می‌کند — **بدون commit**.
 
@@ -296,7 +297,7 @@ def create_uncommitted(
     values = _prepare(db, family_id, req)
     if actor is not None:
         _check_payment_account(db, actor, values, req.require_available_balance or values["transfer_fee_method"] is not None)
-    row = Transaction(family_id=family_id, source_kind=source_kind, **values)
+    row = Transaction(id=transaction_id or uuid.uuid4(), family_id=family_id, source_kind=source_kind, **values)
     db.add(row)
     db.flush()
     _sync_transfer_fee(db, row)
@@ -338,7 +339,7 @@ def create(
     return row
 
 
-def update(db: Session, actor: Member, tx_id: uuid.UUID, req: TransactionWrite) -> None:
+def update_uncommitted(db: Session, actor: Member, tx_id: uuid.UUID, req: TransactionWrite) -> None:
     """ویرایش: مدیر هر تراکنش خانواده؛ عضو فقط تراکنش خودش، بدون تغییر عضو منتسب."""
     lock_financial_family(db, actor.family_id)
     is_family_admin = is_admin(actor)
@@ -389,6 +390,11 @@ def update(db: Session, actor: Member, tx_id: uuid.UUID, req: TransactionWrite) 
     for key, value in values.items():
         setattr(row, key, value)
     _sync_transfer_fee(db, row)
+    db.flush()
+
+
+def update(db: Session, actor: Member, tx_id: uuid.UUID, req: TransactionWrite) -> None:
+    update_uncommitted(db, actor, tx_id, req)
     db.commit()
 
 
@@ -408,6 +414,8 @@ def delete_uncommitted(db: Session, actor: Member, tx_id: uuid.UUID) -> None:
     row = db.execute(stmt.with_for_update()).scalar_one_or_none()
     if row is None:
         raise AppError("NOT_FOUND", "تراکنش یافت نشد.", 404)
+    from app.services.family_savings import check_financial_context
+    check_financial_context(db, actor, [row.account_id, row.to_account_id])
     _require_source_access(actor, row)
     _require_no_correction_link(db, row)
     if row.source_kind == "transfer_fee":
@@ -500,6 +508,9 @@ def _check_payment_account(
 ) -> None:
     from app.db.document_scope import bind_member
     bind_member(db, actor.id)
+    from app.services.family_savings import check_financial_context
+    check_financial_context(db, actor, [values.get("account_id"), values.get("to_account_id"),
+        replacing.account_id if replacing else None, replacing.to_account_id if replacing else None])
     if not is_admin(actor) and values["member_id"] != actor.id:
         raise AppError("FORBIDDEN", "نمی‌توانید تراکنش را به عضو دیگری نسبت دهید.", 403)
     account_id = values["account_id"]
@@ -536,9 +547,10 @@ def _check_payment_account(
     )
     account = next((row for row in rows if row.id == account_id), None)
     owner_id = replacing.member_id if replacing is not None and is_admin(actor) else actor.id
-    if account is None or account.member_id != owner_id:
+    family_wallet = account is not None and account.ownership_scope == "family"
+    if account is None or (not family_wallet and account.member_id != owner_id):
         raise AppError("ACCOUNT_FORBIDDEN", "فقط حساب‌های خودتان قابل انتخاب‌اند.", 403)
-    if not require_balance or values["type"] == "income":
+    if (not require_balance and not family_wallet) or values["type"] == "income":
         return
     from app.services.wallet_corrections import current_balance, ledger_balance
     ledger = ledger_balance(db, account, excluding=replacing.id if replacing else None)

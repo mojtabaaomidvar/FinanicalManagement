@@ -317,7 +317,7 @@ export async function supportRequest<T>(path: string, body?: unknown): Promise<T
   return parseResponse<T>(response);
 }
 
-type Method = "GET" | "POST" | "PATCH" | "DELETE";
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 /** کلاینت REST که همهٔ مخازن از آن استفاده می‌کنند. یک نمونه در container ساخته می‌شود. */
 export class RestClient {
@@ -344,6 +344,10 @@ export class RestClient {
 
   patch<T>(path: string, body?: unknown, opts?: ReqOpts): Promise<T> {
     return this.request<T>("PATCH", path, body, opts);
+  }
+
+  put<T>(path: string, body?: unknown, opts?: ReqOpts): Promise<T> {
+    return this.request<T>("PUT", path, body, opts);
   }
 
   del<T>(path: string, opts?: ReqOpts, body?: unknown): Promise<T> {

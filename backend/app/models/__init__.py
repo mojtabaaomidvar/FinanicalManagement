@@ -27,6 +27,10 @@ from app.models.equipment import Equipment, MaintenanceRecord
 from app.models.event import FamilyEvent
 from app.models.family import Family, Member
 from app.models.goal import Goal
+from app.models.family_savings import (
+    FamilySavingsGoal, FamilySavingsMember, FamilySavingsAccount, FamilySavingsTransfer,
+    FamilySavingsTransferSide, FamilyWalletAccess, FamilySavingsOperation,
+)
 from app.models.holding import Holding
 from app.models.join_request import JoinRequest
 from app.models.meal import Dish, MealEntry

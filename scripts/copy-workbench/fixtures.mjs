@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { walletEndpointFixture, walletHasCorrections, walletBalanceFixture, walletCents, walletLedger, walletText } from './wallet-fixtures.mjs';
+import { savingsEndpointFixture, savingsTransactionFixture } from './savings-fixtures.mjs';
 import { parseSms } from './sms-fixture-parser.mjs';
 
 function mealIngredientChecks(data, ingredients) {
@@ -278,6 +279,7 @@ function collectionResponse(session, key) {
     : data[key];
   if (key === 'vehicles') return response({ vehicles: rows, can_create: !['minor', 'missing-birth'].includes(session.scenario.mode) });
   if (key === 'goals') return response({ goals: rows.filter(item => item.owner_id === data.actor.id), can_create: true });
+  if (key === 'transactions' && data.savings) return response(rows.map(tx => savingsTransactionFixture(session, tx)));
   if (key === 'activities') return response({ activities: rows, can_create: true });
   if (key === 'children') return response({ children: rows, can_create: managersOnly(session) });
   if (key === 'pets') return response({ pets: rows, can_create: managersOnly(session) });
@@ -497,6 +499,8 @@ export function handlePreviewRequest(session, request) {
   const query = request.query instanceof URLSearchParams ? request.query : new URLSearchParams(request.query || url.search);
   const method = String(request.method || 'GET').toUpperCase(), body = request.body && typeof request.body === 'object' ? request.body : {};
   const data = session.data, mode = session.scenario.mode;
+  const savingsResponse = savingsEndpointFixture(session, path, method, body, query, response, error);
+  if (savingsResponse) return savingsResponse;
   data.requests.push({ method, path }); if (data.requests.length > 200) data.requests.shift();
   // Display fixtures, not inference: no provider call, persistence, or source-text mutation.
   if (path === '/assistant/preferences' && method === 'PATCH') {

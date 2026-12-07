@@ -4,6 +4,7 @@ import { AssistantCapabilitiesUseCase, AnalyzeHouseholdUseCase, AssistantDraftUs
 import type { Container } from "@/infrastructure/repositories/container";
 import { WalletCorrectionUseCase } from "./account/wallet.usecases";
 import { ListGoalsUseCase, GetGoalUseCase, AddGoalUseCase, UpdateGoalUseCase, DeleteGoalUseCase } from "./goal/goal.usecases";
+import { FamilySavingsUseCase } from "./savings/savings.usecases";
 import { ListActivitiesUseCase, GetActivityUseCase, AddActivityUseCase, UpdateActivityUseCase, DeleteActivityUseCase } from "./activity/activity.usecases";
 import { ListChildrenUseCase, GetChildUseCase, AddChildUseCase, UpdateChildUseCase } from "./child/child.usecases";
 import { ListPetsUseCase, GetPetUseCase, AddPetUseCase, UpdatePetUseCase, DeletePetUseCase, AddPetCareUseCase } from "./pet/pet.usecases";
@@ -198,6 +199,7 @@ export interface UseCases {
   updateActivity: UpdateActivityUseCase;
   deleteActivity: DeleteActivityUseCase;
   listGoals: ListGoalsUseCase;
+  familySavings: FamilySavingsUseCase;
   getGoal: GetGoalUseCase;
   addGoal: AddGoalUseCase;
   updateGoal: UpdateGoalUseCase;
@@ -400,6 +402,7 @@ export function createUseCases(c: Container): UseCases {
     updateActivity: new UpdateActivityUseCase(c.repos.activities),
     deleteActivity: new DeleteActivityUseCase(c.repos.activities),
     listGoals: new ListGoalsUseCase(c.repos.goals),
+    familySavings: new FamilySavingsUseCase(c.repos.savings, c.storage),
     getGoal: new GetGoalUseCase(c.repos.goals),
     addGoal: new AddGoalUseCase(c.repos.goals),
     updateGoal: new UpdateGoalUseCase(c.repos.goals),

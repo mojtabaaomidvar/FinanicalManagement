@@ -1,0 +1,11 @@
+.family-savings { display: grid; gap: 16px; min-width: 0; }
+.savings-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.savings-heading h2, .savings-wallet h3 { margin: 0; font-size: 1.05rem; }
+.savings-goal { display: grid; gap: 8px; width: 100%; text-align: start; border: 0; padding: 0; background: transparent; color: var(--text); font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.savings-goal:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 8px; }
+.savings-wallet, .savings-detail, .savings-actions { display: grid; gap: 12px; min-width: 0; }
+.family-savings p { margin-block: 0 8px; }
+.family-savings summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.savings-history { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block: 8px; overflow-wrap: anywhere; }
+.savings-detail fieldset { display: grid; gap: 8px; min-width: 0; }
+.savings-detail .link-btn, .savings-wallet .link-btn { min-height: 44px; }

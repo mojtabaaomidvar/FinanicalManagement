@@ -27,14 +27,16 @@ const TYPE_TABS: { value: "expense" | "income" | "transfer"; label: string }[] =
     { value: "transfer", label: "انتقال" },
   ];
 
-export function TransactionFormFeature({ form: m, onImported }: {
-  form: TxFormModel; onImported: () => void | Promise<void>;
+export function TransactionFormFeature({ form: m, onImported, onSaved }: {
+  form: TxFormModel; onImported: () => void | Promise<void>; onSaved?: () => Promise<void>;
 }) {
   const { accounts, txs, subcategories, customCategories, member, members, refreshData, useCases } = useApp();
   const [showAll, setShowAll] = useState(false);
   const [showAddCat, setShowAddCat] = useState(false);
   const [newCatName, setNewCatName] = useState("");
   const [tagText, setTagText] = useState("");
+  const [savingsReviewed, setSavingsReviewed] = useState(false);
+  const afterSave = async () => { await refreshData(); await onSaved?.(); };
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -43,13 +45,16 @@ export function TransactionFormFeature({ form: m, onImported }: {
   const isTransfer = m.form.type === "transfer";
   const transferTargets = useTransferTargets(useCases, `${member?.familyId}:${member?.id}:${member?.role}`, m.open && isTransfer);
   const familyTargets = transferTargets.items.filter(target => target.familyId === member?.familyId);
-  const locked = m.busy || m.occurrencePending;
+  const locked = m.busy || m.occurrencePending || m.savingsUnknown || m.savingsCommitted;
+  const savingsWallet = m.savings?.wallet ? { ...m.savings.wallet, kind: "wallet" as const } : null;
   const amount = parseScheduledAmount(m.form.amount, m.entryCurrency);
   const walletBalances = useWalletBalances(accounts, m.open);
   const ownerId = m.editing && !m.recurringOccurrence ? m.editing.memberId : member?.id ?? "";
-  const sourceAccount = accounts.find(account => account.id === m.form.accountId);
+  const sourceAccount = accounts.find(account => account.id === m.form.accountId)
+    ?? (savingsWallet?.id === m.form.accountId ? savingsWallet : undefined);
   const destinationAccount = accounts.find(account => account.id === m.form.toAccountId)
-    ?? familyTargets.find(account => account.id === m.form.toAccountId);
+    ?? familyTargets.find(account => account.id === m.form.toAccountId)
+    ?? (savingsWallet?.id === m.form.toAccountId ? savingsWallet : undefined);
   const bankTransfer = isTransfer && sourceAccount?.kind === "bank" && destinationAccount?.kind === "bank";
   const bankExpense = m.form.type === "expense" && sourceAccount?.kind === "bank";
   const quote = useTransferFeeQuote(useCases, `${ownerId}:${m.open}:${m.form.type}:${m.form.accountId}:${m.form.toAccountId}`,
@@ -96,15 +101,19 @@ export function TransactionFormFeature({ form: m, onImported }: {
   useEffect(() => {
     if (!m.open) { setShowAll(false); setShowAddCat(false); setNewCatName(""); setTagText(""); }
   }, [m.open]);
+  useEffect(() => { setSavingsReviewed(false); }, [m.open, m.form, m.savings]);
   useEffect(() => {
     if (m.receiptError && detailsRef.current) detailsRef.current.open = true;
   }, [m.receiptError]);
-  const accountAvailable = choices.some(row => row.account.id === m.form.accountId);
+  const accountAvailable = choices.some(row => row.account.id === m.form.accountId) || savingsWallet?.id === m.form.accountId;
   useEffect(() => {
     if (m.open && !locked && m.form.accountId && (walletBalances.summary.status === "ready" || walletBalances.rows.get(m.form.accountId)?.status === "ready") && !accountAvailable) m.setForm(previous => ({ ...previous, accountId: "" }));
   }, [m.open, locked, m.form.accountId, accountAvailable, walletBalances.rows, walletBalances.summary.status]);
   const destinationAvailable = destinations.some(row => row.account.id === m.form.toAccountId)
-    || privateDestinations.some(row => row.value === m.form.toAccountId);
+    || privateDestinations.some(row => row.value === m.form.toAccountId) || savingsWallet?.id === m.form.toAccountId;
+  const savingsOptions = savingsWallet ? [{ value: savingsWallet.id,
+    label: /* @copy-text savings.transaction_wallet_option */ `${savingsWallet.title} · ${savingsWallet.balance === null ? "مانده نامعلوم" : formatAccountAmount(savingsWallet.balance, m.entryCurrency) + " " + currencyDisplayLabel(m.entryCurrency)}`,
+    disabled: savingsWallet.balance === null }] : [];
   useEffect(() => {
     if (m.open && !locked && isTransfer && (sourceAccount?.kind === "wallet" || destinationAccount?.kind === "wallet")
       && (m.form.feeChoice || m.form.feeMethod)) m.setForm(previous => ({ ...previous, feeChoice: "", feeMethod: "" }));
@@ -140,11 +149,16 @@ export function TransactionFormFeature({ form: m, onImported }: {
           : m.form.type === "income" ? "ثبت درآمد" : "ثبت انتقال";
   return <Modal open={m.open} onClose={m.close} padded={false} dragToClose fullscreenOnMobile={m.fullscreenOnMobile}
     ariaLabel="تراکنش" sheetClassName="tx-sheet tx-simple-sheet">
-    <form className="tx-simple" aria-busy={m.busy} onSubmit={event => { event.preventDefault(); void m.save(refreshData, accounts.filter(account => account.memberId === ownerId).length); }}>
+    <form className="tx-simple" aria-busy={m.busy} onSubmit={event => { event.preventDefault(); void m.save(afterSave, accounts.filter(account => account.memberId === ownerId).length, savingsReviewed); }}>
       <header className="tx-simple-head">
         <h2>{m.occurrencePending ? "تکمیل نوبت ثبت‌شده" : m.editing ? "ویرایش تراکنش" : "تراکنش جدید"}</h2>
         <button type="button" className="icon-btn" aria-label="بستن" disabled={m.busy} onClick={m.close}><svg><use href="#i-x" /></svg></button>
       </header>
+      {m.savings ? <div className="tx-save-status" role="status"><b>{m.savings.goal?.title ?? m.savings.wallet?.title}</b>
+        <p>{m.savings.wallet ? m.savings.wallet.goalId ? "این تراکنش، ماندهٔ کیف و پیشرفت هدف متصل را تغییر می‌دهد." : "این کیف از هدف جداست؛ تراکنش فقط ماندهٔ کیف را تغییر می‌دهد."
+          : "این انتقال واقعی به هدف انتخاب‌شده تخصیص می‌یابد؛ موجودی حساب شخصی رزرو نمی‌شود."}</p></div> : null}
+      {m.savingsUnknown ? <div className="tx-save-status" role="alert"><p>نتیجهٔ درخواست قبلی مشخص نیست. ثبت تازه تا بررسی رسید متوقف است.</p>
+        <button type="button" className="btn-secondary" disabled={m.busy} onClick={() => void m.resolveSavings(afterSave)}>بررسی رسید عملیات قبلی</button></div> : null}
       {m.receiptError !== null ? <div className="tx-save-status" role="status">
         <p>تراکنش ذخیره شده است؛ با ذخیرهٔ دوباره، رسیدهای همین تراکنش تکمیل می‌شوند.</p><p>{m.receiptError}</p>
       </div> : null}
@@ -154,7 +168,7 @@ export function TransactionFormFeature({ form: m, onImported }: {
       <fieldset className="tx-simple-fields" disabled={locked}>
         <div className="tx-tabs" role="tablist" aria-label="نوع تراکنش">
           {TYPE_TABS.map(tab => <button key={tab.value} type="button" role="tab" aria-selected={m.form.type === tab.value}
-            className={`tx-tab ${m.form.type === tab.value ? "on" : ""}`} disabled={m.serviceExpense || m.recurringOccurrence}
+            className={`tx-tab ${m.form.type === tab.value ? "on" : ""}`} disabled={m.serviceExpense || m.recurringOccurrence || Boolean(m.savings && !m.savings.wallet)}
             onClick={() => m.setType(tab.value)}>{tab.label}</button>)}
         </div>
         <div className="tx-simple-amount">
@@ -175,12 +189,12 @@ export function TransactionFormFeature({ form: m, onImported }: {
             </button> : null}
           </div>
           <Select aria-label={isTransfer ? "حساب مبدأ" : "حساب تراکنش"} value={m.form.accountId} onChange={accountId => m.setForm(previous => ({ ...previous, accountId }))}
-            options={[{ value: "", label: m.serviceExpense || m.recurringOccurrence ? "بدون حساب مشخص" : "انتخاب حساب…" }, ...accountOptions(choices), ...pendingWalletOptions(accounts, walletBalances.rows, ownerId)]} />
+            options={[{ value: "", label: m.serviceExpense || m.recurringOccurrence ? "بدون حساب مشخص" : "انتخاب حساب…" }, ...savingsOptions, ...accountOptions(choices), ...pendingWalletOptions(accounts, walletBalances.rows, ownerId)]} />
           <WalletAccountStatus summary={walletBalances.summary} onRetry={walletBalances.refresh} />
           {!choices.length && walletBalances.summary.status === "ready" ? <p className="tx-simple-hint" role="status">حساب یا کیف‌پول قابل انتخابی نیست؛ مبلغ و موجودی یا فهرست همهٔ حساب‌ها را بررسی کنید.</p> : null}
           {isTransfer ? <label>به حساب<Select aria-label="حساب مقصد" value={m.form.toAccountId}
             onChange={toAccountId => m.setForm(previous => ({ ...previous, toAccountId }))}
-             options={[{ value: "", label: "انتخاب حساب مقصد…" }, ...accountOptions(destinations), ...privateDestinations, ...pendingWalletOptions(accounts.filter(account => account.id !== m.form.accountId), walletBalances.rows, null)]} /></label> : null}
+             options={[{ value: "", label: "انتخاب حساب مقصد…" }, ...savingsOptions.filter(item => item.value !== m.form.accountId), ...accountOptions(destinations), ...privateDestinations, ...pendingWalletOptions(accounts.filter(account => account.id !== m.form.accountId), walletBalances.rows, null)]} /></label> : null}
           {isTransfer && transferTargets.loading ? <p className="tx-simple-hint" role="status">در حال دریافت مقصدهای انتقال…</p> : null}
           {isTransfer && transferTargets.error ? <div role="status">
             <p className="field-error">دریافت مقصدهای انتقال انجام نشد.</p>
@@ -211,7 +225,7 @@ export function TransactionFormFeature({ form: m, onImported }: {
           <div className="tx-details-body">
             <label>تاریخ و ساعت{m.serviceExpense ? <span>{m.form.date}</span> : <JalaliDateInput aria-label="تاریخ و ساعت تراکنش"
               value={m.form.date} onChange={m.setDate} time={m.form.time} onTimeChange={m.setTime} />}</label>
-            <label>تکرار<Select aria-label="تکرار تراکنش" value={m.form.repeat} disabled={m.serviceExpense || m.recurringOccurrence}
+            <label>تکرار<Select aria-label="تکرار تراکنش" value={m.form.repeat} disabled={m.serviceExpense || m.recurringOccurrence || Boolean(m.savings)}
               onChange={value => m.setRepeat(value as TxRepeat)} options={TX_REPEATS} /></label>
             {m.form.repeat !== "none" ? <label>پایان تکرار<JalaliDateInput aria-label="تاریخ پایان تکرار" value={m.form.repeatEnd} onChange={m.setRepeatEnd} /></label> : null}
             <label>توضیح<textarea aria-label="توضیح تراکنش" rows={2} maxLength={200} value={m.form.note}
@@ -231,16 +245,18 @@ export function TransactionFormFeature({ form: m, onImported }: {
             {m.serviceExpense ? <p className="tx-simple-hint">نوع، دسته و تاریخ هزینهٔ سرویس ثابت‌اند؛ رسید را از اسناد خانه ثبت کنید.</p> : null}
           </div>
         </details>
-        {!m.editing && !m.recurringOccurrence && !isTransfer ? <div className="tx-simple-sms"><SmsImportFeature variant="row"
+        {!m.editing && !m.recurringOccurrence && !m.savings && !isTransfer ? <div className="tx-simple-sms"><SmsImportFeature variant="row"
           onImported={async () => { await onImported(); m.close(); }} /></div> : null}
         <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={event => {
           void m.addPhotoFiles(Array.from(event.target.files ?? [])); event.target.value = "";
         }} />
       </fieldset>
+      {m.savings && !m.savingsCommitted ? <label className="tx-savings-review"><input type="checkbox" checked={savingsReviewed} disabled={m.busy || m.savingsUnknown}
+        onChange={event => setSavingsReviewed(event.target.checked)} /><span>هدف یا کیف، مبلغ و حساب‌های این تراکنش را بررسی و تأیید می‌کنم.</span></label> : null}
       <footer className="tx-simple-footer">
         {m.editing && !m.recurringOccurrence && (m.editing.memberId === member?.id || member?.role === "owner" || member?.role === "admin")
-          ? <button type="button" className="icon-btn danger" aria-label="حذف تراکنش" disabled={m.busy} onClick={() => void m.remove(refreshData)}><svg><use href="#i-trash" /></svg></button> : null}
-        <button type="submit" className="btn-primary tx-simple-save" disabled={m.busy} aria-busy={m.busy}>{saveLabel}</button>
+          ? <button type="button" className="icon-btn danger" aria-label="حذف تراکنش" disabled={m.busy || m.savingsUnknown || m.savingsCommitted} onClick={() => void m.remove(afterSave)}><svg><use href="#i-trash" /></svg></button> : null}
+        <button type="submit" className="btn-primary tx-simple-save" disabled={m.busy || m.savingsUnknown || Boolean(m.savings && !savingsReviewed && !m.savingsCommitted)} aria-busy={m.busy}>{saveLabel}</button>
       </footer>
     </form>
   </Modal>;

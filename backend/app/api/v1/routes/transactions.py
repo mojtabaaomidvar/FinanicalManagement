@@ -60,7 +60,10 @@ def list_transactions(
     db: DbSession,
 ) -> list[TransactionOut]:
     rows = tx_service.list_for_family(db, member.family_id, member)
-    return [TransactionOut.of(tx, photos) for tx, photos in rows]
+    from app.services.family_savings import hidden_wallets, visible_wallet_ids
+    hidden = hidden_wallets(db)
+    visible = visible_wallet_ids(db)
+    return [TransactionOut.of(tx, photos, hidden_accounts=hidden, family_accounts=visible) for tx, photos in rows]
 
 
 @router.post("/transactions", response_model=TransactionOut, status_code=status.HTTP_201_CREATED)

@@ -33,9 +33,12 @@ class Account(Base):
     family_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("families.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    member_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("members.id", ondelete="CASCADE"), nullable=False
+    member_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("members.id", ondelete="CASCADE"), nullable=True
     )
+    ownership_scope: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'member'"))
+    created_by_member_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("members.id", ondelete="RESTRICT"))
+    archived: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     title: Mapped[str] = mapped_column(Text, nullable=False)   # نام دلخواه
     bank: Mapped[str | None] = mapped_column(Text)
     card_number: Mapped[str | None] = mapped_column(Text)      # ۱۶ رقم

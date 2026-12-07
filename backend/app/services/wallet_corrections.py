@@ -23,6 +23,8 @@ from app.services.member_age import today_tehran
 def visible_account(db: Session, actor: Member, account_id: UUID, *, owner_only=False, lock=False) -> Account:
     bind_member(db, actor.id)
     query = select(Account).where(Account.family_id == actor.family_id, Account.id == account_id)
+    # Family wallets have a separate DTO/ACL and never accept manual corrections.
+    query = query.where(Account.ownership_scope == "member")
     if owner_only or not is_admin(actor):
         query = query.where(Account.member_id == actor.id)
     if lock:

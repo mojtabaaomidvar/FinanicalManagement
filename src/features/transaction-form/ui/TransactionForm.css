@@ -35,6 +35,9 @@
 .tx-simple-footer { position: sticky; inset-block-end: 0; flex: none; display: flex; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4); background: var(--card); border-block-start: 1px solid var(--border); z-index: 2; }
 .tx-simple-save { inline-size: 100%; min-block-size: calc(var(--sp-6) * 2); border-radius: var(--r-btn); font-size: var(--fs-4); }
 .tx-simple .tx-save-status { margin: 0 var(--sp-4) var(--sp-2); }
+.tx-simple .tx-savings-review { display: flex; align-items: flex-start; gap: var(--sp-2); min-inline-size: 0; min-block-size: 44px; margin: 0 var(--sp-4) var(--sp-3); }
+.tx-savings-review input { flex: none; margin-block-start: var(--sp-2); }
+.tx-savings-review span { min-inline-size: 0; white-space: normal; overflow-wrap: anywhere; }
 .tx-simple .tx-simple-sms { padding-block-start: var(--sp-1); }
 .account-delete-sheet p { line-height: 1.85; }
 .tx-simple :is(button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }

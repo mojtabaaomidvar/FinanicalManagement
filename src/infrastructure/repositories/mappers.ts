@@ -41,6 +41,8 @@ export interface FamilyRow {
 }
 
 export interface TransactionRow {
+  family_wallet_ids?: string[] | null;
+  account_reference_state?: Transaction["accountReferenceState"];
   payment_method?: Transaction["paymentMethod"];
   transfer_fee_method?: Transaction["transferFeeMethod"];
   transfer_fee_rial?: number | null;
@@ -172,6 +174,8 @@ export function mapJoinRequest(r: JoinRequestRow): JoinRequest {
 
 export function mapTransaction(r: TransactionRow): Transaction {
   return {
+    familyWalletIds: Array.isArray(r.family_wallet_ids) ? [...r.family_wallet_ids] : [],
+    accountReferenceState: r.account_reference_state ?? null,
     recurringPlan: r.recurring_plan ? { ...r.recurring_plan, amount: normalizeMoney(r.recurring_plan.amount), startDate: r.recurring_plan.start_date } : null,
     recurringSourceId: r.recurring_source_id ?? null,
     recurringDueDate: r.recurring_due_date ?? null,

@@ -6,6 +6,7 @@ import { formatLong, isoToJalali } from "@/shared/lib/jalali";
 import { toFa } from "@/shared/lib/digits";
 import { Card, Field, Icon, JalaliDateInput, Modal } from "@/shared/ui";
 import "./GoalsPage.css";
+import { FamilySavingsFeature } from "@/features/family-savings/FamilySavingsFeature";
 
 const KINDS: { value: GoalKindFilter; label: string }[] = [
   { value: "all", label: "همه" }, { value: "goal", label: "هدف‌ها" }, { value: "wish", label: "آرزوها" },
@@ -23,6 +24,7 @@ export function GoalsPage({ initialGoalId, onChanged, onInitialGoalConsumed }: {
   return <AppPage className="page active goals-page" aria-busy={model.loading || busy || model.detailLoading}>
     <header className="app-header"><div className="header-title"><h1>اهداف و آرزوها</h1><p>هدف‌ها و آرزوهای شخصی شما</p></div></header>
     <div className="content">
+      <FamilySavingsFeature />
       {!model.available ? <Card><p className="modal-sub" role="status">مشاهده و مدیریت اهداف و آرزوها به اتصال اینترنت و ورود معتبر نیاز دارد.</p></Card> : <>
         <Card><div className="goals-summary"><div><p className="goals-count">{toFa(model.items.filter((goal) => goal.status === "active").length)} مورد فعال</p>
           <p className="form-note">فقط شما این موارد را می‌بینید.</p></div><Icon name="i-heart" size={30} /></div>

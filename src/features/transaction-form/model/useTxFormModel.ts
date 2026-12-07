@@ -25,6 +25,10 @@ import { isoToJalali, today, formatISO } from "@/shared/lib/jalali";
 import { expenseBalanceWarning, type ExpenseBalanceWarning } from "./expenseBalance";
 import { occurrenceStatus, parseScheduledAmount, recurringTemplate } from "@/domain/transaction/recurring.rules";
 import { clearPendingOccurrence, readPendingOccurrence, rememberPendingOccurrence } from "./pendingOccurrence";
+import type { FamilySavingsGoal, FamilyWallet, SavingsScope, SavingsReceipt } from "@/domain/savings/savings.types";
+import { toTransactionBody } from "@/infrastructure/repositories/transactionRepository";
+
+export interface SavingsTxContext { scope: SavingsScope; wallet?: FamilyWallet; goal?: FamilySavingsGoal }
 
 export interface TxFormState {
   type: "expense" | "income" | "transfer";
@@ -78,6 +82,10 @@ export function useTxFormModel(
     scope.current = { currentMemberId, useCases };
   }
   const savedTransaction = useRef<Transaction | null>(null);
+  const confirmedSavings = useRef<SavingsReceipt | null>(null);
+  const [savings, setSavings] = useState<SavingsTxContext | null>(null);
+  const [savingsUnknown, setSavingsUnknown] = useState(false);
+  const [savingsCommitted, setSavingsCommitted] = useState(false);
   const reviewedBalance = useRef<ExpenseBalanceWarning | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const serviceExpense = editing?.sourceKind === "vehicle_service";
@@ -105,7 +113,7 @@ export function useTxFormModel(
   const [entryCurrency, setEntryCurrency] = useState<string>(currency);
 
   function setForm(update: Parameters<typeof writeForm>[0]) {
-    if (!saving.current && !occurrencePending) {
+    if (!saving.current && !occurrencePending && !savingsUnknown && !savingsCommitted) {
       setCategoryError(null);
       reviewedBalance.current = null;
       setBalanceWarning(null);
@@ -138,6 +146,7 @@ export function useTxFormModel(
     setPhotos([]); setReceiptError(null); writeForm(defaults());
     setCategoryError(null);
     setOccurrenceError(null);
+    setSavings(null); setSavingsUnknown(false); setSavingsCommitted(false); confirmedSavings.current = null;
   }, [currentMemberId, useCases]);
 
   function defaults(): TxFormState {
@@ -164,6 +173,7 @@ export function useTxFormModel(
     if (saving.current) return;
     generation.current += 1;
     savedTransaction.current = null;
+    setSavings(null); setSavingsUnknown(false); setSavingsCommitted(false); confirmedSavings.current = null;
     setFullscreenOnMobile(options.fullscreenOnMobile ?? false);
     setEditing(null);
     setOccurrence(null);
@@ -176,12 +186,17 @@ export function useTxFormModel(
     setOpen(true);
   }
 
-  function openEdit(tx: Transaction) {
+  function openEdit(tx: Transaction, savingsContext?: SavingsTxContext) {
     setFullscreenOnMobile(false);
     if (saving.current) return;
+    if (!savingsContext && tx.familyWalletIds?.length) {
+      void prepareSavingsEdit(tx);
+      return;
+    }
     if (tx.sourceKind === "transfer_fee") return notify("برای تغییر کارمزد، پرداخت اصلی را ویرایش کنید.");
     if (tx.sourceKind === "wallet_correction") return notify("تراکنش اصلاح موجودی تغییرناپذیر است؛ اصلاح تازه را از کیف پول ثبت کنید.");
     generation.current += 1;
+    setSavings(null); setSavingsUnknown(false); setSavingsCommitted(false); confirmedSavings.current = null;
     savedTransaction.current = tx;
     setEditing(tx);
     setOccurrence(null);
@@ -216,6 +231,50 @@ export function useTxFormModel(
     setOpen(true);
   }
 
+  function openSavings(context: SavingsTxContext, tx?: Transaction) {
+    if (saving.current || context.scope.memberId !== currentMemberId) return;
+    if (tx) openEdit(tx, context); else openNew();
+    setSavings(context);
+    if (!tx) writeForm(previous => ({ ...previous, type: context.wallet ? "expense" : "transfer",
+      accountId: context.wallet?.id ?? "", toAccountId: context.goal?.myAccounts.find(item => item.active)?.accountId ?? "" }));
+    const current = currentRequest();
+    void useCases.familySavings.pending(context.scope).then(pending => {
+      if (current()) setSavingsUnknown(pending !== null);
+    }).catch(error => { if (current()) { setSavingsUnknown(true); notify((error as Error).message); } });
+  }
+
+  async function prepareSavingsEdit(tx: Transaction) {
+    saving.current = true; setActivity("checkBalance");
+    const current = currentRequest();
+    const financialScope = { familyId: tx.familyId, memberId: currentMemberId };
+    try {
+      const wallets = await useCases.familySavings.wallets(financialScope);
+      if (!current()) return;
+      const wallet = wallets.find(item => tx.familyWalletIds?.includes(item.id));
+      if (!wallet) throw new Error("دسترسی فعلی به کیف خانوادگی تأیید نشد.");
+      saving.current = false; setActivity(null);
+      openSavings({ scope: financialScope, wallet }, tx);
+    } catch (error) { if (current()) notify((error as Error).message); }
+    finally { if (current()) { saving.current = false; setActivity(null); } }
+  }
+
+  async function resolveSavings(onDone: () => Promise<void>) {
+    if (!savings || saving.current) return;
+    saving.current = true; setActivity("save");
+    const current = currentRequest();
+    try {
+      const receipt = confirmedSavings.current ?? await useCases.familySavings.resolve(savings.scope);
+      if (!current()) return;
+      if (!receipt) { setSavingsUnknown(false); return; }
+      confirmedSavings.current = receipt; setSavingsCommitted(true); setSavingsUnknown(false);
+      await onDone();
+      if (!current()) return;
+      if (receipt.kind === "delete_transaction") setOpen(false);
+      else notify("ذخیرهٔ تراکنش تأیید شد؛ برای تکمیل تصویرهای رسید، ذخیره را بزنید.");
+    } catch (error) { if (current()) notify((error as Error).message); }
+    finally { if (current()) { saving.current = false; setActivity(null); } }
+  }
+
   /** فرم را برای «تحقق» یک سررسید تراکنش تکرارشونده باز می‌کند (بخش ۳.۲).
       یک تراکنش واقعی تازه ثبت می‌شود (نه ویرایش): مبلغ/دسته/توضیح از الگو
       پیش‌پر می‌شوند، ولی «تاریخ» عمداً روی امروز است نه سررسید — چون ممکن
@@ -223,6 +282,7 @@ export function useTxFormModel(
       کند. repeat=none چون این رخداد یک تراکنش عادی است، نه تعهدی دوباره. */
   async function openForOccurrence(tx: Transaction, dueDate: string) {
     if (saving.current) return;
+    setSavings(null); setSavingsUnknown(false); setSavingsCommitted(false); confirmedSavings.current = null;
     setFullscreenOnMobile(false);
     generation.current += 1;
     saving.current = true;
@@ -307,6 +367,8 @@ export function useTxFormModel(
 
   async function save(onDone: () => Promise<void>, accountsCount: number, _confirmBalance = false) {
     if (saving.current || !open) return;
+    if (savingsUnknown) return notify("ابتدا نتیجهٔ عملیات قبلی را از رسید بررسی کنید.");
+    if (savings && !_confirmBalance && !confirmedSavings.current) return notify("هدف یا کیف و مبلغ این تراکنش را تأیید کنید.");
     const amount = parseScheduledAmount(form.amount, entryCurrency);
     if (amount === null) return notify("لطفاً مبلغ معتبر وارد کنید");
     const baseAmount = occurrencePending && editing ? editing.amount : amount;
@@ -325,7 +387,7 @@ export function useTxFormModel(
        (بخش ۳.۱ حساب را برای تعهد دوره‌ای اختیاری کرد؛ اینجا هم بن‌بست
        «خانواده بدون حساب» پیش نیاید) */
     if (!form.accountId && !occurrence && !serviceExpense) {
-      if (!accountsCount) {
+      if (!accountsCount && !savings?.wallet) {
         return notify(
           "هنوز هیچ کارت/حسابی ثبت نشده — ابتدا از بخش «حساب‌ها» یک حساب اضافه کنید",
         );
@@ -353,6 +415,10 @@ export function useTxFormModel(
 
     /* تراکنش تکرارشونده حتماً تاریخ پایان معتبر دارد */
     const repeat = form.repeat;
+    if (savings && repeat !== "none") return notify("تراکنش پس‌انداز باید بدون تکرار باشد.");
+    if (savings?.goal && !savings.wallet && form.type !== "transfer") return notify("مشارکت شخصی به انتقال واقعی نیاز دارد.");
+    if (savings?.wallet && form.accountId !== savings.wallet.id && form.toAccountId !== savings.wallet.id)
+      return notify("کیف خانوادگی انتخاب‌شده باید در تراکنش باشد.");
     let repeatEndIso: string | null = null;
     if (repeat !== "none") {
       const parsedEnd = parse(form.repeatEnd);
@@ -370,7 +436,7 @@ export function useTxFormModel(
 
     // The ref locks synchronously, including the label request before React rerenders.
     saving.current = true;
-    const checkingBalance = !occurrencePending && !!form.accountId;
+    const checkingBalance = !savings && !occurrencePending && !!form.accountId;
     setActivity(occurrence ? "checkOccurrence" : checkingBalance ? "checkBalance" : "save");
     setReceiptError(null);
     const current = currentRequest();
@@ -453,6 +519,7 @@ export function useTxFormModel(
         setBalanceWarning(null);
         }
       }
+      if (savings) transferFeeMethod = form.feeMethod || null;
       setActivity("save");
       phase = "label";
       let subcategoryId: string | null = null;
@@ -482,7 +549,20 @@ export function useTxFormModel(
 
       phase = "transaction";
       let stored: Transaction;
-      if (original && occurrence) {
+      if (savings) {
+        const action = savings.wallet ? { path: `/family-wallets/${savings.wallet.id}/transactions`, method: "POST" as const,
+          values: { action: original ? "update" : "create", base_revision: savings.wallet.revision,
+            ...(original ? { transaction_id: original.id } : {}), transaction: toTransactionBody(input) } }
+          : { path: `/family-savings/${savings.goal!.id}/transfers`, method: "POST" as const,
+            values: { base_revision: savings.goal!.revision, transaction: toTransactionBody(input) } };
+        const receipt = confirmedSavings.current ?? await useCases.familySavings.execute(savings.scope, action);
+        if (!current()) return;
+        confirmedSavings.current = receipt; setSavingsCommitted(true); transactionSaved = true;
+        const saved = (await useCases.listTransactions.execute()).find(item => item.id === receipt.transactionId);
+        if (!current()) return;
+        if (!saved) throw new Error("ذخیره تأیید شد؛ دریافت تراکنش برای تکمیل رسید انجام نشد.");
+        stored = saved;
+      } else if (original && occurrence) {
         stored = original;
       } else if (original) {
         await useCases.updateTransaction.execute(original.id, input);
@@ -560,6 +640,11 @@ export function useTxFormModel(
       receiptsSaved = true;
     } catch (e) {
       if (!current()) return;
+      if (savings && !confirmedSavings.current) {
+        try { const pending = await useCases.familySavings.pending(savings.scope); if (current()) setSavingsUnknown(pending !== null); }
+        catch { if (current()) setSavingsUnknown(true); }
+        if (!current()) return;
+      }
       if (phase === "occurrence") {
         notify("بررسی سررسید ممکن نشد؛ دوباره تلاش کنید");
         return;
@@ -599,12 +684,19 @@ export function useTxFormModel(
     saving.current = true; setActivity("delete");
     const current = currentRequest();
     try {
-      await useCases.deleteTransaction.execute(editing.id);
+      if (savings?.wallet) {
+        await useCases.familySavings.execute(savings.scope, { path: `/family-wallets/${savings.wallet.id}/transactions`, method: "POST",
+          values: { action: "delete", transaction_id: editing.id, base_revision: savings.wallet.revision } });
+      } else await useCases.deleteTransaction.execute(editing.id);
       if (!current()) return;
       notify("تراکنش حذف شد");
       setOpen(false);
       await onDone();
     } catch (e) {
+      if (savings && current()) {
+        try { const pending = await useCases.familySavings.pending(savings.scope); if (current()) setSavingsUnknown(pending !== null); }
+        catch { if (current()) setSavingsUnknown(true); }
+      }
       if (current()) notify((e as Error).message || "خطا در حذف");
     } finally {
       if (current()) { saving.current = false; setActivity(null); }
@@ -649,6 +741,11 @@ export function useTxFormModel(
 
   return {
     open,
+    savings,
+    savingsUnknown,
+    savingsCommitted,
+    openSavings,
+    resolveSavings,
     fullscreenOnMobile,
     editing,
     serviceExpense,

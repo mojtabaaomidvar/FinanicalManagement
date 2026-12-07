@@ -69,4 +69,9 @@ describe("vehicle service finance provenance", () => {
     expect(mapTransaction(transaction).sourceKind).toBeNull();
     expect(mapTransaction({ ...transaction, source_kind: "unrecognized" }).sourceKind).toBeNull();
   });
+  it("retains only authorized wallet markers for the explicit edit flow without recreating redacted references", () => {
+    expect(mapTransaction({ ...transaction, family_wallet_ids: ["wallet"] }).familyWalletIds).toEqual(["wallet"]);
+    expect(mapTransaction({ ...transaction, family_wallet_ids: null, account_reference_state: { source: "restricted", destination: "none" } }))
+      .toMatchObject({ familyWalletIds: [], accountId: null, accountReferenceState: { source: "restricted" } });
+  });
 });

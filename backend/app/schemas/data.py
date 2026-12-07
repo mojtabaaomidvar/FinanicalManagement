@@ -126,6 +126,8 @@ class TransactionOut(BaseModel):
     note: str | None
     account_id: str | None
     to_account_id: str | None
+    account_reference_state: dict[str, str] | None = None
+    family_wallet_ids: list[str] | None = None
     subcategory_id: str | None
     repeat: str
     repeat_end: str | None  # میلادی 'YYYY-MM-DD'
@@ -146,7 +148,9 @@ class TransactionOut(BaseModel):
         return decimal_text(v)
 
     @classmethod
-    def of(cls, t: Transaction, photos: list[TransactionPhoto]) -> TransactionOut:
+    def of(cls, t: Transaction, photos: list[TransactionPhoto], *, hidden_accounts: set | None = None,
+           family_accounts: set | None = None) -> TransactionOut:
+        hidden = hidden_accounts or set()
         return cls(
             id=_uuid(t.id),
             family_id=_uuid(t.family_id),
@@ -157,8 +161,12 @@ class TransactionOut(BaseModel):
             date=t.date.isoformat(),
             time=t.time,
             note=t.note,
-            account_id=_uuid_opt(t.account_id),
-            to_account_id=_uuid_opt(t.to_account_id),
+            account_id=None if t.account_id in hidden else _uuid_opt(t.account_id),
+            to_account_id=None if t.to_account_id in hidden else _uuid_opt(t.to_account_id),
+            family_wallet_ids=sorted(str(a) for a in (family_accounts or set()) & {t.account_id, t.to_account_id} - hidden) or None,
+            account_reference_state={"source": "restricted" if t.account_id in hidden else "visible" if t.account_id else "none",
+                                     "destination": "restricted" if t.to_account_id in hidden else "visible" if t.to_account_id else "none"}
+                                    if hidden & {t.account_id, t.to_account_id} else None,
             subcategory_id=_uuid_opt(t.subcategory_id),
             repeat=t.repeat,
             repeat_end=_isodate(t.repeat_end),

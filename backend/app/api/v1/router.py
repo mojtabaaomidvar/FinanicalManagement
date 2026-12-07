@@ -26,6 +26,7 @@ from app.api.v1.routes import (
     events,
     files,
     goals,
+    family_savings,
     health,
     holdings,
     household_changes,
@@ -71,6 +72,7 @@ api_router.include_router(meals.router)
 api_router.include_router(equipment.router)
 api_router.include_router(vehicles.router)
 api_router.include_router(goals.router)
+api_router.include_router(family_savings.router)
 api_router.include_router(activities.router)
 api_router.include_router(children.router)
 api_router.include_router(pets.router)

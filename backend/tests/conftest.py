@@ -164,6 +164,13 @@ def grant_test_application_access(database: Any) -> None:
         connection.exec_driver_sql("GRANT EXECUTE ON FUNCTION public.support_record_counts() TO " + role)
         connection.exec_driver_sql("GRANT EXECUTE ON FUNCTION public.wallet_ledger_balance(uuid,uuid) TO " + role)
         connection.exec_driver_sql("GRANT EXECUTE ON FUNCTION public.wallet_account_has_transactions(uuid) TO " + role)
+        for signature in ("savings_viewer()", "savings_goal_access(uuid,boolean)",
+                          "savings_wallet_access(uuid,boolean)", "savings_hidden_wallets()",
+                          "savings_total(uuid,boolean)", "savings_protected_member(uuid)",
+                          "savings_receipt_goal(uuid)", "savings_forget_private(uuid)",
+                          "savings_touch_goal(uuid)", "savings_can_link(uuid,uuid)"):
+            if connection.scalar(text("SELECT to_regprocedure(:name)"), {"name": "public." + signature}) is not None:
+                connection.exec_driver_sql("GRANT EXECUTE ON FUNCTION public." + signature + " TO " + role)
 
 
 @pytest.fixture(autouse=True)

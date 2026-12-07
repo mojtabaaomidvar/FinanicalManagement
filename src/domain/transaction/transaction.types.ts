@@ -47,6 +47,8 @@ export interface Transaction {
   accountId: string | null;
   /** حساب مقصد انتقال — فقط type=transfer */
   toAccountId: string | null;
+  familyWalletIds?: string[];
+  accountReferenceState?: { source: "restricted" | "visible" | "none"; destination: "restricted" | "visible" | "none" } | null;
   /** زیردسته (اختیاری) */
   subcategoryId: string | null;
   /** تکرار دوره‌ای — پیش‌فرض none */

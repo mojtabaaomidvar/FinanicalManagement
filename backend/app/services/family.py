@@ -11,7 +11,7 @@ import uuid
 from datetime import timedelta
 from decimal import Decimal
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select, update, text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -77,7 +77,7 @@ def family_of(db: Session, family_id: uuid.UUID) -> Family:
 def members_of(db: Session, family_id: uuid.UUID) -> list[Member]:
     return list(
         db.execute(
-            select(Member).where(Member.family_id == family_id).order_by(Member.created_at.asc())
+            select(Member).where(Member.family_id == family_id, Member.membership_state != "removed").order_by(Member.created_at.asc())
         ).scalars()
     )
 
@@ -325,8 +325,18 @@ def _active_admin_count(db: Session, family_id: uuid.UUID) -> int:
     )
 
 
+def _family_financial_scope(db: Session, actor: Member) -> None:
+    from app.db.document_scope import bind_member
+    from app.db.financial_lock import lock_financial_family
+    bind_family_to_session(db, actor.family_id)
+    bind_member(db, actor.id)
+    lock_financial_family(db, actor.family_id)
+    db.refresh(actor)
+
+
 def promote_member(db: Session, actor: Member, member_id: uuid.UUID) -> MemberPublic:
     """ارتقای یک عضوِ ACTIVE به مدیر (admin) — با گاردِ حداکثر ۲ مدیر."""
+    _family_financial_scope(db, actor)
     if not is_admin(actor):
         raise AppError("FORBIDDEN", "فقط مدیر خانواده مجاز است.", 403)
     target = db.get(Member, member_id)
@@ -346,6 +356,7 @@ def promote_member(db: Session, actor: Member, member_id: uuid.UUID) -> MemberPu
 
 def demote_member(db: Session, actor: Member, member_id: uuid.UUID) -> MemberPublic:
     """تنزلِ یک مدیرِ دوم به عضوِ عادی. سازنده (created_by) قابل تنزل نیست."""
+    _family_financial_scope(db, actor)
     if not is_admin(actor):
         raise AppError("FORBIDDEN", "فقط مدیر خانواده مجاز است.", 403)
     family = family_of(db, actor.family_id)
@@ -396,6 +407,7 @@ def add_member_by_manager(
 
 def remove_member(db: Session, actor: Member, member_id: uuid.UUID) -> None:
     """حذف عضو (فقط مدیر؛ مدیر قابل حذف نیست)؛ نشست‌های او هم باطل می‌شوند."""
+    _family_financial_scope(db, actor)
     target = db.scalar(
         select(Member)
         .where(Member.id == member_id, Member.family_id == actor.family_id)
@@ -414,7 +426,20 @@ def remove_member(db: Session, actor: Member, member_id: uuid.UUID) -> None:
     clear_member_birthday(db, actor, target)
     db.flush()  # Remove birthday rows before the member FK can null their target.
     db.execute(delete(SessionModel).where(SessionModel.member_id == target.id))
-    db.delete(target)
+    if db.scalar(text("SELECT public.savings_protected_member(:m)"), {"m": target.id}):
+        db.execute(text("SELECT public.savings_forget_private(:m)"), {"m": target.id})
+        db.execute(update(FamilyInvite).where(FamilyInvite.created_by == target.id).values(active=False))
+        target.membership_state = "removed"
+        target.status = "pending"
+        target.role = "member"
+        target.name = "عضو خارج‌شده"
+        target.phone = target.password_hash = target.birth_date = target.avatar_url = target.gender = None
+        target.relation = ""
+        target.notif_enabled = False
+        target.notif_prefs = {}
+        target.home_preferences = None
+    else:
+        db.delete(target)
     db.commit()
     # Only opaque owner-scoped encrypted files are touched; private metadata stays unread.
     from app.services import storage

@@ -35,6 +35,7 @@ import { RestMealRepository } from "./mealRepository";
 import { RestEquipmentRepository } from "./equipmentRepository";
 import { RestVehicleRepository } from "./vehicleRepository";
 import { RestGoalRepository } from "./goalRepository";
+import { RestSavingsRepository } from "./savingsRepository";
 import { RestActivityRepository } from "./activityRepository";
 import { RestChildRepository } from "./childRepository";
 import { RestPetRepository } from "./petRepository";
@@ -68,6 +69,7 @@ export interface Repositories {
   equipment: RestEquipmentRepository;
   vehicles: RestVehicleRepository;
   goals: RestGoalRepository;
+  savings: RestSavingsRepository;
   activities: RestActivityRepository;
   children: RestChildRepository;
   pets: RestPetRepository;
@@ -128,6 +130,7 @@ export function getContainer(): Promise<Container> {
           equipment: new RestEquipmentRepository(client, tokenProvider),
           vehicles: new RestVehicleRepository(client, tokenProvider),
           goals: new RestGoalRepository(client, tokenProvider),
+          savings: new RestSavingsRepository(client, session),
           activities: new RestActivityRepository(client, tokenProvider),
           children: new RestChildRepository(client, tokenProvider),
           pets: new RestPetRepository(client, tokenProvider),

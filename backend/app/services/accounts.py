@@ -28,7 +28,8 @@ _MAX_BALANCE = 999999999999999  # ۱۵ نُه — هم‌سان با add/update_
 
 # ── خواندن (فاز ۶) ───────────────────────────────────────────
 def list_for_family(db: Session, actor: Member) -> list[Account]:
-    query = select(Account).where(Account.family_id == actor.family_id)
+    query = select(Account).where(Account.family_id == actor.family_id, Account.ownership_scope == "member")
+    query = query.where(Account.member_id.in_(select(Member.id).where(Member.membership_state != "removed")))
     if not is_admin(actor):
         query = query.where(Account.member_id == actor.id)
     return list(db.scalars(query.order_by(Account.created_at.asc(), Account.id.asc())))
@@ -39,7 +40,8 @@ def list_transfer_targets(db: Session, actor: Member) -> list[Account]:
     return list(db.scalars(
         select(Account)
         .options(load_only(Account.id, Account.family_id, Account.member_id, Account.kind, raiseload=True))
-        .where(Account.family_id == actor.family_id)
+        .where(Account.family_id == actor.family_id, Account.ownership_scope == "member")
+        .where(Account.member_id.in_(select(Member.id).where(Member.membership_state != "removed")))
         .order_by(Account.created_at.asc(), Account.id.asc())
     ))
 
