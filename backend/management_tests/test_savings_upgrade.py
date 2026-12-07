@@ -1,7 +1,11 @@
 """Savings-specific probes; shared lifecycle tests retain Docker/systemd doubles."""
 import importlib.util
+import io
 import json
 from pathlib import Path
+import sys
+import tarfile
+from unittest.mock import patch
 
 import pytest
 
@@ -63,3 +67,27 @@ def test_compose_preserves_exact_environment_gateway_and_runtime_mount(upgrade, 
     assert changed["services"]["api"]["volumes"] == original["services"]["api"]["volumes"]
     assert changed["services"]["api"]["image"] == "khaneyar-api:v0.25.0"
     assert (deploy / ".env").read_bytes() == env
+
+
+def test_bootstrap_pins_exact_release_and_preserves_modified_retained_files(tmp_path):
+    root = Path(__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location("savings_package_test", root / "scripts/package-savings-release.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.base.TAG, module.base.ARCHIVE, module.base.VERSION = "v0.25.0", "savings-0.25.0.tgz", "0.25.0"
+    source = module.base.bootstrap("a" * 64).decode().replace("upgrade-notification.py", "upgrade-family-savings.py").replace("notification-0.25.0", "savings-0.25.0")
+    assert "/v0.25.0/savings-0.25.0.tgz" in source and "a" * 64 in source
+    assert "set -Eeuo pipefail" in source and "upgrade-family-savings.py" in source
+    target = tmp_path / "extracted"
+    code = source.split("<<'EXTRACT'\n", 1)[1].split("\nEXTRACT\n", 1)[0]
+    code = code.replace("target=pathlib.Path('/opt/khaneyar/releases/savings-0.25.0')", "target=pathlib.Path(" + repr(str(target)) + ")")
+    archive = tmp_path / "bundle.tgz"
+    with tarfile.open(archive, "w:gz") as stream:
+        item = tarfile.TarInfo("pwa/index.html"); item.size = 7
+        stream.addfile(item, io.BytesIO(b"checked"))
+    with patch.object(sys, "argv", ["extract", str(archive)]):
+        exec(compile(code, "local-savings-bootstrap", "exec"), {})
+        exec(compile(code, "local-savings-bootstrap", "exec"), {})
+        (target / "pwa/index.html").write_bytes(b"owner edit")
+        with pytest.raises(SystemExit): exec(compile(code, "local-savings-bootstrap", "exec"), {})
+    assert (target / "pwa/index.html").read_bytes() == b"owner edit"
