@@ -687,6 +687,7 @@ def verify_household_https(config: dict[str, str]) -> None:
     if (status != 200 or payload.get("status") != "ready"
             or type(payload.get("protocol_version")) is not int
             or payload["protocol_version"] != 2
+            or payload.get("catalog_version") != 1
             or payload.get("contextual") is not True or payload.get("max_inferences") != 2
             or payload.get("kinds") != ["transaction", "shopping_item", "task"]):
         raise InstallError("Household HTTPS capabilities verification failed.")

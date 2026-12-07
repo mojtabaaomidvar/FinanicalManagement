@@ -309,7 +309,7 @@ def test_household_upgrade_preserves_credentials_and_checks_routes_without_key_p
             return 401, {"error": "AI_GATEWAY_AUTH_FAILED"}
         if url.endswith("/capabilities"):
             return 200, {"status": "ready", "protocol_version": 2, "contextual": True,
-                         "max_inferences": 2,
+                         "max_inferences": 2, "catalog_version": 1,
                          "kinds": ["transaction", "shopping_item", "task"]}
         assert options["body"] == {}
         return 422, {"error": "AI_GATEWAY_INVALID_REQUEST"}
@@ -324,6 +324,19 @@ def test_household_upgrade_preserves_credentials_and_checks_routes_without_key_p
     assert list(backups.glob("*/backend/ai_gateway/.env"))[0].read_bytes() == deployed
     assert len(calls) == 8
     assert KEY not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("catalog", [None, 0, 2])
+def test_household_upgrade_refuses_incompatible_catalog(monkeypatch, catalog):
+    def api(url, **options):
+        if not options.get("key"):
+            return 401, {"error": "AI_GATEWAY_AUTH_FAILED"}
+        return 200, {"status": "ready", "protocol_version": 2, "contextual": True,
+                     "max_inferences": 2, "catalog_version": catalog,
+                     "kinds": ["transaction", "shopping_item", "task"]}
+    monkeypatch.setattr(install, "api", api)
+    with pytest.raises(install.InstallError, match="capabilities"):
+        install.verify_household_https({"token": "synthetic"})
 
 
 def test_missing_household_https_route_rolls_back_code_settings_and_pinned_image(

@@ -24,7 +24,8 @@ import urllib.request
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
-STORE = ROOT / ".local-test/assistant-live-20261207"
+RELEASE_PREVIEW = os.environ.get("KHANEYAR_RELEASE_PREVIEW") == "0.24.0"
+STORE = ROOT / (".local-test/assistant-release-live-0240" if RELEASE_PREVIEW else ".local-test/assistant-live-20261207")
 STATE = STORE / "state.json"
 PUBLIC_PHONE = "09000000001"
 PUBLIC_PASSWORD = "Test12345!"
@@ -98,6 +99,9 @@ def pg(value, operation):
 def configure(value):
     sys.path.insert(0, str(ROOT / "backend"))
     cfg = local_configuration()
+    if RELEASE_PREVIEW:
+        # Same private token, forwarded only to the separate candidate gateway.
+        cfg = {**cfg, "AiSmsGatewayUrl": "http://127.0.0.1:5812"}
     # An explicit fresh Settings(_env_file=None) prevents dotenv fallback.
     environment = {
         "APP_ENV": "local-sandbox", "DEBUG": "false", "PYTHONUTF8": "1",
@@ -190,6 +194,24 @@ def serve(value):
     from fastapi.staticfiles import StaticFiles
     from app.main import app
 
+    if RELEASE_PREVIEW:
+        from fastapi.responses import JSONResponse, RedirectResponse
+
+        @app.middleware("http")
+        async def preview_access(request, call_next):
+            if request.url.hostname in {"127.0.0.1", "localhost"}:
+                return await call_next(request)
+            supplied = request.query_params.get("preview_key", "")
+            if supplied and secrets.compare_digest(supplied, value["preview_access_key"]):
+                response = RedirectResponse("/", status_code=303)
+                response.set_cookie("ky024_preview", supplied, secure=True, httponly=True,
+                                    samesite="lax", max_age=86400)
+                response.headers["Cache-Control"] = "no-store"
+                return response
+            if not secrets.compare_digest(request.cookies.get("ky024_preview", ""), value["preview_access_key"]):
+                return JSONResponse({"error": "PREVIEW_ACCESS_REQUIRED"}, status_code=403)
+            return await call_next(request)
+
     @app.get("/__candidate/meta")
     def metadata():
         return {"id": value["id"], "pid": os.getpid(), "source_commit": value["source_commit"],
@@ -236,11 +258,13 @@ def initialize():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     value = {"id": "KY026-live-" + uuid.uuid4().hex[:12], "directory": str(STORE),
-             "database": "khaneyar_assistant_candidate", "pg_port": free_port(), "web_port": 5790,
+              "database": "khaneyar_assistant_candidate", "pg_port": free_port(), "web_port": 5792 if RELEASE_PREVIEW else 5790,
              "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
              "application_fingerprint": module.source_fingerprint(), "signing_secret": secrets.token_hex(32),
              "rate_salt": secrets.token_hex(32), "document_key": base64.b64encode(secrets.token_bytes(32)).decode(),
-             "seeded": False}
+              "seeded": False}
+    if RELEASE_PREVIEW:
+        value["preview_access_key"] = secrets.token_urlsafe(32)
     save(STATE, value)
     save(STORE / "runtime.json", {})
     with (STORE / "build.log").open("w", encoding="utf-8") as log:
