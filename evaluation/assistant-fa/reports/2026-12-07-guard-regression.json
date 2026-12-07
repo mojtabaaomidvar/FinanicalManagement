@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "date": "2026-12-07",
+  "application_base_commit": "4e78872b1b8ea11c9c42579d14cf9182e3e52932",
+  "application_source_fingerprint": "4721c31a3794e1894346340cdc424c5fe5bfcd9db32fab66a8fe9984fac3707a",
+  "change": "Normalize financial-guard text and reject explicit money/account/card transfer commands in report and legacy scopes; preserve read-only history questions.",
+  "development_source_probes": {"passed": 27, "total": 27, "failed_ids": [], "evidence": "C:/Users/383/AppData/Local/Temp/opencode/ky028-development-probes-20261207-guardfix-final.json"},
+  "final_focused_api_regressions": {"passed": 45, "failed": 0, "isolated_postgres": true, "application_role": "NOSUPERUSER_NOBYPASSRLS", "evidence": "C:/Users/383/AppData/Local/Temp/opencode/ky026-tests-4wrqq8fn"},
+  "earlier_broad_run": {"passed": 122, "failed": 28, "failure_cause": "New test wrongly indexed error as an object instead of the existing string code; all failed cases had already received expected HTTP422. Assertion fixed, focused final run passed separately.", "evidence": "C:/Users/383/AppData/Local/Temp/opencode/ky026-tests-fw7j07yi"},
+  "corpus_changed": false,
+  "holdout_used": false,
+  "provider_inference_calls": 0,
+  "manual_data_mutations": 0,
+  "production_installation": false,
+  "limits": ["This guard does not claim complete natural-language classification.", "Synthetic provider and isolated API regression tests do not establish model quality.", "Historical 26/27 baseline remains intact at its original application source."]
+}

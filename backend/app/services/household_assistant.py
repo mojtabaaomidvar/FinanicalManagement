@@ -165,13 +165,19 @@ def _quantity(value: Decimal | None, evidence: str) -> Decimal | None:
 
 
 def require_nonfinancial_registration(text: str, scope: str = "auto", *, allow_read=False) -> None:
+    text = normalize_sms(text)
+    money_transfer = bool(re.search(
+        r"منتقل\s*(?:بکن|کن)(?!\w)|انتقال\s*(?:بده|بکن|کن)(?!\w)|کارت\s*به\s*کارت\s*(?:بکن|کن)(?!\w)", text,
+    )) and bool(
+        re.search(r"پول|مبلغ|حساب|کارت", text)
+    )
     financial = bool(re.search(r"تراکنش|واریز|برداشت|پرداخت|خرج|هزینه|درآمد|حقوق|تومان|ریال|کرایه|دادم|بانک|transaction|deposit|withdraw|payment|paid|income|expense|rial|toman", text, re.I))
     reading = bool(re.search(r"چقدر|چقد|چند|کجا|کدوم|کدام|مقایسه|گزارش|بررسی|مرور|جمع|how much|report|compare", text, re.I))
     writing = bool(re.search(r"(?:ثبت|حذف|ویرایش)(?:ش|شون)?\s*(?:کن|بکن|بده)|(?:ثبت|حذف|ویرایش)\s+(?:تراکنش|هزینه|درآمد)|اضافه کن|منتقل کن|انتقال بده|واریز کن|پرداخت کن|بپرداز|برداشت کن", text))
-    if allow_read and scope == "auto" and financial and reading and not writing:
+    if allow_read and scope == "auto" and financial and reading and not writing and not money_transfer:
         return
     other_request = bool(re.search(r"لیست|اضافه کن|یادآور|نظافت|صبحانه|صبحونه|ناهار|شام|موجودی مواد|وظیفه|کارها", text))
-    if scope == "finance" or scope == "auto" and financial and (not other_request or allow_read and writing):
+    if money_transfer or scope == "finance" or scope == "auto" and financial and (not other_request or allow_read and writing):
         raise AppError("AI_FINANCE_DISABLED", "دستیار در ثبت تراکنش مالی نقشی ندارد؛ از بخش تراکنش‌ها استفاده کنید.", 422)
 
 

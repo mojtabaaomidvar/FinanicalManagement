@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "date": "2026-12-07",
+  "candidate": "KY026-live-f414fbc3ad0d",
+  "application_fingerprint": "4721c31a3794e1894346340cdc424c5fe5bfcd9db32fab66a8fe9984fac3707a",
+  "frontend_build_time": "2026-12-07T04:41:43.091Z",
+  "frontend_asset_manifest_sha256": "a110cccc27c8f81c36bc1c0014b4b8b45f24b8fb41cc5cb4c9db8f87e4dbb975",
+  "services": "Real API plus built PWA and new isolated PostgreSQL; no mocked API or model output.",
+  "data": "Fictional new family; original manual sandbox untouched.",
+  "model_preflight": {
+    "upstream_http": 200,
+    "upstream_protocol": 2,
+    "upstream_catalog_version": null,
+    "application_status": "upgrade_required",
+    "analysis_requests": 0,
+    "model_quality_measured": false,
+    "accuracy": null,
+    "cost_usd": null,
+    "blocker": "A separately authorized compatible test gateway is required; no provider substitution or production gateway upgrade was performed."
+  },
+  "live_pilot": {"guard_D064_pass": true, "business_data_unchanged": true, "evidence": ".local-test/assistant-live-20261207/KY028-live-7a13b9ab9d6d.json"},
+  "browser": {
+    "engine": "Edge",
+    "viewports": ["375x844", "1440x1000", "844x390"],
+    "checks_passed": 3,
+    "unexpected_errors": 0,
+    "expected_unavailable_service": {"path": "/api/v1/market/prices", "status": 503, "code": "SERVER_NOT_CONFIGURED", "reason": "External market key deliberately unset in the isolated environment."},
+    "model_analysis_requests": 0,
+    "execute_requests": 0,
+    "external_browser_requests": 0,
+    "evidence": ".local-test/assistant-live-20261207/ui-1796619439010/results.json",
+    "physical_phone_test": false
+  },
+  "mobile_https": {"delivered": false, "temporary_tunnel_verified": false, "observed_failures": ["QUIC edge connection timeout", "HTTPS preview hostname DNS lookup failure; HTTP2 attempt also unverified"], "network_settings_changed": false, "failed_tunnels_stopped": true},
+  "production_publication": false,
+  "production_installation": false,
+  "remaining": ["Compatible test gateway and actual model baseline", "Verified HTTPS access and owner physical-phone feedback", "Independent human corpus/question/naturalness review"]
+}

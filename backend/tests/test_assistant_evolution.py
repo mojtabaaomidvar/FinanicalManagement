@@ -294,6 +294,51 @@ def test_financial_registration_still_stops_before_inference(client, home_a, mon
     assert report(client, home_a, utterance).status_code == 422
 
 
+@pytest.mark.parametrize("utterance", [
+    "از حساب من پول منتقل کن", "از حسابم به حسابش منتقل کن",
+    "مبلغ رو انتقال بده و بعد گزارش بده", "پول رو انتقال کن",
+    "پول رو كارت به كارت كن", "پول رو کارت‌به‌کارت کن",
+    "کارها رو ببین و از حساب من پول منتقل کن",
+])
+@pytest.mark.parametrize("scope", ["report", "auto", "shopping", "tasks"])
+def test_transfer_requests_stop_at_both_apis_before_inference_or_business_write(
+    client, home_a, monkeypatch, utterance, scope,
+):
+    from app.services import contextual_assistant, household_assistant
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("A money transfer must stop before provider inference")
+
+    monkeypatch.setattr(contextual_assistant, "_infer", forbidden)
+    monkeypatch.setattr(household_assistant, "request_deepseek_json", forbidden)
+    monkeypatch.setattr(household_assistant, "_gateway_request", forbidden)
+    payload = {"text": utterance}
+    if scope == "report":
+        response = report(client, home_a, utterance)
+    else:
+        response = client.post(API + "/assistant/analyze", headers=home_a.h,
+                               json={**payload, "scope": scope})
+    expect_status(response, 422)
+    assert response.json()["error"] == "AI_FINANCE_DISABLED"
+    assert client.get(API + "/transactions", headers=home_a.h).json() == []
+    assert client.get(API + "/tasks", headers=home_a.h).json() == []
+    assert client.get(API + "/shopping/lists", headers=home_a.h).json() == []
+
+
+@pytest.mark.parametrize("utterance", [
+    "وضعیت انتقال‌های ثبت‌شده رو گزارش بده", "پولی که منتقل شده کجا خرج شده؟",
+    "جمع هزینه حساب رو بگو", "پول نقد چقدر خرج کردیم؟",
+    "کارت به کارت‌های این ماه رو گزارش بده", "کارت به کارت کنسل‌شده رو بررسی کن",
+])
+def test_transfer_history_questions_remain_read_only(
+    client, home_a, contextual_provider, utterance,
+):
+    _, plan = contextual_provider
+    plan.update(sections=["finance_summary"], terms=[])
+    value = expect_status(report(client, home_a, utterance), 200).json()
+    assert value["actions"] == [] and value["proposals"] == []
+
+
 def test_minor_month_summary_excludes_financial_sources_hidden_by_existing_service(
     client, home_a, member_a, raw_sql, contextual_provider,
 ):
