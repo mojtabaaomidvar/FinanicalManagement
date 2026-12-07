@@ -6,6 +6,7 @@ credentials are read; all inference, SMS and external storage are disabled.
 from __future__ import annotations
 
 import base64
+import hashlib
 import importlib.util
 import json
 import os
@@ -22,6 +23,21 @@ base.__file__ = __file__  # Child bootstrap/serve commands enter this configured
 base.STORE = ROOT / ".local-test/family-savings-candidate"
 base.STATE = base.STORE / "state.json"
 base.RELEASE_PREVIEW = True
+
+
+def refresh_source_record(value):
+    paths = [path for folder in ("backend/app", "backend/alembic", "src", "public") for path in (ROOT / folder).rglob("*")
+             if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"]
+    paths += [ROOT / name for name in ("package.json", "package-lock.json", "release-history.json", "vite.config.ts", "index.html")]
+    sources = {path.relative_to(ROOT).as_posix(): hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for path in sorted(paths)}
+    value["source_commit"] = base.subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    value["application_fingerprint"] = hashlib.sha256(json.dumps(sources, sort_keys=True).encode()).hexdigest()
+    assets = {path.relative_to(base.STORE / "site").as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+              for path in sorted((base.STORE / "site").rglob("*")) if path.is_file()}
+    value["site_sha256"] = hashlib.sha256(json.dumps(assets, sort_keys=True).encode()).hexdigest()
+    base.save(base.STORE / "asset-hashes.json", assets)
+    base.save(base.STORE / "source-hashes.json", sources)
+    base.save(base.STATE, value)
 
 
 def configure(value):
@@ -65,10 +81,12 @@ def bootstrap(value):
 
 
 def seed(value):
-    status, auth = base.request(value, "/api/v1/auth/register", {
+    status, auth = base.request(value, "/api/v1/auth/login", {"phone": base.PUBLIC_PHONE, "password": base.PUBLIC_PASSWORD})
+    if status != 200:
+        status, auth = base.request(value, "/api/v1/auth/register", {
         "family_name": "خانوادهٔ آزمایشی پس‌انداز", "member_name": "مدیر آزمایش KY-004",
         "phone": base.PUBLIC_PHONE, "password": base.PUBLIC_PASSWORD,
-    })
+        })
     if status != 200:
         raise RuntimeError("candidate_registration_failed")
     token = auth["session_token"]
@@ -106,7 +124,7 @@ def initialize():
         "document_key": base64.b64encode(secrets.token_bytes(32)).decode(),
         "preview_access_key": secrets.token_urlsafe(32), "seeded": False}
     base.save(base.STATE, value)
-    base.save(base.STORE / "runtime.json", {"ai_enabled": False})
+    base.save(base.STORE / "runtime.json", {})
     with (base.STORE / "build.log").open("w", encoding="utf-8") as log:
         base.run(["node", str(ROOT / "node_modules/typescript/bin/tsc"), "-b"], cwd=ROOT, stdout=log, stderr=log)
         base.run(["node", str(ROOT / "node_modules/vite/bin/vite.js"), "build", "--mode", "local-sandbox", "--outDir", str(base.STORE / "site")], cwd=ROOT, stdout=log, stderr=log)
@@ -126,6 +144,14 @@ def initialize():
 
 
 def serve(value):
+    # The serving shell owns the cluster lifetime on Windows. A detached child
+    # from an exited initialization shell can lose its inherited process job.
+    import socket
+    with socket.socket() as probe:
+        connected = probe.connect_ex(("127.0.0.1", value["pg_port"])) == 0
+    if not connected:
+        base.pg(value, "start")
+    refresh_source_record(value)
     configure(value)
     import uvicorn
     from fastapi.responses import JSONResponse, RedirectResponse
@@ -152,11 +178,14 @@ def serve(value):
             "application_fingerprint": value["application_fingerprint"], "site_sha256": value.get("site_sha256"),
             "data": "fictional_isolated_postgresql", "production": False, "inference_enabled": False}
 
+    value["server_pid"] = os.getpid()
+    base.save(base.STATE, value)
     app.mount("/", StaticFiles(directory=str(base.STORE / "site"), html=True), name="candidate_frontend")
     uvicorn.run(app, host="127.0.0.1", port=value["web_port"], access_log=False)
 
 
 base.configure, base.bootstrap, base.seed, base.initialize, base.serve = configure, bootstrap, seed, initialize, serve
+base.refresh_source_record = refresh_source_record
 if __name__ == "__main__":
     try:
         base.main()
