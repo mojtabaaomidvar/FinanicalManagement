@@ -1,0 +1,2 @@
+# Frozen corpus hashes cover exact UTF-8/LF bytes on every checkout.
+*.json text eol=lf

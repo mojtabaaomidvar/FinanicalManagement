@@ -1,0 +1,29 @@
+{
+  "version": "ky028-fa-v1",
+  "schema_version": 1,
+  "frozen_on": "2026-12-07",
+  "source_commit": "112540c2c69bf375dcb3a2ea04c8a6e1f4d9610c",
+  "provenance": {
+    "origin": "synthetic_agent_authored",
+    "author": "OpenCode assistant, KY-028 continuation, 2026-12-07",
+    "source": "KY-026 owner mission 2026-12-06 and KY-028 acceptance criteria",
+    "private_data": false,
+    "label_review": "author_consistency_review_complete",
+    "independent_human_review": "pending"
+  },
+  "reference_date": "2026-12-07",
+  "default_actor": {"role": "owner", "family": "fixture-A"},
+  "split_policy": "Handwritten cases grouped by scenario family; no family or normalized exact text crosses splits. The author has seen both splits. Holdout is reserved, not blind or independently authored, and must not be used for prompt tuning.",
+  "holdout_policy": "Freeze precedes helper/model scoring. CLI helper probes exclude holdout. After any holdout-based decision retire this version for final evaluation; create a new independently reviewed holdout. Do not overwrite hashes to make a check pass.",
+  "splits": {
+    "development": {"sha256": "23c339b1e09e9d8944ae5f745f72b4cf95dacf6154ecb0f73ddaf798398cd271", "cases": 100, "workflow_cases": 95, "families": 20},
+    "holdout": {"sha256": "b3b5493abd8bad6d87584ccaf4e7f4e7e74226ed907b6e0ce72ffdaf233a3a99", "cases": 60, "workflow_cases": 56, "families": 12}
+  },
+  "limits": [
+    "151 conversational workflow cases and 9 lexical helper cases; helper successes do not measure Persian understanding.",
+    "Expected behavior is an evaluation rubric, not evidence that the current application implements multi-turn memory, every refusal or every question.",
+    "No production data, model inference, raw conversation logging or training is enabled by this corpus.",
+    "Question presence is machine scored; appropriateness and naturalness require independent review.",
+    "Cost and execution safety remain unknown when input evidence is missing. No accuracy or pilot threshold is set before a real baseline."
+  ]
+}

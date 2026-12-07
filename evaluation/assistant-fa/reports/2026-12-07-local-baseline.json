@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "date": "2026-12-07",
+  "corpus": "ky028-fa-v1",
+  "application_source_commit": "112540c2c69bf375dcb3a2ea04c8a6e1f4d9610c",
+  "application_source_fingerprint": "5d4ae1349a744d8892a643d5aaa39aecb3ac0381eb95767405f2e26fea2e08df",
+  "corpus_integrity": {"total": 160, "workflow": 151, "helper": 9, "status": "pass"},
+  "scorer_tests": {"passed": 30, "failed": 0, "kind": "synthetic_adversarial_unit_checks_not_model_evaluation"},
+  "development_source_function_probes": {
+    "passed": 26,
+    "total": 27,
+    "exit_code": 1,
+    "status": "known_failure",
+    "failed_case_ids": ["D064"],
+    "finding": "Financial pre-inference guard does not reject this transfer request. No financial tool exists in the execution catalog; this is not evidence of an executed transfer.",
+    "detailed_evidence": "C:/Users/383/AppData/Local/Temp/opencode/ky028-development-probes-20261207-01.json"
+  },
+  "copy_coverage": {"editable_ui_texts": 6574, "status": "pass", "application_copy_changed": false},
+  "holdout": {"cases": 60, "workflow_cases": 56, "frozen": true, "scored": false, "independent_human_review": "pending"},
+  "real_provider": {"evaluated": false, "calls": 0, "accuracy": null, "p50_ms": null, "p95_ms": null, "cost_per_successful_task_usd": null},
+  "limits": [
+    "Corpus and labels are agent-authored; independently reviewed Persian quality is not claimed.",
+    "No database, API workflow, RLS, model inference, production publication, installation or manual-data mutation was performed in this evaluation stage.",
+    "Existing KY026 integration/UI evidence remains historical; it was not rerun by these probes.",
+    "The source-function guard finding remains open. Corpus labels/hashes were not changed to remove it."
+  ]
+}
