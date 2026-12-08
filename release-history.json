@@ -2,7 +2,7 @@
   "schema_version": 1,
   "releases": [
     {
-      "id": "pwa-0.25.0", "component": "pwa", "version": "0.25.0", "released_on": "2026-12-07", "notes_status": "complete",
+      "id": "pwa-0.25.0", "component": "pwa", "version": "0.25.0", "released_on": "2026-12-08", "notes_status": "complete",
       "user_notes": {
         "summary": "هدف خانوادگی با کیف مشترک یا تخصیص از حساب‌های شخصی.",
         "features": [
