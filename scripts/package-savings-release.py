@@ -1,4 +1,4 @@
-"""Package a clean0.25.0 source with exact baseline/evidence and no private state."""
+"""Package a clean0.25.1 source with exact baseline/evidence and no private state."""
 from __future__ import annotations
 import gzip
 import importlib.util
@@ -11,7 +11,7 @@ import sys
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / ".local-test/savings-release"
+OUT = ROOT / ".local-test/savings-release-r1"
 BASE, BASE_SHA = "6e268df32a8708ed70a6eb28abf59ab61f83d01e", "5a59c898c5d41364ec62c17d4355ce9c5a32fc0ed4f48e9a5862af546e274bd3"
 spec = importlib.util.spec_from_file_location("savings_package_base", ROOT / "scripts/package-notification-release.py")
 base = importlib.util.module_from_spec(spec); spec.loader.exec_module(base)
@@ -76,7 +76,7 @@ def main():
     if old != new: raise ValueError("Dependency tree changed")
     prior, evidence = baseline(), load(OUT / "verification.json")
     if not evidence["passed"] or evidence["source_commit"] != commit or evidence["source_sha256"] != source_hashes(): raise ValueError("Evidence source changed")
-    if evidence["pwa_sha256"] != normalized_tree(ROOT / "dist") or load(ROOT / "dist/version.json")["version"] != "0.25.0": raise ValueError("Verified build changed")
+    if evidence["pwa_sha256"] != normalized_tree(ROOT / "dist") or load(ROOT / "dist/version.json")["version"] != "0.25.1": raise ValueError("Verified build changed")
     files = {}
     add_tree(files, ROOT / "backend/app", "api/app/", {".py", ".json"})
     files["api/app/data/iranian-banks/LICENSE"] = (ROOT / "backend/app/data/iranian-banks/LICENSE").read_bytes()
@@ -88,13 +88,13 @@ def main():
     js = b"\n".join(value for name, value in files.items() if name.startswith("pwa/") and name.endswith(".js"))
     if b"https://api.khaanehyar.ir" not in js or any(marker in js for marker in (b"__COPY_PREVIEW__", b"localhost:5701", b"data-copy-sources")): raise ValueError("Invalid production API origin")
     files["verification.json"] = (OUT / "verification.json").read_bytes()
-    files["release-notes.md"] = (ROOT / "docs/deployment-savings-0.25.0.md").read_bytes()
+    files["release-notes.md"] = (ROOT / "docs/deployment-savings-0.25.1.md").read_bytes()
     container = {"app_sha256": normalized_tree(ROOT / "backend/app", {".py", ".json"}), "alembic_sha256": normalized_tree(ROOT / "backend/alembic", {".py", ".mako"}),
         "baseline_app_variants": [prior["container"]["app_sha256"]], "baseline_alembic_sha256": prior["container"]["alembic_sha256"],
         "pyproject_sha256": prior["container"]["pyproject_sha256"], "baseline_schema_sha256": evidence["migration"]["baseline_schema_sha256"],
         "target_schema_sha256": evidence["migration"]["target_schema_sha256"]}
     container["app_sha256"]["data/iranian-banks/LICENSE"] = sha(files["api/app/data/iranian-banks/LICENSE"].replace(b"\r\n", b"\n"))
-    manifest = {"tag": "v0.25.0", "software_version": "0.25.0", "source_commit": commit, "api_source_contract": "0.17.0", "management_version": "0.4.4",
+    manifest = {"tag": "v0.25.1", "software_version": "0.25.1", "source_commit": commit, "api_source_contract": "0.17.0", "management_version": "0.4.4",
         "baseline_tag": "v0.24.0", "baseline_commit": BASE, "baseline_pwa_version": "0.24.0", "baseline_manifest_sha256": BASE_SHA,
         "database_baseline_revision": "0044_assistant_preferences", "database_revision": "0045_family_savings", "database_migration_required": True,
         "gateway_catalog_version": 1, "container": container, "baseline_pwa_sha256": prior["pwa_sha256"], "baseline_web_sha256": prior["baseline_web_sha256"],
@@ -112,13 +112,13 @@ def main():
             item = tarfile.TarInfo(name); item.size = len(value); item.mode = 0o644; item.mtime = 0
             bundle.addfile(item, io.BytesIO(value))
     packed = content.getvalue()
-    base.TAG, base.ARCHIVE, base.VERSION = "v0.25.0", "savings-0.25.0.tgz", "0.25.0"
-    installer = base.bootstrap(sha(packed)).replace(b"upgrade-notification.py", b"upgrade-family-savings.py").replace(b"notification-0.25.0", b"savings-0.25.0")
-    assets = {"savings-0.25.0.tgz": packed, "validation.json": metadata, "install.sh": installer, "verification.json": files["verification.json"]}
+    base.TAG, base.ARCHIVE, base.VERSION = "v0.25.1", "savings-0.25.1.tgz", "0.25.1"
+    installer = base.bootstrap(sha(packed)).replace(b"upgrade-notification.py", b"upgrade-family-savings.py").replace(b"notification-0.25.1", b"savings-0.25.1")
+    assets = {"savings-0.25.1.tgz": packed, "validation.json": metadata, "install.sh": installer, "verification.json": files["verification.json"]}
     assets["SHA256SUMS"] = "".join(sha(value) + "  " + name + "\n" for name, value in assets.items()).encode()
     if (OUT / "published.json").exists(): raise ValueError("Published output immutable")
     for name, value in assets.items(): (OUT / name).write_bytes(value)
-    print(json.dumps({"tag": "v0.25.0", "source_commit": commit, "installer_sha256": sha(installer), "archive_sha256": sha(packed)}))
+    print(json.dumps({"tag": "v0.25.1", "source_commit": commit, "installer_sha256": sha(installer), "archive_sha256": sha(packed)}))
 
 
 if __name__ == "__main__": main()

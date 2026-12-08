@@ -2,6 +2,7 @@
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tarfile
@@ -23,7 +24,7 @@ def test_exact_baseline_and_single_revision(upgrade):
     assert upgrade.base.BASELINE_REVISION == "0044_assistant_preferences"
     assert upgrade.base.REVISION == "0045_family_savings"
     assert upgrade.base.PREVIOUS_STATE.name == "assistant-0.24.0"
-    assert upgrade.common.STATE.name == "savings-0.25.0"
+    assert upgrade.common.STATE.name == "savings-0.25.1"
 
 
 @pytest.mark.parametrize("mode", ["source", "database", "migrate", "image", "gateway"])
@@ -65,7 +66,7 @@ def test_compose_preserves_exact_environment_gateway_and_runtime_mount(upgrade, 
     assert changed["services"]["ai-gateway"] == original["services"]["ai-gateway"]
     assert changed["services"]["api"]["environment"] == original["services"]["api"]["environment"]
     assert changed["services"]["api"]["volumes"] == original["services"]["api"]["volumes"]
-    assert changed["services"]["api"]["image"] == "khaneyar-api:v0.25.0"
+    assert changed["services"]["api"]["image"] == "khaneyar-api:v0.25.1"
     assert (deploy / ".env").read_bytes() == env
 
 
@@ -74,13 +75,13 @@ def test_bootstrap_pins_exact_release_and_preserves_modified_retained_files(tmp_
     spec = importlib.util.spec_from_file_location("savings_package_test", root / "scripts/package-savings-release.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    module.base.TAG, module.base.ARCHIVE, module.base.VERSION = "v0.25.0", "savings-0.25.0.tgz", "0.25.0"
-    source = module.base.bootstrap("a" * 64).decode().replace("upgrade-notification.py", "upgrade-family-savings.py").replace("notification-0.25.0", "savings-0.25.0")
-    assert "/v0.25.0/savings-0.25.0.tgz" in source and "a" * 64 in source
+    module.base.TAG, module.base.ARCHIVE, module.base.VERSION = "v0.25.1", "savings-0.25.1.tgz", "0.25.1"
+    source = module.base.bootstrap("a" * 64).decode().replace("upgrade-notification.py", "upgrade-family-savings.py").replace("notification-0.25.1", "savings-0.25.1")
+    assert "/v0.25.1/savings-0.25.1.tgz" in source and "a" * 64 in source
     assert "set -Eeuo pipefail" in source and "upgrade-family-savings.py" in source
     target = tmp_path / "extracted"
     code = source.split("<<'EXTRACT'\n", 1)[1].split("\nEXTRACT\n", 1)[0]
-    code = code.replace("target=pathlib.Path('/opt/khaneyar/releases/savings-0.25.0')", "target=pathlib.Path(" + repr(str(target)) + ")")
+    code = code.replace("target=pathlib.Path('/opt/khaneyar/releases/savings-0.25.1')", "target=pathlib.Path(" + repr(str(target)) + ")")
     archive = tmp_path / "bundle.tgz"
     with tarfile.open(archive, "w:gz") as stream:
         item = tarfile.TarInfo("pwa/index.html"); item.size = 7
@@ -91,3 +92,20 @@ def test_bootstrap_pins_exact_release_and_preserves_modified_retained_files(tmp_
         (target / "pwa/index.html").write_bytes(b"owner edit")
         with pytest.raises(SystemExit): exec(compile(code, "local-savings-bootstrap", "exec"), {})
     assert (target / "pwa/index.html").read_bytes() == b"owner edit"
+
+
+@pytest.mark.skipif(os.name != "posix" or os.geteuid() != 0, reason="Real root-owned POSIX alias/lock semantics")
+def test_canonical_lock_accepts_only_exact_alias_and_preserves_contention(upgrade, tmp_path):
+    import fcntl
+    target = tmp_path / "target"; target.mkdir()
+    lock = target / "operation.lock"; lock.touch(mode=0o600)
+    alias = tmp_path / "alias"; alias.symlink_to(target, target_is_directory=True)
+    assert upgrade.checked_lock(alias / lock.name, {alias: target}) == lock
+    for mapping in ({}, {alias: tmp_path}):
+        with pytest.raises(ValueError): upgrade.checked_lock(alias / lock.name, mapping)
+    lock.chmod(0o666)
+    with pytest.raises(ValueError): upgrade.checked_lock(lock, {})
+    lock.chmod(0o600)
+    with lock.open("a") as first, lock.open("a") as second:
+        fcntl.flock(first, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with pytest.raises(BlockingIOError): fcntl.flock(second, fcntl.LOCK_EX | fcntl.LOCK_NB)

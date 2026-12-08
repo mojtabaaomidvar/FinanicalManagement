@@ -57,7 +57,7 @@ describe("release history", () => {
   it("preserves English and empty text without changing release metadata", () => {
     const data = history();
     data.releases[0].user_notes!.summary = "";
-    data.releases[0].user_notes!.improvements[0].text = "English";
+    data.releases.flatMap(release => release.user_notes?.improvements ?? [])[0].text = "English";
     expect(validateReleaseHistory(data).releases[0].notes_status).toBe("complete");
   });
   it("blocks official builds whose component/version is absent or partial", () => {

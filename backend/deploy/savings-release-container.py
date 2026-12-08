@@ -23,6 +23,7 @@ SIGNATURES = ("savings_viewer()", "savings_goal_access(uuid,boolean)", "savings_
     "savings_receipt_goal(uuid)", "savings_forget_private(uuid)", "savings_touch_goal(uuid)", "savings_can_link(uuid,uuid)")
 # Existing release0044 has these documented equivalent names. Never rename live objects.
 ALIASES = {
+    "assistant_preferences": {"pk_assistant_preferences": "assistant_preferences_pkey", "fk_assistant_preferences_family_id_families": "assistant_preferences_family_id_fkey", "fk_assistant_preferences_member_id_members": "assistant_preferences_member_id_fkey", "ck_assistant_preferences_assistant_preferences_bounded": "assistant_preferences_bounded"},
     "ai_capacity_leases": {"pk_ai_capacity_leases": "ai_capacity_leases_pkey"},
     "ai_daily_allowances": {"ck_ai_daily_allowances_ai_allowance_positive": "ai_allowance_positive", "pk_ai_daily_allowances": "ai_daily_allowances_pkey"},
     "inventory_catalog_entries": {"ck_inventory_catalog_entries_catalog_entry_title_length": "catalog_entry_title_length", "ck_inventory_catalog_entries_catalog_entry_unit_length": "catalog_entry_unit_length", "pk_inventory_catalog_entries": "inventory_catalog_entries_pkey", "uq_inventory_catalog_entries_name_key": "inventory_catalog_entries_name_key_key"},

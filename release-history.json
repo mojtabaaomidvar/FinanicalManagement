@@ -2,6 +2,16 @@
   "schema_version": 1,
   "releases": [
     {
+      "id": "pwa-0.25.1", "component": "pwa", "version": "0.25.1", "released_on": "2026-12-08", "notes_status": "complete",
+      "user_notes": {
+        "summary": "نسخهٔ اصلاحی نصب پس‌انداز خانوادگی.",
+        "features": [],
+        "improvements": [],
+        "fixes": [{ "id": "savings-install-locks", "text": "نصب نسخهٔ پس‌انداز خانوادگی با قفل استاندارد سرور سازگار شد؛ امکانات و روش محاسبهٔ پس‌انداز همان نسخهٔ قبل هستند." }]
+      },
+      "technical_notes": [{ "id": "ky004-canonical-locks", "text": "KY-004: فقط alias دقیق و root-owned مسیر /var/lock به /run/lock پذیرفته می‌شود و همان inode قفل می‌ماند. ارتقای مستقیم از۰٫۲۴٫۰ با مهاجرت۰۰۴۵؛ فایل‌های انتشار۰٫۲۵٫۰ بازنویسی نشده‌اند." }]
+    },
+    {
       "id": "pwa-0.25.0", "component": "pwa", "version": "0.25.0", "released_on": "2026-12-08", "notes_status": "complete",
       "user_notes": {
         "summary": "هدف خانوادگی با کیف مشترک یا تخصیص از حساب‌های شخصی.",

@@ -55,6 +55,9 @@ try:
         connection.execute(text("INSERT INTO members(id,family_id,name) VALUES (:m,:f,'Fictional')"), {"m": member, "f": family})
         connection.execute(text("INSERT INTO accounts(id,family_id,member_id,title,kind,initial_balance) VALUES (:a,:f,:m,'Fictional','wallet',123)"), {"a": account, "f": family, "m": member})
         baseline = helper.schema_digest(connection)
+        snapshot = ROOT / ".local-test/savings-release-r1/baseline-schema.json"
+        snapshot.parent.mkdir(parents=True, exist_ok=True)
+        snapshot.write_text(json.dumps(helper.schema_snapshot(connection), indent=2, default=str), encoding="utf-8")
     # Get target directly from the same migration source, then restore0044.
     command.upgrade(cfg, "0045_family_savings")
     with admin.connect() as connection:
@@ -103,7 +106,7 @@ finally:
     if started:
         run([str(binary / "pg_ctl.exe"), "-D", str(cluster / "data"), "-m", "fast", "-w", "-t", "30", "stop"])
     result["temporary_cluster_stopped"] = True
-    output = ROOT / ".local-test/savings-release/migration-test.json"
+    output = ROOT / ".local-test/savings-release-r1/migration-test.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
