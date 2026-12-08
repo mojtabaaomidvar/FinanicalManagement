@@ -89,7 +89,9 @@ export async function buildPortablePreview(root, portable, { catalog, visualCata
     bundle: true, write: false, format: 'iife', globalName: '__COPY_FIXTURES__', platform: 'browser', minify: true, legalComments: 'none', sourcemap: false,
     plugins: [{ name: 'portable-fixture-crypto', setup(builder) {
       builder.onResolve({ filter: /^node:crypto$/ }, () => ({ path: 'crypto', namespace: 'portable-fixture-crypto' }));
-      builder.onLoad({ filter: /.*/, namespace: 'portable-fixture-crypto' }, () => ({ contents: 'export const randomUUID = () => crypto.randomUUID();', loader: 'js' }));
+      builder.onLoad({ filter: /.*/, namespace: 'portable-fixture-crypto' }, async () => ({
+        contents: await readFile(join(root, 'scripts/copy-workbench/portable-fixture-crypto.mjs'), 'utf8'), loader: 'js',
+      }));
     } }],
   });
   let bridge = await readFile(join(root, 'tools/copy-workbench/preview-bridge.js'), 'utf8');
