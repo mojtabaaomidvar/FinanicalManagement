@@ -42,6 +42,14 @@ def source_hashes():
     return result
 
 
+def application_fingerprint():
+    files = [path for folder in ("backend/app", "backend/alembic", "src", "public")
+             for path in (ROOT / folder).rglob("*") if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"]
+    files += [ROOT / name for name in ("package.json", "package-lock.json", "release-history.json", "vite.config.ts", "index.html")]
+    values = {path.relative_to(ROOT).as_posix(): sha(path.read_bytes().replace(b"\r\n", b"\n")) for path in sorted(files)}
+    return sha(json.dumps(values, sort_keys=True).encode())
+
+
 def baseline():
     common = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir").decode().strip()).parent
     directory = common / ".local-test/release-family-savings-v0.25.1/source/.local-test/savings-release-r1"
@@ -58,16 +66,19 @@ def bootstrap(checksum):
 
 
 def record_evidence():
-    checks = {name: load(OUT / (name + "-result.json")) for name in ("frontend", "copy", "build", "api", "installer")}
+    checks = {name: load(OUT / (name + "-result.json")) for name in ("frontend", "copy", "build", "api", "installer", "installer-linux", "coverage")}
     if any(row["exit_code"] != 0 for row in checks.values()):
         raise ValueError("Required release checks incomplete")
     app = load(OUT / "frontend-tests.json")
     database, browser = load(OUT / "database-check.json"), load(OUT / "candidate-browser.json")
     if not app["success"] or app["numFailedTests"] or not database["passed"] or not database["temporary_cluster_stopped"] or not browser["passed"]:
         raise ValueError("Required source-bound evidence incomplete")
+    if browser["fingerprint"] != application_fingerprint() or len(browser["checks"]) != 12 or browser["errors"] or browser["externalRequests"]:
+        raise ValueError("Application source differs from the final full browser candidate")
     evidence = {"passed": True, "source_commit": git("rev-parse", "HEAD").decode().strip(), "source_sha256": source_hashes(),
                 "pwa_sha256": normalized_tree(ROOT / "dist"), "checks": checks, "database": database,
                 "frontend_tests": app["numPassedTests"], "candidate_browser": browser,
+                "application_fingerprint": application_fingerprint(),
                 "limits": ["Physical phone observation is distinct from browser emulation and owner test delivery.",
                            "Docker/systemd and public HTTP are explicit local installer doubles.",
                            "No production data or billed inference used."]}
