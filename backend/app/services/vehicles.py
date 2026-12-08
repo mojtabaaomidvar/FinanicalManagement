@@ -195,7 +195,7 @@ def list_vehicles(db: Session, actor: Member) -> VehicleListOut:
     )
 
 
-def create(db: Session, actor: Member, body: VehicleWrite) -> VehicleOut:
+def create(db: Session, actor: Member, body: VehicleWrite, *, entity_id: uuid.UUID | None = None) -> VehicleOut:
     _require_adult(actor)
     values = _values(db, actor, body)
     db.scalar(select(Family).where(Family.id == actor.family_id).with_for_update())
@@ -204,7 +204,7 @@ def create(db: Session, actor: Member, body: VehicleWrite) -> VehicleOut:
     )
     if count >= _MAX_VEHICLES:
         raise AppError("LIMIT_REACHED", "تعداد خودروهای خانواده به سقف رسیده است.", 409)
-    row = Vehicle(family_id=actor.family_id, created_by=actor.id, **values)
+    row = Vehicle(id=entity_id or uuid.uuid4(), family_id=actor.family_id, created_by=actor.id, **values)
     db.add(row)
     _commit_links(db)
     db.refresh(row)

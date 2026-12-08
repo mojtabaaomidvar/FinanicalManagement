@@ -41,7 +41,7 @@ const path = (id: string) => `/equipment/${encodeURIComponent(id)}`;
 export class RestEquipmentRepository implements EquipmentRepository {
   constructor(private readonly client: RestClient, private readonly tokenProvider: TokenProvider) {}
   private async options(): Promise<ReqOpts> {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    if (!this.client.localFirst && typeof navigator !== "undefined" && navigator.onLine === false) {
       throw new AppError("NETWORK", "وسایل خانه به اتصال اینترنت نیاز دارد.");
     }
     // Bind the request to the session present when the operation began.

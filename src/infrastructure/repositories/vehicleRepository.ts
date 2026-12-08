@@ -40,7 +40,7 @@ const path = (id: string) => `/vehicles/${encodeURIComponent(id)}`;
 export class RestVehicleRepository implements VehicleRepository {
   constructor(private readonly client: RestClient, private readonly tokenProvider: TokenProvider) {}
   private async options(): Promise<ReqOpts> {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) throw new AppError("NETWORK", "مدیریت خودرو به اتصال اینترنت نیاز دارد.");
+    if (!this.client.localFirst && typeof navigator !== "undefined" && navigator.onLine === false) throw new AppError("NETWORK", "مدیریت خودرو به اتصال اینترنت نیاز دارد.");
     const bearer = await this.tokenProvider.getToken();
     if (!bearer) throw new AppError("SESSION_EXPIRED", "نشست تغییر کرده است؛ صفحه را دوباره باز کنید.");
     return { bearer, cache: "no-store" };

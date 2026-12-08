@@ -1,7 +1,7 @@
 /* ثبت تراکنش: همان فرم، با قد طبیعی و اسکرول محدود به فضای پنجره. */
 .modal-sheet.tx-simple-sheet { max-inline-size: calc(var(--sp-6) * 23); min-block-size: 0; border-radius: var(--r-card); background: var(--card); overflow: hidden; }
 .tx-simple-sheet > .modal-grabber { display: none; }
-.tx-simple { display: flex; flex-direction: column; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; color: var(--text); font-size: var(--fs-3); line-height: 1.8; letter-spacing: 0; }
+.tx-simple { display: flex; flex-direction: column; min-block-size: 0; overflow: hidden; overscroll-behavior: contain; color: var(--text); font-size: var(--fs-3); line-height: 1.8; letter-spacing: 0; }
 .tx-simple-head { position: sticky; inset-block-start: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); background: var(--card); }
 .tx-simple-head h2 { margin: 0; font-size: var(--fs-5); font-weight: 700; line-height: 1.45; }
 .tx-simple-fields { flex: none; border: 0; margin: 0; padding: 0 var(--sp-4) var(--sp-3); display: grid; gap: var(--sp-3); min-inline-size: 0; }
@@ -45,3 +45,5 @@
 .tx-transfer-fee p { margin: 0; }
 .tx-transfer-fee label { display: grid; gap: var(--sp-1); }
 .bank-payment-method { grid-column: 1 / -1; }
+.tx-entry-method { display: grid; gap: var(--sp-3); }
+.tx-sms-entry { display: grid; gap: var(--sp-2); padding-block: var(--sp-3); border-block-end: 1px solid var(--border); }

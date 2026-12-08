@@ -13,7 +13,7 @@ import { getContainer } from "@/infrastructure/repositories/container";
 import { createUseCases, type UseCases } from "@/application/useCases";
 import type { ShoppingOfflineEngine } from "@/infrastructure/offline/shoppingOffline";
 import { offlineLists, offlineInventory } from "@/domain/shopping/offline.view";
-import type { OfflineTaskNotificationPrefs, ShoppingOfflineState } from "@/domain/shopping/offline.types";
+import type { OfflineMutation, OfflineTaskNotificationPrefs, ShoppingOfflineState } from "@/domain/shopping/offline.types";
 import type { Task } from "@/domain/task/task.types";
 import { useToast } from "./ToastProvider";
 import { offlineTasks } from "@/domain/task/task.view";
@@ -25,6 +25,10 @@ import type { CustomCategory } from "@/domain/category/custom-category.types";
 import type { CategoryBudget } from "@/domain/category/category-budget.types";
 import type { FamilyEvent } from "@/domain/event/event.types";
 import type { Bill } from "@/domain/bill/bill.types";
+import { mapAccount, mapEvent, mapMember, mapTransaction, type AccountRow, type EventRow, type MemberRow, type TransactionRow } from "@/infrastructure/repositories/mappers";
+import { mapBill, type BillRow } from "@/infrastructure/repositories/billRepository";
+import { mapSubcategory, type SubcategoryRow } from "@/infrastructure/repositories/subcategoryRepository";
+import { mapCustomCategory, type CustomCategoryRow } from "@/infrastructure/repositories/customCategoryRepository";
 import { readHomeData } from "./homeData";
 import type { ModuleRead } from "@/shared/lib/featureAccess";
 import type {
@@ -40,7 +44,7 @@ interface ShoppingSyncStatus {
   syncing: boolean;
   lastSyncedAt: string | null;
   storageAvailable: boolean;
-  issues: Array<{ operationId: string; message: string }>;
+  issues: Array<{ operationId: string; message: string; operation: OfflineMutation }>;
 }
 
 const emptySync: ShoppingSyncStatus = { offline: false, pendingCount: 0, syncing: false,
@@ -51,7 +55,7 @@ function syncStatus(state: ShoppingOfflineState): ShoppingSyncStatus {
   return { offline: state.offline, pendingCount: state.pending.length, syncing: state.syncing,
     lastSyncedAt: state.lastSyncedAt, storageAvailable: state.storageAvailable,
     issues: state.issues.map((issue) => ({ operationId: issue.operation.operation_id,
-      message: issue.message ?? "این تغییر به بررسی نیاز دارد." })) };
+      message: issue.message ?? "این تغییر به بررسی نیاز دارد.", operation: issue.operation })) };
 }
 
 interface AppState {
@@ -118,6 +122,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [events, setEvents] = useState<FamilyEvent[]>([]);
   const [bills, setBills] = useState<Bill[]>([]);
   const [billDataStatus, setBillDataStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [localBillsScope, setLocalBillsScope] = useState("");
   const [shoppingLists, setShoppingLists] = useState<ShoppingList[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -213,10 +218,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!offlineEngine || phase !== "ready") return;
-    let active = true;
+    let active = true, sequence = 0;
     const update = async () => {
+      const request = ++sequence;
       const state = await offlineEngine.readState();
-      if (!active) return;
+      if (!active || sequence !== request) return;
       setShoppingSync(syncStatus(state));
       if (!state.scope) {
         setShoppingLists([]); setInventory([]); setTasks([]); setTaskNotificationPrefs(defaultTaskPrefs); setTxs([]); setAccounts([]);
@@ -225,21 +231,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (state.scope.memberId !== member?.id || state.scope.familyId !== family?.id) return;
-      if (state.offline || state.pending.length) setShoppingLists((previous) => {
+      setShoppingLists((previous) => {
         const rows = offlineLists(state.view);
         if (state.offline) return rows;
-        const prices = new Map(previous.flatMap((row) => row.items.map((item) => [item.id, item.price] as const)));
-        return rows.map((row) => ({ ...row, items: row.items.map((item) => ({ ...item, price: prices.get(item.id) ?? null })) }));
+        const details = new Map(previous.flatMap(row => row.items.map(item => [item.id, item] as const)));
+        return rows.map(row => ({ ...row, items: row.items.map(item => ({ ...details.get(item.id), ...item,
+          price: details.get(item.id)?.price ?? null, transactionId: details.get(item.id)?.transactionId ?? null,
+          boughtAt: details.get(item.id)?.boughtAt ?? null, boughtByMemberId: details.get(item.id)?.boughtByMemberId ?? null })) }));
       });
       setInventory(offlineInventory(state.view));
       setTasks(offlineTasks(state.view));
       setTaskNotificationPrefs(state.view.task_notification_prefs ?? defaultTaskPrefs);
-      if (state.offline) {
-        setTxs([]); setAccounts([]); setBills([]); setBudgets([]); setMembers([]);
-        setEvents([]); setSubcategories([]); setCustomCategories([]);
+      const resources = state.view.resources, references = state.view.references;
+      if (Array.isArray(resources?.transactions)) setTxs((resources.transactions as TransactionRow[]).map(mapTransaction));
+      if (Array.isArray(resources?.events)) setEvents((resources.events as EventRow[]).map(mapEvent));
+      if (Array.isArray(references?.accounts)) setAccounts((references.accounts as AccountRow[]).map(mapAccount));
+      if (Array.isArray(references?.members)) setMembers((references.members as MemberRow[]).map(mapMember));
+      if (Array.isArray(references?.members)) {
+        const own = (references.members as MemberRow[]).find(row => row.id === state.scope!.memberId);
+        if (own) setMember(previous => previous?.id === own.id && (previous.name !== own.name || previous.gender !== own.gender
+          || previous.birthDate !== own.birth_date || previous.avatarUrl !== own.avatar_url)
+          ? { ...previous, name: own.name, gender: own.gender, birthDate: own.birth_date, avatarUrl: own.avatar_url,
+            syncVersion: mapMember(own).syncVersion } : previous);
       }
+      if (Array.isArray(references?.subcategories)) setSubcategories((references.subcategories as SubcategoryRow[]).map(mapSubcategory));
+      if (Array.isArray(references?.categories)) setCustomCategories((references.categories as CustomCategoryRow[]).map(mapCustomCategory));
+      if (Array.isArray(resources?.bills)) {
+        setBills((resources.bills as BillRow[]).map(mapBill));
+        setLocalBillsScope(`${state.scope.familyId}:${state.scope.memberId}`);
+      }
+      if (state.offline) { setBudgets([]); }
     };
-    const unsubscribe = offlineEngine.subscribe(() => { void update(); });
+    const unsubscribe = offlineEngine.subscribe(resourcesChanged => {
+      void update();
+      if (resourcesChanged) window.dispatchEvent(new Event("household-data-changed"));
+    });
     void update();
     return () => { active = false; unsubscribe(); };
   }, [offlineEngine, phase, member?.id, family?.id]);
@@ -304,7 +330,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         apply(reads.inventory, setInventory, []);
         const current = await useCases.restoreSession.execute();
         if (!current || current.offline) incomplete = true;
-        if (stillCurrent() && current && !current.offline) { setMember(current.member); setOfflineSession(false); }
+        if (stillCurrent() && current && !current.offline) {
+          const local = await offlineEngine?.readState();
+          if (!stillCurrent()) return;
+          if (!local?.pending.some(entry => entry.operation.kind === "resource.write" && entry.operation.payload.resource === "profiles")) setMember(current.member);
+          setOfflineSession(false);
+        }
       } catch (error) {
         incomplete = true;
         if (stillCurrent()) { setBillDataStatus("error"); setBudgetDataStatus("error"); }
@@ -317,7 +348,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    const disconnect = () => { dataGeneration.current += 1; setEvents([]); setHomeSnapshot(null); };
+    const disconnect = () => { dataGeneration.current += 1; setHomeSnapshot(null); };
     const reconnect = () => { void refreshData().catch(() => undefined); };
     window.addEventListener("offline", disconnect);
     window.addEventListener("online", reconnect);
@@ -333,7 +364,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => async () => {
       if (!offlineEngine) throw new Error("اطلاعات کارها هنوز آماده نیست.");
       const actor = identity.current;
-      const state = await offlineEngine.refresh();
+      const state = await offlineEngine.readState();
       if (identity.current.phase !== actor.phase || identity.current.memberId !== actor.memberId
         || identity.current.familyId !== actor.familyId) throw new Error("نشست تغییر کرده است؛ دوباره وارد شوید.");
       if (!state.scope || state.scope.memberId !== actor.memberId || state.scope.familyId !== actor.familyId) {
@@ -342,6 +373,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setShoppingSync(syncStatus(state));
       setTasks(offlineTasks(state.view));
       setTaskNotificationPrefs(state.view.task_notification_prefs ?? defaultTaskPrefs);
+      void offlineEngine.sync({ respectBackoff: true }).catch(() => undefined);
       return syncStatus(state);
     },
     [offlineEngine],
@@ -390,7 +422,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       budgets,
       budgetDataStatus: homeRestricted ? "error" : homeSnapshot?.scope === homeScope ? budgetDataStatus : "loading",
       bills,
-      billDataStatus: homeRestricted ? "error" : homeSnapshot?.scope === homeScope ? billDataStatus : "loading",
+       billDataStatus: localBillsScope === `${family?.id}:${member?.id}` ? "ready"
+         : homeRestricted ? "error" : homeSnapshot?.scope === homeScope ? billDataStatus : "loading",
       shoppingLists,
       inventory,
       tasks,
@@ -437,6 +470,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setBudgetDataStatus("loading");
         setBills([]);
         setBillDataStatus("loading");
+        setLocalBillsScope("");
         setShoppingLists([]); setInventory([]); setTasks([]); setTaskNotificationPrefs(defaultTaskPrefs); setShoppingSync(emptySync); setOfflineSession(false);
         setPhase("auth");
       },
@@ -454,6 +488,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       budgets,
       bills,
       billDataStatus,
+      localBillsScope,
       budgetDataStatus,
       homeRestricted,
       homeScope,

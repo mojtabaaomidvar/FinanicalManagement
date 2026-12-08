@@ -58,7 +58,7 @@ export function MonthExpensesWidget() {
     value: toDisplay(c.value, cur),
     color: C.palette[i % C.palette.length],
   }));
-  const restValue = addMoney(...data.cats.slice(TOP).map(c => toDisplay(c.value, cur)));
+  const restValue = toDisplay(addMoney(...data.cats.slice(TOP).map(c => c.value)), cur);
   if (compareMoney(restValue, "0") > 0) {
     slices.push({ label: "بقیه", value: restValue, color: C.text3 });
   }

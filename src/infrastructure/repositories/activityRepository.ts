@@ -25,10 +25,10 @@ const path = (id: string) => `/activities/${encodeURIComponent(id)}`;
 export class RestActivityRepository implements ActivityRepository {
   constructor(private readonly client: RestClient, private readonly tokenProvider: TokenProvider) {}
   private async options(): Promise<ReqOpts> {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) throw new AppError("NETWORK", "برنامه‌های خانوادگی به اتصال اینترنت نیاز دارند.");
+    if (!this.client.localFirst && typeof navigator !== "undefined" && navigator.onLine === false) throw new AppError("NETWORK", "برنامه‌های خانوادگی به اتصال اینترنت نیاز دارند.");
     const bearer = await this.tokenProvider.getToken();
     if (!bearer) throw new AppError("SESSION_EXPIRED", "نشست تغییر کرده است؛ صفحه را دوباره باز کنید.");
-    if (typeof navigator !== "undefined" && navigator.onLine === false) throw new AppError("NETWORK", "برنامه‌های خانوادگی به اتصال اینترنت نیاز دارند.");
+    if (!this.client.localFirst && typeof navigator !== "undefined" && navigator.onLine === false) throw new AppError("NETWORK", "برنامه‌های خانوادگی به اتصال اینترنت نیاز دارند.");
     return { bearer, cache: "no-store" };
   }
   async list(): Promise<ActivityList> {

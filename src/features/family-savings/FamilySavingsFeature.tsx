@@ -8,7 +8,7 @@ import { TransactionFormFeature } from "@/features/transaction-form/ui/Transacti
 import { parseScheduledAmount } from "@/domain/transaction/recurring.rules";
 import { Card, Field, JalaliDateInput, Modal } from "@/shared/ui";
 import { compareMoney, formatMoney } from "@/shared/lib/money";
-import { toDisplay } from "@/shared/lib/currency";
+import { toInputAmount } from "@/shared/lib/currency";
 import { formatISO, formatLong, isoToJalali, jalaliToIso, parse } from "@/shared/lib/jalali";
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
 import { useOnline } from "@/shared/lib/useOnline";
@@ -30,7 +30,7 @@ export function FamilySavingsFeature({ walletsOnly = false }: { walletsOnly?: bo
 }
 
 function SavingsContent({ useCases, walletsOnly }: { useCases: UseCases; walletsOnly: boolean }) {
-  const { member, family, members, accounts, txs, subcategories, refreshData } = useApp();
+  const { member, family, members, accounts, txs, subcategories } = useApp();
   const { show } = useToast();
   const scope = useMemo(() => ({ familyId: family!.id, memberId: member!.id }), [family!.id, member!.id]);
   const currency = family?.currency ?? "تومان";
@@ -127,7 +127,7 @@ function SavingsContent({ useCases, walletsOnly }: { useCases: UseCases; wallets
   }
   function openForm(goal: FamilySavingsGoal | null) {
     setSelectedId(""); setFormError(""); setEditing(goal);
-    setForm(goal ? { title: goal.title, note: goal.note ?? "", amount: toDisplay(goal.targetAmount, currency),
+    setForm(goal ? { title: goal.title, note: goal.note ?? "", amount: toInputAmount(goal.targetAmount, currency),
       date: goal.targetDate ? formatISO(isoToJalali(goal.targetDate)) : "", mode: goal.fundingMode } : emptyForm());
   }
   function saveGoal() {
@@ -235,6 +235,6 @@ function SavingsContent({ useCases, walletsOnly }: { useCases: UseCases; wallets
           message: active ? "این عضو امکان مشاهده و پرداخت از کیف را خواهد داشت." : "دسترسی این عضو از کیف قطع می‌شود؛ پول و تاریخچه حفظ می‌شوند.", label: active ? "تأیید اعطای دسترسی" : "تأیید لغو دسترسی" });
       }}>{active ? "اعطای دسترسی" : "لغو دسترسی"}</button>)}
     </Modal>
-    <TransactionFormFeature form={txForm} onImported={refreshData} onSaved={reload} />
+    <TransactionFormFeature form={txForm} onSaved={reload} />
   </section>;
 }

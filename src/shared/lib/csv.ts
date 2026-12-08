@@ -2,7 +2,7 @@
 
 import type { Transaction } from "@/domain/transaction/transaction.types";
 import { toEn } from "./digits";
-import { currencyLabel, toDisplay } from "./currency";
+import { currencyLabel, toInputAmount } from "./currency";
 
 function esc(v: string | number | null): string {
   const s = String(v ?? "");
@@ -77,7 +77,7 @@ export function transactionsToCsv(
     fa(typeFa[t.type]),
     fa(cName.get(t.category) ?? t.category),
     fa(t.note ?? ""),
-    fa(toEn(String(toDisplay(t.amount, currency)))),
+    fa(toEn(String(toInputAmount(t.amount, currency)))),
     fa(mName.get(t.memberId) ?? "—"),
     fa(accountNameOf(t.accountId)),
     fa(t.type === "transfer" ? accountNameOf(t.toAccountId) : ""),
@@ -133,7 +133,7 @@ export function transactionsToExcelXml(
         `<Cell><Data ss:Type="String">${x(typeFa[t.type])}</Data></Cell>`,
         `<Cell><Data ss:Type="String">${x(cName.get(t.category) ?? t.category)}</Data></Cell>`,
         `<Cell><Data ss:Type="String">${x(t.note ?? "")}</Data></Cell>`,
-        `<Cell><Data ss:Type="Number">${toDisplay(t.amount, currency)}</Data></Cell>`,
+        `<Cell><Data ss:Type="Number">${toInputAmount(t.amount, currency)}</Data></Cell>`,
         `<Cell><Data ss:Type="String">${x(mName.get(t.memberId) ?? "—")}</Data></Cell>`,
         `<Cell><Data ss:Type="String">${x(accountNameOf(t.accountId))}</Data></Cell>`,
       ];

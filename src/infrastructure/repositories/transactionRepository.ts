@@ -20,6 +20,9 @@ import { legacyIntegerMoney, type Money } from "@/shared/lib/money";
 /** بدنهٔ snake_case مشترک افزودن/ویرایش تراکنش (سازگار با اسکیمای بک‌اند). */
 export function toTransactionBody(input: TransactionInput) {
   return {
+    ...(input.bankSms ? { bank_sms: input.bankSms } : {}),
+    ...(input.smsId ? { sms_id: input.smsId } : {}),
+    ...(input.entryLabel ? { entry_label: input.entryLabel } : {}),
     member_id: input.memberId,
     ...(input.paymentMethod !== undefined ? { payment_method: input.paymentMethod } : {}),
     ...(input.transferFeeMethod !== undefined ? { transfer_fee_method: input.transferFeeMethod } : {}),
@@ -60,6 +63,7 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     const row = await this.client.post<TransactionRow>(
       "/transactions",
       toTransactionBody(input),
+      { serverConfirmation: input.serverConfirmation },
     );
     return mapTransaction(row);
   }
@@ -68,11 +72,12 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     await this.client.patch<void>(
       `/transactions/${encodeURIComponent(id)}`,
       toTransactionBody(input),
+      { serverConfirmation: input.serverConfirmation, ...(input.syncVersion ? { expectedResource: JSON.parse(input.syncVersion) } : {}) },
     );
   }
 
-  async remove(id: string): Promise<void> {
-    await this.client.del<void>(`/transactions/${encodeURIComponent(id)}`);
+  async remove(id: string, syncVersion?: string): Promise<void> {
+    await this.client.del<void>(`/transactions/${encodeURIComponent(id)}`, syncVersion ? { expectedResource: JSON.parse(syncVersion) } : undefined);
   }
 
   async markOccurrence(id: string, dueDate: string): Promise<void> {

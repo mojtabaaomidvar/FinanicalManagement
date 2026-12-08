@@ -132,9 +132,9 @@ def get(db: Session, actor: Member, goal_id: uuid.UUID) -> GoalOut:
     return result
 
 
-def create(db: Session, actor: Member, body: GoalWrite) -> GoalOut:
+def create(db: Session, actor: Member, body: GoalWrite, *, entity_id: uuid.UUID | None = None) -> GoalOut:
     require_active(actor)
-    row = Goal(id=uuid.uuid4(), family_id=actor.family_id, owner_id=actor.id, **_values(body))
+    row = Goal(id=entity_id or uuid.uuid4(), family_id=actor.family_id, owner_id=actor.id, **_values(body))
     _seal(row, body)
     locked_actor = db.scalar(
         select(Member)

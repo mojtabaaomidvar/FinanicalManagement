@@ -12,7 +12,7 @@ export interface BillRepository {
   list(): Promise<Bill[]>;
   add(input: BillInput): Promise<Bill>;
   update(id: string, input: BillInput): Promise<Bill>;
-  remove(id: string): Promise<void>;
+  remove(id: string, syncVersion?: string): Promise<void>;
   /** قبض را می‌بندد **و** تراکنشِ هزینه می‌سازد (رابطهٔ §۴.۷) */
   pay(id: string, input: BillPayInput): Promise<Bill>;
   /** برگرداندنِ پرداخت — تراکنشش هم حذف می‌شود */

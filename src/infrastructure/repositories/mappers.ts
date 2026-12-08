@@ -9,6 +9,7 @@ import type {
 } from "@/domain/family/family.types";
 import type { Transaction } from "@/domain/transaction/transaction.types";
 import { legacyIntegerMoney, normalizeMoney } from "@/shared/lib/money";
+import { resourceVersion, type ResourceRow } from "@/domain/shopping/resourceSync";
 
 /* ── ردیف‌های خام PostgREST ── */
 
@@ -41,6 +42,7 @@ export interface FamilyRow {
 }
 
 export interface TransactionRow {
+  sync_status?: "pending";
   family_wallet_ids?: string[] | null;
   account_reference_state?: Transaction["accountReferenceState"];
   payment_method?: Transaction["paymentMethod"];
@@ -115,6 +117,7 @@ function membershipStateOf(
 
 export function mapMember(r: MemberRow): Member {
   return {
+    syncVersion: JSON.stringify(resourceVersion("profiles", r as unknown as ResourceRow)),
     id: r.id,
     familyId: r.family_id,
     name: r.name,
@@ -174,6 +177,8 @@ export function mapJoinRequest(r: JoinRequestRow): JoinRequest {
 
 export function mapTransaction(r: TransactionRow): Transaction {
   return {
+    syncVersion: JSON.stringify(resourceVersion("transactions", r as unknown as ResourceRow)),
+    syncStatus: r.sync_status,
     familyWalletIds: Array.isArray(r.family_wallet_ids) ? [...r.family_wallet_ids] : [],
     accountReferenceState: r.account_reference_state ?? null,
     recurringPlan: r.recurring_plan ? { ...r.recurring_plan, amount: normalizeMoney(r.recurring_plan.amount), startDate: r.recurring_plan.start_date } : null,

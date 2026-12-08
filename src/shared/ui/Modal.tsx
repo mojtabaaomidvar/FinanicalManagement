@@ -16,6 +16,7 @@ import { RetainedPortal } from "./RetainedPortal";
 import { useBackGuard } from "@/shared/lib/useBackGuard";
 import { usePageActivity } from "@/shared/lib/pageActivity";
 import { useDialogFocus } from "./dialogFocus";
+import { modalLayout } from "./modalLayout";
 import "./Modal.css";
 
 export function Modal(props: {
@@ -55,7 +56,7 @@ export function Modal(props: {
     if (!props.dragToClose) return;
     if (sheetRef.current?.closest("[inert]")) return;
     const sheet = sheetRef.current;
-    if (!sheet || sheet.scrollTop > 0) return;
+    if (!sheet || !(e.target instanceof HTMLElement) || !e.target.closest(".modal-grabber, .modal-head")) return;
     drag.current = { active: true, startY: e.touches[0].clientY, y: 0 };
     sheet.style.transition = "none";
   }
@@ -108,7 +109,7 @@ export function Modal(props: {
             <svg aria-hidden="true"><use href="#i-x" /></svg>
           </button>
         </header> : null}
-        {props.children}
+        {modalLayout(props.children)}
       </div>
     </div>
   </RetainedPortal>;

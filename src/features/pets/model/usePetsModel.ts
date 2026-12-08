@@ -34,7 +34,7 @@ export function usePetsModel(onChanged?: () => void | Promise<void>) {
   const { show } = useToast();
   const online = useOnline();
   const available = phase === "ready" && member?.status === "active" && member.membershipState === "active"
-    && Boolean(family && useCases) && online && !shoppingSync.offline && !offlineSession;
+    && Boolean(family && useCases) && (online && !shoppingSync.offline && !offlineSession || shoppingSync.storageAvailable);
   const scope = available ? `${member!.id}:${family!.id}:${member!.role}` : "";
   const session = useRef(new PetSession()).current;
   session.setScope(scope);
@@ -87,7 +87,7 @@ export function usePetsModel(onChanged?: () => void | Promise<void>) {
     return true;
   }, [session, forget]);
   const reload = useCallback(async (silent = false) => {
-    if (!scope || !useCases || !connected()) return;
+    if (!scope || !useCases) return;
     const ticket = session.capture(); const request = ++listSequence.current;
     if (!silent) { detailSequence.current += 1; setDetail(null); setDetailLoading(false); setLoading(true); } setLoadError("");
     try {
@@ -96,7 +96,7 @@ export function usePetsModel(onChanged?: () => void | Promise<void>) {
       setSnapshot({ ticket, pets: result.pets, canCreate: result.canCreate }); setAccessDenied(false);
     } catch (error) {
       if (!current(ticket) || listSequence.current !== request) return;
-      if (!deny(error)) { forget(); setLoadError(messageOf(error)); setLoading(false); }
+      if (!deny(error)) { setLoadError(messageOf(error)); setLoading(false); }
     } finally { if (current(ticket) && listSequence.current === request) setLoading(false); }
   }, [scope, useCases, session, current, deny, forget]);
   useHouseholdRefresh(() => reload(true));
@@ -122,19 +122,20 @@ export function usePetsModel(onChanged?: () => void | Promise<void>) {
     if (scope) void reload(); else setLoading(false);
   }, [scope, reload, forget]);
   useEffect(() => {
-    const disconnect = () => { session.invalidate(); forget(); setLoading(false); };
-    const reconnect = () => { session.invalidate(); forget(); if (scope) void reload(); };
+    const disconnect = () => { setLoading(false); };
+    const reconnect = () => { if (scope) void reload(true); };
     window.addEventListener("offline", disconnect); window.addEventListener("online", reconnect);
     return () => { window.removeEventListener("offline", disconnect); window.removeEventListener("online", reconnect); };
   }, [session, forget, scope, reload]);
   useEffect(() => { if (hasSnapshot && dialog && !activeDialog) clearForm(); }, [hasSnapshot, dialog, activeDialog, clearForm]);
 
   const openDetail = (id: string) => {
-    if (!available || busy || loading || accessDenied || !hasSnapshot || !connected()) return;
+    if (!available || busy || loading || accessDenied || !hasSnapshot) return;
+    if (!connected()) { setLoadError("برای دریافت سابقهٔ مراقبت به اینترنت وصل شوید؛ ویرایش مشخصات از فهرست در دسترس است."); return; }
     setShowCompleted(false); void readDetail(id);
   };
   const openProfile = (pet: Pet | null) => {
-    if (!available || busy || accessDenied || !connected() || (pet ? !pet.canEdit : !canCreate)) return;
+    if (!available || busy || accessDenied || (pet ? !pet.canEdit : !canCreate)) return;
     detailSequence.current += 1; setDetail(null); setDetailLoading(false); clearForm();
     setForm(pet ? { name: pet.name, species: pet.species, breed: pet.breed ?? "", birthDate: pet.birthDate ? formatISO(isoToJalali(pet.birthDate)) : "" } : emptyForm());
     setDialog({ ticket: session.capture(), kind: "profile", pet });
@@ -145,18 +146,19 @@ export function usePetsModel(onChanged?: () => void | Promise<void>) {
     setDialog({ ticket: session.capture(), kind: "care", pet: detailValue.pet });
   };
   const openDelete = (pet: Pet) => {
-    if (!available || busy || accessDenied || !connected() || !pet.canDelete) return;
+    if (!available || busy || accessDenied || !pet.canDelete) return;
     clearForm(); setDialog({ ticket: session.capture(), kind: "delete", pet });
   };
   const mutate = async (action: (ticket: PetTicket) => Promise<unknown>, success: string, focusId?: string) => {
-    if (!available || accessDenied || pending.current || !connected()) return;
+    if (!available || accessDenied || pending.current) return;
     const ticket = session.capture(); pending.current = true; setBusy(true); setFormError(""); setLoadError("");
     try {
       await action(ticket); if (!current(ticket)) return;
       clearForm(); show(success); window.dispatchEvent(new Event("pets-changed"));
-      await Promise.resolve(changed.current?.()).catch(() => undefined);
-      if (!current(ticket)) return;
-      await reload(); if (focusId && current(ticket)) await readDetail(focusId);
+      pending.current = false; setBusy(false);
+      void Promise.resolve(changed.current?.()).catch(() => undefined);
+      void reload(true);
+      if (focusId && connected() && current(ticket)) void readDetail(focusId);
     } catch (error) {
       if (!current(ticket)) return;
       if (!deny(error)) { setFormError(messageOf(error)); setLoadError(messageOf(error)); setConflict(isAppError(error) && (error.code === "CONFLICT" || error.status === 409)); }

@@ -25,7 +25,7 @@ export function useChildrenModel(onChanged?: () => void | Promise<void>) {
   const { show } = useToast();
   const online = useOnline();
   const available = phase === "ready" && member?.status === "active" && member.membershipState === "active"
-    && Boolean(family && useCases) && online && !shoppingSync.offline && !offlineSession;
+    && Boolean(family && useCases) && (online && !shoppingSync.offline && !offlineSession || shoppingSync.storageAvailable);
   const scope = available ? `${member!.id}:${family!.id}:${member!.role}` : "";
   const session = useRef(new ChildSession()).current;
   session.setScope(scope);
@@ -79,7 +79,7 @@ export function useChildrenModel(onChanged?: () => void | Promise<void>) {
       if (!silent) setDetail(null);
     } catch (error) {
       if (!current(ticket) || listSequence.current !== request) return;
-      if (!deny(error)) { forget(); setLoadError(messageOf(error)); setLoading(false); }
+      if (!deny(error)) { setLoadError(messageOf(error)); setLoading(false); }
     } finally { if (current(ticket) && listSequence.current === request) setLoading(false); }
   }, [scope, useCases, session, current, deny, forget]);
   useHouseholdRefresh(() => reload(true));
@@ -93,8 +93,8 @@ export function useChildrenModel(onChanged?: () => void | Promise<void>) {
     if (scope) void reload(); else setLoading(false);
   }, [scope, reload, forget]);
   useEffect(() => {
-    const disconnect = () => { session.invalidate(); forget(); setLoading(false); };
-    const reconnect = () => { session.invalidate(); forget(); if (scope) void reload(); };
+    const disconnect = () => { setLoading(false); };
+    const reconnect = () => { if (scope) void reload(true); };
     window.addEventListener("offline", disconnect); window.addEventListener("online", reconnect);
     return () => { window.removeEventListener("offline", disconnect); window.removeEventListener("online", reconnect); };
   }, [session, forget, scope, reload]);
@@ -133,9 +133,10 @@ export function useChildrenModel(onChanged?: () => void | Promise<void>) {
       else await useCases.addChild.execute(input);
       if (!current(ticket)) return;
       clearForm(); show("مشخصات فرزند ذخیره شد."); window.dispatchEvent(new Event("children-changed"));
-      await Promise.resolve(changed.current?.()).catch(() => undefined);
+      pending.current = false; setBusy(false);
+      void Promise.resolve(changed.current?.()).catch(() => undefined);
       if (!current(ticket)) return;
-      await reload();
+      void reload(true);
     } catch (error) {
       if (!current(ticket)) return;
       if (!deny(error)) { setFormError(messageOf(error)); setLoadError(messageOf(error)); setConflict(isAppError(error) && (error.code === "CONFLICT" || error.status === 409)); }

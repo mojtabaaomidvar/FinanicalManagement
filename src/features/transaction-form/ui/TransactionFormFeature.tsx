@@ -5,7 +5,7 @@ import { transactionAccountChoices } from "../model/transactionAccounts";
 import { useTransferFeeQuote } from "../model/useTransferFeeQuote";
 import { useTransferTargets } from "../model/useTransferTargets";
 import { BankPaymentFields } from "./BankPaymentFields";
-import { SmsImportFeature } from "@/features/sms-import";
+import { TransactionEntryMethodPicker } from "./TransactionEntryMethod";
 import { Modal, Select, TextInput, JalaliDateInput, expressionInputCaret, normalizeExpressionInput } from "@/shared/ui";
 import { categoriesFor, categoryById, CUSTOM_CATEGORY_ICON } from "@/domain/category/category.catalog";
 import { isValidCategoryId } from "@/domain/transaction/transaction.rules";
@@ -27,8 +27,8 @@ const TYPE_TABS: { value: "expense" | "income" | "transfer"; label: string }[] =
     { value: "transfer", label: "انتقال" },
   ];
 
-export function TransactionFormFeature({ form: m, onImported, onSaved }: {
-  form: TxFormModel; onImported: () => void | Promise<void>; onSaved?: () => Promise<void>;
+export function TransactionFormFeature({ form: m, onSaved }: {
+  form: TxFormModel; onSaved?: () => Promise<void>;
 }) {
   const { accounts, txs, subcategories, customCategories, member, members, refreshData, useCases } = useApp();
   const [showAll, setShowAll] = useState(false);
@@ -36,7 +36,7 @@ export function TransactionFormFeature({ form: m, onImported, onSaved }: {
   const [newCatName, setNewCatName] = useState("");
   const [tagText, setTagText] = useState("");
   const [savingsReviewed, setSavingsReviewed] = useState(false);
-  const afterSave = async () => { await refreshData(); await onSaved?.(); };
+  const afterSave = async () => { await refreshData({ silent: true }); await onSaved?.(); };
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -48,7 +48,8 @@ export function TransactionFormFeature({ form: m, onImported, onSaved }: {
   const locked = m.busy || m.occurrencePending || m.savingsUnknown || m.savingsCommitted;
   const savingsWallet = m.savings?.wallet ? { ...m.savings.wallet, kind: "wallet" as const } : null;
   const amount = parseScheduledAmount(m.form.amount, m.entryCurrency);
-  const walletBalances = useWalletBalances(accounts, m.open);
+  const ordinaryEntry = !m.savings && !m.recurringOccurrence && !m.serviceExpense && m.photos.length === 0;
+  const walletBalances = useWalletBalances(accounts, m.open && m.entryMethod !== null);
   const ownerId = m.editing && !m.recurringOccurrence ? m.editing.memberId : member?.id ?? "";
   const sourceAccount = accounts.find(account => account.id === m.form.accountId)
     ?? (savingsWallet?.id === m.form.accountId ? savingsWallet : undefined);
@@ -63,6 +64,11 @@ export function TransactionFormFeature({ form: m, onImported, onSaved }: {
     m.editing?.id, walletBalances.currentBalances).filter(({ account, balance }) => m.form.type === "income" || account.kind !== "bank" || amount === null || compareMoney(balance, addMoney(amount, multiplyMoney(quote.rial, "0.1"))) >= 0);
   const destinations = transactionAccountChoices(accounts, txs, null, null, false, showAll, undefined, walletBalances.currentBalances)
     .filter(row => row.account.id !== m.form.accountId);
+  const unavailableBalanceOptions = (destination = false) => ordinaryEntry
+    ? accounts.filter(account => (destination ? account.id !== m.form.accountId : account.memberId === ownerId)
+      && walletBalances.rows.get(account.id)?.status !== "ready")
+      .map(account => ({ value: account.id, label: /* @copy-text transaction.deferred_balance_option */ `${account.title} · بررسی موجودی در همگام‌سازی` }))
+    : pendingWalletOptions(destination ? accounts.filter(account => account.id !== m.form.accountId) : accounts, walletBalances.rows, destination ? null : ownerId);
   const privateDestinations = familyTargets.filter(target => target.id !== m.form.accountId
     && !accounts.some(account => account.id === target.id)).map((target, index) => {
     const ownerName = members.find(person => person.id === target.memberId)?.name ?? "عضو خانواده";
@@ -105,7 +111,8 @@ export function TransactionFormFeature({ form: m, onImported, onSaved }: {
   useEffect(() => {
     if (m.receiptError && detailsRef.current) detailsRef.current.open = true;
   }, [m.receiptError]);
-  const accountAvailable = choices.some(row => row.account.id === m.form.accountId) || savingsWallet?.id === m.form.accountId;
+  const accountAvailable = choices.some(row => row.account.id === m.form.accountId) || savingsWallet?.id === m.form.accountId
+    || ordinaryEntry && accounts.some(account => account.id === m.form.accountId && account.memberId === ownerId);
   useEffect(() => {
     if (m.open && !locked && m.form.accountId && (walletBalances.summary.status === "ready" || walletBalances.rows.get(m.form.accountId)?.status === "ready") && !accountAvailable) m.setForm(previous => ({ ...previous, accountId: "" }));
   }, [m.open, locked, m.form.accountId, accountAvailable, walletBalances.rows, walletBalances.summary.status]);
@@ -147,9 +154,12 @@ export function TransactionFormFeature({ form: m, onImported, onSaved }: {
       : m.occurrencePending ? m.occurrenceAcknowledged ? "ذخیرهٔ رسیدها" : "تأیید سررسید"
         : m.editing ? "ذخیرهٔ تغییرات" : m.form.type === "expense" ? "ثبت هزینه"
           : m.form.type === "income" ? "ثبت درآمد" : "ثبت انتقال";
+  if (m.open && m.entryMethod === null && !m.editing && !m.recurringOccurrence && !m.savings) return <Modal open onClose={m.close} title="روش ثبت تراکنش">
+    <TransactionEntryMethodPicker choose={m.chooseEntryMethod} />
+  </Modal>;
   return <Modal open={m.open} onClose={m.close} padded={false} dragToClose fullscreenOnMobile={m.fullscreenOnMobile}
     ariaLabel="تراکنش" sheetClassName="tx-sheet tx-simple-sheet">
-    <form className="tx-simple" aria-busy={m.busy} onSubmit={event => { event.preventDefault(); void m.save(afterSave, accounts.filter(account => account.memberId === ownerId).length, savingsReviewed); }}>
+    <form className="tx-simple" aria-busy={m.busy} onSubmit={event => { event.preventDefault(); void m.save(afterSave, accounts.filter(account => account.memberId === ownerId).length, savingsReviewed, accounts); }}>
       <header className="tx-simple-head">
         <h2>{m.occurrencePending ? "تکمیل نوبت ثبت‌شده" : m.editing ? "ویرایش تراکنش" : "تراکنش جدید"}</h2>
         <button type="button" className="icon-btn" aria-label="بستن" disabled={m.busy} onClick={m.close}><svg><use href="#i-x" /></svg></button>
@@ -166,6 +176,12 @@ export function TransactionFormFeature({ form: m, onImported, onSaved }: {
         <p>تراکنش این نوبت ثبت شده؛ فقط تأیید سررسید باقی مانده است.</p><p>{m.occurrenceError}</p>
       </div> : null}
       <fieldset className="tx-simple-fields" disabled={locked}>
+        {m.entryMethod === "sms" ? <section className="tx-sms-entry" aria-label="ورود پیامک بانکی">
+          <label>متن پیامک بانکی<textarea aria-label="متن پیامک بانکی" rows={3} maxLength={32000} value={m.bankSms}
+            onChange={event => m.changeBankSms(event.target.value)} /></label>
+          <button type="button" className="btn-secondary" onClick={() => m.processBankSms(accounts)}>پردازش و تکمیل فیلدها</button>
+          {m.smsEntryNotice ? <p role="status">{m.smsEntryNotice}</p> : null}
+        </section> : null}
         <div className="tx-tabs" role="tablist" aria-label="نوع تراکنش">
           {TYPE_TABS.map(tab => <button key={tab.value} type="button" role="tab" aria-selected={m.form.type === tab.value}
             className={`tx-tab ${m.form.type === tab.value ? "on" : ""}`} disabled={m.serviceExpense || m.recurringOccurrence || Boolean(m.savings && !m.savings.wallet)}
@@ -189,12 +205,12 @@ export function TransactionFormFeature({ form: m, onImported, onSaved }: {
             </button> : null}
           </div>
           <Select aria-label={isTransfer ? "حساب مبدأ" : "حساب تراکنش"} value={m.form.accountId} onChange={accountId => m.setForm(previous => ({ ...previous, accountId }))}
-            options={[{ value: "", label: m.serviceExpense || m.recurringOccurrence ? "بدون حساب مشخص" : "انتخاب حساب…" }, ...savingsOptions, ...accountOptions(choices), ...pendingWalletOptions(accounts, walletBalances.rows, ownerId)]} />
+             options={[{ value: "", label: m.serviceExpense || m.recurringOccurrence ? "بدون حساب مشخص" : "انتخاب حساب…" }, ...savingsOptions, ...accountOptions(choices), ...unavailableBalanceOptions()]} />
           <WalletAccountStatus summary={walletBalances.summary} onRetry={walletBalances.refresh} />
           {!choices.length && walletBalances.summary.status === "ready" ? <p className="tx-simple-hint" role="status">حساب یا کیف‌پول قابل انتخابی نیست؛ مبلغ و موجودی یا فهرست همهٔ حساب‌ها را بررسی کنید.</p> : null}
           {isTransfer ? <label>به حساب<Select aria-label="حساب مقصد" value={m.form.toAccountId}
             onChange={toAccountId => m.setForm(previous => ({ ...previous, toAccountId }))}
-             options={[{ value: "", label: "انتخاب حساب مقصد…" }, ...savingsOptions.filter(item => item.value !== m.form.accountId), ...accountOptions(destinations), ...privateDestinations, ...pendingWalletOptions(accounts.filter(account => account.id !== m.form.accountId), walletBalances.rows, null)]} /></label> : null}
+              options={[{ value: "", label: "انتخاب حساب مقصد…" }, ...savingsOptions.filter(item => item.value !== m.form.accountId), ...accountOptions(destinations), ...privateDestinations, ...unavailableBalanceOptions(true)]} /></label> : null}
           {isTransfer && transferTargets.loading ? <p className="tx-simple-hint" role="status">در حال دریافت مقصدهای انتقال…</p> : null}
           {isTransfer && transferTargets.error ? <div role="status">
             <p className="field-error">دریافت مقصدهای انتقال انجام نشد.</p>
@@ -245,8 +261,6 @@ export function TransactionFormFeature({ form: m, onImported, onSaved }: {
             {m.serviceExpense ? <p className="tx-simple-hint">نوع، دسته و تاریخ هزینهٔ سرویس ثابت‌اند؛ رسید را از اسناد خانه ثبت کنید.</p> : null}
           </div>
         </details>
-        {!m.editing && !m.recurringOccurrence && !m.savings && !isTransfer ? <div className="tx-simple-sms"><SmsImportFeature variant="row"
-          onImported={async () => { await onImported(); m.close(); }} /></div> : null}
         <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={event => {
           void m.addPhotoFiles(Array.from(event.target.files ?? [])); event.target.value = "";
         }} />

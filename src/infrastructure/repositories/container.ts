@@ -3,7 +3,7 @@
 
 import { createSecureStorage } from "@/infrastructure/storage/secureStorage.adapter";
 import { BrowserOfflineCache } from "@/infrastructure/storage/offlineCache.adapter";
-import { RestClient } from "@/infrastructure/api/restClient";
+import { LocalFirstClient } from "@/infrastructure/api/localFirstClient";
 import { SessionRepository } from "./sessionRepository";
 import { SupabaseAuthRepository } from "./authRepository";
 import { SupabaseFamilyRepository } from "./familyRepository";
@@ -95,8 +95,8 @@ export function getContainer(): Promise<Container> {
       const tokenProvider = session;
       /* یک نمونهٔ واحد RestClient که به همهٔ مخازن تزریق می‌شود؛ توکن را از
          SessionRepository (به‌عنوان TokenProvider) به‌صورت خودکار در هدر می‌گذارد. */
-      const client = new RestClient(tokenProvider);
       const shoppingOffline = createShoppingOffline(storage);
+      const client = new LocalFirstClient(tokenProvider, shoppingOffline);
       return {
         watchHouseholdChanges: refresh => watchHouseholdChanges(client, refresh),
         storage,

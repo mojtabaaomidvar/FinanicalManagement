@@ -26,6 +26,7 @@ export function PetsPage({ onChanged, onOpenTasks }: {
         {model.visible.length ? <div className="pets-list">{model.visible.map((pet) => <Card key={pet.id}><div className="pets-row" id={`pet-${pet.id}`}>
           <button type="button" className="pets-details" aria-label={`جزئیات ${pet.name}`} disabled={busy || model.detailLoading || model.loading} onClick={() => model.openDetail(pet.id)}>
             <b>{pet.name}</b><span>{[pet.species, pet.breed].filter(Boolean).join(" · ")}</span><span>تولد: {displayDate(pet.birthDate)}</span><span className="pets-open">کارهای مراقبتی</span></button>
+          {pet.canEdit ? <button type="button" className="btn-secondary" disabled={busy} onClick={() => model.openProfile(pet)}>ویرایش مشخصات حیوان</button> : null}
         </div></Card>)}</div> : !model.loading && !model.loadError ? <Card><p className="modal-sub">{model.pets.length ? "حیوانی با این جست‌وجو پیدا نشد." : "هنوز حیوانی ثبت نشده است. اگر حیوان خانگی ندارید، این بخش می‌تواند خالی بماند."}</p></Card> : null}
       </>}
     </div>

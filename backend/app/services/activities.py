@@ -201,7 +201,7 @@ def get(db: Session, actor: Member, activity_id: uuid.UUID) -> ActivityOut:
     return _one_out(db, actor, _get(db, actor, activity_id))
 
 
-def create(db: Session, actor: Member, body: ActivityWrite) -> ActivityOut:
+def create(db: Session, actor: Member, body: ActivityWrite, *, entity_id: uuid.UUID | None = None) -> ActivityOut:
     require_active(actor)
     values = _values(db, actor, body)
     db.scalar(select(Family).where(Family.id == actor.family_id).with_for_update())
@@ -216,7 +216,7 @@ def create(db: Session, actor: Member, body: ActivityWrite) -> ActivityOut:
     if count >= _MAX_ACTIVITIES:
         raise AppError("LIMIT_REACHED", "تعداد برنامه‌های خانواده به سقف رسیده است.", 409)
     row = FamilyEvent(
-        id=uuid.uuid4(),
+        id=entity_id or uuid.uuid4(),
         family_id=actor.family_id,
         member_id=actor.id,
         kind="activity",

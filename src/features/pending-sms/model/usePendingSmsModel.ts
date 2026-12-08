@@ -5,7 +5,7 @@ import type { PaymentMethod, Transaction, TransferFeeMethod } from "@/domain/tra
 import type { UseCases } from "@/application/useCases";
 import { smsDraftDefaults } from "@/domain/sms/sms.rules";
 import { formatAmount, liveFormatJalaliDate } from "@/shared/lib/format";
-import { toDisplay } from "@/shared/lib/currency";
+import { toInputAmount } from "@/shared/lib/currency";
 import { addMoney, convertMoney, moneyFits, multiplyMoney } from "@/shared/lib/money";
 import { parseScheduledAmount } from "@/domain/transaction/recurring.rules";
 import { toEn } from "@/shared/lib/digits";
@@ -78,8 +78,8 @@ export function usePendingSmsModel(
     const baseAmount = original?.amount ?? parseScheduledAmount(d.amount, "تومان");
     const draftAmount = draft ? parseScheduledAmount(draft.amount, draft.currency) : null;
     setAmount(draft ? draftAmount !== null
-      ? formatExpressionValue(toDisplay(draftAmount, currency)) : draft.amount
-      : baseAmount ? formatExpressionValue(toDisplay(baseAmount, currency)) : "");
+      ? formatExpressionValue(toInputAmount(draftAmount, currency)) : draft.amount
+      : baseAmount ? formatExpressionValue(toInputAmount(baseAmount, currency)) : "");
     setAmountNeedsReview(d.amountNeedsReview);
     setDate(original ? formatISO(isoToJalali(original.date)) : draft?.date ?? (d.jalaliDate ? formatISO(d.jalaliDate) : ""));
     setTime(original?.time ?? draft?.time ?? d.time ?? "");

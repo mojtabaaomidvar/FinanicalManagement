@@ -83,7 +83,7 @@ export function InventoryPage() {
       // A saved command must not be repeated just because refreshing failed.
       done();
       if (message !== null && !offline) show(message);
-      await refreshData();
+      void refreshData({ silent: true }).catch(() => undefined);
     } catch (cause) {
       if (current() && !saved) {
         const message = (cause as Error).message || "ذخیرهٔ تغییر ناموفق بود؛ دوباره تلاش کنید.";

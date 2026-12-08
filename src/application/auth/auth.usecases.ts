@@ -148,11 +148,10 @@ export class RestoreSessionUseCase {
         if (!scope) return null;
         return {
           offline: true,
-          family: { id: scope.familyId, name: scope.familyName, code: "", budget: 0, currency: "تومان", dark: false },
+          family: { ...stored.family, id: scope.familyId, name: scope.familyName, code: "", budget: 0 },
           member: {
-            id: scope.memberId, familyId: scope.familyId, name: "کاربر آفلاین", role: "member",
-            phone: null, createdAt: "", gender: null, birthDate: null, avatarUrl: null,
-            status: "active", membershipState: null, theme: "auto", relation: "", currency: "تومان",
+            ...stored.member,
+            id: scope.memberId, familyId: scope.familyId,
           },
           members: [],
         };

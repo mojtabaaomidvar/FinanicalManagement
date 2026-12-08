@@ -416,6 +416,9 @@ class EventOut(BaseModel):
 
 
 class TransactionWrite(BaseModel):
+    bank_sms: str | None = Field(default=None, min_length=1, max_length=32000)
+    sms_id: str | None = None
+    entry_label: str | None = Field(default=None, max_length=30)
     payment_method: str | None = None
     """ورودی افزودن/ویرایش تراکنش (هزینه/درآمد/انتقال)."""
 

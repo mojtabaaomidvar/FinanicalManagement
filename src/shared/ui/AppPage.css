@@ -64,9 +64,9 @@ body:has(.application-shell) { overflow: hidden; }
 .application-shell.keyboard-open .page-scroll { scroll-padding-block-end: var(--sp-4); }
 .application-shell[data-navigation-hidden="true"] .page-visit[data-route="settings"] .page-scroll { padding-block-end: calc(var(--sp-4) + var(--safe-bottom)); scroll-padding-block-end: var(--sp-4); }
 body:has(.application-shell) :is(.modal-overlay, .dp-overlay) {
-  top: var(--app-viewport-top, 0px);
+  top: var(--app-visible-top, 0px);
   bottom: auto;
-  height: var(--app-viewport-height, 100dvh);
+  height: var(--app-visible-height, 100dvh);
 }
 /* شیت از فضای داخل overlay پیروی می‌کند؛ حداقل قد قدیمی نباید کیبورد را بپوشاند. */
 body:has(.application-shell) .modal-sheet { min-block-size: 0; max-height: 100%; max-block-size: 100%; }

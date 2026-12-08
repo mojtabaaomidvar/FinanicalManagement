@@ -33,7 +33,7 @@ self.addEventListener("sync", ((event: ShoppingSyncEvent) => {
     const engine = createShoppingOffline(storage);
     try {
       if (!await engine.loadScope()) return;
-      const state = await engine.sync();
+      const state = await engine.sync({ respectBackoff: true });
       const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       for (const client of clients) client.postMessage({ type: "SHOPPING_OFFLINE_CHANGED" });
       // Reject transient delivery failures so the browser keeps its retry schedule.

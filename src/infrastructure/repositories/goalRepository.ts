@@ -25,12 +25,12 @@ const path = (id: string) => `/goals/${encodeURIComponent(id)}`;
 export class RestGoalRepository implements GoalRepository {
   constructor(private readonly client: RestClient, private readonly tokenProvider: TokenProvider) {}
   private async options(): Promise<ReqOpts> {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    if (!this.client.localFirst && typeof navigator !== "undefined" && navigator.onLine === false) {
       throw new AppError("NETWORK", "اهداف و آرزوهای شخصی به اتصال اینترنت نیاز دارند.");
     }
     const bearer = await this.tokenProvider.getToken();
     if (!bearer) throw new AppError("SESSION_EXPIRED", "نشست تغییر کرده است؛ صفحه را دوباره باز کنید.");
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    if (!this.client.localFirst && typeof navigator !== "undefined" && navigator.onLine === false) {
       throw new AppError("NETWORK", "اهداف و آرزوهای شخصی به اتصال اینترنت نیاز دارند.");
     }
     return { bearer, cache: "no-store" };

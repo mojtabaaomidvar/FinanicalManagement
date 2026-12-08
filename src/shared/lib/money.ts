@@ -125,9 +125,32 @@ export function convertMoney(toman: Money, currency: CurrencyCode | string): Mon
   return currency === "ریال" ? multiplyMoney(toman, "10") : normalizeMoney(toman);
 }
 
-export function formatMoney(toman: Money, currency: CurrencyCode | string): string {
-  const [integer, fraction] = convertMoney(toman, currency).split(".");
+/** Presentation only. Symmetric nearest integer; ties go away from zero. */
+export function roundMoney(value: Money): Money {
+  const { coefficient, scale } = parts(value);
+  const divisor = 10n ** BigInt(scale);
+  const absolute = coefficient < 0n ? -coefficient : coefficient;
+  const rounded = absolute / divisor + (absolute % divisor * 2n >= divisor ? 1n : 0n);
+  return decimal(coefficient < 0n ? -rounded : rounded, 0);
+}
+
+/** Formatting an already converted value, without changing its precision. */
+export function formatDecimal(value: Money): string {
+  const [integer, fraction] = normalizeMoney(value).split(".");
   return toFa(integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (fraction ? "." + fraction : ""));
+}
+
+/** Draft/edit hydration must preserve every stored decimal, including sub-toman. */
+export function formatMoneyInput(toman: Money, currency: CurrencyCode | string): string {
+  return formatDecimal(convertMoney(toman, currency));
+}
+
+export function displayMoney(toman: Money, currency: CurrencyCode | string): Money {
+  return currency === "ریال" ? convertMoney(toman, currency) : roundMoney(toman);
+}
+
+export function formatMoney(toman: Money, currency: CurrencyCode | string): string {
+  return formatDecimal(displayMoney(toman, currency));
 }
 
 export function parseMoneyInput(raw: string, currency: CurrencyCode | string): Money | null {

@@ -43,29 +43,6 @@ export function HouseholdAssistant({ model, offline, lists, members, onShopping,
       target?.focus({ preventScroll: true });
     }
   }, [model.open, inputId]);
-  useEffect(() => {
-    if (!model.open) return;
-    const viewport = window.visualViewport;
-    let frame = 0;
-    const revealField = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        if (viewport && Math.abs(viewport.scale - 1) >= 0.01) return;
-        const field = document.activeElement;
-        if (!(field instanceof HTMLElement) || !dialogRef.current?.contains(field)
-            || !field.matches("textarea, input, select")) return;
-        field.scrollIntoView({ block: "nearest", inline: "nearest" });
-      });
-    };
-    revealField();
-    viewport?.addEventListener("resize", revealField);
-    window.addEventListener("resize", revealField);
-    return () => {
-      cancelAnimationFrame(frame);
-      viewport?.removeEventListener("resize", revealField);
-      window.removeEventListener("resize", revealField);
-    };
-  }, [model.open]);
   useEffect(() => { setSelected(""); setOption(null); setRefreshError(false); }, [model.result?.report_id]);
   const ready = model.capabilities?.status === "ready" && model.capabilities.protocol_version === 2;
   const locked = model.restoring || model.actionBusy || !!model.pendingAction;

@@ -21,6 +21,7 @@ CONTRACT = "decimal-v1"
     ("/api/v1/sms/id/record", "POST"), ("/api/v1/vehicles/id/services", "POST"),
     ("/api/v1/equipment/id/services/", "POST"), ("/api/v1/vehicles/id", "DELETE"),
     ("/api/v1/equipment/id", "DELETE"),
+    ("/api/v1/household/mutations", "POST"),
 ])
 @pytest.mark.parametrize("contract", [None, "numeric-v0", "decimal-v1, numeric-v0"])
 def test_gate_rejects_incompatible_calls_without_executing_handler(path, method, contract):
@@ -54,6 +55,7 @@ def test_gate_rejects_incompatible_calls_without_executing_handler(path, method,
     ("/api/v1/sms/bridge-ingest", "POST"), ("/api/v1/inventory", "PATCH"),
     ("/api/v1/shopping/offline", "GET"),
     ("/api/v1/shopping/offline/mutations", "POST"),
+    ("/api/v1/household/mutations", "POST"),
     ("/api/v1/accounts-extra", "POST"), ("/api/v1/vehicles/id", "PATCH"),
 ])
 def test_current_and_nonfinancial_calls_reach_existing_handler(path, method):
@@ -61,7 +63,7 @@ def test_current_and_nonfinancial_calls_reach_existing_handler(path, method):
         return JSONResponse({"amount": "0.01"})
     app = Starlette(routes=[Route(path, handler, methods=[method])])
     app.add_middleware(FinancialContractMiddleware)
-    headers = {HEADER: CONTRACT} if path in ("/api/v1/accounts", "/api/v1/transactions") else {}
+    headers = {HEADER: CONTRACT} if path in ("/api/v1/accounts", "/api/v1/transactions", "/api/v1/household/mutations") else {}
     with TestClient(app) as client:
         assert client.request(method, path, headers=headers).json() == {"amount": "0.01"}
 

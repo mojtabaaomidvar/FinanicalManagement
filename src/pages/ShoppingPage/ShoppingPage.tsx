@@ -47,7 +47,7 @@ import {
 } from "@/domain/shopping/shopping.rules";
 import { toFa } from "@/shared/lib/digits";
 import { formatAmount } from "@/shared/lib/format";
-import { toDisplay } from "@/shared/lib/currency";
+import { toDisplay, toInputAmount } from "@/shared/lib/currency";
 import { parseShoppingPrice } from "@/domain/shopping/shopping.rules";
 import { useQuickAddRequest, type QuickAddPageProps } from "@/shared/lib/useQuickAddRequest";
 
@@ -155,7 +155,7 @@ export function ShoppingPage({ quickAddId, onQuickAddConsumed }: QuickAddPagePro
         setActiveId(created.id);
         createdId = created.id;
       }
-      await refreshData();
+      void refreshData({ silent: true }).catch(() => undefined);
       setListOpen(false);
       if (continueToItem && createdId) {
         setContinueToItem(false); setEntryCurrency(cur); setItemEditing(null);
@@ -181,7 +181,7 @@ export function ShoppingPage({ quickAddId, onQuickAddConsumed }: QuickAddPagePro
     try {
       await useCases.deleteShoppingList.execute(list.id);
       setActiveId("");
-      await refreshData();
+      void refreshData({ silent: true }).catch(() => undefined);
       showChange("لیست حذف شد");
     } catch (e) {
       show((e as Error).message || "حذف ناموفق بود");
@@ -200,7 +200,7 @@ export function ShoppingPage({ quickAddId, onQuickAddConsumed }: QuickAddPagePro
     try {
       await useCases.addShoppingItem.execute(active.id, { title });
       setQuick("");
-      await refreshData();
+      void refreshData({ silent: true }).catch(() => undefined);
       if (offline) showChange("به لیست اضافه شد");
     } catch (e) {
       show((e as Error).message || "افزودن ناموفق بود");
@@ -220,7 +220,7 @@ export function ShoppingPage({ quickAddId, onQuickAddConsumed }: QuickAddPagePro
       price:
         offline || item.price === null
           ? ""
-          : formatAmount(toDisplay(item.price, cur)),
+          : formatAmount(toInputAmount(item.price, cur)),
       note: item.note ?? "",
       inventoryItemId: item.inventoryItemId ?? "",
     });
@@ -278,7 +278,7 @@ export function ShoppingPage({ quickAddId, onQuickAddConsumed }: QuickAddPagePro
         await useCases.addShoppingItem.execute(active.id, input);
         setQuick("");
       }
-      await refreshData();
+      void refreshData({ silent: true }).catch(() => undefined);
       setItemOpen(false);
       showChange(itemEditing ? "قلم به‌روز شد" : "به لیست اضافه شد");
     } catch (e) {
@@ -293,7 +293,7 @@ export function ShoppingPage({ quickAddId, onQuickAddConsumed }: QuickAddPagePro
     setBusy(true);
     try {
       await useCases.checkShoppingItem.execute(item.id, !item.checked);
-      await refreshData();
+      void refreshData({ silent: true }).catch(() => undefined);
     } catch (e) {
       show((e as Error).message || "تغییر ناموفق بود");
     } finally {
@@ -306,7 +306,7 @@ export function ShoppingPage({ quickAddId, onQuickAddConsumed }: QuickAddPagePro
     setBusy(true);
     try {
       await useCases.deleteShoppingItem.execute(item.id);
-      await refreshData();
+      void refreshData({ silent: true }).catch(() => undefined);
     } catch (e) {
       show((e as Error).message || "حذف ناموفق بود");
     } finally {

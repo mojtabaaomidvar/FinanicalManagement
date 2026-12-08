@@ -8,7 +8,7 @@ import type {
 } from "@/domain/category/subcategory.types";
 import type { RestClient } from "@/infrastructure/api/restClient";
 
-interface SubcategoryRow {
+export interface SubcategoryRow {
   id: string;
   family_id: string;
   category: string;
@@ -16,7 +16,7 @@ interface SubcategoryRow {
   created_at: string;
 }
 
-function mapSubcategory(r: SubcategoryRow): Subcategory {
+export function mapSubcategory(r: SubcategoryRow): Subcategory {
   return {
     id: r.id,
     familyId: r.family_id,

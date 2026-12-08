@@ -9,12 +9,12 @@ import { AppPage, PageNavigationContext } from "@/shared/ui/AppPage";
 import { WalletBalanceDisplay } from "./WalletBalanceDisplay";
 
 function WalletTransactionContent({ account, useCases }: { account: Account; useCases: UseCases }) {
-  const { members, member, cur, subcategories, refreshData } = useApp();
+  const { members, member, cur, subcategories } = useApp();
   const { show } = useToast();
   const form = useTxFormModel(useCases, members, member?.id ?? "", show, cur, subcategories);
   return <>
     <TransactionListFeature form={form} fixedAccountId={account.id} />
-    <TransactionFormFeature form={form} onImported={refreshData} />
+    <TransactionFormFeature form={form} />
   </>;
 }
 

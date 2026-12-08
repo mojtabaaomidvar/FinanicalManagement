@@ -49,6 +49,7 @@ export interface Family {
 }
 
 export interface Member {
+  syncVersion?: string;
   id: string;
   familyId: string;
   name: string;
@@ -99,6 +100,7 @@ export interface JoinRequest {
 export type JoinRequestVia = "link" | "code";
 
 export interface ProfileInput {
+  syncVersion?: string;
   name: string;
   gender: "male" | "female" | null;
   /** "YYYY-MM-DD" میلادی */

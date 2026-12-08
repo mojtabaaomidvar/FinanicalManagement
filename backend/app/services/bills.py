@@ -147,9 +147,9 @@ def list_for_family(db: Session, actor: Member) -> list[BillOut]:
 
 
 # ── نوشتن ────────────────────────────────────────────────────
-def create(db: Session, actor: Member, req: BillWrite) -> BillOut:
+def create(db: Session, actor: Member, req: BillWrite, *, entity_id: uuid.UUID | None = None) -> BillOut:
     values = _prepare(req)
-    row = Bill(family_id=actor.family_id, created_by=actor.id, **values)
+    row = Bill(id=entity_id or uuid.uuid4(), family_id=actor.family_id, created_by=actor.id, **values)
     db.add(row)
     db.commit()
     db.refresh(row)

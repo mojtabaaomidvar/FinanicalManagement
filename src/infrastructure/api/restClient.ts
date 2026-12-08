@@ -286,6 +286,10 @@ async function parseResponse<T>(res: Response): Promise<T> {
 }
 
 export interface ReqOpts {
+  /** A multi-step receipt or protected operation must retain direct server confirmation. */
+  serverConfirmation?: boolean;
+  /** Opaque editable DTO version captured when a form was opened. Never sent as HTTP options. */
+  expectedResource?: Record<string, unknown>;
   /** override توکن؛ نبود این کلید = گرفتن خودکار از TokenProvider، مقدار null = بدون هدر Authorization. */
   bearer?: string | null;
   /** مهلت سفارشی (میلی‌ثانیه) — مثلاً برای آپلود تصویر بزرگ‌تر از پیش‌فرض. */
@@ -321,6 +325,7 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 /** کلاینت REST که همهٔ مخازن از آن استفاده می‌کنند. یک نمونه در container ساخته می‌شود. */
 export class RestClient {
+  readonly localFirst: boolean = false;
   constructor(private readonly tokenProvider: TokenProvider) {}
 
   async changes(signal: AbortSignal): Promise<Response> {

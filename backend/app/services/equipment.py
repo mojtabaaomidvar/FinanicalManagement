@@ -164,7 +164,7 @@ def list_equipment(db: Session, actor: Member) -> list[EquipmentOut]:
     return [_out(row, actor, document_ids) for row in rows]
 
 
-def create(db: Session, actor: Member, body: EquipmentWrite) -> EquipmentOut:
+def create(db: Session, actor: Member, body: EquipmentWrite, *, entity_id: uuid.UUID | None = None) -> EquipmentOut:
     values = _values(db, actor, body)
     db.scalar(select(Family).where(Family.id == actor.family_id).with_for_update())
     count = db.scalar(
@@ -172,7 +172,7 @@ def create(db: Session, actor: Member, body: EquipmentWrite) -> EquipmentOut:
     )
     if count >= _MAX_EQUIPMENT:
         raise AppError("LIMIT_REACHED", "تعداد وسایل خانه به سقف رسیده است.", 409)
-    row = Equipment(family_id=actor.family_id, created_by=actor.id, **values)
+    row = Equipment(id=entity_id or uuid.uuid4(), family_id=actor.family_id, created_by=actor.id, **values)
     db.add(row)
     _commit_links(db)
     db.refresh(row)

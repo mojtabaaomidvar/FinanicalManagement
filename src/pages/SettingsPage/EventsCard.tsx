@@ -38,8 +38,8 @@ export function EventsCard() {
       setTitle("");
       setDate("");
       setNote("");
-      show("رویداد ثبت شد");
-      await refreshData();
+      show("رویداد روی این دستگاه ذخیره شد؛ همگام‌سازی در پس‌زمینه ادامه دارد.");
+      void refreshData({ silent: true }).catch(() => undefined);
     } catch (e) {
       show((e as Error).message || "خطا در ثبت رویداد");
     } finally {
@@ -51,8 +51,8 @@ export function EventsCard() {
     if (!confirm(`رویداد «${eventTitle}» حذف شود؟`)) return;
     try {
       await useCases!.deleteEvent.execute(id);
-      show("حذف شد");
-      await refreshData();
+      show("حذف رویداد روی این دستگاه ثبت شد؛ نتیجهٔ سرور در همگام‌سازی مشخص می‌شود.");
+      void refreshData({ silent: true }).catch(() => undefined);
     } catch (e) {
       const msg = (e as Error).message || "خطا در حذف";
       if (/یافت نشد/.test(msg)) {

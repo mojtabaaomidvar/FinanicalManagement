@@ -46,7 +46,7 @@ import {
   today,
 } from "@/shared/lib/jalali";
 import { toFa } from "@/shared/lib/digits";
-import { toDisplay } from "@/shared/lib/currency";
+import { toDisplay, toInputAmount } from "@/shared/lib/currency";
 
 interface FormState {
   kind: BillKind;
@@ -217,7 +217,7 @@ export function BillsPage() {
     setForm({
       kind: bill.kind,
       title: bill.title,
-      amount: formatExpressionValue(toDisplay(bill.amount, cur)),
+      amount: formatExpressionValue(toInputAmount(bill.amount, cur)),
       due: formatISO(isoToJalali(bill.dueDate)),
       billNo: bill.billNo ?? "",
       paymentNo: bill.paymentNo ?? "",
@@ -256,6 +256,7 @@ export function BillsPage() {
     }
 
     const input = {
+      syncVersion: editing?.syncVersion,
       kind: form.kind,
       title,
       amount,
@@ -275,8 +276,9 @@ export function BillsPage() {
       if (!current()) return;
       saved = true;
       setOpen(false);
-      setNotice(editing ? "قبض به‌روز شد" : "قبض ثبت شد");
-      await refreshData();
+      setNotice("قبض روی این دستگاه ذخیره شد؛ همگام‌سازی در پس‌زمینه ادامه دارد.");
+      finish(current);
+      void refreshData().catch(() => { if (current()) setNotice("دادهٔ محلی قبض حفظ شد؛ دریافت اطلاعات تازه انجام نشد."); });
     } catch (e) {
       if (current()) {
         if (saved) setNotice("قبض ذخیره شد؛ اطلاعات صفحه تازه نشد. دوباره دریافت کنید");
@@ -294,11 +296,12 @@ export function BillsPage() {
     const current = currentRequest();
     let deleted = false;
     try {
-      await useCases.deleteBill.execute(bill.id);
+      await useCases.deleteBill.execute(bill.id, bill.syncVersion);
       if (!current()) return;
       deleted = true;
-      setNotice("قبض حذف شد");
-      await refreshData();
+      setNotice("حذف قبض روی این دستگاه ثبت شد؛ نتیجهٔ سرور در همگام‌سازی مشخص می‌شود.");
+      finish(current);
+      void refreshData().catch(() => undefined);
     } catch (e) {
       if (current()) setNotice(deleted ? "قبض حذف شد؛ اطلاعات صفحه تازه نشد. دوباره دریافت کنید" : (e as Error).message || "حذف ناموفق بود");
     } finally {

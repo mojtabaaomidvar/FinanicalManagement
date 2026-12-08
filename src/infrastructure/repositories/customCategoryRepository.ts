@@ -8,7 +8,7 @@ import type {
 } from "@/domain/category/custom-category.types";
 import type { RestClient } from "@/infrastructure/api/restClient";
 
-interface CustomCategoryRow {
+export interface CustomCategoryRow {
   id: string;
   family_id: string;
   type: "expense" | "income";
@@ -16,7 +16,7 @@ interface CustomCategoryRow {
   created_at: string;
 }
 
-function mapCustomCategory(r: CustomCategoryRow): CustomCategory {
+export function mapCustomCategory(r: CustomCategoryRow): CustomCategory {
   return {
     id: r.id,
     familyId: r.family_id,

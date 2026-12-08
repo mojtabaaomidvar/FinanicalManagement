@@ -1,0 +1,4 @@
+.background-changes-trigger { position: fixed; z-index: 42; inset-inline-end: max(var(--page-gutter), env(safe-area-inset-right)); bottom: calc(var(--navigation-clearance) + var(--sp-2)); max-inline-size: calc(100% - var(--sp-8)); box-shadow: var(--shadow-md); }
+.keyboard-open .background-changes-trigger, body:has(.modal-overlay, .dp-overlay) .background-changes-trigger { display: none; }
+.background-change-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.shopping-sync-issues li { overflow-wrap: anywhere; }

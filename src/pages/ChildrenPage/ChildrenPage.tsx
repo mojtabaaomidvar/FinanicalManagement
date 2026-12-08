@@ -27,6 +27,7 @@ export function ChildrenPage({ onChanged, navigate }: {
         {model.visible.length ? <div className="children-list">{model.visible.map((child) => <Card key={child.id}><div className="children-row" id={`child-${child.id}`}>
           <button type="button" className="children-details" aria-label={`جزئیات ${child.name}`} disabled={busy || model.detailLoading} onClick={() => void model.openDetail(child.id)}>
             <b>{child.name}</b><span>{childAgeLabel(child)} · {childStatusLabel(child)}</span><span>تولد: {displayDate(child.birthDate)}</span><span className="children-open">کارها و برنامه‌ها</span></button>
+          {child.canEdit ? <button type="button" className="btn-secondary" disabled={busy} onClick={() => model.openItem(child)}>ویرایش مشخصات فرزند</button> : null}
         </div></Card>)}</div> : !model.loading && !model.loadError ? <Card><p className="modal-sub">{model.children.length ? "فرزندی با این نام پیدا نشد." : "هنوز فرزندی ثبت نشده است."}</p></Card> : null}
       </>}
     </div>

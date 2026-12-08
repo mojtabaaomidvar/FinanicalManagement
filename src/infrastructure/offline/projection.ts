@@ -4,12 +4,16 @@ import type {
   OfflineSnapshot,
   QueuedOfflineMutation,
 } from "../../domain/shopping/offline.types";
+import { RESOURCE_DEFINITIONS, projectResource, sanitizeResource, sanitizeReferences, type ResourceName, type ResourceSnapshots } from "../../domain/shopping/resourceSync";
 
 /** Select fields explicitly: a future API extension cannot leak into the cache. */
 export function sanitizeSnapshot(source: OfflineSnapshot): OfflineSnapshot {
   const prefs = source.task_notification_prefs;
   const lead = prefs?.lead_days;
   return {
+    references: sanitizeReferences(source.references),
+    resources: Object.fromEntries(Object.keys(RESOURCE_DEFINITIONS).filter(key => source.resources && key in source.resources)
+      .map(key => [key, sanitizeResource(key as ResourceName, source.resources![key as ResourceName])])) as ResourceSnapshots,
     lists: source.lists.map((list) => ({
       id: list.id, title: list.title, revision: list.revision,
       created_at: list.created_at,
@@ -65,12 +69,21 @@ export function projectSnapshot(
   base: OfflineSnapshot, queue: QueuedOfflineMutation[], actorId?: string,
 ): OfflineSnapshot {
   const view = sanitizeSnapshot(base);
+  const blocked = new Set<string>();
+  const blockedOperations = new Set<string>();
   for (const entry of queue) {
     // A conflict exposes server truth; later dependent writes remain in the outbox.
-    if (entry.status !== "pending") break;
+    if (entry.status !== "pending" || blocked.has(entry.operation.entity_id)
+      || entry.dependsOn?.some(id => blockedOperations.has(id))) {
+      blocked.add(entry.operation.entity_id); blockedOperations.add(entry.operation.operation_id); continue;
+    }
     const op = entry.operation;
     const id = op.entity_id;
     switch (op.kind) {
+      case "resource.write":
+        view.resources ??= {};
+        view.resources[op.payload.resource] = projectResource(op.payload.resource, view.resources[op.payload.resource], id, op.payload);
+        break;
       case "list.create":
         view.lists.unshift({
           id, title: op.payload.title, revision: 1, created_at: entry.createdAt,
@@ -199,5 +212,8 @@ export function projectSnapshot(
   view.inventory.sort((a: OfflineInventoryItem, b: OfflineInventoryItem) => {
     return a.title.localeCompare(b.title, "fa");
   });
+  const profile = Array.isArray(view.resources?.profiles) ? view.resources.profiles.find(row => row.id === actorId) : null;
+  if (profile && Array.isArray(view.references?.members)) view.references.members = view.references.members.map(row => row.id === actorId ? { ...row,
+    name: profile.name, gender: profile.gender, birth_date: profile.birth_date, avatar_url: profile.avatar_url } : row);
   return view;
 }

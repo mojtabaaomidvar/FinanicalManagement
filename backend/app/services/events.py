@@ -78,7 +78,7 @@ def _this_year_occurrence(birth: _date, today: _date) -> _date:
     return next_birthday_occurrence(birth, today)
 
 
-def add_event(db: Session, actor: Member, req: EventCreate) -> FamilyEvent:
+def add_event(db: Session, actor: Member, req: EventCreate, *, entity_id: uuid.UUID | None = None) -> FamilyEvent:
     title = (req.title or "").strip()
     if not title or len(title) > 60:
         raise AppError("INVALID_EVENT", "عنوان رویداد باید ۱ تا ۶۰ کاراکتر باشد.", 422)
@@ -135,6 +135,7 @@ def add_event(db: Session, actor: Member, req: EventCreate) -> FamilyEvent:
         raise AppError("EVENT_DUPLICATE", "این رویداد قبلاً ثبت شده است.", 409)
 
     row = FamilyEvent(
+        id=entity_id or uuid.uuid4(),
         family_id=actor.family_id,
         member_id=member_id,
         for_member_id=for_member_id,

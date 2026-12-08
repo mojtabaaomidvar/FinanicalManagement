@@ -78,7 +78,7 @@ def _valid_name(name: str | None) -> str:
 
 # ── زیردسته‌ها ───────────────────────────────────────────────
 def add_subcategory(
-    db: Session, family_id: uuid.UUID, req: SubcategoryCreate
+    db: Session, family_id: uuid.UUID, req: SubcategoryCreate, *, commit: bool = True
 ) -> Subcategory:
     """افزودن زیردسته؛ idempotent روی یکتایی (family, category, name)."""
     category = (req.category or "").strip()
@@ -90,7 +90,10 @@ def add_subcategory(
         .values(family_id=family_id, category=category, name=name)
         .on_conflict_do_nothing(index_elements=["family_id", "category", "name"])
     )
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return db.execute(
         select(Subcategory).where(
             Subcategory.family_id == family_id,

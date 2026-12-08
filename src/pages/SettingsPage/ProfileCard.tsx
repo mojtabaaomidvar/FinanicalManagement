@@ -33,14 +33,26 @@ export function ProfileCard() {
   const [savingRelation, setSavingRelation] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const profileVersion = useRef<string | undefined>();
+  const draft = useRef({ scope: "", dirty: false, version: 0 });
+  function changeDraft<T>(set: (value: T) => void, value: T) {
+    draft.current.dirty = true;
+    draft.current.version += 1;
+    set(value);
+  }
 
   useEffect(() => {
     if (!member) return;
+    const scope = `${member.familyId}:${member.id}`;
+    setRelation(member.relation === "خودم" ? "" : (member.relation ?? ""));
+    if (draft.current.scope === scope && draft.current.dirty) return;
+    draft.current.scope = scope;
+    draft.current.dirty = false;
     setName(member.name);
     setGender(member.gender ?? "");
     setBirthDate(member.birthDate ? formatISO(isoToJalali(member.birthDate)) : "");
     setAvatarUrl(member.avatarUrl);
-    setRelation(member.relation === "خودم" ? "" : (member.relation ?? ""));
+    profileVersion.current = member.syncVersion;
   }, [member]);
 
   /** نسبت جدا از بقیه‌ی پروفایل ذخیره می‌شود چون RPC و مجوز جداگانه دارد
@@ -73,22 +85,24 @@ export function ProfileCard() {
       return;
     }
     setBusy(true);
+    const scope = `${member.familyId}:${member.id}`, version = draft.current.version;
     try {
       const updated = await useCases.updateOwnProfile.execute({
+        syncVersion: profileVersion.current,
         name: name.trim(),
         gender: gender ? (gender as "male" | "female") : null,
         birthDate: birth ? jalaliToIso(birth) : null,
         avatarUrl: overrides?.avatarUrl ?? avatarUrl ?? null,
       });
+      if (draft.current.scope !== scope) return;
+      profileVersion.current = updated.syncVersion;
+      if (draft.current.version === version) draft.current.dirty = false;
       updateMember(updated);
       if (overrides?.avatarUrl) setAvatarUrl(overrides.avatarUrl);
 
       /* refreshData همگام‌سازی تولد و دریافت رویدادهای جدید را انجام می‌دهد. */
-      try {
-        await refreshData();
-      } catch { /* The saved profile stays successful while silent refresh retries. */ }
-
-      show("پروفایل ذخیره شد");
+      void refreshData({ silent: true }).catch(() => undefined);
+      show("پروفایل روی این دستگاه ذخیره شد؛ همگام‌سازی در پس‌زمینه ادامه دارد.");
     } catch (e) {
       show((e as Error).message || "خطا در ذخیره پروفایل");
     } finally {
@@ -158,14 +172,14 @@ export function ProfileCard() {
         <div className="form-row full"><OwnSupportCode /></div>
         <div className="form-row full">
           <Field label="نام">
-            <TextInput value={name} onChange={setName} placeholder="نام شما" />
+            <TextInput value={name} onChange={value => changeDraft(setName, value)} placeholder="نام شما" />
           </Field>
         </div>
         <div className="form-row">
           <Field label="جنسیت">
             <Select
               value={gender}
-              onChange={setGender}
+              onChange={value => changeDraft(setGender, value)}
               options={[
                 { value: "", label: "انتخاب کنید" },
                 { value: "male", label: "مرد" },
@@ -178,12 +192,12 @@ export function ProfileCard() {
           <Field label="تاریخ تولد (اختیاری)">
             <JalaliDateInput
               value={birthDate}
-              onChange={setBirthDate}
+              onChange={value => changeDraft(setBirthDate, value)}
               minYear={1300}
               maxYear={new Date().getFullYear() - 621}
             />
             {birthDate ? <button type="button" className="link-btn" disabled={busy || uploading}
-              onClick={() => setBirthDate("")}>{/* @copy-text src/pages/SettingsPage/ProfileCard.tsx:96:jsx-text jsx-body */ "خالی کردن تاریخ تولد"}</button> : null}
+              onClick={() => changeDraft(setBirthDate, "")}>{/* @copy-text src/pages/SettingsPage/ProfileCard.tsx:96:jsx-text jsx-body */ "خالی کردن تاریخ تولد"}</button> : null}
           </Field>
         </div>
         {/* نسبت با مدیر خانواده — برای مدیر معنا ندارد و نشان داده نمی‌شود.

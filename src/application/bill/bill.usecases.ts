@@ -38,8 +38,8 @@ export class UpdateBillUseCase {
 
 export class DeleteBillUseCase {
   constructor(private readonly repo: BillRepository) {}
-  execute(id: string): Promise<void> {
-    return this.repo.remove(id);
+  execute(id: string, syncVersion?: string): Promise<void> {
+    return syncVersion ? this.repo.remove(id, syncVersion) : this.repo.remove(id);
   }
 }
 

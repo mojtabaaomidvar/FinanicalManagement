@@ -5,7 +5,7 @@ import { MAX_AMOUNT } from "@/domain/transaction/transaction.rules";
 import type { PendingWalletCorrection, WalletBalance, WalletCorrectionMode, WalletCorrectionReceipt } from "@/domain/account/wallet.types";
 import { Modal, CurrencyUnit } from "@/shared/ui";
 import { convertMoneyDraft } from "@/shared/lib/moneyDraft";
-import { formatMoney, moneyFits, negateMoney, parseMoneyInput, subtractMoney } from "@/shared/lib/money";
+import { formatMoney, formatMoneyInput, moneyFits, negateMoney, parseMoneyInput, subtractMoney } from "@/shared/lib/money";
 import { formatISO, isoToJalali } from "@/shared/lib/jalali";
 import { usePageActivity } from "@/shared/lib/pageActivity";
 
@@ -53,7 +53,7 @@ export function WalletCorrectionFeature({ account, onClose, onSaved, historyOnly
       const [snapshot, receipts, retained] = results;
       if (snapshot.status === "fulfilled") {
         setBalance(snapshot.value);
-        if (!seeded.current) { setTarget(formatMoney(snapshot.value.currentBalance, currency)); seeded.current = true; }
+        if (!seeded.current) { setTarget(formatMoneyInput(snapshot.value.currentBalance, currency)); seeded.current = true; }
       } else setError("دریافت موجودی ممکن نشد؛ بدون موجودی تازه اصلاحی ارسال نمی‌شود.");
       setHistoryError(receipts.status === "rejected");
       setHistory(receipts.status === "fulfilled" ? receipts.value : []);

@@ -4,9 +4,17 @@ import {
   currencyLabel,
   toDisplay,
   fromDisplay,
+  toInputAmount,
 } from "./currency";
 
 describe("تبدیل واحد پول", () => {
+  it("separates rounded presentation from exact edit/export values", () => {
+    expect(toDisplay("100.5", "تومان")).toBe("101");
+    expect(toDisplay("-100.5", "تومان")).toBe("-101");
+    expect(toInputAmount("100.5", "تومان")).toBe("100.5");
+    expect(fromDisplay(toInputAmount("100.5", "ریال"), "ریال")).toBe("100.5");
+    expect(toDisplay(-100.5, "تومان")).toBe(-101);
+  });
   it("تومان = ضریب ۱", () => {
     expect(currencyFactor("تومان")).toBe(1);
     expect(currencyFactor(null)).toBe(1);

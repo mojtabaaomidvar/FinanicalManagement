@@ -210,6 +210,11 @@ def _prepare(db: Session, family_id: uuid.UUID, req: TransactionWrite, *, replac
         ):
             raise AppError("INVALID_ACCOUNT_ID", "حساب مقصد نامعتبر است.", 422)
 
+    if req.entry_label and req.type != "transfer":
+        from app.services.categories import add_subcategory
+        from app.schemas.data import SubcategoryCreate
+        subcategory = add_subcategory(db, family_id, SubcategoryCreate(category=category, name=req.entry_label), commit=False)
+        req = req.model_copy(update={"subcategory_id": str(subcategory.id)})
     # زیردسته باید متعلق به همین خانواده و همین دسته باشد
     subcategory_id = to_uuid_opt(req.subcategory_id, "INVALID_SUBCATEGORY", "زیردسته نامعتبر است.")
     if (
@@ -294,6 +299,11 @@ def create_uncommitted(
     """
     require_feature("transactions", write=True)
     lock_financial_family(db, family_id)
+    if req.bank_sms or req.sms_id:
+        if actor is None:
+            raise AppError("FORBIDDEN", "ورود پیامک به هویت دریافت‌کننده نیاز دارد.", 403)
+        from app.services.messaging import record_entry
+        return record_entry(db, actor, req, transaction_id=transaction_id)
     values = _prepare(db, family_id, req)
     if actor is not None:
         _check_payment_account(db, actor, values, req.require_available_balance or values["transfer_fee_method"] is not None)

@@ -21,6 +21,8 @@ def needs_money_contract(path: str, method: str) -> bool:
         return False
     if resource in FINANCIAL_ROOTS:
         return True
+    if parts[3:] == ["household", "mutations"] and method == "POST":
+        return True
     if resource in {"vehicles", "equipment"} and method not in {"GET", "HEAD"}:
         return method == "DELETE" or "services" in parts[4:]
     return False

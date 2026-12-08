@@ -19,7 +19,7 @@ import {
 } from "@/shared/lib/format";
 import { normalizeExpressionInput, formatExpressionValue } from "@/shared/ui";
 import { compressImage } from "@/shared/lib/image";
-import { toDisplay } from "@/shared/lib/currency";
+import { toInputAmount } from "@/shared/lib/currency";
 import { addMoney, compareMoney, convertMoney, moneyFits, multiplyMoney } from "@/shared/lib/money";
 import { isoToJalali, today, formatISO } from "@/shared/lib/jalali";
 import { expenseBalanceWarning, type ExpenseBalanceWarning } from "./expenseBalance";
@@ -27,6 +27,12 @@ import { occurrenceStatus, parseScheduledAmount, recurringTemplate } from "@/dom
 import { clearPendingOccurrence, readPendingOccurrence, rememberPendingOccurrence } from "./pendingOccurrence";
 import type { FamilySavingsGoal, FamilyWallet, SavingsScope, SavingsReceipt } from "@/domain/savings/savings.types";
 import { toTransactionBody } from "@/infrastructure/repositories/transactionRepository";
+import { smsEntryDraft } from "@/domain/transaction/smsEntry";
+import { suggestSmsAccount } from "@/domain/sms/sms-parser-account-suggestion";
+import type { BankSms } from "@/domain/sms/sms.types";
+import type { Account } from "@/domain/account/account.types";
+import { clearSmsReceipt, readSmsReceipt } from "@/features/pending-sms/model/pendingSmsReceipt";
+import { clearPendingDraft, readPendingDraft } from "@/features/pending-sms/model/smsDraftStorage";
 
 export interface SavingsTxContext { scope: SavingsScope; wallet?: FamilyWallet; goal?: FamilySavingsGoal }
 
@@ -90,6 +96,10 @@ export function useTxFormModel(
   const [editing, setEditing] = useState<Transaction | null>(null);
   const serviceExpense = editing?.sourceKind === "vehicle_service";
   const [open, setOpen] = useState(false);
+  const [entryMethod, setEntryMethod] = useState<"manual" | "sms" | null>(null);
+  const [bankSms, setBankSms] = useState("");
+  const [smsId, setSmsId] = useState<string | null>(null);
+  const [smsEntryNotice, setSmsEntryNotice] = useState("");
   const [fullscreenOnMobile, setFullscreenOnMobile] = useState(false);
   const [form, writeForm] = useState<TxFormState>(defaults());
   const [photos, setPhotos] = useState<TxPhotoItem[]>([]);
@@ -176,6 +186,7 @@ export function useTxFormModel(
     setSavings(null); setSavingsUnknown(false); setSavingsCommitted(false); confirmedSavings.current = null;
     setFullscreenOnMobile(options.fullscreenOnMobile ?? false);
     setEditing(null);
+    setEntryMethod(null); setBankSms(""); setSmsId(null); setSmsEntryNotice("");
     setOccurrence(null);
     setOccurrenceError(null);
     writeForm(defaults());
@@ -187,6 +198,7 @@ export function useTxFormModel(
   }
 
   function openEdit(tx: Transaction, savingsContext?: SavingsTxContext) {
+    setEntryMethod("manual"); setBankSms(""); setSmsId(null); setSmsEntryNotice("");
     setFullscreenOnMobile(false);
     if (saving.current) return;
     if (!savingsContext && tx.familyWalletIds?.length) {
@@ -203,7 +215,7 @@ export function useTxFormModel(
     setOccurrenceError(null);
     writeForm({
       type: tx.type,
-      amount: formatExpressionValue(toDisplay(tx.amount, currency)),
+      amount: formatExpressionValue(toInputAmount(tx.amount, currency)),
       categoryId: tx.category,
       date: formatISO(isoToJalali(tx.date)),
       time: tx.time ?? "",
@@ -229,6 +241,39 @@ export function useTxFormModel(
     setReceiptError(null);
     setCategoryError(null);
     setOpen(true);
+  }
+
+  async function openSms(sms: BankSms) {
+    if (saving.current) return;
+    const receiptScope = { familyId: sms.familyId, memberId: currentMemberId, smsId: sms.id };
+    const existingId = readSmsReceipt(receiptScope);
+    if (existingId) {
+      saving.current = true; setActivity("checkOccurrence");
+      const current = currentRequest();
+      try {
+        const existing = (await useCases.listTransactions.execute()).find(tx => tx.id === existingId
+          && tx.familyId === sms.familyId && tx.memberId === currentMemberId);
+        if (!current()) return;
+        if (!existing) throw new Error("تراکنش قبلی این پیامک پیدا نشد؛ پیش از ثبت دوباره، سابقه را بررسی کنید.");
+        await useCases.recordSms.execute(sms, existing, { transactionId: existingId, isCurrent: current });
+        if (!current()) return;
+        clearSmsReceipt(receiptScope); clearPendingDraft(receiptScope);
+        saving.current = false; setActivity(null); openEdit(existing);
+        return;
+      } catch (error) { if (current()) notify((error as Error).message || "بازیابی ثبت قبلی پیامک انجام نشد؛ دوباره تلاش کنید."); }
+      finally { if (current()) { saving.current = false; setActivity(null); } }
+      return;
+    }
+    const previous = readPendingDraft(receiptScope);
+    openNew(); setEntryMethod("sms"); setBankSms(sms.rawText); setSmsId(sms.id);
+    const type = previous?.type ?? (sms.type === "income" ? "income" : "expense");
+    const draft = smsEntryDraft(sms.rawText, type, currency);
+    const previousAmount = previous ? parseScheduledAmount(previous.amount, previous.currency) : null;
+    writeForm(values => ({ ...values, type,
+      amount: previousAmount !== null ? formatExpressionValue(toInputAmount(previousAmount, currency)) : draft?.amount ?? "",
+      date: previous?.date ?? draft?.date ?? values.date, time: previous?.time ?? draft?.time ?? "",
+      accountId: previous?.accountId ?? sms.accountId ?? "", categoryId: previous?.categoryId ?? draft?.category ?? "",
+      note: previous?.note ?? "", label: previous?.label ?? "", paymentMethod: previous?.paymentMethod ?? "", feeMethod: previous?.feeMethod ?? "", feeChoice: previous?.feeChoice ?? "" }));
   }
 
   function openSavings(context: SavingsTxContext, tx?: Transaction) {
@@ -281,6 +326,7 @@ export function useTxFormModel(
       است پرداخت دیرتر انجام شده باشد و کاربر باید تاریخ/ساعت را خودش نهایی
       کند. repeat=none چون این رخداد یک تراکنش عادی است، نه تعهدی دوباره. */
   async function openForOccurrence(tx: Transaction, dueDate: string) {
+    setEntryMethod("manual"); setBankSms(""); setSmsId(null); setSmsEntryNotice("");
     if (saving.current) return;
     setSavings(null); setSavingsUnknown(false); setSavingsCommitted(false); confirmedSavings.current = null;
     setFullscreenOnMobile(false);
@@ -312,7 +358,7 @@ export function useTxFormModel(
       setOccurrence({ recurringId: tx.id, dueDate, familyId: tx.familyId });
       writeForm({
       type: source.type,
-      amount: formatExpressionValue(toDisplay(source.amount, currency)),
+      amount: formatExpressionValue(toInputAmount(source.amount, currency)),
       categoryId: source.category,
       date: formatISO(today()),
       time: nowTime(),
@@ -360,15 +406,16 @@ export function useTxFormModel(
     if (v === null) return notify("مبلغ معتبر وارد کنید");
     setForm((f) => ({
       ...f,
-      amount: formatExpressionValue(toDisplay(v, next)),
+      amount: formatExpressionValue(toInputAmount(v, next)),
     }));
     setEntryCurrency(next);
   }
 
-  async function save(onDone: () => Promise<void>, accountsCount: number, _confirmBalance = false) {
+  async function save(onDone: () => Promise<void>, accountsCount: number, _confirmBalance = false, localAccounts: Account[] = []) {
     if (saving.current || !open) return;
     if (savingsUnknown) return notify("ابتدا نتیجهٔ عملیات قبلی را از رسید بررسی کنید.");
     if (savings && !_confirmBalance && !confirmedSavings.current) return notify("هدف یا کیف و مبلغ این تراکنش را تأیید کنید.");
+    if (entryMethod === "sms" && !bankSms.trim() && !smsId) return notify("متن پیامک بانکی را وارد کنید یا ثبت دستی را انتخاب کنید.");
     const amount = parseScheduledAmount(form.amount, entryCurrency);
     if (amount === null) return notify("لطفاً مبلغ معتبر وارد کنید");
     const baseAmount = occurrencePending && editing ? editing.amount : amount;
@@ -434,9 +481,21 @@ export function useTxFormModel(
       repeatEndIso = endIso;
     }
 
-    // The ref locks synchronously, including the label request before React rerenders.
+    const locallyQueued = !savings && !occurrence && !serviceExpense && photos.length === 0 && localAccounts.length > 0;
+    const localAccount = localAccounts.find(account => account.id === form.accountId);
+    const localDestination = localAccounts.find(account => account.id === form.toAccountId);
+    if (locallyQueued) {
+      const owner = editing?.memberId ?? currentMemberId;
+      if (!localAccount || localAccount.memberId !== owner) return notify("فقط حساب‌های خودتان قابل انتخاب‌اند");
+      if (form.type === "expense" && localAccount.kind === "bank" && !form.paymentMethod)
+        return notify("روش پرداخت هزینه را انتخاب کنید: کارت، پرداخت آنلاین یا انتقال بانکی.");
+      if (isTransfer && localAccount.kind === "bank" && localDestination?.kind === "bank" && !form.feeChoice) return notify("مشخص کنید این انتقال کارمزد داشته است یا خیر.");
+      if ((form.type === "expense" && form.paymentMethod === "bank_transfer" || isTransfer && form.feeChoice === "yes") && !form.feeMethod)
+        return notify("نوع انتقال را انتخاب کنید.");
+    }
+    // The ref protects the local commit too; it is released without awaiting background delivery.
     saving.current = true;
-    const checkingBalance = !savings && !occurrencePending && !!form.accountId;
+    const checkingBalance = !locallyQueued && !savings && !occurrencePending && !!form.accountId;
     setActivity(occurrence ? "checkOccurrence" : checkingBalance ? "checkBalance" : "save");
     setReceiptError(null);
     const current = currentRequest();
@@ -446,7 +505,7 @@ export function useTxFormModel(
     let receiptsSaved = false;
     let occurrenceHandled = occurrence === null;
     let phase: "occurrence" | "balance" | "label" | "transaction" | "receipts" = occurrence ? "occurrence" : checkingBalance ? "balance" : "label";
-    let transferFeeMethod: TransferFeeMethod | null = null;
+    let transferFeeMethod: TransferFeeMethod | null = locallyQueued && (form.paymentMethod === "bank_transfer" || form.feeChoice === "yes") ? form.feeMethod || null : null;
     let transferFeeRial = "0";
     try {
       if (occurrence) {
@@ -524,12 +583,17 @@ export function useTxFormModel(
       phase = "label";
       let subcategoryId: string | null = null;
       const label = form.label.trim();
-      if (!occurrencePending && !isTransfer && label) {
+      if (!locallyQueued && !occurrencePending && !isTransfer && label) {
         const sub = await useCases.addSubcategory.execute(form.categoryId, label);
         if (!current()) return;
         subcategoryId = sub.id;
       }
       const input = {
+        syncVersion: original?.syncVersion,
+        serverConfirmation: !locallyQueued,
+        entryLabel: locallyQueued && !isTransfer ? label || null : null,
+        bankSms: entryMethod === "sms" && !smsId ? bankSms.trim() || null : null,
+        smsId,
         transferFeeMethod,
         paymentMethod: form.type === "expense" ? form.paymentMethod || null : null,
         requireAvailableBalance: true,
@@ -662,6 +726,12 @@ export function useTxFormModel(
       }
     } finally {
       if (transactionSaved && current()) {
+        if (locallyQueued && receiptsSaved && occurrenceHandled) {
+          setOpen(false); saving.current = false; setActivity(null);
+          notify("تراکنش روی این دستگاه ذخیره شد؛ همگام‌سازی در پس‌زمینه ادامه دارد.");
+          void onDone().catch(() => { if (current()) notify("دادهٔ محلی حفظ شد؛ دریافت اطلاعات تازه انجام نشد."); });
+          return;
+        }
         let refreshed = true;
         try { await onDone(); }
         catch {
@@ -687,10 +757,16 @@ export function useTxFormModel(
       if (savings?.wallet) {
         await useCases.familySavings.execute(savings.scope, { path: `/family-wallets/${savings.wallet.id}/transactions`, method: "POST",
           values: { action: "delete", transaction_id: editing.id, base_revision: savings.wallet.revision } });
-      } else await useCases.deleteTransaction.execute(editing.id);
+      } else await useCases.deleteTransaction.execute(editing.id, editing.syncVersion);
       if (!current()) return;
-      notify("تراکنش حذف شد");
+      const localDelete = !savings && !editing.sourceKind && !editing.familyWalletIds?.length;
+      notify(localDelete ? "حذف روی این دستگاه ثبت شد؛ نتیجهٔ سرور در همگام‌سازی مشخص می‌شود." : "تراکنش حذف شد");
       setOpen(false);
+      if (localDelete) {
+        saving.current = false; setActivity(null);
+        void onDone().catch(() => { if (current()) notify("دادهٔ محلی حفظ شد؛ دریافت اطلاعات تازه انجام نشد."); });
+        return;
+      }
       await onDone();
     } catch (e) {
       if (savings && current()) {
@@ -741,6 +817,21 @@ export function useTxFormModel(
 
   return {
     open,
+    entryMethod, bankSms, smsEntryNotice,
+    chooseEntryMethod: (method: "manual" | "sms") => { if (!saving.current) setEntryMethod(method); },
+    changeBankSms: (value: string) => { if (!saving.current) { setBankSms(value); setSmsId(null); setSmsEntryNotice(""); } },
+    processBankSms: (accounts: Account[] = []) => {
+      if (saving.current) return;
+      const draft = smsEntryDraft(bankSms, form.type, entryCurrency);
+      if (!draft) { setSmsEntryNotice("متن پیامک را وارد کنید و اطلاعات تراکنش را بررسی کنید."); return; }
+      const account = suggestSmsAccount(bankSms, accounts, members, currentMemberId).account;
+      writeForm(previous => ({ ...previous, amount: draft.amount ?? previous.amount, date: draft.date ?? previous.date,
+        time: draft.time ?? previous.time, categoryId: draft.category ?? previous.categoryId,
+        accountId: account?.id ?? previous.accountId, note: previous.note }));
+      setSmsEntryNotice(draft.directionMismatch ? "نوع انتخاب‌شده با جهت پیامک متفاوت است؛ نوع و فیلدها را بررسی کنید."
+        : draft.needsAmountReview ? "مبلغ یا واحد مشخص نیست؛ مبلغ دقیق را در فرم وارد کنید." : "اطلاعات در فرم قرار گرفت؛ پیش از ثبت آن‌ها را بررسی کنید.");
+    },
+    openSms,
     savings,
     savingsUnknown,
     savingsCommitted,

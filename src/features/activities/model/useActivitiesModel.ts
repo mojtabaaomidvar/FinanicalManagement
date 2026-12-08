@@ -24,7 +24,7 @@ export function useActivitiesModel(initialActivityId?: string, onChanged?: () =>
   const { show } = useToast();
   const online = useOnline();
   const available = phase === "ready" && member?.status === "active" && member.membershipState === "active"
-    && Boolean(family && useCases) && online && !shoppingSync.offline && !offlineSession;
+    && Boolean(family && useCases) && (online && !shoppingSync.offline && !offlineSession || shoppingSync.storageAvailable);
   const scope = available ? `${member!.id}:${family!.id}:${member!.role}` : "";
   const session = useRef(new ActivitySession()).current;
   session.setScope(scope);
@@ -81,7 +81,7 @@ export function useActivitiesModel(initialActivityId?: string, onChanged?: () =>
       setSnapshot({ ticket, activities: result.activities, canCreate: result.canCreate }); setAccessDenied(false);
     } catch (error) {
       if (!current(ticket) || sequence.current !== request) return;
-      if (!deny(error)) { forget(); setLoadError(messageOf(error)); setLoading(false); }
+      if (!deny(error)) { setLoadError(messageOf(error)); setLoading(false); }
     } finally { if (current(ticket) && sequence.current === request) setLoading(false); }
   }, [scope, useCases, session, current, deny, forget]);
   useHouseholdRefresh(() => reload(true));
@@ -95,8 +95,8 @@ export function useActivitiesModel(initialActivityId?: string, onChanged?: () =>
     if (scope) void reload(); else setLoading(false);
   }, [scope, reload, forget]);
   useEffect(() => {
-    const disconnect = () => { session.invalidate(); forget(); setLoading(false); };
-    const reconnect = () => { session.invalidate(); forget(); if (scope) void reload(); };
+    const disconnect = () => { setLoading(false); };
+    const reconnect = () => { if (scope) void reload(true); };
     window.addEventListener("offline", disconnect); window.addEventListener("online", reconnect);
     return () => { window.removeEventListener("offline", disconnect); window.removeEventListener("online", reconnect); };
   }, [session, forget, scope, reload]);
@@ -138,7 +138,8 @@ export function useActivitiesModel(initialActivityId?: string, onChanged?: () =>
     try {
       await action(); if (!current(ticket)) return;
       clearForm(); show(success); window.dispatchEvent(new Event("activities-changed"));
-      void Promise.resolve(changed.current?.()).catch(() => undefined); await reload();
+      pending.current = false; setBusy(false);
+      void Promise.resolve(changed.current?.()).catch(() => undefined); void reload(true);
     } catch (error) {
       if (!current(ticket)) return;
       if (!deny(error)) { setFormError(messageOf(error)); setLoadError(messageOf(error)); setConflict(isAppError(error) && (error.code === "CONFLICT" || error.status === 409)); }

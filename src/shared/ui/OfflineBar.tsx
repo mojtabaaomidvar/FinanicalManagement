@@ -15,8 +15,8 @@ export function OfflineBar({ onOpenReleaseHistory }: { onOpenReleaseHistory?: ()
       <div>
         <b>اتصال اینترنت نیست</b>
         <p>
-          خرید، انبار و کارهای خانهٔ ذخیره‌شده روی این دستگاه در دسترس‌اند. کارهای مالی،
-          اسناد و مدیریت اعضا به اتصال نیاز دارند.
+          اطلاعات ذخیره‌شدهٔ بخش‌های آماده روی این دستگاه در دسترس است؛ تغییرهای مجاز پس از اتصال همگام می‌شوند.
+          پرداخت‌های نیازمند تأیید، فایل‌ها و مدیریت دسترسی اعضا به اتصال نیاز دارند.
         </p>
         {onOpenReleaseHistory ? <button type="button" className="btn-ghost" onClick={onOpenReleaseHistory}>تاریخچهٔ نسخه‌ها</button> : null}
       </div>

@@ -1,4 +1,5 @@
-/** Narrow household DTOs: prices, finance links and membership data are absent. */
+import type { ResourceName, ResourceSnapshots, ResourceWrite } from "./resourceSync";
+/** Historical household fields retain their narrow projection; new resources are explicit. */
 export interface OfflineShoppingItem {
   id: string;
   list_id: string;
@@ -35,6 +36,8 @@ export interface OfflineInventoryItem {
 }
 
 export interface OfflineSnapshot {
+  resources?: ResourceSnapshots;
+  references?: Partial<Record<"accounts" | "members" | "categories" | "subcategories", unknown>>;
   lists: OfflineShoppingList[];
   inventory: OfflineInventoryItem[];
   /** Missing in snapshots saved before the tasks module was installed. */
@@ -91,6 +94,7 @@ interface InventoryFields {
 }
 
 export interface OfflinePayloads {
+  "resource.write": ResourceWrite;
   "list.create": { title: string };
   "list.update": { title: string };
   "list.delete": Record<string, never>;
@@ -123,10 +127,11 @@ export type OfflineMutation = {
 export interface OfflineMutationResult {
   operation_id: string;
   replayed: boolean;
-  entity_type: "list" | "item" | "inventory" | "task";
+  entity_type: "list" | "item" | "inventory" | "task" | "resource";
   entity_id: string;
   revision: number | null;
   snapshot: OfflineSnapshot;
+  resource_result?: { resource: ResourceName; value: unknown };
 }
 
 /** Last online validation, without phone, role, budget or family membership list. */
@@ -140,6 +145,8 @@ export interface OfflineScope {
 export type OfflineIssueKind = "conflict" | "failed" | "auth";
 
 export interface QueuedOfflineMutation {
+  attempts?: number;
+  nextAttemptAt?: number;
   operation: OfflineMutation;
   createdAt: string;
   status: "pending" | OfflineIssueKind;
@@ -165,6 +172,7 @@ export interface ShoppingOfflineState {
 export type OfflineSyncState = ShoppingOfflineState;
 
 export interface ShoppingOfflineTransport {
+  resourceSnapshot?(resource: ResourceName, token: string): Promise<unknown>;
   snapshot(token: string): Promise<OfflineSnapshot>;
   mutate(operation: OfflineMutation, token: string): Promise<OfflineMutationResult>;
 }

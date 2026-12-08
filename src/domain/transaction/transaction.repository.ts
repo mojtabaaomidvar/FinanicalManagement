@@ -8,7 +8,7 @@ export interface TransactionRepository {
   list(): Promise<Transaction[]>;
   add(input: TransactionInput): Promise<Transaction>;
   update(id: string, input: TransactionInput): Promise<void>;
-  remove(id: string): Promise<void>;
+  remove(id: string, syncVersion?: string): Promise<void>;
   /** ثبت رسیدگی به یک سررسید تراکنش تکرارشونده (ثبت‌شده یا رد‌شده) —
       تاریخ سررسید میلادی ISO به فهرست handled_occurrences افزوده می‌شود */
   markOccurrence(id: string, dueDate: string): Promise<void>;

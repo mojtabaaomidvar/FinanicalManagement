@@ -197,6 +197,8 @@
   --navigation-active: var(--accent-soft);
   --navigation-active-text: var(--accent-strong);
   --navigation-beam: rgb(16 185 129 / 25%);
+  --navigation-active-bulb: #FFFFFF;
+  --navigation-active-glow: rgb(255 255 255 / 35%);
   --navigation-dock-shadow: 0 -3px 14px rgb(6 44 48 / 7%);
   --navigation-relief-light: rgb(255 255 255 / 90%);
   --navigation-relief-shade: rgb(13 27 42 / 18%);
@@ -331,6 +333,8 @@
   --navigation-glass-filter: blur(var(--navigation-glass-blur)) saturate(140%);
   --navigation-glass-shadow: inset 0 1px 1px rgb(255 255 255 / 62%), inset 1px 0 1px rgb(255 255 255 / 24%), inset -1px 0 1px rgb(255 255 255 / 12%), inset 0 -1px 1px rgb(0 0 0 / 30%), 0 10px 28px rgb(0 0 0 / 28%);
   --navigation-beam: rgb(110 231 183 / 30%);
+  --navigation-active-bulb: #FFD54F;
+  --navigation-active-glow: rgb(255 213 79 / 20%);
   --navigation-dock-shadow: 0 -3px 14px rgb(0 0 0 / 24%);
   --navigation-relief-light: rgb(169 228 247 / 20%);
   --navigation-relief-shade: rgb(0 0 0 / 40%);

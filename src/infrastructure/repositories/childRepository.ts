@@ -25,10 +25,10 @@ export class RestChildRepository implements ChildRepository {
   constructor(private readonly client: RestClient, private readonly tokenProvider: TokenProvider) {}
   private async options(): Promise<ReqOpts> {
     const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
-    if (offline()) throw new AppError("NETWORK", "بخش فرزندان به اتصال اینترنت نیاز دارد.");
+    if (offline() && !this.client.localFirst) throw new AppError("NETWORK", "بخش فرزندان به اتصال اینترنت نیاز دارد.");
     const bearer = await this.tokenProvider.getToken();
     if (!bearer) throw new AppError("SESSION_EXPIRED", "نشست تغییر کرده است؛ صفحه را دوباره باز کنید.");
-    if (offline()) throw new AppError("NETWORK", "بخش فرزندان به اتصال اینترنت نیاز دارد.");
+    if (offline() && !this.client.localFirst) throw new AppError("NETWORK", "بخش فرزندان به اتصال اینترنت نیاز دارد.");
     return { bearer, cache: "no-store" };
   }
   async list(): Promise<ChildList> {

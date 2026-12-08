@@ -380,6 +380,7 @@ export function TxRow({
         <p className="tx-category-line" title={`${cat.name}${sub}${fromName ? ` · ${fromName}` : ""}`}>
           <span className={`tx-type-label ${tx.type}`}>{isTransfer ? "انتقال" : tx.type === "income" ? "درآمد" : "هزینه"}</span>
           <span>{cat.name}{sub}</span>{fromName ? <span> · {fromName}</span> : null}
+          {tx.syncStatus === "pending" ? <span role="status">در انتظار همگام‌سازی</span> : null}
           {tx.paymentMethod ? <span> · {tx.paymentMethod === "card" ? "کارت" : tx.paymentMethod === "online" ? "اینترنتی" : "انتقال بانکی"}</span> : null}
         </p>
         <div className="tx-footer">

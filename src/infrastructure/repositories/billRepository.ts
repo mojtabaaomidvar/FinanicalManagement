@@ -13,8 +13,9 @@ import type {
 } from "@/domain/bill/bill.types";
 import type { RestClient } from "@/infrastructure/api/restClient";
 import { normalizeMoney } from "@/shared/lib/money";
+import { resourceVersion, type ResourceRow } from "@/domain/shopping/resourceSync";
 
-type BillRow = {
+export type BillRow = {
   id: string;
   kind: string;
   title: string;
@@ -42,8 +43,9 @@ const KINDS: BillKind[] = [
 ];
 
 /* Decimal text stays exact through payment and unchanged editing. */
-function mapBill(r: BillRow): Bill {
+export function mapBill(r: BillRow): Bill {
   return {
+    syncVersion: JSON.stringify(resourceVersion("bills", r as unknown as ResourceRow)),
     id: r.id,
     /* نوعِ ناشناس به «سایر» می‌افتد نه به اولین عضوِ فهرست: اگر سرور روزی
        نوعِ تازه‌ای اضافه کند، قبض به‌غلط «برق» نشان داده نمی‌شود. */
@@ -98,12 +100,13 @@ export class RestBillRepository implements BillRepository {
       await this.client.patch<BillRow>(
         `/bills/${encodeURIComponent(id)}`,
         body(input),
+        input.syncVersion ? { expectedResource: JSON.parse(input.syncVersion) } : undefined,
       ),
     );
   }
 
-  async remove(id: string): Promise<void> {
-    await this.client.del<void>(`/bills/${encodeURIComponent(id)}`);
+  async remove(id: string, syncVersion?: string): Promise<void> {
+    await this.client.del<void>(`/bills/${encodeURIComponent(id)}`, syncVersion ? { expectedResource: JSON.parse(syncVersion) } : undefined);
   }
 
   async pay(id: string, input: BillPayInput): Promise<Bill> {

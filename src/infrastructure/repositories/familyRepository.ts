@@ -90,7 +90,7 @@ export class SupabaseFamilyRepository implements FamilyRepository {
       birth_date: input.birthDate,
       avatar_url: input.avatarUrl,
       theme: input.theme ?? null,
-    });
+    }, input.syncVersion ? { expectedResource: JSON.parse(input.syncVersion) } : undefined);
     return mapMember(row);
   }
 

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { walletEndpointFixture, walletHasCorrections, walletBalanceFixture, walletCents, walletLedger, walletText } from './wallet-fixtures.mjs';
 import { savingsEndpointFixture, savingsTransactionFixture } from './savings-fixtures.mjs';
 import { parseSms } from './sms-fixture-parser.mjs';
+import { resourceFixture } from './resource-fixtures.mjs';
 
 function mealIngredientChecks(data, ingredients) {
   const key = value => String(value).normalize('NFKC').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک')
@@ -499,6 +500,8 @@ export function handlePreviewRequest(session, request) {
   const query = request.query instanceof URLSearchParams ? request.query : new URLSearchParams(request.query || url.search);
   const method = String(request.method || 'GET').toUpperCase(), body = request.body && typeof request.body === 'object' ? request.body : {};
   const data = session.data, mode = session.scenario.mode;
+  if (path === '/household/mutations' && method === 'POST')
+    return resourceFixture(session, body, request => handlePreviewRequest(session, request), response, error);
   const savingsResponse = savingsEndpointFixture(session, path, method, body, query, response, error);
   if (savingsResponse) return savingsResponse;
   data.requests.push({ method, path }); if (data.requests.length > 200) data.requests.shift();

@@ -54,7 +54,7 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
   const { show } = useToast();
   const online = useOnline();
   const available = phase === "ready" && member?.status === "active" && member.membershipState === "active"
-    && Boolean(family && useCases) && online && !shoppingSync.offline && !offlineSession;
+    && Boolean(family && useCases) && (online && !shoppingSync.offline && !offlineSession || shoppingSync.storageAvailable);
   const scope = available ? `${member!.id}:${family!.id}` : "";
   const identity = useRef({ scope });
   if (identity.current.scope !== scope) identity.current = { scope };
@@ -135,17 +135,18 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
     const request = ++sequence.current;
     if (!silent) setLoading(true); setLoadError("");
     try {
-      const [nextItems, nextDocuments] = await Promise.all([
-        useCases.listVehicles.execute(),
-        useCases.listDocuments.execute().catch(() => [] as HouseDocument[]),
-      ]);
+      const nextItems = await useCases.listVehicles.execute();
       if (!mounted.current || identity.current !== captured || sequence.current !== request) return;
-      setSnapshot({ scope, items: nextItems.vehicles, canCreate: nextItems.canCreate,
-        documents: nextItems.canCreate ? nextDocuments.filter((document) => document.visibility === "shared") : [] });
+      setSnapshot(previous => ({ scope, items: nextItems.vehicles, canCreate: nextItems.canCreate,
+        documents: nextItems.canCreate && previous.scope === scope ? previous.documents : [] }));
+      if (nextItems.canCreate) void useCases.listDocuments.execute().then(documents => {
+        if (mounted.current && identity.current === captured && sequence.current === request)
+          setSnapshot(previous => ({ ...previous, documents: documents.filter(document => document.visibility === "shared") }));
+      }).catch(() => undefined);
       setAccessDenied(false);
     } catch (error) {
       if (!mounted.current || identity.current !== captured || sequence.current !== request) return;
-      if (!deny(error)) { setSnapshot({ scope: "", items: [], documents: [], canCreate: false }); setLoadError(messageOf(error)); }
+      if (!deny(error)) { setLoadError(messageOf(error)); }
     } finally {
       if (mounted.current && identity.current === captured && sequence.current === request) setLoading(false);
     }
@@ -161,8 +162,8 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
     if (scope) void reload(); else setLoading(false);
   }, [scope, reload, forget]);
   useEffect(() => {
-    const offline = () => { identity.current = { scope: "" }; forget(); setLoading(false); };
-    const reconnect = () => { identity.current = { scope }; if (scope) void reload(); };
+    const offline = () => { setLoading(false); };
+    const reconnect = () => { if (scope) void reload(); };
     window.addEventListener("offline", offline); window.addEventListener("online", reconnect);
     return () => { window.removeEventListener("offline", offline); window.removeEventListener("online", reconnect); };
   }, [scope, forget, reload]);
@@ -222,9 +223,9 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
   };
   const afterCommit = async (captured: { scope: string }, message: string) => {
     if (!stillCurrent(captured)) return;
-    clearForm(); show(message); await reload();
-    if (!stillCurrent(captured)) return;
-    try { await changedRef.current?.(); } catch { /* The committed operation remains successful. */ }
+    clearForm(); show(message); mutationPending.current = false; setBusy(false);
+    void reload();
+    void Promise.resolve(changedRef.current?.()).catch(() => undefined);
   };
   const mutate = async (action: () => Promise<unknown>, message: string) => {
     if (!available || !useCases || busy || mutationPending.current || accessDenied) return;

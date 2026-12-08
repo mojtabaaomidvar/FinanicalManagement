@@ -9,7 +9,7 @@ import { formatCardFa } from "@/domain/account/account.rules";
 import type { Account } from "@/domain/account/account.types";
 import { formatAmount } from "@/shared/lib/format";
 import { toFa } from "@/shared/lib/digits";
-import { toDisplay } from "@/shared/lib/currency";
+import { toDisplay, toInputAmount } from "@/shared/lib/currency";
 import { AddHoldingModal, HoldingsStatus } from "@/features/holdings";
 import {
   KIND_LABEL,
@@ -223,7 +223,7 @@ function HoldingsCard({ m }: { m: AccountsModel }) {
                    برود وگرنه همین کارت در فهرست «ریال» نشان می‌دهد و
                    مودالش «تومان» — دو عدد ناهمخوان در یک صفحه. */
                 unit: m.cur,
-                price: toDisplay(editing.price, m.cur),
+                price: toInputAmount(editing.price, m.cur),
                 /* این مسیر فقط «مقدار» را می‌فرستد و واحد را دست نمی‌زند؛
                    تومان را می‌گذاریم تا اگر روزی این فرم واحد هم بفرستد،
                    همان واحد ذخیره‌سازی سرور باشد نه واحد نمایش. */

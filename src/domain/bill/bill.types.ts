@@ -29,6 +29,7 @@ export const BILL_KINDS: { value: BillKind; label: string; icon: string }[] = [
 ];
 
 export interface Bill {
+  syncVersion?: string;
   id: string;
   kind: BillKind;
   title: string;
@@ -51,6 +52,7 @@ export interface Bill {
 }
 
 export interface BillInput {
+  syncVersion?: string;
   kind: BillKind;
   title: string;
   /** تومان */

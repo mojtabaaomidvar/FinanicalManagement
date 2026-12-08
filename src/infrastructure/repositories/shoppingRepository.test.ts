@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { RestClient } from "@/infrastructure/api/restClient";
 import { RestShoppingRepository } from "./shoppingRepository";
-import { formatMoney } from "@/shared/lib/money";
+import { formatMoneyInput } from "@/shared/lib/money";
 import { parseShoppingPrice } from "@/domain/shopping/shopping.rules";
 
 const item = { id: "item", list_id: "list", title: "User item", qty: "3.00", checked: true };
@@ -16,7 +16,7 @@ describe("exact shopping financial boundary", () => {
     const [loaded] = await repository.listLists();
     expect(loaded.items[0].price).toBe(price);
     for (const currency of ["تومان", "ریال"]) {
-      const unchanged = parseShoppingPrice(formatMoney(price, currency), currency);
+      const unchanged = parseShoppingPrice(formatMoneyInput(price, currency), currency);
       expect(unchanged).toBe(price);
       expect((await repository.updateItem(item.id, { title: item.title, price: unchanged })).price).toBe(price);
       expect(patch.mock.calls.at(-1)?.[1].price).toBe(price);

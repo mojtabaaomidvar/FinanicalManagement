@@ -185,11 +185,11 @@ def get(db: Session, actor: Member, child_id: uuid.UUID) -> ChildDetailOut:
     )
 
 
-def create(db: Session, actor: Member, body: ChildWrite) -> ChildOut:
+def create(db: Session, actor: Member, body: ChildWrite, *, entity_id: uuid.UUID | None = None) -> ChildOut:
     _require_manager(actor)
     name, birth_date = _values(body)
     child = Member(
-        id=uuid.uuid4(),
+        id=entity_id or uuid.uuid4(),
         family_id=actor.family_id,
         name=name,
         birth_date=birth_date,

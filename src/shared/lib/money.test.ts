@@ -1,7 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { absMoney, addMoney, subtractMoney, compareMoney, convertMoney, divideMoney, floorMoneyPerDay, formatMoney, legacyBudgetInteger, legacyIntegerMoney, moneyFits, moneyRatio, multiplyMoney, negateMoney, normalizeMoney, parseMoneyInput } from "./money";
+import { absMoney, addMoney, subtractMoney, compareMoney, convertMoney, displayMoney, divideMoney, floorMoneyPerDay, formatMoney, formatMoneyInput, roundMoney, legacyBudgetInteger, legacyIntegerMoney, moneyFits, moneyRatio, multiplyMoney, negateMoney, normalizeMoney, parseMoneyInput } from "./money";
 
 describe("exact wallet money", () => {
+  it.each([
+    ["1005", "101"], ["1099", "110"], ["1555", "156"], ["12500", "1250"],
+    ["1004", "100"], ["999", "100"], ["0", "0"], ["4", "0"], ["5", "1"],
+    ["-1005", "-101"], ["-1004", "-100"], ["-5", "-1"], ["-4", "0"],
+    ["90071992547409935", "9007199254740994"], ["-90071992547409935", "-9007199254740994"],
+  ])("rounds %s rial only for the toman presentation", (rial, expected) => {
+    const stored = parseMoneyInput(rial, "ریال")!;
+    expect(displayMoney(stored, "تومان")).toBe(expected);
+    expect(convertMoney(stored, "ریال")).toBe(rial);
+    expect(parseMoneyInput(formatMoneyInput(stored, "تومان"), "تومان")).toBe(stored);
+    expect(formatMoney(stored, "تومان")).not.toMatch(/[.٫]/);
+  });
+  it("rounds the total after summation and preserves negative zero and legacy precision", () => {
+    const amounts = ["0.49", "0.49", "0.49"];
+    expect(roundMoney(addMoney(...amounts))).toBe("1");
+    expect(addMoney(...amounts)).toBe("1.47");
+    expect(roundMoney("-0.49")).toBe("0");
+    expect(displayMoney("-0.01", "ریال")).toBe("-0.1");
+    expect(formatMoney("-0.01", "ریال")).toBe("-۰.۱");
+  });
   it("uses exact finite division and explicit daily display flooring", () => {
     expect(divideMoney("0", "3")).toBe("0");
     expect(divideMoney("1", "8")).toBe("0.125");
@@ -31,7 +51,8 @@ describe("exact wallet money", () => {
   });
   it("retains one rial, legacy tenths of rial and sign in both units", () => {
     expect(convertMoney("1499.9", "ریال")).toBe("14999");
-    expect(formatMoney("1499.9", "تومان")).toBe("۱,۴۹۹.۹");
+    expect(formatMoney("1499.9", "تومان")).toBe("۱,۵۰۰");
+    expect(formatMoneyInput("1499.9", "تومان")).toBe("۱,۴۹۹.۹");
     expect(formatMoney("1.01", "ریال")).toBe("۱۰.۱");
     expect(formatMoney("-1.1", "ریال")).toBe("-۱۱");
     expect(parseMoneyInput("۱۴٬۹۹۹", "ریال")).toBe("1499.9");
@@ -65,7 +86,7 @@ describe("exact wallet money", () => {
     ["1499.9", "تومان"], ["1499.9", "ریال"], ["1.01", "ریال"], ["-0.01", "ریال"],
     ["0", "تومان"], ["-999999999999999.99", "ریال"], ["9007199254740993.01", "تومان"],
   ])("round-trips the exact formatted %s in %s", (value, unit) => {
-    expect(parseMoneyInput(formatMoney(value, unit), unit)).toBe(value);
+    expect(parseMoneyInput(formatMoneyInput(value, unit), unit)).toBe(value);
   });
 
   it.each([

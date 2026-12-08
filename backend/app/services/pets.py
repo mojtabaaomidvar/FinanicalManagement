@@ -170,14 +170,14 @@ def get(db: Session, actor: Member, pet_id: uuid.UUID) -> PetDetailOut:
     )
 
 
-def create(db: Session, actor: Member, body: PetWrite) -> PetOut:
+def create(db: Session, actor: Member, body: PetWrite, *, entity_id: uuid.UUID | None = None) -> PetOut:
     _require_manager(actor)
     values = _values(body)
     db.scalar(select(Family).where(Family.id == actor.family_id).with_for_update())
     count = db.scalar(select(func.count()).select_from(Pet).where(Pet.family_id == actor.family_id))
     if count >= _MAX_PETS:
         raise AppError("LIMIT_REACHED", "تعداد حیوانات خانواده به سقف رسیده است.", 409)
-    row = Pet(family_id=actor.family_id, created_by=actor.id, **values)
+    row = Pet(id=entity_id or uuid.uuid4(), family_id=actor.family_id, created_by=actor.id, **values)
     db.add(row)
     _commit(db)
     db.refresh(row)

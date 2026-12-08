@@ -23,6 +23,8 @@ export interface TransactionPhoto {
 }
 
 export interface Transaction {
+  syncVersion?: string;
+  syncStatus?: "pending";
   recurringPlan?: { amount: Money; category: string; note: string | null; startDate: string | null; revision: number } | null;
   recurringSourceId?: string | null;
   recurringDueDate?: string | null;
@@ -63,6 +65,12 @@ export interface Transaction {
 }
 
 export interface TransactionInput {
+  syncVersion?: string;
+  /** Multi-step photo/occurrence flows wait for an authoritative transaction ID. */
+  serverConfirmation?: boolean;
+  bankSms?: string | null;
+  smsId?: string | null;
+  entryLabel?: string | null;
   paymentMethod?: PaymentMethod | null;
   transferFeeMethod?: TransferFeeMethod | null;
   requireAvailableBalance?: boolean;

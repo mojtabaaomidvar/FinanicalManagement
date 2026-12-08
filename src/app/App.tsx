@@ -31,7 +31,6 @@ import {
   TransactionFormFeature,
   useTxFormModel,
 } from "@/features/transaction-form";
-import { PendingSmsFeature } from "@/features/pending-sms";
 import { usePendingSmsModel } from "@/features/pending-sms/model/usePendingSmsModel";
 import { SmsPage } from "@/pages/SmsPage/SmsPage";
 import {
@@ -84,6 +83,7 @@ export function App() {
 }
 
 function AppBody() {
+  const keyboard = useMobileViewport();
   const [releaseHistoryOpen, setReleaseHistoryOpen] = useState(false);
   const [releaseUpdateOpen, setReleaseUpdateOpen] = useState(false);
   const { phase, useCases, member, refreshData } = useApp();
@@ -269,6 +269,7 @@ function AppBody() {
 
     return (
       <MainShell
+        keyboard={keyboard}
         onOpenReleaseHistory={() => setReleaseHistoryOpen(true)}
         key={`${member?.familyId ?? ""}:${member?.id ?? ""}`}
         route={route}
@@ -323,6 +324,7 @@ function AppBody() {
    · budgets «بودجه‌ها» · settings «بیشتر»                          */
 
 function MainShell({
+  keyboard,
   onOpenReleaseHistory,
   route,
   setRoute,
@@ -337,6 +339,7 @@ function MainShell({
   filterSignal,
   bumpFilterSignal,
 }: {
+  keyboard: boolean;
   onOpenReleaseHistory: () => void;
   route: Route;
   setRoute: (r: Route) => void;
@@ -355,9 +358,9 @@ function MainShell({
     cur, subcategories, shoppingSync, offlineSession, refreshTasks } = useApp();
   const online = useOnline();
   const restricted = !online || shoppingSync.offline || offlineSession;
-  const keyboard = useMobileViewport();
   const [visited, setVisited] = useState<Route[]>([route]);
-  const allowedRoutes = restricted ? MAIN_ROUTES.filter(r => ["hub", "sections", "notifications", "shopping", "inventory", "tasks"].includes(r)) : MAIN_ROUTES;
+  const localRoutes = ["hub", "sections", "notifications", "shopping", "inventory", "tasks", "transactions", "calendar", "bills", "vehicles", "pets", "equipment", "activities", "goals", "children", "settings"];
+  const allowedRoutes = restricted ? MAIN_ROUTES.filter(r => localRoutes.includes(r)) : MAIN_ROUTES;
   const accessibleVisits = visited.filter(r => allowedRoutes.includes(r));
   if (allowedRoutes.includes(route) && !accessibleVisits.includes(route)) accessibleVisits.push(route);
   if (accessibleVisits.length !== visited.length || accessibleVisits.some((r, i) => r !== visited[i])) setVisited(accessibleVisits);
@@ -402,6 +405,12 @@ function MainShell({
   useHouseholdRefresh(() => { if (!restricted) return pendingSms.load(); });
   const pendingSms = usePendingSmsModel(useCases!, currentMemberId, show, cur, !restricted);
   useEffect(() => { if (!restricted) void pendingSms.load(); }, [refreshKey, useCases, currentMemberId, restricted]);
+  useEffect(() => {
+    if (!pendingSms.open || form.open) return;
+    const sms = pendingSms.list[pendingSms.idx];
+    if (sms) { form.openSms(sms); pendingSms.close(); }
+    else if (pendingSms.loadError) { show(pendingSms.loadError); pendingSms.close(); }
+  }, [pendingSms.open, pendingSms.idx, pendingSms.list, pendingSms.loadError, form.open]);
 
   /* سیگنال‌های یک‌بارمصرف برای مقصد اعلان در صفحه‌های نگه‌داری‌شده. */
   const [settingsSection, setSettingsSection] =
@@ -417,8 +426,8 @@ function MainShell({
 
   const nav = useCallback(
     (r: Route) => {
-      if (restricted && !["hub", "sections", "notifications", "shopping", "inventory", "tasks"].includes(r)) {
-        show("این بخش به اتصال اینترنت نیاز دارد؛ خرید، انبار و کارهای خانه آفلاین در دسترس‌اند.");
+      if (restricted && !localRoutes.includes(r)) {
+        show("این بخش به تأیید مستقیم سرور نیاز دارد؛ اطلاعات محلی بخش‌های آماده‌شده در دسترس‌اند.");
         return;
       }
       setRoute(r);
@@ -443,8 +452,7 @@ function MainShell({
       setGoalId(undefined);
       setActivityId(undefined);
       setCalendarDate(undefined);
-      if (!["hub", "sections", "notifications", "shopping", "inventory", "tasks"].includes(route)) replaceRoute("hub");
-      form.close();
+      if (!localRoutes.includes(route)) replaceRoute("hub");
     }
   }, [restricted, route, replaceRoute]);
 
@@ -458,8 +466,8 @@ function MainShell({
   );
 
   const quickAdd = (kind: QuickAddKind) => {
-    if (restricted && !["shopping", "task"].includes(kind)) {
-      show("این افزودن به اتصال اینترنت نیاز دارد؛ خرید و کار خانه آفلاین در دسترس‌اند."); return;
+    if (restricted && kind === "meal") {
+      show("ثبت وعدهٔ غذایی هنوز به اتصال اینترنت نیاز دارد."); return;
     }
     if (form.open || form.busy || pendingSms.open || assistant.open) return;
     const destination = kind === "shopping" ? "shopping" : kind === "task" ? "tasks"
@@ -467,7 +475,7 @@ function MainShell({
     nav(destination); setQuickRequest({ id: ++quickSequence.current, kind });
   };
   useEffect(() => {
-    if (route !== "transactions" || restricted || !quickRequest || !["expense", "income", "transfer"].includes(quickRequest.kind)) return;
+    if (route !== "transactions" || !quickRequest || !["expense", "income", "transfer"].includes(quickRequest.kind)) return;
     if (!form.open && !form.busy) {
       form.openQuickAdd();
       form.setType(quickRequest.kind as "expense" | "income" | "transfer");
@@ -518,7 +526,6 @@ function MainShell({
             view={route === "sections" ? "sections" : "dashboard"}
             onNav={nav}
             onAddTransaction={type => {
-              if (restricted) { show("ثبت تراکنش به اتصال اینترنت نیاز دارد."); return; }
               form.openNew(); form.setType(type);
             }}
             summary={notif}
@@ -642,14 +649,13 @@ function MainShell({
         onChanged={async () => { await bumpRefresh(); await notif.reload(); }}
         onShopping={() => { assistant.close(); nav("shopping"); }} /></ModuleToneContext.Provider>
       <ModuleToneContext.Provider value={moduleToneForRoute("transactions")}>
-      {!restricted ? <TransactionFormFeature form={form} onImported={async () => {
-        await bumpRefresh(); form.close(); nav("sms"); await pendingSms.load({ review: true });
-      }} /> : null}
-      {!restricted ? <PendingSmsFeature model={pendingSms} /> : null}
-      </ModuleToneContext.Provider>
+       <TransactionFormFeature form={form} onSaved={async () => { if (!restricted) await pendingSms.load(); }} />
+       </ModuleToneContext.Provider>
+      <BackgroundChanges />
 
     </div>
     </PageNavigationContext.Provider>
   );
 }
 import { useHouseholdRefresh } from "@/shared/lib/useHouseholdRefresh";
+import { BackgroundChanges } from "@/features/shopping-offline/ui/BackgroundChanges";

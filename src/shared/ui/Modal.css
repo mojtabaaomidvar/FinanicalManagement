@@ -1,10 +1,20 @@
 /* پنجره‌ها داخل فضای قابل‌دید؛ بالا و پایین برای مرورگر و کیبورد حاشیه دارند. */
 .modal-overlay {
+  top: var(--app-visible-top, 0px); bottom: auto; height: var(--app-visible-height, 100dvh);
   padding-block: max(var(--sp-4), var(--safe-top)) var(--sheet-edge-gap);
   padding-inline: max(var(--sp-2), env(safe-area-inset-right)) max(var(--sp-2), env(safe-area-inset-left));
 }
 /* شیت نزدیک لبه است؛ ناحیهٔ امن داخل آن فقط برای محتوا رزرو می‌شود. */
 .modal-sheet { min-block-size: 0; max-block-size: 100%; border-radius: var(--r-card); box-shadow: var(--shadow-md); overscroll-behavior: contain; padding: var(--sp-3) var(--sp-4) max(var(--sp-3), calc(var(--safe-bottom) - var(--sheet-edge-gap))); }
+.modal-sheet { display: flex; flex-direction: column; overflow: hidden; }
+.modal-sheet > :is(.modal-head, .modal-grabber) { flex: none; }
+.modal-sheet .modal-form-layout { display: flex; flex-direction: column; flex: 1 1 auto; min-block-size: 0; min-inline-size: 0; overflow: hidden; max-block-size: 100%; }
+.modal-layout-body { flex: 1 1 auto; min-block-size: 0; min-inline-size: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--sp-3); }
+.modal-layout-footer { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-block-start: var(--sp-2); background: var(--card); }
+.modal-layout-footer > :is(.modal-actions, .task-form-actions, footer) { flex: 1 1 100%; position: static; margin-block: 0; }
+.modal-layout-footer > .btn-primary { flex: 1; }
+.modal-layout-footer > .btn-secondary { flex: 1; }
+.modal-grabber, .modal-head { touch-action: pan-x; }
 .modal-sheet.no-pad { padding-block-end: max(0px, calc(var(--safe-bottom) - var(--sheet-edge-gap))); }
 .modal-sheet > .modal-grabber { block-size: var(--sp-1); inline-size: var(--sp-7); margin-block: 0 var(--sp-2); }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-block-end: var(--sp-3); }

@@ -9,7 +9,7 @@ import { parseScheduledAmount, recurringTemplate, nextPendingOccurrence } from "
 import { transactionAccountChoices } from "@/features/transaction-form/model/transactionAccounts";
 import { useWalletBalances } from "@/features/accounts/model/useWalletBalances";
 import { pendingWalletOptions, WalletAccountStatus } from "@/features/accounts/ui/WalletAccountStatus";
-import { toDisplay } from "@/shared/lib/currency";
+import { toDisplay, toInputAmount } from "@/shared/lib/currency";
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
 import { CurrencyUnit, InputCurrencyUnit } from "@/shared/ui";
 import { formatISO, isoToJalali, jalaliToIso, parse, today } from "@/shared/lib/jalali";
@@ -95,7 +95,7 @@ export function ScheduledTxsCard() {
     const next = nextPendingOccurrence(tx);
     const start = next && next >= jalaliToIso(today()) ? next : jalaliToIso(today());
     setEditing(tx); setFormError(null); setNotice(null);
-    setForm({ type: tx.type, amount: formatExpressionValue(toDisplay(template.amount, cur)), category: template.category,
+    setForm({ type: tx.type, amount: formatExpressionValue(toInputAmount(template.amount, cur)), category: template.category,
       note: template.note ?? "", date: formatISO(isoToJalali(start)), repeat: tx.repeat,
       repeatEnd: tx.repeatEnd ? formatISO(isoToJalali(tx.repeatEnd)) : "", currency: cur });
     setOpen(true);
@@ -140,7 +140,7 @@ export function ScheduledTxsCard() {
     try {
       if (editing) await useCases!.updateRecurring.execute(editing.id, { amount, category: selectedCategory, note,
         startDate: startIso, repeat: form.repeat, repeatEnd: endIso, revision: editing.recurringPlan?.revision ?? 0 });
-      else await useCases!.addTransaction.execute({ memberId: member!.id, type: form.type, amount, category: selectedCategory,
+       else await useCases!.addTransaction.execute({ serverConfirmation: true, memberId: member!.id, type: form.type, amount, category: selectedCategory,
         date: startIso, time: null, note, accountId: null, toAccountId: null, subcategoryId: null,
         repeat: form.repeat, repeatEnd: endIso });
       if (!current()) return;

@@ -9,8 +9,9 @@ import { validateTaskCompletionPhoto } from "../../domain/task/taskCompletionPho
 import { RestClient } from "../api/restClient";
 import { SessionRepository } from "../repositories/sessionRepository";
 import { entityRevision, projectSnapshot, sanitizeSnapshot } from "./projection";
+import { projectResource, replaceResourceRows, resourceRows, resourceVersion, sameResourceVersion, sanitizeResource, sanitizeReferences, type ResourceName, type ResourceRow, type ResourceWrite } from "../../domain/shopping/resourceSync";
 
-export const SHOPPING_SYNC_TAG = "khaneyar-shopping-sync";
+export const SHOPPING_SYNC_TAG = "khaneyar-household-sync-v2";
 const ACTIVE_KEY = "shopping-offline-active";
 const INDEX_KEY = "shopping-offline-index";
 const LOCK_NAME = "khaneyar-shopping-offline";
@@ -20,7 +21,7 @@ const MAX_OFFLINE_AGE = 7 * 24 * 60 * 60 * 1000;
 const emptySnapshot = (): OfflineSnapshot => ({ lists: [], inventory: [], tasks: [] });
 
 interface SavedOfflineState {
-  version: 1;
+  version: 1 | 2;
   scope: OfflineScope;
   binding: string;
   generation: string;
@@ -29,6 +30,7 @@ interface SavedOfflineState {
   pending: QueuedOfflineMutation[];
   lastSyncedAt: string | null;
   offline: boolean;
+  resourceEpochs?: Partial<Record<ResourceName, number>>;
 }
 
 interface ActiveRecord { key: string; generation: string }
@@ -86,6 +88,8 @@ function failure(error: unknown): { kind: "network" | "auth" | "conflict" | "fai
   if (policyRefusal(error)) return { kind: "failed", message };
   if (code === "NETWORK" || error instanceof TypeError || (value?.status ?? 0) >= 500) return { kind: "network", message };
   if (code === "TASK_FORBIDDEN" || value?.serverCode === "TASK_FORBIDDEN") return { kind: "failed", message };
+  if (value?.status === 403 && /^(FORBIDDEN|ACCOUNT_FORBIDDEN|SOURCE_IMMUTABLE)$/.test(value.serverCode ?? code))
+    return { kind: "failed", message };
   if (value?.status === 401 || value?.status === 403 || /SESSION_EXPIRED|UNAUTHORIZED|INVALID_TOKEN/.test(code)) {
     return { kind: "auth", message: "برای ارسال تغییرها دوباره وارد شوید." };
   }
@@ -101,6 +105,7 @@ function policyRefusal(error: unknown): boolean {
 }
 
 const payloadKeys: Record<OfflineMutationKind, readonly string[]> = {
+  "resource.write": ["resource", "method", "body", "expected", "optimistic"],
   "list.create": ["title"], "list.update": ["title"], "list.delete": [],
   "item.create": ["list_id", "title", "qty", "unit", "note", "inventory_item_id"],
   "item.update": ["title", "qty", "unit", "note", "inventory_item_id"],
@@ -196,11 +201,12 @@ export async function clearShoppingOffline(storage: SecureStorage): Promise<void
 }
 
 export class ShoppingOfflineEngine {
-  private readonly listeners = new Set<() => void>();
+  private readonly listeners = new Set<(resourcesChanged: boolean) => void>();
   private readonly channel: BroadcastChannel | null;
   private syncing = false;
   private timer: ReturnType<typeof setInterval> | null = null;
-  private readonly onResume = () => { void this.sync().catch(() => this.notify()); };
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly onResume = () => { void this.sync({ respectBackoff: true }).catch(() => this.notify()); };
 
   constructor(
     private readonly storage: SecureStorage,
@@ -208,7 +214,7 @@ export class ShoppingOfflineEngine {
   ) {
     this.channel = typeof BroadcastChannel !== "undefined" && typeof self !== "undefined"
       ? new BroadcastChannel(CHANNEL_NAME) : null;
-    if (this.channel) this.channel.onmessage = () => this.notify(false);
+    if (this.channel) this.channel.onmessage = event => this.notify(false, event.data?.resourcesChanged === true);
     if (typeof window !== "undefined") {
       window.addEventListener("online", this.onResume);
       window.addEventListener("offline", this.onResume);
@@ -217,14 +223,14 @@ export class ShoppingOfflineEngine {
     }
   }
 
-  subscribe(listener: () => void): () => void {
+  subscribe(listener: (resourcesChanged: boolean) => void): () => void {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };
   }
 
-  private notify(broadcast = true): void {
-    for (const listener of this.listeners) listener();
-    if (broadcast) this.channel?.postMessage("changed");
+  private notify(broadcast = true, resourcesChanged = false): void {
+    for (const listener of this.listeners) listener(resourcesChanged);
+    if (broadcast) this.channel?.postMessage({ resourcesChanged });
   }
 
   private async sessionMatches(record: SavedOfflineState): Promise<StoredSession | null> {
@@ -237,8 +243,8 @@ export class ShoppingOfflineEngine {
   private async record(): Promise<{ key: string; state: SavedOfflineState } | null> {
     const active = await this.storage.get<ActiveRecord>(ACTIVE_KEY);
     if (!active) return null;
-    const state = await this.storage.get<SavedOfflineState>(active.key);
-    if (!state || state.version !== 1 || state.generation !== active.generation ||
+    const state = await this.storage.get<SavedOfflineState>(active.key, { rejectInvalid: true });
+    if (!state || ![1, 2].includes(state.version) || state.generation !== active.generation ||
       !await this.sessionMatches(state)) return null;
     return { key: active.key, state };
   }
@@ -264,10 +270,10 @@ export class ShoppingOfflineEngine {
       const old = await this.storage.get<SavedOfflineState>(key);
       // initialize is called only after online authentication. A renewed token
       // for the same actor can rebind retained work; logout clears it explicitly.
-      const sameActor = old?.version === 1 && old.scope.familyId === scope.familyId &&
+      const sameActor = old && [1, 2].includes(old.version) && old.scope.familyId === scope.familyId &&
         old.scope.memberId === scope.memberId;
       const state: SavedOfflineState = sameActor && old ? {
-        ...old, scope: safeScope, authorized: true, binding,
+        ...old, version: 2, scope: safeScope, authorized: true, binding,
         generation: crypto.randomUUID(),
         snapshot: sanitizeSnapshot(old.snapshot),
         pending: old.pending.map((entry) => entry.status === "auth" ? {
@@ -275,7 +281,7 @@ export class ShoppingOfflineEngine {
           dependsOn: entry.dependsOn, status: "pending",
         } : entry),
       } : {
-        version: 1, scope: safeScope, binding, generation: crypto.randomUUID(),
+        version: 2, scope: safeScope, binding, generation: crypto.randomUUID(),
         authorized: true, snapshot: emptySnapshot(), pending: [], lastSyncedAt: null,
         offline: knownOffline(),
       };
@@ -309,6 +315,86 @@ export class ShoppingOfflineEngine {
     };
   }
 
+  /** Cache only an authenticated public DTO in the actor's existing encrypted partition. */
+  async scopeTicket(token?: string | null): Promise<string | null> {
+    const record = await this.record();
+    if (token !== undefined && (!token || !record || await tokenBinding(token) !== record.state.binding)) return null;
+    return record?.state.authorized && scopeValid(record.state.scope) ? `${record.key}:${record.state.generation}` : null;
+  }
+
+  async resourceEpoch(resource: ResourceName): Promise<number> {
+    return (await this.record())?.state.resourceEpochs?.[resource] ?? 0;
+  }
+
+  async rememberResource(resource: ResourceName, value: unknown, ticket: string | null, epoch?: number): Promise<void> {
+    await withLock(async () => {
+      const record = await this.record();
+      if (!record?.state.authorized || !scopeValid(record.state.scope)) return;
+      if (ticket !== `${record.key}:${record.state.generation}`) return;
+      if (epoch !== undefined && epoch !== (record.state.resourceEpochs?.[resource] ?? 0)) return;
+      record.state.snapshot.resources ??= {};
+      record.state.snapshot.resources[resource] = sanitizeResource(resource, value);
+      await this.storage.set(record.key, record.state);
+    });
+    this.notify();
+  }
+
+  async readResource(resource: ResourceName): Promise<unknown | undefined> {
+    const state = await this.readState();
+    return state.view.resources?.[resource];
+  }
+
+  async rememberReference(name: "accounts" | "members" | "categories" | "subcategories", value: unknown, ticket: string | null, profileEpoch?: number): Promise<void> {
+    await withLock(async () => {
+      const record = await this.record();
+      if (!record?.state.authorized || !scopeValid(record.state.scope)) return;
+      if (ticket !== `${record.key}:${record.state.generation}`) return;
+      record.state.snapshot.references ??= {};
+      record.state.snapshot.references[name] = sanitizeReferences({ [name]: value })[name];
+      if (name === "members" && (profileEpoch === undefined || profileEpoch === (record.state.resourceEpochs?.profiles ?? 0))) {
+        const own = (record.state.snapshot.references.members as ResourceRow[]).find(row => row.id === record.state.scope.memberId);
+        if (own) { record.state.snapshot.resources ??= {}; record.state.snapshot.resources.profiles = sanitizeResource("profiles", [own]); }
+      }
+      await this.storage.set(record.key, record.state);
+    });
+    this.notify();
+  }
+
+  async enqueueResource(resource: ResourceName, method: ResourceWrite["method"], id: string, body: Record<string, unknown>, optimistic: ResourceRow | null, ticket: string | null, expected: Record<string, unknown> | null): Promise<unknown> {
+    if (!canPersist(this.storage)) throw new Error("ذخیره‌سازی پایدار در این مرورگر آماده نیست؛ فرم را باز نگه دارید.");
+    let value: unknown;
+    await withLock(async () => {
+      const record = await this.record();
+      if (!record?.state.authorized || !scopeValid(record.state.scope)) throw new Error("برای ادامه دوباره وارد شوید؛ اطلاعات فرم را نگه دارید.");
+      if (ticket !== `${record.key}:${record.state.generation}`) throw new Error("نشست هنگام ذخیره تغییر کرد؛ فرم را در حساب خودتان دوباره بررسی کنید.");
+      const state = record.state;
+      // Older active workers accept only v1. Keep them out of the widened queue;
+      // existing operation IDs/receipts and encrypted partition remain unchanged.
+      state.version = 2;
+      if (state.pending.length >= MAX_PENDING) throw new Error("صف تغییرها پر است؛ ابتدا تغییرهای قبلی را بررسی کنید.");
+      const view = projectSnapshot(state.snapshot, state.pending, state.scope.memberId);
+      const before = resourceRows(resource, view.resources?.[resource]).find(row => row.id === id);
+      if (method !== "POST" && !before) throw new Error("نسخهٔ ذخیره‌شدهٔ این مورد در دسترس نیست؛ دوباره فهرست را باز کنید.");
+      if (method !== "POST" && !sameResourceVersion(expected, before ? resourceVersion(resource, before) : null))
+        throw new Error("این مورد هنگام ذخیره تغییر کرد؛ اطلاعات فرم را با نسخهٔ تازه بررسی کنید.");
+      if (state.pending.some(entry => entry.operation.entity_id === id && entry.status !== "pending"))
+        throw new Error("ابتدا تغییر قبلی این مورد را در بخش تغییرهای نیازمند بررسی تعیین تکلیف کنید.");
+      const write: ResourceWrite = { resource, method, body: structuredClone(body),
+        expected: structuredClone(expected), optimistic: optimistic ? resourceRows(resource,
+          sanitizeResource(resource, replaceResourceRows(resource, undefined, [optimistic])))[0] : null };
+      const operation = { operation_id: crypto.randomUUID(), entity_id: id, base_revision: null, kind: "resource.write" as const, payload: write };
+      state.pending.push({ operation, createdAt: new Date().toISOString(), status: "pending", attempts: 0,
+        dependsOn: state.pending.filter(entry => entry.operation.entity_id === id).map(entry => entry.operation.operation_id) });
+      state.resourceEpochs ??= {};
+      state.resourceEpochs[resource] = (state.resourceEpochs[resource] ?? 0) + 1;
+      await this.storage.set(record.key, state);
+      value = projectResource(resource, view.resources?.[resource], id, write);
+    });
+    this.notify(true, true); this.registerBackgroundSync();
+    if (!knownOffline()) void this.sync({ respectBackoff: true }).catch(() => this.notify());
+    return value;
+  }
+
   async mutate<K extends OfflineMutationKind>(
     kind: K, entityId: string, payload: OfflinePayloads[K], expectedRevision?: number,
   ): Promise<ShoppingOfflineState> {
@@ -322,6 +408,7 @@ export class ShoppingOfflineEngine {
         throw new Error("برای آماده‌شدن اطلاعات آفلاین خانه، یک‌بار با اینترنت وارد شوید.");
       }
       const state = record.state;
+      state.version = 2;
       if (state.pending.length >= MAX_PENDING) throw new Error("صف تغییرها پر است؛ ابتدا به اینترنت وصل شوید.");
       if (state.pending.some((entry) => entry.status !== "pending")) {
         throw new Error("ابتدا تغییرهای نیازمند بررسی را تعیین تکلیف کنید.");
@@ -365,7 +452,7 @@ export class ShoppingOfflineEngine {
     this.notify();
     this.registerBackgroundSync();
     // Enqueue has committed before network work; UI never waits on a failed fetch.
-    if (!knownOffline()) void this.sync().catch(() => this.notify());
+    if (!knownOffline()) void this.sync({ respectBackoff: true }).catch(() => this.notify());
     return queuedState;
   }
 
@@ -383,7 +470,7 @@ export class ShoppingOfflineEngine {
     return this.sync();
   }
 
-  private async selectSyncWork(): Promise<SyncWork | null> {
+  private async selectSyncWork(respectBackoff: boolean): Promise<SyncWork | null> {
     return withLock(async () => {
       const record = await this.record();
       if (!record?.state.authorized || !scopeValid(record.state.scope)) return null;
@@ -394,7 +481,16 @@ export class ShoppingOfflineEngine {
       }
       const session = await this.sessionMatches(record.state);
       if (!session) return null;
-      const entry = record.state.pending[0];
+      const eligible = record.state.pending.filter(item => item.status === "pending"
+        && !record.state.pending.some(prior => prior.status !== "pending" && prior.operation.entity_id === item.operation.entity_id)
+        && !item.dependsOn?.some(id => record.state.pending.some(prior => prior.operation.operation_id === id)));
+      const entry = eligible.find(item => !respectBackoff || !item.nextAttemptAt || item.nextAttemptAt <= Date.now());
+      if (!entry && eligible.length) {
+        const nextAttemptAt = Math.min(...eligible.map(item => item.nextAttemptAt ?? Date.now()));
+        if (this.retryTimer) clearTimeout(this.retryTimer);
+        this.retryTimer = setTimeout(this.onResume, Math.max(0, Math.min(300_000, nextAttemptAt - Date.now())));
+        return null;
+      }
       return {
         key: record.key, generation: record.state.generation,
         binding: record.state.binding, token: session.token,
@@ -406,8 +502,13 @@ export class ShoppingOfflineEngine {
   private async rejectSyncWork(work: SyncWork, error: unknown): Promise<void> {
     let reason = failure(error);
     let latestSnapshot: OfflineSnapshot | null = null;
+    let latestResource: unknown = undefined;
     if (reason.kind === "conflict" || policyRefusal(error)) {
-      try { latestSnapshot = sanitizeSnapshot(await this.transport.snapshot(work.token)); }
+      try {
+        if (work.operation?.kind === "resource.write" && this.transport.resourceSnapshot) {
+          latestResource = await this.transport.resourceSnapshot(work.operation.payload.resource, work.token);
+        } else latestSnapshot = sanitizeSnapshot(await this.transport.snapshot(work.token));
+      }
       catch (snapshotError) {
         const snapshotReason = failure(snapshotError);
         if (snapshotReason.kind === "auth") reason = snapshotReason;
@@ -420,6 +521,13 @@ export class ShoppingOfflineEngine {
       const state = record.state;
       if (reason.kind === "network") {
         state.offline = true;
+        const entry = state.pending.find(item => item.operation.operation_id === work.operation?.operation_id);
+        if (entry) {
+          entry.attempts = (entry.attempts ?? 0) + 1;
+          entry.nextAttemptAt = Date.now() + Math.min(300_000, 1_000 * 2 ** Math.min(entry.attempts - 1, 9));
+          if (this.retryTimer) clearTimeout(this.retryTimer);
+          this.retryTimer = setTimeout(this.onResume, entry.nextAttemptAt - Date.now());
+        }
         this.registerBackgroundSync();
       } else {
         state.offline = false;
@@ -427,13 +535,16 @@ export class ShoppingOfflineEngine {
           item.operation.operation_id === work.operation?.operation_id) : undefined;
         if (entry) { entry.status = reason.kind; entry.message = reason.message; }
         if (reason.kind === "auth") { state.authorized = false; state.snapshot = emptySnapshot(); }
-        else if (latestSnapshot) state.snapshot = latestSnapshot;
+        else if (latestResource !== undefined && work.operation?.kind === "resource.write") {
+          state.snapshot.resources ??= {};
+          state.snapshot.resources[work.operation.payload.resource] = sanitizeResource(work.operation.payload.resource, latestResource);
+        } else if (latestSnapshot) state.snapshot = { ...latestSnapshot, resources: state.snapshot.resources, references: state.snapshot.references };
       }
       await this.storage.set(record.key, state);
     });
   }
 
-  async sync(): Promise<ShoppingOfflineState> {
+  async sync(options: { respectBackoff?: boolean } = {}): Promise<ShoppingOfflineState> {
     this.syncing = true;
     this.notify();
     try {
@@ -441,9 +552,10 @@ export class ShoppingOfflineEngine {
       // State locks cover only storage work, so a slow fetch cannot block enqueue.
       await withNamedLock(`${LOCK_NAME}:sync`, async () => {
         for (let attempt = 0; attempt <= MAX_PENDING; attempt += 1) {
-          const work = await this.selectSyncWork();
+          const work = await this.selectSyncWork(options.respectBackoff === true);
           if (!work) break;
           let snapshot: OfflineSnapshot;
+          let resourceResult: { resource: ResourceName; value: unknown } | undefined;
           try {
             if (work.operation) {
               const result = await this.transport.mutate(work.operation, work.token);
@@ -451,9 +563,18 @@ export class ShoppingOfflineEngine {
                 throw new Error("پاسخ همگام‌سازی معتبر نیست؛ تغییر در صف باقی ماند.");
               }
               snapshot = sanitizeSnapshot(result.snapshot);
+              resourceResult = result.resource_result;
+              if (work.operation.kind === "resource.write") {
+                const payload = work.operation.payload;
+                const rows = resourceResult && resourceResult.resource === payload.resource ? resourceRows(payload.resource, resourceResult.value) : null;
+                if (!rows || payload.method !== "DELETE" && !rows.some(row => row.id === work.operation!.entity_id))
+                  throw new Error("پاسخ همگام‌سازی معتبر نیست؛ تغییر در صف باقی ماند.");
+              }
             } else snapshot = sanitizeSnapshot(await this.transport.snapshot(work.token));
           } catch (error) {
             await this.rejectSyncWork(work, error);
+            this.notify(true, work.operation?.kind === "resource.write");
+            if (work.operation && ["conflict", "failed"].includes(failure(error).kind)) continue;
             break;
           }
           const continueDelivery = await withLock(async () => {
@@ -469,14 +590,34 @@ export class ShoppingOfflineEngine {
                 following.dependsOn = following.dependsOn?.filter((id) => id !== operationId);
               }
             }
-            state.snapshot = snapshot;
+            if (work.operation?.kind === "resource.write") {
+              if (!resourceResult || resourceResult.resource !== work.operation.payload.resource) throw new Error("پاسخ همگام‌سازی معتبر نیست؛ تغییر در صف باقی ماند.");
+              const accepted = resourceRows(resourceResult.resource, resourceResult.value).find(row => row.id === work.operation!.entity_id);
+              // Only an unattempted child of our acknowledged write may adopt server normalization.
+              // A retry that may already have a receipt must retain its exact request hash.
+              for (const following of state.pending) {
+                if (following.operation.kind !== "resource.write" || following.operation.entity_id !== work.operation.entity_id
+                  || following.operation.payload.resource !== resourceResult.resource || (following.attempts ?? 0) !== 0) continue;
+                const predicted = work.operation.payload.optimistic;
+                if (accepted && predicted && sameResourceVersion(following.operation.payload.expected, resourceVersion(resourceResult.resource, predicted))) {
+                  following.operation.payload.expected = resourceVersion(resourceResult.resource, accepted);
+                  if ("base_revision" in following.operation.payload.body)
+                    following.operation.payload.body.base_revision = accepted.revision;
+                }
+              }
+              state.snapshot.resources ??= {};
+              state.snapshot.resources[resourceResult.resource] = sanitizeResource(resourceResult.resource, resourceResult.value);
+              state.resourceEpochs ??= {};
+              state.resourceEpochs[resourceResult.resource] = (state.resourceEpochs[resourceResult.resource] ?? 0) + 1;
+            } else state.snapshot = { ...snapshot, resources: { ...state.snapshot.resources, ...snapshot.resources },
+              references: { ...state.snapshot.references, ...snapshot.references } };
             state.lastSyncedAt = new Date().toISOString();
             state.scope.validatedAt = state.lastSyncedAt;
             state.offline = false;
             await this.storage.set(record.key, state);
-            return Boolean(work.operation && state.pending[0]?.status === "pending");
+            return Boolean(work.operation && state.pending.some(entry => entry.status === "pending"));
           });
-          this.notify();
+          this.notify(true, work.operation?.kind === "resource.write");
           if (!continueDelivery) break;
         }
       });
@@ -502,7 +643,7 @@ export class ShoppingOfflineEngine {
       }
       await this.storage.set(record.key, record.state);
     });
-    this.notify();
+    this.notify(true, true);
     void this.sync().catch(() => this.notify());
     return this.readState();
   }
@@ -514,6 +655,7 @@ export class ShoppingOfflineEngine {
 
   dispose(): void {
     if (this.timer) clearInterval(this.timer);
+    if (this.retryTimer) clearTimeout(this.retryTimer);
     if (typeof window !== "undefined") {
       window.removeEventListener("online", this.onResume);
       window.removeEventListener("offline", this.onResume);
@@ -529,7 +671,19 @@ export function createShoppingOffline(
 ): ShoppingOfflineEngine {
   const client = new RestClient(new SessionRepository(storage));
   return new ShoppingOfflineEngine(storage, transport ?? {
+    resourceSnapshot: (resource, token) => resource === "profiles"
+      ? client.get<ResourceRow[]>("/auth/members", { bearer: token, cache: "no-store" })
+      : client.get(`/${resource}`, { bearer: token, cache: "no-store" }),
     snapshot: (token) => client.get<OfflineSnapshot>("/shopping/offline", { bearer: token }),
-    mutate: (operation, token) => client.post("/shopping/offline/mutations", operation, { bearer: token }),
+    mutate: async (operation, token) => {
+      if (operation.kind !== "resource.write") return client.post("/shopping/offline/mutations", operation, { bearer: token });
+      const value = await client.post<{ operation_id: string; entity_id: string; resource: ResourceName; value: unknown }>("/household/mutations", {
+        operation_id: operation.operation_id, entity_id: operation.entity_id,
+        resource: operation.payload.resource, method: operation.payload.method,
+        body: operation.payload.body, expected: operation.payload.expected,
+      }, { bearer: token });
+      return { operation_id: value.operation_id, entity_id: value.entity_id, replayed: false, entity_type: "resource", revision: null,
+        snapshot: emptySnapshot(), resource_result: { resource: value.resource, value: value.value } };
+    },
   });
 }

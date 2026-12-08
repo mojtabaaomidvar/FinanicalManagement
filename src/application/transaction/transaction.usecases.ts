@@ -52,8 +52,8 @@ export class UpdateTransactionUseCase {
 
 export class DeleteTransactionUseCase {
   constructor(private readonly repo: TransactionRepository) {}
-  execute(id: string): Promise<void> {
-    return this.repo.remove(id);
+  execute(id: string, syncVersion?: string): Promise<void> {
+    return syncVersion ? this.repo.remove(id, syncVersion) : this.repo.remove(id);
   }
 }
 

@@ -83,9 +83,9 @@ export function CalendarPage({ onOpenItem, initialDate, onInitialDateConsumed, s
     onInitialDateConsumed?.();
   }, [initialDate, onInitialDateConsumed]);
   const horizonYear = addDays(todayJ, UPCOMING_DAYS)[0];
-  const entries = useMemo(() => restricted ? [] : deriveCalendarEntries({
+  const entries = useMemo(() => deriveCalendarEntries({
     events, members, birthdayYears: [view[0], selected[0], todayJ[0], horizonYear],
-    tasks, bills, equipment: summary.equipment, vehicles: summary.vehicles,
+    tasks, bills, equipment: restricted ? [] : summary.equipment, vehicles: restricted ? [] : summary.vehicles,
   }), [restricted, events, members, tasks, bills, summary.equipment, summary.vehicles,
     view[0], selected[0], todayIso, horizonYear]);
   const [open, setOpen] = useState(false);
@@ -95,25 +95,19 @@ export function CalendarPage({ onOpenItem, initialDate, onInitialDateConsumed, s
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [showAllUpcoming, setShowAllUpcoming] = useState(false);
-  const scope = `${family?.id}:${member?.id}:${member?.role}:${member?.birthDate}:${member?.relation}:${restricted}`;
+  const scope = `${family?.id}:${member?.id}:${member?.role}`;
   const access = useRef({ scope, generation: 0 });
   if (access.current.scope !== scope) access.current = { scope, generation: access.current.generation + 1 };
   useEffect(() => {
     setOpen(false); setTitle(""); setNote(""); setDate(""); setBusy(false); setSyncing(false);
   }, [scope]);
   useEffect(() => {
-    const invalidate = () => {
-      access.current.generation += 1;
-      setOpen(false); setTitle(""); setNote(""); setDate(""); setBusy(false); setSyncing(false);
-    };
-    window.addEventListener("offline", invalidate);
-    return () => { access.current.generation += 1; window.removeEventListener("offline", invalidate); };
+    return () => { access.current.generation += 1; };
   }, []);
   const currentRequest = () => {
     const captured = access.current;
     const generation = captured.generation;
-    return () => access.current === captured && access.current.generation === generation
-      && !restricted && navigator.onLine !== false;
+    return () => access.current === captured && access.current.generation === generation;
   };
 
   const [vy, vm] = view;
@@ -137,7 +131,7 @@ export function CalendarPage({ onOpenItem, initialDate, onInitialDateConsumed, s
     vy === selected[0] && vm === selected[1] && d === selected[2];
 
   function openAdd(forDay?: JDate) {
-    if (restricted) return;
+    if (!shoppingSync.storageAvailable) return;
     setTitle("");
     setNote("");
     setDate(formatISO(forDay ?? selected));
@@ -145,7 +139,7 @@ export function CalendarPage({ onOpenItem, initialDate, onInitialDateConsumed, s
   }
 
   async function add() {
-    if (!useCases || busy || restricted) return;
+    if (!useCases || busy || !shoppingSync.storageAvailable) return;
     const t = title.trim();
     if (!t) {
       show("عنوان رویداد را بنویسید");
@@ -165,13 +159,12 @@ export function CalendarPage({ onOpenItem, initialDate, onInitialDateConsumed, s
         note: note.trim() || null,
       });
       if (!current()) return;
-      await onRefresh();
-      if (!current()) return;
       /* روی همان روزی که ثبت شد بمان، تا کاربر نتیجه را ببیند */
       setSelected(parsed);
       setView([parsed[0], parsed[1]]);
       setOpen(false);
-      show("رویداد ثبت شد");
+      show("رویداد روی این دستگاه ذخیره شد؛ همگام‌سازی در پس‌زمینه ادامه دارد.");
+      void onRefresh().catch(() => undefined);
     } catch (e) {
       if (current()) show((e as Error).message || "خطا در ثبت رویداد");
     } finally {
@@ -181,14 +174,14 @@ export function CalendarPage({ onOpenItem, initialDate, onInitialDateConsumed, s
 
   async function remove(ev: FamilyEvent) {
     if (ev.kind === "activity") { onOpenItem({ kind: "activities", activityId: ev.id }); return; }
-    if (!useCases || restricted) return;
+    if (!useCases || !shoppingSync.storageAvailable) return;
     if (!confirm(`رویداد «${ev.title}» حذف شود؟`)) return;
     const current = currentRequest();
     try {
       await useCases.deleteEvent.execute(ev.id);
       if (!current()) return;
-      await onRefresh();
-      if (current()) show("حذف شد");
+      show("حذف رویداد روی این دستگاه ثبت شد؛ نتیجهٔ سرور در همگام‌سازی مشخص می‌شود.");
+      void onRefresh().catch(() => undefined);
     } catch (e) {
       if (!current()) return;
       const msg = (e as Error).message || "خطا در حذف";
@@ -397,13 +390,13 @@ export function CalendarPage({ onOpenItem, initialDate, onInitialDateConsumed, s
         </div>
 
         <Field label="عنوان">
-          <TextInput value={title} onChange={setTitle} autoFocus />
+          <TextInput aria-label="عنوان رویداد" value={title} onChange={setTitle} autoFocus />
         </Field>
         <Field label="تاریخ">
-          <JalaliDateInput value={date} onChange={setDate} />
+          <JalaliDateInput aria-label="تاریخ رویداد" value={date} onChange={setDate} />
         </Field>
         <Field label="توضیح (اختیاری)">
-          <TextInput value={note} onChange={setNote} />
+          <TextInput aria-label="توضیح رویداد" value={note} onChange={setNote} />
         </Field>
 
         <div className="modal-actions">

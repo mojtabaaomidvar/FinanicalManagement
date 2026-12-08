@@ -3,7 +3,7 @@
    ارزیابی امن دو-گذره بدون eval (اولویت ضرب/تقسیم، سپس جمع/تفریق) */
 
 import { toEn, toFa } from "@/shared/lib/digits";
-import { divideMoney, formatMoney, type Money } from "@/shared/lib/money";
+import { divideMoney, formatDecimal, type Money } from "@/shared/lib/money";
 
 /** Normalize keyboard notation without discarding invalid input or changing its value. */
 export function normalizeExpressionInput(raw: string): string {
@@ -36,7 +36,7 @@ export function expressionInputCaret(raw: string, formatted: string, offset: num
 
 /** Preserve fractional values, including small decimals, when continuing an expression. */
 export function formatExpressionValue(value: number | Money): string {
-  if (typeof value === "string") return formatMoney(value, "تومان");
+  if (typeof value === "string") return formatDecimal(value);
   return toFa(value.toLocaleString("en-US", { maximumSignificantDigits: 21 }));
 }
 

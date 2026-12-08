@@ -149,7 +149,7 @@ def set_sms_status(
     db.commit()
 
 
-def record_sms(db: Session, actor: Member, sms_id: uuid.UUID, req: SmsRecord) -> Transaction:
+def record_sms(db: Session, actor: Member, sms_id: uuid.UUID, req: SmsRecord, *, commit: bool = True, transaction_id: uuid.UUID | None = None) -> Transaction:
     from app.db.financial_lock import lock_financial_family
     lock_financial_family(db, actor.family_id)
     row = db.scalar(select(SmsMessage).where(SmsMessage.id == sms_id, _own_sms(actor)))
@@ -167,7 +167,8 @@ def record_sms(db: Session, actor: Member, sms_id: uuid.UUID, req: SmsRecord) ->
         if transaction is not None:
             if row.status == "pending":
                 row.status = "recorded"
-                db.commit()
+                if commit:
+                    db.commit()
             return transaction
         raise AppError("SMS_HISTORY_REVIEW", "این پیامک قبلاً ثبت شده است؛ سابقهٔ تراکنش‌ها را بررسی کنید.", 409)
     if row.status != "pending":
@@ -184,17 +185,39 @@ def record_sms(db: Session, actor: Member, sms_id: uuid.UUID, req: SmsRecord) ->
         if db.scalar(select(SmsMessage.id).where(SmsMessage.transaction_id == tx_id)):
             raise AppError("SMS_HISTORY_REVIEW", "این تراکنش به پیامک دیگری پیوند دارد؛ سابقه را بررسی کنید.", 409)
     else:
-        if req.transaction is None or req.transaction.type not in ("expense", "income") or req.transaction.repeat != "none":
+        if req.transaction is None or req.transaction.type not in ("expense", "income", "transfer") or req.transaction.repeat != "none":
             raise AppError("INVALID_TYPE", "اطلاعات تراکنش پیامک معتبر نیست.", 422)
         if req.transaction.member_id != str(actor.id) or not req.transaction.account_id:
             raise AppError("ACCOUNT_FORBIDDEN", "فقط حساب‌ها و کیف‌پول‌های خودتان قابل انتخاب‌اند.", 403)
         transaction = transactions.create_uncommitted(db, actor.family_id,
-            req.transaction.model_copy(update={"require_available_balance": True}), actor=actor)
+            req.transaction.model_copy(update={"require_available_balance": True, "bank_sms": None, "sms_id": None}), actor=actor,
+            transaction_id=transaction_id)
     row.transaction_id = transaction.id
     row.status = "recorded"
-    db.commit()
-    db.refresh(transaction)
+    if commit:
+        db.commit()
+        db.refresh(transaction)
+    else:
+        db.flush()
     return transaction
+
+
+def record_entry(db: Session, actor: Member, req, *, transaction_id=None) -> Transaction:
+    """Explicit pasted text and inbox items are inputs to the canonical transaction service."""
+    if req.sms_id:
+        sms_id = transactions.to_uuid(req.sms_id, "NOT_FOUND", "پیامک یافت نشد.", 404)
+    else:
+        candidate = _row_from_raw(actor.family_id, actor.id, req.bank_sms, None)
+        if candidate is None:
+            raise AppError("INVALID_INPUT", "متن پیامک قابل پردازش نیست؛ متن یا روش ورود را بررسی کنید.", 422)
+        _identity_lock(db, actor.family_id, actor.id, candidate.raw_text)
+        matches = _same_messages(db, actor, candidate)
+        if matches:
+            sms_id = matches[0].id
+        else:
+            _insert_unique(db, actor, candidate)
+            sms_id = candidate.id
+    return record_sms(db, actor, sms_id, SmsRecord(transaction=req), commit=False, transaction_id=transaction_id)
 
 
 def create_bridge(db: Session, actor: Member) -> str:

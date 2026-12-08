@@ -18,12 +18,21 @@ export function currencyLabel(currency: string | null | undefined): string {
 }
 
 /** تبدیل مبلغ تومانی → مقدار نمایشی در واحد فعلی */
-import { convertMoney, multiplyMoney, type Money } from "./money";
+import { convertMoney, displayMoney, multiplyMoney, type Money } from "./money";
 export function toDisplay(amountInToman: Money, currency: string | null | undefined): Money;
 export function toDisplay(amountInToman: number, currency: string | null | undefined): number;
 export function toDisplay(amountInToman: Money | number, currency: string | null | undefined): Money | number;
 export function toDisplay(amountInToman: Money | number, currency: string | null | undefined): Money | number {
-  return typeof amountInToman === "string" ? convertMoney(amountInToman, currency ?? "") : amountInToman * currencyFactor(currency);
+  const shown = displayMoney(String(amountInToman), currency ?? "");
+  return typeof amountInToman === "string" ? shown : Number(shown);
+}
+
+/** Exact conversion for edit/draft/export; never use rounded presentation as input. */
+export function toInputAmount(amountInToman: Money, currency: string | null | undefined): Money;
+export function toInputAmount(amountInToman: number, currency: string | null | undefined): number;
+export function toInputAmount(amountInToman: Money | number, currency: string | null | undefined): Money | number {
+  const converted = convertMoney(String(amountInToman), currency ?? "");
+  return typeof amountInToman === "string" ? converted : Number(converted);
 }
 
 /** تبدیل مقدار ورودی کاربر در واحد فعلی → تومان (برای ذخیره) */
