@@ -43,6 +43,14 @@ def bootstrap(checksum):
     return helper.bootstrap(checksum).replace(b"history-0.15.1", b"sms-0.27.0").replace(b"upgrade-history.py", b"upgrade-sms-entry.py")
 
 
+def collect_tree(root, prefix):
+    result = {}
+    for path in root.rglob("*"):
+        if path.is_symlink(): raise ValueError("Linked build output")
+        if path.is_file(): result[prefix + path.relative_to(root).as_posix()] = path.read_bytes()
+    return result
+
+
 def record_evidence():
     tests = load(OUT / "frontend-tests.json")
     checks = load(OUT / "check-results.json")
@@ -52,9 +60,8 @@ def record_evidence():
         raise ValueError("Required tests/checks failed")
     if not browser["passed"] or browser["buildId"] != preview["buildId"] or len(browser["checks"]) != 27 or browser["errors"] or browser["externalRequests"]:
         raise ValueError("Exact final SMS browser checks required")
-    collect = module("sms_collect", "scripts/package-history-release.py").collect_tree
     evidence = {"passed": True, "source_commit": git("rev-parse", "HEAD").decode().strip(), "source_sha256": sources(),
-        "pwa_sha256": {n[4:]: sha(v) for n, v in collect(ROOT / "dist", "pwa/").items()},
+        "pwa_sha256": {n[4:]: sha(v) for n, v in collect_tree(ROOT / "dist", "pwa/").items()},
         "checks": checks, "frontend_passed": tests["numPassedTests"], "browser": browser,
         "limits": ["Physical phone observation and human acceptance are separate from owner test delivery.",
                    "Installer Docker/systemd/HTTPS and identity are explicit doubles; files,backups,journal,locks are real.",
@@ -79,8 +86,7 @@ def main():
     if sha(baseline_raw) != BASE_SHA: raise ValueError("Pinned baseline manifest differs")
     prior = json.loads(baseline_raw)
     if (prior["tag"], prior["source_commit"]) != ("v0.26.0", BASE): raise ValueError("Baseline lineage differs")
-    collect = module("sms_pack_collect", "scripts/package-history-release.py").collect_tree
-    files = collect(ROOT / "dist", "pwa/")
+    files = collect_tree(ROOT / "dist", "pwa/")
     if {n[4:]: sha(v) for n, v in files.items()} != evidence["pwa_sha256"] or json.loads(files["pwa/version.json"])["version"] != VERSION: raise ValueError("Verified build differs")
     js = b"\n".join(value for name, value in files.items() if name.endswith(".js"))
     if b"https://api.khaanehyar.ir" not in js or any(v in js for v in (b"__COPY_PREVIEW__", b"data-copy-sources", b"localhost:5701")): raise ValueError("Production API/fixture isolation differs")
