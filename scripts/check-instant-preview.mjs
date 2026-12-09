@@ -48,7 +48,7 @@ try {
     await page.locator('[data-open-module="transactions"]').click();
     await active(page).getByRole('button', { name: 'افزودن تراکنش', exact: true }).click();
     await sheet(page).getByRole('button', { name: 'ثبت از طریق پیامک بانکی', exact: true }).click();
-    await sheet(page).getByRole('tab', { name: 'درآمد', exact: true }).click();
+    assert.equal(await sheet(page).getByRole('tablist', { name: 'نوع تراکنش', exact: true }).count(), 0);
     const note = 'آزمایش انتشار KY037 ' + viewport.width;
     await sheet(page).getByLabel('متن پیامک بانکی', { exact: true }).fill('واریز مبلغ 1005 ریال; 1405/09/03-14:37:52; ' + note);
     await sheet(page).getByRole('button', { name: 'پردازش و تکمیل فیلدها', exact: true }).click();

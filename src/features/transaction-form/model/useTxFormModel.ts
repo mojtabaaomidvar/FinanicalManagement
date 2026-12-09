@@ -27,9 +27,9 @@ import { occurrenceStatus, parseScheduledAmount, recurringTemplate } from "@/dom
 import { clearPendingOccurrence, readPendingOccurrence, rememberPendingOccurrence } from "./pendingOccurrence";
 import type { FamilySavingsGoal, FamilyWallet, SavingsScope, SavingsReceipt } from "@/domain/savings/savings.types";
 import { toTransactionBody } from "@/infrastructure/repositories/transactionRepository";
-import { smsEntryDraft } from "@/domain/transaction/smsEntry";
+import { smsEntryDraft, smsEntryType } from "@/domain/transaction/smsEntry";
 import { suggestSmsAccount } from "@/domain/sms/sms-parser-account-suggestion";
-import type { BankSms } from "@/domain/sms/sms.types";
+import type { BankSms, SmsTxType } from "@/domain/sms/sms.types";
 import type { Account } from "@/domain/account/account.types";
 import { clearSmsReceipt, readSmsReceipt } from "@/features/pending-sms/model/pendingSmsReceipt";
 import { clearPendingDraft, readPendingDraft } from "@/features/pending-sms/model/smsDraftStorage";
@@ -100,6 +100,8 @@ export function useTxFormModel(
   const [bankSms, setBankSms] = useState("");
   const [smsId, setSmsId] = useState<string | null>(null);
   const [smsEntryNotice, setSmsEntryNotice] = useState("");
+  const [smsType, setSmsType] = useState<SmsTxType | null>(null);
+  const [smsNeedsTypeReview, setSmsNeedsTypeReview] = useState(false);
   const [fullscreenOnMobile, setFullscreenOnMobile] = useState(false);
   const [form, writeForm] = useState<TxFormState>(defaults());
   const [photos, setPhotos] = useState<TxPhotoItem[]>([]);
@@ -157,6 +159,7 @@ export function useTxFormModel(
     setCategoryError(null);
     setOccurrenceError(null);
     setSavings(null); setSavingsUnknown(false); setSavingsCommitted(false); confirmedSavings.current = null;
+    setSmsType(null); setSmsNeedsTypeReview(false);
   }, [currentMemberId, useCases]);
 
   function defaults(): TxFormState {
@@ -187,6 +190,7 @@ export function useTxFormModel(
     setFullscreenOnMobile(options.fullscreenOnMobile ?? false);
     setEditing(null);
     setEntryMethod(null); setBankSms(""); setSmsId(null); setSmsEntryNotice("");
+    setSmsType(null); setSmsNeedsTypeReview(false);
     setOccurrence(null);
     setOccurrenceError(null);
     writeForm(defaults());
@@ -266,10 +270,12 @@ export function useTxFormModel(
     }
     const previous = readPendingDraft(receiptScope);
     openNew(); setEntryMethod("sms"); setBankSms(sms.rawText); setSmsId(sms.id);
-    const type = previous?.type ?? (sms.type === "income" ? "income" : "expense");
-    const draft = smsEntryDraft(sms.rawText, type, currency);
+    const draft = smsEntryDraft(sms.rawText, previous?.type ?? smsEntryType(sms.rawText), currency);
+    const type = draft?.type === "income" || draft?.type === "expense" ? draft.type : previous?.type ?? null;
+    setSmsType(type); setSmsNeedsTypeReview(type === null);
+    if (type === null) setSmsEntryNotice("نوع پیامک مشخص نیست؛ هزینه است یا درآمد؟");
     const previousAmount = previous ? parseScheduledAmount(previous.amount, previous.currency) : null;
-    writeForm(values => ({ ...values, type,
+    writeForm(values => ({ ...values, type: type ?? "expense",
       amount: previousAmount !== null ? formatExpressionValue(toInputAmount(previousAmount, currency)) : draft?.amount ?? "",
       date: previous?.date ?? draft?.date ?? values.date, time: previous?.time ?? draft?.time ?? "",
       accountId: previous?.accountId ?? sms.accountId ?? "", categoryId: previous?.categoryId ?? draft?.category ?? "",
@@ -416,6 +422,8 @@ export function useTxFormModel(
     if (savingsUnknown) return notify("ابتدا نتیجهٔ عملیات قبلی را از رسید بررسی کنید.");
     if (savings && !_confirmBalance && !confirmedSavings.current) return notify("هدف یا کیف و مبلغ این تراکنش را تأیید کنید.");
     if (entryMethod === "sms" && !bankSms.trim() && !smsId) return notify("متن پیامک بانکی را وارد کنید یا ثبت دستی را انتخاب کنید.");
+    if (entryMethod === "sms" && (!smsType || form.type !== smsType))
+      return notify("ابتدا پیامک را پردازش کنید و در صورت نیاز هزینه یا درآمد را مشخص کنید.");
     const amount = parseScheduledAmount(form.amount, entryCurrency);
     if (amount === null) return notify("لطفاً مبلغ معتبر وارد کنید");
     const baseAmount = occurrencePending && editing ? editing.amount : amount;
@@ -815,22 +823,51 @@ export function useTxFormModel(
     }
   }
 
+  function processBankSms(accounts: Account[] = [], chosenType: SmsTxType | null = null) {
+    if (saving.current) return;
+    const draft = smsEntryDraft(bankSms, chosenType, entryCurrency);
+    if (!draft) {
+      setSmsType(null); setSmsNeedsTypeReview(false);
+      setSmsEntryNotice("متن پیامک را وارد کنید و اطلاعات تراکنش را بررسی کنید.");
+      return;
+    }
+    const type = draft.type === "expense" || draft.type === "income" ? draft.type : null;
+    const account = suggestSmsAccount(bankSms, accounts, members, currentMemberId).account;
+    setSmsType(type); setSmsNeedsTypeReview(type === null);
+    writeForm(previous => {
+      const typeChanged = type !== null && type !== previous.type;
+      const accountId = account?.id ?? previous.accountId;
+      return { ...previous, type: type ?? previous.type, amount: draft.amount ?? previous.amount,
+        date: draft.date ?? previous.date, time: draft.time ?? previous.time,
+        categoryId: draft.category ?? (typeChanged ? "" : previous.categoryId),
+        label: typeChanged ? "" : previous.label, accountId, toAccountId: "",
+        ...(typeChanged || accountId !== previous.accountId ? { feeChoice: "" as const, feeMethod: "" as const, paymentMethod: "" as const } : {}),
+      };
+    });
+    setSmsEntryNotice(type === null ? "نوع پیامک مشخص نیست؛ هزینه است یا درآمد؟"
+      : draft.needsAmountReview ? "مبلغ یا واحد مشخص نیست؛ مبلغ دقیق را در فرم وارد کنید."
+        : "اطلاعات در فرم قرار گرفت؛ پیش از ثبت آن‌ها را بررسی کنید.");
+  }
+
   return {
     open,
-    entryMethod, bankSms, smsEntryNotice,
-    chooseEntryMethod: (method: "manual" | "sms") => { if (!saving.current) setEntryMethod(method); },
-    changeBankSms: (value: string) => { if (!saving.current) { setBankSms(value); setSmsId(null); setSmsEntryNotice(""); } },
-    processBankSms: (accounts: Account[] = []) => {
+    entryMethod, bankSms, smsEntryNotice, smsType, smsNeedsTypeReview,
+    chooseEntryMethod: (method: "manual" | "sms") => {
       if (saving.current) return;
-      const draft = smsEntryDraft(bankSms, form.type, entryCurrency);
-      if (!draft) { setSmsEntryNotice("متن پیامک را وارد کنید و اطلاعات تراکنش را بررسی کنید."); return; }
-      const account = suggestSmsAccount(bankSms, accounts, members, currentMemberId).account;
-      writeForm(previous => ({ ...previous, amount: draft.amount ?? previous.amount, date: draft.date ?? previous.date,
-        time: draft.time ?? previous.time, categoryId: draft.category ?? previous.categoryId,
-        accountId: account?.id ?? previous.accountId, note: previous.note }));
-      setSmsEntryNotice(draft.directionMismatch ? "نوع انتخاب‌شده با جهت پیامک متفاوت است؛ نوع و فیلدها را بررسی کنید."
-        : draft.needsAmountReview ? "مبلغ یا واحد مشخص نیست؛ مبلغ دقیق را در فرم وارد کنید." : "اطلاعات در فرم قرار گرفت؛ پیش از ثبت آن‌ها را بررسی کنید.");
+      setEntryMethod(method);
+      if (method === "sms") {
+        setSmsType(null); setSmsNeedsTypeReview(false);
+        if (form.type === "transfer") setType("expense");
+      }
     },
+    changeBankSms: (value: string) => {
+      if (!saving.current) {
+        setBankSms(value); setSmsId(null); setSmsEntryNotice("");
+        setSmsType(null); setSmsNeedsTypeReview(false);
+      }
+    },
+    processBankSms,
+    chooseSmsType: (type: SmsTxType) => { if (smsNeedsTypeReview) processBankSms([], type); },
     openSms,
     savings,
     savingsUnknown,

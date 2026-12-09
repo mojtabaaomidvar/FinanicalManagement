@@ -86,7 +86,8 @@ async function waitLedger(page, note, amount, count = 1) {
 async function newTransaction(page, type, method = 'manual') {
   await active(page).getByRole('button', { name: 'افزودن تراکنش', exact: true }).click();
   await sheet(page).getByRole('button', { name: method === 'sms' ? 'ثبت از طریق پیامک بانکی' : 'ثبت دستی', exact: true }).click();
-  await sheet(page).getByRole('tab', { name: type, exact: true }).click();
+  if (method === 'manual') await sheet(page).getByRole('tab', { name: type, exact: true }).click();
+  else assert.equal(await sheet(page).getByRole('tablist', { name: 'نوع تراکنش', exact: true }).count(), 0);
 }
 async function fillIncome(page, note, sms = false) {
   if (sms) {
@@ -187,22 +188,20 @@ try {
       assert.match(await active(page).locator('.tx-item').filter({ hasText: note }).innerText(), /۱۰۱/);
       await capture(page, 'sms-income'); await page.context().close();
     });
-    await check('SMS expense and transfer retain canonical edit delete and duplicate protection', async () => {
+    await check('SMS expense and income auto-detect direction and retain canonical edit delete and duplicate protection', async () => {
       const page = await session(); await openModule(page, 'transactions');
       const accounts = await api(page, '/accounts');
-      for (const [kind, label] of [['expense', 'هزینه'], ['transfer', 'انتقال']]) {
+      for (const [kind, label] of [['expense', 'هزینه'], ['income', 'درآمد']]) {
         const note = `SMS ${kind} KY037 ${Date.now()}`;
-        const raw = 'برداشت مبلغ 1099 ریال; 1405/09/03-14:37:52; ' + note;
+        const raw = (kind === 'expense' ? 'برداشت' : 'واریز') + ' مبلغ 1099 ریال; 1405/09/03-14:37:52; ' + note;
         async function fill() {
           await newTransaction(page, label, 'sms');
           await sheet(page).getByLabel('متن پیامک بانکی', { exact: true }).fill(raw);
           await sheet(page).getByRole('button', { name: 'پردازش و تکمیل فیلدها', exact: true }).click();
-          await sheet(page).getByLabel(kind === 'transfer' ? 'حساب مبدأ' : 'حساب تراکنش', { exact: true }).selectOption(accounts[0].id);
-          if (kind === 'transfer') await sheet(page).getByLabel('حساب مقصد', { exact: true }).selectOption(accounts[1].id);
-          else {
-            await sheet(page).getByRole('button', { name: 'دسته‌بندی تراکنش', exact: true }).click();
-            await page.locator('.expense-category-sheet:visible [data-category-id="food"] .expense-category-parent').click();
-          }
+          await sheet(page).getByLabel('حساب تراکنش', { exact: true }).selectOption(accounts[0].id);
+          await sheet(page).getByRole('button', { name: 'دسته‌بندی تراکنش', exact: true }).click();
+          if (kind === 'expense') await page.locator('.expense-category-sheet:visible [data-category-id="food"] .expense-category-parent').click();
+          else await page.locator('.expense-category-sheet:visible').getByRole('button', { name: 'حقوق', exact: true }).click();
           await sheet(page).locator('details').evaluate(element => { element.open = true; });
           await sheet(page).getByLabel('توضیح تراکنش', { exact: true }).fill(note);
         }

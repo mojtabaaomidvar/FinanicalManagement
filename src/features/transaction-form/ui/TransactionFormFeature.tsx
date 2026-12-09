@@ -181,12 +181,16 @@ export function TransactionFormFeature({ form: m, onSaved }: {
             onChange={event => m.changeBankSms(event.target.value)} /></label>
           <button type="button" className="btn-secondary" onClick={() => m.processBankSms(accounts)}>پردازش و تکمیل فیلدها</button>
           {m.smsEntryNotice ? <p role="status">{m.smsEntryNotice}</p> : null}
+          {m.smsNeedsTypeReview ? <div className="quick-chips" role="group" aria-label="تعیین نوع پیامک">
+            <button type="button" className="btn-secondary" onClick={() => m.chooseSmsType("expense")}>هزینه</button>
+            <button type="button" className="btn-secondary" onClick={() => m.chooseSmsType("income")}>درآمد</button>
+          </div> : null}
         </section> : null}
-        <div className="tx-tabs" role="tablist" aria-label="نوع تراکنش">
+        {m.entryMethod !== "sms" ? <div className="tx-tabs" role="tablist" aria-label="نوع تراکنش">
           {TYPE_TABS.map(tab => <button key={tab.value} type="button" role="tab" aria-selected={m.form.type === tab.value}
             className={`tx-tab ${m.form.type === tab.value ? "on" : ""}`} disabled={m.serviceExpense || m.recurringOccurrence || Boolean(m.savings && !m.savings.wallet)}
             onClick={() => m.setType(tab.value)}>{tab.label}</button>)}
-        </div>
+        </div> : null}
         <div className="tx-simple-amount">
           <label htmlFor={amountId}>{m.form.type === "expense" ? "مبلغ هزینه" : m.form.type === "income" ? "مبلغ درآمد" : "مبلغ انتقال"}</label>
           <div className="tx-simple-amount-row">
@@ -270,7 +274,7 @@ export function TransactionFormFeature({ form: m, onSaved }: {
       <footer className="tx-simple-footer">
         {m.editing && !m.recurringOccurrence && (m.editing.memberId === member?.id || member?.role === "owner" || member?.role === "admin")
           ? <button type="button" className="icon-btn danger" aria-label="حذف تراکنش" disabled={m.busy || m.savingsUnknown || m.savingsCommitted} onClick={() => void m.remove(afterSave)}><svg><use href="#i-trash" /></svg></button> : null}
-        <button type="submit" className="btn-primary tx-simple-save" disabled={m.busy || m.savingsUnknown || Boolean(m.savings && !savingsReviewed && !m.savingsCommitted)} aria-busy={m.busy}>{saveLabel}</button>
+        <button type="submit" className="btn-primary tx-simple-save" disabled={m.busy || m.savingsUnknown || m.entryMethod === "sms" && !m.smsType || Boolean(m.savings && !savingsReviewed && !m.savingsCommitted)} aria-busy={m.busy}>{saveLabel}</button>
       </footer>
     </form>
   </Modal>;
