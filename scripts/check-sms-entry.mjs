@@ -138,6 +138,40 @@ try {
     await sheet(page).getByRole('button', { name: 'بستن', exact: true }).click();
     result.checks.push(`${viewport.width}/${theme}: transfer-like text requires review; explicit incoming transfer resolves as income`);
 
+    await openEntry(page, 'sms');
+    const batchNote = `KY037 ${viewport.width} batch`;
+    await processSms(page, 'برداشت مبلغ 1005 ریال\nمانده 50000 ریال\n1405/09/03-14:37:52\nواریز مبلغ 2005 ریال\n1405/09/04-14:37:52\n\nمبلغ 3005 ریال\n1405/09/05-14:37:52');
+    assert.match(await sheet(page).locator('.tx-sms-batch').innerText(), /۱ از ۳/);
+    assert.equal(await sheet(page).getByLabel('متن پیامک بانکی', { exact: true }).inputValue(), 'برداشت مبلغ 1005 ریال\nمانده 50000 ریال\n1405/09/03-14:37:52');
+    const beforeBatch = (await ledger(page)).length;
+    await submit(page).click();
+    assert.equal((await ledger(page)).length, beforeBatch);
+    assert.match(await sheet(page).locator('.tx-sms-batch').innerText(), /۱ از ۳/);
+    await fields(page, 'expense', batchNote + ' first');
+    await sheet(page).locator('form').evaluate(form => {
+      for (let attempt = 0; attempt < 2; attempt++) form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    await page.waitForFunction(() => document.querySelector('.tx-sms-batch')?.textContent.includes('۲ از ۳'));
+    assert.equal(await sheet(page).getByLabel('مبلغ درآمد', { exact: true }).count(), 1);
+    assert.match(await sheet(page).getByLabel('مبلغ درآمد', { exact: true }).inputValue(), /۲۰۰[.٫]۵/);
+    assert.equal(await sheet(page).getByLabel('حساب تراکنش', { exact: true }).inputValue(), '');
+    await fields(page, 'income', batchNote + ' second');
+    await submit(page).click();
+    await review(page).waitFor({ state: 'visible' });
+    assert.match(await sheet(page).locator('.tx-sms-batch').innerText(), /۳ از ۳/);
+    assert.equal(await submit(page).isDisabled(), true);
+    await review(page).getByRole('button', { name: 'درآمد', exact: true }).click();
+    await fields(page, 'income', batchNote + ' third'); await layout(page, viewport);
+    await page.screenshot({ path: resolve(output, `batch-${viewport.width}.png`), animations: 'disabled' });
+    await submit(page).click(); await sheet(page).waitFor({ state: 'hidden' });
+    for (const [position, kind, amount] of [['first', 'expense', '100.5'], ['second', 'income', '200.5'], ['third', 'income', '300.5']]) {
+      await active(page).locator('.tx-item').filter({ hasText: batchNote + ' ' + position }).waitFor();
+      const rows = (await ledger(page)).filter(tx => tx.note === batchNote + ' ' + position);
+      assert.equal(rows.length, 1); assert.equal(rows[0].type, kind); assert.equal(rows[0].amount, amount);
+    }
+    assert.equal((await ledger(page)).length, beforeBatch + 3);
+    result.checks.push(`${viewport.width}/${theme}: mixed three-message paste saves separately, resets fields, blocks invalid/double submit and resolves each direction`);
+
     // The inbox opens the same model directly, without the method picker.
     const inbox = await page.evaluate(async () => {
       const response = await fetch('/api/v1/sms/ingest', { method: 'POST', headers: { 'Content-Type': 'application/json' },

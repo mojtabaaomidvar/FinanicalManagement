@@ -47,3 +47,5 @@
 .bank-payment-method { grid-column: 1 / -1; }
 .tx-entry-method { display: grid; gap: var(--sp-3); }
 .tx-sms-entry { display: grid; gap: var(--sp-2); padding-block: var(--sp-3); border-block-end: 1px solid var(--border); }
+.tx-sms-batch { display: grid; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-btn); background: var(--card-2); }
+.tx-sms-batch p { margin: 0; color: var(--text-3); font-size: var(--fs-2); }

@@ -218,10 +218,27 @@ export function parseSms(rawText: string): ParsedSms | null {
   };
 }
 
-/* تفکیک چند پیامک با خط خالی */
+/* Keep multiline details together; split explicit boundaries or a new transaction. */
 export function splitSmsBlocks(raw: string): string[] {
-  return raw
-    .split(/\n\s*\n/)
-    .map((b) => b.trim())
-    .filter(Boolean);
+  const blocks: string[] = [];
+  let lines: string[] = [];
+  let hasAmount = false;
+  const flush = () => {
+    const text = lines.join("\n").trim();
+    if (text) blocks.push(text);
+    lines = []; hasAmount = false;
+  };
+  for (const original of raw.replace(/\r\n?/g, "\n").split("\n")) {
+    const line = original.trim();
+    if (!line || /^[-_=*ـ]{3,}$/.test(line)) { flush(); continue; }
+    const normalized = normalizeSms(line);
+    const bankHeader = /^(?:بانک|Bank\b)/i.test(normalized);
+    const amountLine = /(?:مبلغ\s*[:：]?\s*|(?:واریز|برداشت|خرید|پرداخت)\s*[:：]?\s*)[\d,٬]+/.test(normalized);
+    const startsTransaction = /^(?:واریز|برداشت|خرید|پرداخت|انتقال|کارت\s*به\s*کارت|مبلغ)(?=\s|[:：]|$)/.test(normalized);
+    if (lines.length && hasAmount && (bankHeader || amountLine && startsTransaction)) flush();
+    lines.push(original);
+    hasAmount ||= amountLine;
+  }
+  flush();
+  return blocks;
 }

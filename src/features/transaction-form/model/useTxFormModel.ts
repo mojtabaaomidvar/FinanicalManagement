@@ -28,6 +28,7 @@ import { clearPendingOccurrence, readPendingOccurrence, rememberPendingOccurrenc
 import type { FamilySavingsGoal, FamilyWallet, SavingsScope, SavingsReceipt } from "@/domain/savings/savings.types";
 import { toTransactionBody } from "@/infrastructure/repositories/transactionRepository";
 import { smsEntryDraft, smsEntryType } from "@/domain/transaction/smsEntry";
+import { splitSmsBlocks } from "@/shared/lib/sms-parser";
 import { suggestSmsAccount } from "@/domain/sms/sms-parser-account-suggestion";
 import type { BankSms, SmsTxType } from "@/domain/sms/sms.types";
 import type { Account } from "@/domain/account/account.types";
@@ -102,6 +103,7 @@ export function useTxFormModel(
   const [smsEntryNotice, setSmsEntryNotice] = useState("");
   const [smsType, setSmsType] = useState<SmsTxType | null>(null);
   const [smsNeedsTypeReview, setSmsNeedsTypeReview] = useState(false);
+  const [smsBatch, setSmsBatch] = useState<{ messages: string[]; index: number } | null>(null);
   const [fullscreenOnMobile, setFullscreenOnMobile] = useState(false);
   const [form, writeForm] = useState<TxFormState>(defaults());
   const [photos, setPhotos] = useState<TxPhotoItem[]>([]);
@@ -160,6 +162,7 @@ export function useTxFormModel(
     setOccurrenceError(null);
     setSavings(null); setSavingsUnknown(false); setSavingsCommitted(false); confirmedSavings.current = null;
     setSmsType(null); setSmsNeedsTypeReview(false);
+    setSmsBatch(null);
   }, [currentMemberId, useCases]);
 
   function defaults(): TxFormState {
@@ -191,6 +194,7 @@ export function useTxFormModel(
     setEditing(null);
     setEntryMethod(null); setBankSms(""); setSmsId(null); setSmsEntryNotice("");
     setSmsType(null); setSmsNeedsTypeReview(false);
+    setSmsBatch(null);
     setOccurrence(null);
     setOccurrenceError(null);
     writeForm(defaults());
@@ -203,6 +207,7 @@ export function useTxFormModel(
 
   function openEdit(tx: Transaction, savingsContext?: SavingsTxContext) {
     setEntryMethod("manual"); setBankSms(""); setSmsId(null); setSmsEntryNotice("");
+    setSmsBatch(null);
     setFullscreenOnMobile(false);
     if (saving.current) return;
     if (!savingsContext && tx.familyWalletIds?.length) {
@@ -333,6 +338,7 @@ export function useTxFormModel(
       کند. repeat=none چون این رخداد یک تراکنش عادی است، نه تعهدی دوباره. */
   async function openForOccurrence(tx: Transaction, dueDate: string) {
     setEntryMethod("manual"); setBankSms(""); setSmsId(null); setSmsEntryNotice("");
+    setSmsBatch(null);
     if (saving.current) return;
     setSavings(null); setSavingsUnknown(false); setSavingsCommitted(false); confirmedSavings.current = null;
     setFullscreenOnMobile(false);
@@ -735,7 +741,8 @@ export function useTxFormModel(
     } finally {
       if (transactionSaved && current()) {
         if (locallyQueued && receiptsSaved && occurrenceHandled) {
-          setOpen(false); saving.current = false; setActivity(null);
+          if (!advanceSmsBatch(localAccounts)) setOpen(false);
+          saving.current = false; setActivity(null);
           notify("تراکنش روی این دستگاه ذخیره شد؛ همگام‌سازی در پس‌زمینه ادامه دارد.");
           void onDone().catch(() => { if (current()) notify("دادهٔ محلی حفظ شد؛ دریافت اطلاعات تازه انجام نشد."); });
           return;
@@ -748,7 +755,7 @@ export function useTxFormModel(
         }
         if (current() && receiptsSaved && occurrenceHandled) {
           setOccurrence(null);
-          setOpen(false);
+          if (!advanceSmsBatch(localAccounts)) setOpen(false);
           if (refreshed) notify(occurrence ? "سررسید تأیید شد" : original ? "تراکنش ویرایش شد" : "تراکنش ثبت شد");
         }
       }
@@ -823,18 +830,18 @@ export function useTxFormModel(
     }
   }
 
-  function processBankSms(accounts: Account[] = [], chosenType: SmsTxType | null = null) {
-    if (saving.current) return;
-    const draft = smsEntryDraft(bankSms, chosenType, entryCurrency);
+  function fillBankSms(raw: string, accounts: Account[], chosenType: SmsTxType | null = null, fresh = false) {
+    const draft = smsEntryDraft(raw, chosenType, entryCurrency);
     if (!draft) {
       setSmsType(null); setSmsNeedsTypeReview(false);
       setSmsEntryNotice("متن پیامک را وارد کنید و اطلاعات تراکنش را بررسی کنید.");
       return;
     }
     const type = draft.type === "expense" || draft.type === "income" ? draft.type : null;
-    const account = suggestSmsAccount(bankSms, accounts, members, currentMemberId).account;
+    const account = suggestSmsAccount(raw, accounts, members, currentMemberId).account;
     setSmsType(type); setSmsNeedsTypeReview(type === null);
-    writeForm(previous => {
+    writeForm(current => {
+      const previous = fresh ? defaults() : current;
       const typeChanged = type !== null && type !== previous.type;
       const accountId = account?.id ?? previous.accountId;
       return { ...previous, type: type ?? previous.type, amount: draft.amount ?? previous.amount,
@@ -849,9 +856,33 @@ export function useTxFormModel(
         : "اطلاعات در فرم قرار گرفت؛ پیش از ثبت آن‌ها را بررسی کنید.");
   }
 
+  function advanceSmsBatch(accounts: Account[]) {
+    if (entryMethod !== "sms" || !smsBatch || smsBatch.index + 1 >= smsBatch.messages.length) return false;
+    const index = smsBatch.index + 1;
+    const raw = smsBatch.messages[index];
+    setSmsBatch({ ...smsBatch, index });
+    savedTransaction.current = null; setEditing(null); setSmsId(null);
+    setPhotos([]); setReceiptError(null); setCategoryError(null); setBalanceWarning(null);
+    setBankSms(raw); fillBankSms(raw, accounts, null, true);
+    return true;
+  }
+
+  function processBankSms(accounts: Account[] = [], chosenType: SmsTxType | null = null) {
+    if (saving.current) return;
+    const blocks = splitSmsBlocks(bankSms);
+    if (blocks.length > 1) {
+      const messages = smsBatch ? [...smsBatch.messages.slice(0, smsBatch.index), ...blocks, ...smsBatch.messages.slice(smsBatch.index + 1)] : blocks;
+      const index = smsBatch?.index ?? 0;
+      setSmsBatch({ messages, index }); setBankSms(blocks[0]);
+      fillBankSms(blocks[0], accounts, null, true);
+    } else {
+      fillBankSms(bankSms, accounts, chosenType);
+    }
+  }
+
   return {
     open,
-    entryMethod, bankSms, smsEntryNotice, smsType, smsNeedsTypeReview,
+    entryMethod, bankSms, smsEntryNotice, smsType, smsNeedsTypeReview, smsBatch,
     chooseEntryMethod: (method: "manual" | "sms") => {
       if (saving.current) return;
       setEntryMethod(method);

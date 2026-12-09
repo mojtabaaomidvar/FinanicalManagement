@@ -42,6 +42,22 @@ describe("sms-parser", () => {
     const blocks = splitSmsBlocks("پیامک اول\n\nپیامک دوم\n\n\nپیامک سوم");
     expect(blocks).toEqual(["پیامک اول", "پیامک دوم", "پیامک سوم"]);
   });
+  it("separates consecutive transaction lines and preserves their details", () => {
+    const first = "برداشت مبلغ 1005 ریال\nمانده 50000 ریال\n1405/09/03-14:37:52";
+    const second = "واریز مبلغ 25000 ریال\nمانده 75000 ریال";
+    expect(splitSmsBlocks(first + "\r\n" + second)).toEqual([first, second]);
+  });
+  it("keeps a bank header with the next transaction and separates repeated headers", () => {
+    const first = "بانک ملت\nبرداشت مبلغ 1005 ریال\nمانده 50000 ریال";
+    const second = "بانک ملی\nواریز مبلغ 2005 ریال\n1405/09/03-14:37:52";
+    expect(splitSmsBlocks(first + "\n" + second)).toEqual([first, second]);
+    expect(splitSmsBlocks(second)).toEqual([second]);
+  });
+  it("accepts explicit separators without splitting balances or fee details", () => {
+    const first = "برداشت مبلغ 1005 ریال\nکارمزد مبلغ 100 ریال\nمانده حساب 40000 ریال";
+    const second = "مبلغ 2005 ریال";
+    expect(splitSmsBlocks(first + "\n---\n" + second)).toEqual([first, second]);
+  });
 
   it("مبلغ پس از کلیدواژه «مبلغ» بر موجودی مقدم است", () => {
     /* موجودی اول آمده اما مبلغ تراکنش بعد از کلیدواژه «مبلغ» است */

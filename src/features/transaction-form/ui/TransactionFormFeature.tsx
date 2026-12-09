@@ -19,6 +19,7 @@ import { useWalletBalances } from "@/features/accounts/model/useWalletBalances";
 import { pendingWalletOptions, WalletAccountStatus } from "@/features/accounts/ui/WalletAccountStatus";
 import { TransactionCategoryPicker } from "./TransactionCategoryPicker";
 import { transactionDetailChoices } from "../model/expenseCategoryChoices";
+import { toFa } from "@/shared/lib/digits";
 
 const TYPE_TABS: { value: "expense" | "income" | "transfer"; label: string }[] =
   [
@@ -177,9 +178,14 @@ export function TransactionFormFeature({ form: m, onSaved }: {
       </div> : null}
       <fieldset className="tx-simple-fields" disabled={locked}>
         {m.entryMethod === "sms" ? <section className="tx-sms-entry" aria-label="ورود پیامک بانکی">
+          {m.smsBatch ? <div className="tx-sms-batch" role="status">
+            <b>{/* @copy-text transaction.sms_batch_progress */ `پیامک ${toFa(m.smsBatch.index + 1)} از ${toFa(m.smsBatch.messages.length)}`}</b>
+            <p>هر پیامک را جدا بررسی و ثبت کنید؛ پس از ذخیره، پیامک بعدی باز می‌شود.</p>
+          </div> : null}
           <label>متن پیامک بانکی<textarea aria-label="متن پیامک بانکی" rows={3} maxLength={32000} value={m.bankSms}
             onChange={event => m.changeBankSms(event.target.value)} /></label>
           <button type="button" className="btn-secondary" onClick={() => m.processBankSms(accounts)}>پردازش و تکمیل فیلدها</button>
+          {!m.smsBatch ? <p className="tx-simple-hint">می‌توانید چند پیامک را با خط خالی یا هر پیامک در خط جدا وارد کنید.</p> : null}
           {m.smsEntryNotice ? <p role="status">{m.smsEntryNotice}</p> : null}
           {m.smsNeedsTypeReview ? <div className="quick-chips" role="group" aria-label="تعیین نوع پیامک">
             <button type="button" className="btn-secondary" onClick={() => m.chooseSmsType("expense")}>هزینه</button>
