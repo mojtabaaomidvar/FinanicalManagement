@@ -133,7 +133,7 @@ try {
      await capture(page, 'update-popup-' + width);
    }
    await page.keyboard.press('Escape'); await updateDialog.waitFor({ state: 'hidden' });
-   await page.reload(); await page.locator('.floating-navigation').waitFor();
+    await page.reload(); await page.locator('.application-shell').waitFor();
    assert.equal(await updateDialog.count(), 0, 'dismissed update notice must not reopen');
    assert.equal(await page.getByRole('button', { name: 'دیدن تغییرات نسخه', exact: true }).count(), 0);
    record('Accepted update opens one centered popup for the current release only; first install and subsequent reload do not open it');
@@ -149,6 +149,7 @@ try {
   record('Actual service worker serves history after offline reload');
   await context.close();
 
+  if (!process.env.KY_HISTORY_PWA_ONLY) {
   const managementContext = await browser.newContext({ viewport: { width: 360, height: 900 }, serviceWorkers: 'block' });
   let status = 'waiting';
   const held = [];
@@ -249,6 +250,7 @@ try {
   await capture(editor, 'copy-english-empty-restored');
   record('JSON source picker preserves the exact note through English, empty and restored drafts');
   await copyContext.close();
+  }
   assert.deepEqual(results.errors, []);
   assert.deepEqual(results.externalRequests, []);
 } catch (error) {

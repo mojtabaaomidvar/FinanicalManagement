@@ -4,13 +4,16 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / ".local-test/instant-release"
+OUT = ROOT / os.environ.get("KHANEHYAR_PREVIEW_RELEASE_OUTPUT", ".local-test/instant-release")
+PREVIEW = ROOT / os.environ.get("KHANEHYAR_PREVIEW_BUILD_OUTPUT", ".local-test/instant-release/portable-preview")
+VERSION = os.environ.get("KHANEHYAR_PREVIEW_VERSION", "0.26.0")
 BRANCH = "ky037-preview-site"
 
 
@@ -24,7 +27,7 @@ def main():
     if git("status", "--porcelain").strip():
         raise ValueError("Clean committed release source required")
     commit = git("rev-parse", "HEAD").decode().strip()
-    build = json.loads((OUT / "portable-preview/build.json").read_bytes())
+    build = json.loads((PREVIEW / "build.json").read_bytes())
     checks = json.loads((OUT / "portable-preview-browser.json").read_bytes())
     if not checks["passed"] or checks["buildId"] != build["buildId"] or checks["errors"] or checks["externalRequests"]:
         raise ValueError("Tested isolated preview required")
@@ -40,10 +43,10 @@ def main():
     if hashlib.sha256(original).hexdigest() != build["sha256"] or b"connect-src 'none'" not in original:
         raise ValueError("Isolated preview bytes differ")
     html = original.replace(b"\r\n", b"\n")
-    slug = "instant-0.26.0-" + commit[:12]
+    slug = "instant-" + VERSION + "-" + commit[:12]
     url = "https://mojtabaaomidvar.github.io/FinanicalManagement/" + slug + "/"
     metadata = {key: build[key] for key in ("buildId", "sourceHash", "createdAt", "fixture", "network")}
-    metadata.update(version="0.26.0", source_commit=commit, recorded_build_baseline=build["baseline"],
+    metadata.update(version=VERSION, source_commit=commit, recorded_build_baseline=build["baseline"],
                     bytes=len(html), sha256=hashlib.sha256(html).hexdigest(),
                     local_original_sha256=build["sha256"], data="disposable_in_memory_fixtures",
                     productionInstallation=False, physical_phone_tested=False)
@@ -59,7 +62,7 @@ def main():
         report = json.loads(report_path.read_bytes())
         report.update(public_bytes_verified=True, verified_at=datetime.now(timezone.utc).isoformat())
     else:
-        site = OUT / "preview-site"
+        site = Path(os.environ.get("KHANEHYAR_PREVIEW_SITE", str(OUT / "preview-site")))
         if git("branch", "--show-current", cwd=site).decode().strip() != BRANCH:
             raise ValueError("Expected existing isolated preview branch")
         if git("status", "--porcelain", cwd=site).strip():
