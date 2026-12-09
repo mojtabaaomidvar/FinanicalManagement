@@ -1,0 +1,16 @@
+{
+  "buildId": "KY037-dev-9a349da3062a",
+  "sourceHash": "9a349da3062a92432bdc40c35b1f660528581f7fb9246b7e2a31b7fe1caedd66",
+  "createdAt": "2026-12-09T11:12:11.765Z",
+  "fixture": "full-owner",
+  "network": "disabled",
+  "version": "0.27.0",
+  "source_commit": "3c8c9e75d481ccf926e87a1c60b12ef53b94c357",
+  "recorded_build_baseline": "3c8c9e75d481ccf926e87a1c60b12ef53b94c357",
+  "bytes": 3563783,
+  "sha256": "e23b65c4cdc91771448aab19bc24c3c70a73757e47ec0ddf109201a4eb4b0ae2",
+  "local_original_sha256": "4294f0544eed020c2d4fc57e045a97018552c63234767e99673c0c312add9117",
+  "data": "disposable_in_memory_fixtures",
+  "productionInstallation": false,
+  "physical_phone_tested": false
+}
