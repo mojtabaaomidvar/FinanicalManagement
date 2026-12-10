@@ -1,0 +1,12 @@
+{
+  "version": "0.28.0",
+  "source_commit": "1aa1d6b3eaaabdeb3447f49073039e3eeb56bb7a",
+  "build_id": "KY037-dev-2f2c6b712149",
+  "source_hash": "2f2c6b712149db4fea34355c0e87dd8c09969f724b3f1ebbf0e4339d4704124c",
+  "html_sha256": "ceb48fa8c5ff3df674237f8cbee199fe537be2e80a42c1c9970b7c5ab6b799d2",
+  "bytes": 3567621,
+  "fixture": "full-owner disposable in-memory data",
+  "application_network": "disabled",
+  "production_installation": false,
+  "physical_phone_tested": false
+}
