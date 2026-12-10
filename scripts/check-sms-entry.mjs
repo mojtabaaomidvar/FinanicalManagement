@@ -15,6 +15,7 @@ const tabs = page => sheet(page).getByRole('tablist', { name: 'نوع تراکن
 const review = page => sheet(page).getByRole('group', { name: 'تعیین نوع پیامک', exact: true });
 const submit = page => sheet(page).locator('button[type="submit"]');
 const ledger = page => page.evaluate(async () => (await fetch('/api/v1/transactions')).json());
+const cards = page => active(page).locator('.tx-item');
 let currentPage;
 
 async function openEntry(page, method) {
@@ -23,7 +24,8 @@ async function openEntry(page, method) {
 }
 async function processSms(page, text) {
   await sheet(page).getByLabel('متن پیامک بانکی', { exact: true }).fill(text);
-  await sheet(page).getByRole('button', { name: 'پردازش و تکمیل فیلدها', exact: true }).click();
+  if (text.trim()) await sheet(page).locator('.tx-sms-entry > p[role="status"]').waitFor();
+  assert.equal(await sheet(page).getByRole('button', { name: 'پردازش و تکمیل فیلدها', exact: true }).count(), 0);
   assert.equal(await tabs(page).count(), 0);
 }
 async function fields(page, kind, note) {
@@ -107,7 +109,7 @@ try {
 
     await sheet(page).getByLabel('متن پیامک بانکی', { exact: true }).fill('برداشت مبلغ 1005 ریال; 1405/09/03-14:37:52');
     assert.equal(await submit(page).isDisabled(), true);
-    await sheet(page).getByRole('button', { name: 'پردازش و تکمیل فیلدها', exact: true }).click();
+    await sheet(page).locator('.tx-sms-entry > p[role="status"]').waitFor();
     assert.equal(await sheet(page).getByLabel('مبلغ هزینه', { exact: true }).count(), 1);
     assert.equal(await review(page).count(), 0);
     await processSms(page, 'مبلغ 1005 ریال; 1405/09/03-14:37:52');
@@ -143,9 +145,9 @@ try {
     await processSms(page, 'برداشت مبلغ 1005 ریال\nمانده 50000 ریال\n1405/09/03-14:37:52\nواریز مبلغ 2005 ریال\n1405/09/04-14:37:52\n\nمبلغ 3005 ریال\n1405/09/05-14:37:52');
     assert.match(await sheet(page).locator('.tx-sms-batch').innerText(), /۱ از ۳/);
     assert.equal(await sheet(page).getByLabel('متن پیامک بانکی', { exact: true }).inputValue(), 'برداشت مبلغ 1005 ریال\nمانده 50000 ریال\n1405/09/03-14:37:52');
-    const beforeBatch = (await ledger(page)).length;
+    const beforeBatch = await cards(page).count();
     await submit(page).click();
-    assert.equal((await ledger(page)).length, beforeBatch);
+    assert.equal(await cards(page).count(), beforeBatch);
     assert.match(await sheet(page).locator('.tx-sms-batch').innerText(), /۱ از ۳/);
     await fields(page, 'expense', batchNote + ' first');
     await sheet(page).locator('form').evaluate(form => {
@@ -164,12 +166,13 @@ try {
     await fields(page, 'income', batchNote + ' third'); await layout(page, viewport);
     await page.screenshot({ path: resolve(output, `batch-${viewport.width}.png`), animations: 'disabled' });
     await submit(page).click(); await sheet(page).waitFor({ state: 'hidden' });
-    for (const [position, kind, amount] of [['first', 'expense', '100.5'], ['second', 'income', '200.5'], ['third', 'income', '300.5']]) {
-      await active(page).locator('.tx-item').filter({ hasText: batchNote + ' ' + position }).waitFor();
-      const rows = (await ledger(page)).filter(tx => tx.note === batchNote + ' ' + position);
-      assert.equal(rows.length, 1); assert.equal(rows[0].type, kind); assert.equal(rows[0].amount, amount);
+    for (const [position, kind, displayed] of [['first', 'expense', '۱۰۱'], ['second', 'income', '۲۰۱'], ['third', 'income', '۳۰۱']]) {
+      const row = cards(page).filter({ hasText: batchNote + ' ' + position });
+      await row.waitFor(); assert.equal(await row.count(), 1);
+      assert.equal(await row.locator('.tx-type-label.' + kind).count(), 1);
+      assert.match(await row.locator('.tx-amount').innerText(), new RegExp(displayed));
     }
-    assert.equal((await ledger(page)).length, beforeBatch + 3);
+    assert.equal(await cards(page).count(), beforeBatch + 3);
     result.checks.push(`${viewport.width}/${theme}: mixed three-message paste saves separately, resets fields, blocks invalid/double submit and resolves each direction`);
 
     // The inbox opens the same model directly, without the method picker.

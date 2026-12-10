@@ -46,4 +46,14 @@ describe("bank text as canonical form input", () => {
     const draft = smsEntryDraft("برداشت مبلغ 1005", "expense", "تومان")!;
     expect(draft.amount).toBeNull(); expect(draft.date).toBeNull(); expect(draft.needsAmountReview).toBe(true);
   });
+  it.each(["تومان", "ریال"])("converts a labelled withdrawal after an account into exact %s form input", currency => {
+    const raw = "*بانک تجارت*\nحساب: 0012345678901\nبرداشت: 8,771,000 ریال\nاز طريق: شتاب\nمانده: ......ریال\n1405/09/18\n19:39";
+    const draft = smsEntryDraft(raw, null, currency)!;
+    expect(draft).toMatchObject({ type: "expense", time: "19:39", needsAmountReview: false });
+    expect(parseMoneyInput(draft.amount!, currency)).toBe("877100");
+  });
+  it("requires review instead of truncating a fractional SMS source amount", () => {
+    expect(smsEntryDraft("برداشت: 1234.5 ریال", null, "تومان"))
+      .toMatchObject({ amount: null, needsAmountReview: true });
+  });
 });

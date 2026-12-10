@@ -159,12 +159,23 @@ export function extractTime(text: string): string | null {
 }
 
 export function extractBalance(text: string): number | null {
-  const t = toEn(text);
-  let m = t.match(/موجودی[^0-9]{0,15}(\d{1,3}(?:,\d{3})+|\d{4,})/);
-  if (m) return +m[1].replace(/,/g, "");
-  m = t.match(/مانده[^0-9]{0,15}(\d{1,3}(?:,\d{3})+|\d{4,})/);
-  if (m) return +m[1].replace(/,/g, "");
-  return null;
+  const t = normalizeSms(text).replace(/[٬،]/g, ",");
+  const match = t.match(/(?:موجودی|مانده)[^0-9\r\n;؛]{0,15}(\d{1,3}(?:,\d{3})+|\d+)(?![\d/])/);
+  return match ? +match[1].replace(/,/g, "") : null;
+}
+
+function extractTransactionAmount(text: string): number | null {
+  // Remove numeric metadata by position, so an equal transaction/balance value is still valid.
+  const transactionText = text.replace(/[٬،]/g, ",")
+    .replace(/\d{1,4}[\/.-]\d{1,2}[\/.-]\d{1,4}/g, " ")
+    .replace(/\d{1,2}:\d{2}(?::\d{2})?/g, " ")
+    .replace(/(?:موجودی|مانده|کارمزد)[^0-9\r\n;؛]{0,25}(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/g, " ")
+    .replace(/(?:(?:شماره[ \t]*)?(?:حساب|کارت|شبا)|(?:کد|شماره)?[ \t]*(?:پیگیری|رهگیری|مرجع|پایانه|شناسه))[ \t]*[:：]?[ \t]*(?:IR)?\d[\d*\-]*(?:[ \t-]+\d[\d*\-]*)*/gi, " ");
+  const match = transactionText.match(/مبلغ[^0-9\r\n;؛]{0,10}((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)/)
+    ?? transactionText.match(/(?:برداشت|واریز|خرید|پرداخت)(?:[ \t]+(?:اینترنتی|شد))?[ \t]*[:：]?[ \t]*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)/);
+  if (match) return +match[1].replace(/,/g, "");
+  const candidates = [...new Set(extractAmounts(transactionText).map(item => item.value))];
+  return candidates.length === 1 ? candidates[0] : null;
 }
 
 /* ── حدس دسته‌بندی از متن پیامک ── */
@@ -188,23 +199,7 @@ export function parseSms(rawText: string): ParsedSms | null {
   const bank = detectBank(text);
   const date = extractDate(text);
   const balance = extractBalance(text);
-  const amounts = extractAmounts(text);
-
-  /* مبلغ تراکنش:
-     ۱) عددی که بعد از کلیدواژه «مبلغ» آمده (معتبرترین نشانگر)
-     ۲) اولین عدد بزرگ ≠ موجودی
-     ۳) اولین عدد بزرگ */
-  let amount: number | null = null;
-  const amountKw = text.match(
-    /مبلغ[^0-9]{0,10}(\d{1,3}(?:,\d{3})+|\d{4,})/,
-  );
-  if (amountKw && +amountKw[1].replace(/,/g, "") !== balance) {
-    amount = +amountKw[1].replace(/,/g, "");
-  }
-  if (amount == null) {
-    const txAmounts = amounts.filter((a) => a.value !== balance);
-    amount = txAmounts.length ? txAmounts[0].value : (amounts[0]?.value ?? null);
-  }
+  const amount = extractTransactionAmount(text);
 
   return {
     rawText: text,
@@ -231,7 +226,7 @@ export function splitSmsBlocks(raw: string): string[] {
   for (const original of raw.replace(/\r\n?/g, "\n").split("\n")) {
     const line = original.trim();
     if (!line || /^[-_=*ـ]{3,}$/.test(line)) { flush(); continue; }
-    const normalized = normalizeSms(line);
+    const normalized = normalizeSms(line).replace(/^\*+|\*+$/g, "").trim();
     const bankHeader = /^(?:بانک|Bank\b)/i.test(normalized);
     const amountLine = /(?:مبلغ\s*[:：]?\s*|(?:واریز|برداشت|خرید|پرداخت)\s*[:：]?\s*)[\d,٬]+/.test(normalized);
     const startsTransaction = /^(?:واریز|برداشت|خرید|پرداخت|انتقال|کارت\s*به\s*کارت|مبلغ)(?=\s|[:：]|$)/.test(normalized);

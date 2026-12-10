@@ -183,9 +183,8 @@ export function TransactionFormFeature({ form: m, onSaved }: {
             <p>هر پیامک را جدا بررسی و ثبت کنید؛ پس از ذخیره، پیامک بعدی باز می‌شود.</p>
           </div> : null}
           <label>متن پیامک بانکی<textarea aria-label="متن پیامک بانکی" rows={3} maxLength={32000} value={m.bankSms}
-            onChange={event => m.changeBankSms(event.target.value)} /></label>
-          <button type="button" className="btn-secondary" onClick={() => m.processBankSms(accounts)}>پردازش و تکمیل فیلدها</button>
-          {!m.smsBatch ? <p className="tx-simple-hint">می‌توانید چند پیامک را با خط خالی یا هر پیامک در خط جدا وارد کنید.</p> : null}
+            onChange={event => m.changeBankSms(event.target.value, accounts)} /></label>
+          {!m.smsBatch ? <p className="tx-simple-hint">بعد از چسباندن متن، اطلاعات پیامک پس از یک ثانیه خودکار آماده می‌شود؛ چند پیامک را با خط خالی یا در خط جدا وارد کنید.</p> : null}
           {m.smsEntryNotice ? <p role="status">{m.smsEntryNotice}</p> : null}
           {m.smsNeedsTypeReview ? <div className="quick-chips" role="group" aria-label="تعیین نوع پیامک">
             <button type="button" className="btn-secondary" onClick={() => m.chooseSmsType("expense")}>هزینه</button>

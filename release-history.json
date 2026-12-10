@@ -2,6 +2,16 @@
   "schema_version": 1,
   "releases": [
     {
+      "id": "pwa-0.28.0", "component": "pwa", "version": "0.28.0", "released_on": "2026-12-10", "notes_status": "complete",
+      "user_notes": {
+        "summary": "تشخیص دقیق مبلغ پیامک بانکی و آماده‌شدن خودکار فرم ثبت.",
+        "features": [{ "id": "sms-auto-process-paste", "text": "پس از واردکردن متن پیامک، اطلاعات فرم پس از یک ثانیه خودکار آماده می‌شود؛ هر پیامک را بررسی کنید و جداگانه ثبت کنید." }],
+        "improvements": [{ "id": "sms-local-save-toast", "text": "پیام کوتاه ذخیرهٔ محلی: ثبت شد." }],
+        "fixes": [{ "id": "sms-separate-transaction-amount", "text": "مبلغ تراکنش از شمارهٔ حساب، مانده، تاریخ و ساعت پیامک جدا تشخیص داده می‌شود؛ ابهام یا ماندهٔ پنهان به مبلغ حدس زده تبدیل نمی‌شود." }]
+      },
+      "technical_notes": [{ "id": "ky037-sms-auto-process", "text": "KY-037: فقط PWA از مبنای نصب‌شدهٔ ۰٫۲۷٫۰؛ قرارداد منبع API۰٫۱۸٫۰، schema۰۰۴۵، مدیریت۰٫۴٫۴ و وابستگی‌ها حفظ می‌شوند؛ migration اجرا نمی‌شود. تأخیر خودکار یک‌ثانیه‌ای فقط فرم را آماده می‌کند و ثبت مالی همچنان تأیید جداگانه می‌خواهد." }]
+    },
+    {
       "id": "pwa-0.27.0", "component": "pwa", "version": "0.27.0", "released_on": "2026-12-09", "notes_status": "complete",
       "user_notes": {
         "summary": "بررسی و ثبت جداگانهٔ چند پیامک بانکی در همان فرم تراکنش.",

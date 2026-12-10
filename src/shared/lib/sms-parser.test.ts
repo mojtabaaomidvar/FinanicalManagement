@@ -74,4 +74,45 @@ describe("sms-parser", () => {
     expect(p!.amount).toBe(1250000);
     expect(p!.balance).toBe(4000000);
   });
+
+  it("برداشت بانک تجارت را از شماره حساب جدا می‌کند", () => {
+    const p = parseSms(`*بانک تجارت*
+حساب: 0012345678901
+برداشت: 8,771,000 ریال
+از طريق: شتاب
+مانده: ......ریال
+1405/09/18
+19:39`);
+    expect(p!.type).toBe("expense");
+    expect(p!.amount).toBe(8771000);
+    expect(p!.balance).toBeNull();
+    expect(p!.date!.jalali).toEqual([1405, 9, 18]);
+    expect(p!.time).toBe("19:39");
+  });
+
+  it("شماره حساب را بدون مبلغ تراکنش، مبلغ فرض نمی‌کند", () => {
+    expect(parseSms("بانک تجارت\nحساب: 0012345678901\nمانده: ......ریال\n1405/09/18\n19:39")!.amount).toBeNull();
+  });
+
+  it.each(["8,771,000", "۸٬۷۷۱٬۰۰۰", "٨،٧٧١،٠٠٠", "8771000"])("recognizes a labelled deposit with %s digits", amount => {
+    expect(parseSms(`بانک تجارت\nحساب: 0012345678901\nواریز: ${amount} ریال\nمانده: 8,900,000 ریال`))
+      .toMatchObject({ amount: 8771000, balance: 8900000, type: "income" });
+  });
+  it("preserves an explicit amount equal to the balance", () => {
+    expect(parseSms("بانک تجارت\nحساب: 0012345678901\nبرداشت: 8,771,000 ریال\nمانده: 8,771,000 ریال")!.amount).toBe(8771000);
+  });
+  it("excludes account, card, balance, reference and fee numbers from fallback", () => {
+    const metadata = "حساب: 0012345678901\nکارت: 6037991234567890\nپیگیری: 7654321\nکارمزد مبلغ 2000 ریال\nمانده: 40000000 ریال\n1405/09/18\n19:39";
+    expect(parseSms(metadata)!.amount).toBeNull();
+    expect(parseSms(metadata + "\n8,771,000 ریال")!.amount).toBe(8771000);
+  });
+  it("keeps a masked balance unknown without consuming a date or next transaction", () => {
+    expect(extractBalance("مانده: ......ریال\n1405/09/18")).toBeNull();
+    expect(extractBalance("مانده: ......ریال؛ برداشت: 8771000 ریال")).toBeNull();
+  });
+  it("splits consecutive starred bank headers with each account and amount", () => {
+    const first = "*بانک تجارت*\nحساب: 0012345678901\nبرداشت: 8,771,000 ریال\nمانده: ......ریال\n1405/09/18\n19:39";
+    const second = "*بانک تجارت*\nحساب: 0012345678902\nواریز: 1005 ریال\nمانده: ......ریال";
+    expect(splitSmsBlocks(first + "\n" + second)).toEqual([first, second]);
+  });
 });

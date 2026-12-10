@@ -104,6 +104,9 @@ export function useTxFormModel(
   const [smsType, setSmsType] = useState<SmsTxType | null>(null);
   const [smsNeedsTypeReview, setSmsNeedsTypeReview] = useState(false);
   const [smsBatch, setSmsBatch] = useState<{ messages: string[]; index: number } | null>(null);
+  const smsAutoProcessTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const processLatestBankSms = useRef(processBankSms);
+  processLatestBankSms.current = processBankSms;
   const [fullscreenOnMobile, setFullscreenOnMobile] = useState(false);
   const [form, writeForm] = useState<TxFormState>(defaults());
   const [photos, setPhotos] = useState<TxPhotoItem[]>([]);
@@ -147,10 +150,11 @@ export function useTxFormModel(
 
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; generation.current += 1; };
+    return () => { mounted.current = false; generation.current += 1; clearSmsAutoProcess(); };
   }, []);
 
   useEffect(() => {
+    clearSmsAutoProcess();
     generation.current += 1;
     saving.current = false;
     savedTransaction.current = null;
@@ -185,8 +189,16 @@ export function useTxFormModel(
     };
   }
 
+  function clearSmsAutoProcess() {
+    if (smsAutoProcessTimer.current !== null) {
+      clearTimeout(smsAutoProcessTimer.current);
+      smsAutoProcessTimer.current = null;
+    }
+  }
+
   function openNew(options: { fullscreenOnMobile?: boolean } = {}) {
     if (saving.current) return;
+    clearSmsAutoProcess();
     generation.current += 1;
     savedTransaction.current = null;
     setSavings(null); setSavingsUnknown(false); setSavingsCommitted(false); confirmedSavings.current = null;
@@ -206,6 +218,7 @@ export function useTxFormModel(
   }
 
   function openEdit(tx: Transaction, savingsContext?: SavingsTxContext) {
+    clearSmsAutoProcess();
     setEntryMethod("manual"); setBankSms(""); setSmsId(null); setSmsEntryNotice("");
     setSmsBatch(null);
     setFullscreenOnMobile(false);
@@ -429,7 +442,7 @@ export function useTxFormModel(
     if (savings && !_confirmBalance && !confirmedSavings.current) return notify("هدف یا کیف و مبلغ این تراکنش را تأیید کنید.");
     if (entryMethod === "sms" && !bankSms.trim() && !smsId) return notify("متن پیامک بانکی را وارد کنید یا ثبت دستی را انتخاب کنید.");
     if (entryMethod === "sms" && (!smsType || form.type !== smsType))
-      return notify("ابتدا پیامک را پردازش کنید و در صورت نیاز هزینه یا درآمد را مشخص کنید.");
+      return notify("منتظر آماده‌شدن اطلاعات پیامک بمانید و در صورت نیاز هزینه یا درآمد را مشخص کنید.");
     const amount = parseScheduledAmount(form.amount, entryCurrency);
     if (amount === null) return notify("لطفاً مبلغ معتبر وارد کنید");
     const baseAmount = occurrencePending && editing ? editing.amount : amount;
@@ -743,7 +756,7 @@ export function useTxFormModel(
         if (locallyQueued && receiptsSaved && occurrenceHandled) {
           if (!advanceSmsBatch(localAccounts)) setOpen(false);
           saving.current = false; setActivity(null);
-          notify("تراکنش روی این دستگاه ذخیره شد؛ همگام‌سازی در پس‌زمینه ادامه دارد.");
+          notify("ثبت شد");
           void onDone().catch(() => { if (current()) notify("دادهٔ محلی حفظ شد؛ دریافت اطلاعات تازه انجام نشد."); });
           return;
         }
@@ -844,7 +857,7 @@ export function useTxFormModel(
       const previous = fresh ? defaults() : current;
       const typeChanged = type !== null && type !== previous.type;
       const accountId = account?.id ?? previous.accountId;
-      return { ...previous, type: type ?? previous.type, amount: draft.amount ?? previous.amount,
+      return { ...previous, type: type ?? previous.type, amount: draft.amount ?? (chosenType ? previous.amount : ""),
         date: draft.date ?? previous.date, time: draft.time ?? previous.time,
         categoryId: draft.category ?? (typeChanged ? "" : previous.categoryId),
         label: typeChanged ? "" : previous.label, accountId, toAccountId: "",
@@ -867,16 +880,18 @@ export function useTxFormModel(
     return true;
   }
 
-  function processBankSms(accounts: Account[] = [], chosenType: SmsTxType | null = null) {
-    if (saving.current) return;
-    const blocks = splitSmsBlocks(bankSms);
+  function processBankSms(accounts: Account[] = [], chosenType: SmsTxType | null = null, rawOverride?: string) {
+    if (!open || entryMethod !== "sms" || saving.current) return;
+    clearSmsAutoProcess();
+    const raw = rawOverride ?? bankSms;
+    const blocks = splitSmsBlocks(raw);
     if (blocks.length > 1) {
       const messages = smsBatch ? [...smsBatch.messages.slice(0, smsBatch.index), ...blocks, ...smsBatch.messages.slice(smsBatch.index + 1)] : blocks;
       const index = smsBatch?.index ?? 0;
       setSmsBatch({ messages, index }); setBankSms(blocks[0]);
       fillBankSms(blocks[0], accounts, null, true);
     } else {
-      fillBankSms(bankSms, accounts, chosenType);
+      fillBankSms(raw, accounts, chosenType);
     }
   }
 
@@ -885,16 +900,25 @@ export function useTxFormModel(
     entryMethod, bankSms, smsEntryNotice, smsType, smsNeedsTypeReview, smsBatch,
     chooseEntryMethod: (method: "manual" | "sms") => {
       if (saving.current) return;
+      clearSmsAutoProcess();
       setEntryMethod(method);
       if (method === "sms") {
         setSmsType(null); setSmsNeedsTypeReview(false);
         if (form.type === "transfer") setType("expense");
       }
     },
-    changeBankSms: (value: string) => {
-      if (!saving.current) {
+    changeBankSms: (value: string, accounts: Account[] = []) => {
+      if (open && entryMethod === "sms" && !saving.current) {
+        clearSmsAutoProcess();
         setBankSms(value); setSmsId(null); setSmsEntryNotice("");
         setSmsType(null); setSmsNeedsTypeReview(false);
+        if (value.trim()) {
+          const current = currentRequest();
+          smsAutoProcessTimer.current = setTimeout(() => {
+            smsAutoProcessTimer.current = null;
+            if (current() && !saving.current) processLatestBankSms.current(accounts, null, value);
+          }, 1000);
+        }
       }
     },
     processBankSms,
@@ -934,7 +958,7 @@ export function useTxFormModel(
     setType,
     save,
     remove,
-    close: () => { if (!saving.current) { generation.current += 1; setOpen(false); } },
+    close: () => { if (!saving.current) { clearSmsAutoProcess(); generation.current += 1; setOpen(false); } },
     setAmount: (v: string) =>
       /* نویسهٔ نامعتبر حفظ می‌شود تا اعتبارسنجی آن را رد کند؛ حذفش مبلغ را تغییر می‌دهد. */
       setForm((f) => ({
