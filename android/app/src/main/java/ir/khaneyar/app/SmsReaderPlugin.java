@@ -23,7 +23,9 @@ import com.getcapacitor.annotation.PermissionCallback;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.time.Instant;
+import java.util.Date;
+import java.util.TimeZone;
+import java.text.SimpleDateFormat;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
@@ -129,7 +131,9 @@ public class SmsReaderPlugin extends Plugin {
                 data.put("rawText", text);
                 data.put("sender", sender);
                 // Transport receipt time is metadata, never the financial event time.
-                data.put("receivedAt", Instant.ofEpochMilli(System.currentTimeMillis()).toString());
+                SimpleDateFormat timestamp = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT);
+                timestamp.setTimeZone(TimeZone.getTimeZone("UTC"));
+                data.put("receivedAt", timestamp.format(new Date()));
                 Object[] pdus = intent.getExtras() == null ? null : (Object[]) intent.getExtras().get("pdus");
                 if (pdus != null) {
                     try {
