@@ -1,0 +1,89 @@
+{
+  "apkFile": "khanehyar-1.3-preview-KY038.apk",
+  "apkBytes": 82151645,
+  "apkSha256": "6d8aac4c4af7ec92c0013c652e86bf1a6312b2061bcb5bfcaa193f800c975e79",
+  "chunks": [
+    {
+      "file": "part-00.bin",
+      "bytes": 12582912,
+      "sha256": "678fd8bd0a734d5be8a46896cd92d6fa6915bfd6f54101c706b060c4c0fc360d"
+    },
+    {
+      "file": "part-01.bin",
+      "bytes": 12582912,
+      "sha256": "0208b0c4ba18b160130b2b5659e58aaa8d2fe6e9ef576ea59b018cf04a8154f5"
+    },
+    {
+      "file": "part-02.bin",
+      "bytes": 4194304,
+      "sha256": "9e38d112747a603c0161e8994a3650a9555605104ea110d74add286eec3527bb"
+    },
+    {
+      "file": "part-03.bin",
+      "bytes": 4194304,
+      "sha256": "8e8c38a813f8379debb84efbb4a9b066cd6068ab515ef1e8be3158e05009494d"
+    },
+    {
+      "file": "part-04.bin",
+      "bytes": 4194304,
+      "sha256": "a25291a2bddf47866eae3582cdd542e3bdc78561735f809e66fac2b6b542e764"
+    },
+    {
+      "file": "part-05.bin",
+      "bytes": 4194304,
+      "sha256": "8d2a2d773f0ea6072fabc1675e1b082cecd800df9cd73ab4317213bf53181b3f"
+    },
+    {
+      "file": "part-06.bin",
+      "bytes": 4194304,
+      "sha256": "85317a512e0332154a4b0dfee07314c1ace9e2aeabe91d3aaa265fd80a2a8445"
+    },
+    {
+      "file": "part-07.bin",
+      "bytes": 4194304,
+      "sha256": "e05d52fbd5c64578563f3be1e848397048c3367a10ed1cf688ae8160bd6c31ea"
+    },
+    {
+      "file": "part-08.bin",
+      "bytes": 4194304,
+      "sha256": "01ef5196d4d024b96bdeeca2541afac13b3ccd6e767fef9250a4dda5bd0d1aaa"
+    },
+    {
+      "file": "part-09.bin",
+      "bytes": 4194304,
+      "sha256": "cd6e794f36343f8d3ac2ef6351ef4dec6d6fc62089afae0e55e6a41e9cdd1670"
+    },
+    {
+      "file": "part-10.bin",
+      "bytes": 4194304,
+      "sha256": "a72253e91437ed35dd0e4433ca644ff2017e480d7bb5825d2d041ec0591cd9d0"
+    },
+    {
+      "file": "part-11.bin",
+      "bytes": 4194304,
+      "sha256": "0e46e59c9a81adb84d8f4cd45afe7eff5637bc01114a366586fbd21f8be61e3b"
+    },
+    {
+      "file": "part-12.bin",
+      "bytes": 4194304,
+      "sha256": "de1fe6ae028b6308d34391c0fca359b0b352160a7555206f53fb03453a9282a9"
+    },
+    {
+      "file": "part-13.bin",
+      "bytes": 4194304,
+      "sha256": "33748f730ea42f5066a09e91888c0ac3bfc54cfa88bdefebcfc18f3d5f931932"
+    },
+    {
+      "file": "part-14.bin",
+      "bytes": 4194304,
+      "sha256": "02606f7ed388bd47a46474d47c08b060d51f6f086f47f565b77eeb5683e3abd3"
+    },
+    {
+      "file": "part-15.bin",
+      "bytes": 2459869,
+      "sha256": "98d0b2a81269d853d89df626f25936a9ac1b28182193d73353940a1d946a40c7"
+    }
+  ],
+  "sourceCommit": "6159f441629c72bc55c904c35597c3213a11e8df",
+  "buildId": "KY038-dev-c3e8597e4563"
+}
