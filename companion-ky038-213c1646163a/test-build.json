@@ -1,0 +1,20 @@
+﻿{
+    "feature":  "KY-038",
+    "buildId":  "KY038-dev-213c1646163a",
+    "sourceHash":  "213c1646163afbb042fe3501fe2ba09ac49f3eaa673ffee562f02d61c017cab4",
+    "sourceCommit":  "835553edf5cdd8010bf99a8263df364c50055d5f",
+    "previewUrl":  "https://mojtabaaomidvar.github.io/FinanicalManagement/companion-ky038-213c1646163a/",
+    "htmlSha256":  "f8dc85c6dad2ef255eac72e972600190f5c0129e171f5ddf51a59ca2dca1fd2e",
+    "htmlBytes":  4239466,
+    "apkUrl":  "https://mojtabaaomidvar.github.io/FinanicalManagement/companion-ky038-213c1646163a/khanehyar-1.3-preview-KY038.apk",
+    "apkSha256":  "fba13d353b881c1b987dcdbcb1a903c751e0440517b797283b268e3546de0c8f",
+    "apkBytes":  80650593,
+    "package":  "ir.khaneyar.app.preview",
+    "version":  "1.3-preview-KY038",
+    "versionCode":  4,
+    "network":  "disabled",
+    "data":  "disposable in-memory fixtures",
+    "productionInstallation":  false,
+    "physicalPhoneTested":  false,
+    "publishedAt":  "2026-12-12T04:49:46.3027802Z"
+}

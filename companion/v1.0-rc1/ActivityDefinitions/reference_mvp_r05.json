@@ -1,0 +1,1519 @@
+{
+  "schemaVersion": 1,
+  "rigContract": "KY_Master250/1.0",
+  "appearanceRevision": "R04",
+  "masterAsset": "Character/Export/companion_master_reference_mvp.glb",
+  "animationPackage": "Animations/ReferenceMVP/animations.glb",
+  "propDrivers": [
+    "ActivityProp_0",
+    "ActivityProp_1",
+    "ActivityProp_2",
+    "ActivityProp_3"
+  ],
+  "coordinateSpace": {
+    "up": "+Y",
+    "forward": "+Z",
+    "units": "meters"
+  },
+  "outfits": [
+    {
+      "id": "repairs",
+      "label": "Repairs",
+      "path": "Outfits/Repairs/ReferenceR05/outfit_repairs_r05.glb",
+      "rigContract": "KY_Master250/1.0"
+    },
+    {
+      "id": "shopping",
+      "label": "Shopping",
+      "path": "Outfits/Shopping/ReferenceR05/outfit_shopping_r05.glb",
+      "rigContract": "KY_Master250/1.0"
+    },
+    {
+      "id": "cleaning",
+      "label": "Cleaning",
+      "path": "Outfits/Cleaning/ReferenceR05/outfit_cleaning_r05.glb",
+      "rigContract": "KY_Master250/1.0"
+    },
+    {
+      "id": "cooking",
+      "label": "Cooking",
+      "path": "Outfits/Cooking/ReferenceR05/outfit_cooking_r05.glb",
+      "rigContract": "KY_Master250/1.0"
+    },
+    {
+      "id": "studying",
+      "label": "Studying",
+      "path": "Outfits/Studying/ReferenceR05/outfit_studying_r05.glb",
+      "rigContract": "KY_Master250/1.0"
+    }
+  ],
+  "props": [
+    {
+      "id": "shopping_basket",
+      "path": "Props/Shopping/Reference/shopping_basket.glb"
+    },
+    {
+      "id": "shopping_bag",
+      "path": "Props/Shopping/Reference/shopping_bag.glb"
+    },
+    {
+      "id": "grocery_items",
+      "path": "Props/Shopping/Reference/grocery_items.glb"
+    },
+    {
+      "id": "fruit",
+      "path": "Props/Shopping/Reference/fruit.glb"
+    },
+    {
+      "id": "vegetables",
+      "path": "Props/Shopping/Reference/vegetables.glb"
+    },
+    {
+      "id": "milk_carton",
+      "path": "Props/Shopping/Reference/milk_carton.glb"
+    },
+    {
+      "id": "bread",
+      "path": "Props/Shopping/Reference/bread.glb"
+    },
+    {
+      "id": "household_product",
+      "path": "Props/Shopping/Reference/household_product.glb"
+    },
+    {
+      "id": "calculator",
+      "path": "Props/Finance/Reference/calculator.glb"
+    },
+    {
+      "id": "smartphone",
+      "path": "Props/Finance/Reference/smartphone.glb"
+    },
+    {
+      "id": "receipt",
+      "path": "Props/Finance/Reference/receipt.glb"
+    },
+    {
+      "id": "invoice",
+      "path": "Props/Finance/Reference/invoice.glb"
+    },
+    {
+      "id": "document",
+      "path": "Props/Finance/Reference/document.glb"
+    },
+    {
+      "id": "wallet",
+      "path": "Props/Finance/Reference/wallet.glb"
+    },
+    {
+      "id": "bank_card",
+      "path": "Props/Finance/Reference/bank_card.glb"
+    },
+    {
+      "id": "coins",
+      "path": "Props/Finance/Reference/coins.glb"
+    },
+    {
+      "id": "banknotes",
+      "path": "Props/Finance/Reference/banknotes.glb"
+    },
+    {
+      "id": "wrench",
+      "path": "Props/Repair/Reference/wrench.glb"
+    },
+    {
+      "id": "screwdriver",
+      "path": "Props/Repair/Reference/screwdriver.glb"
+    },
+    {
+      "id": "toolbox",
+      "path": "Props/Repair/Reference/toolbox.glb"
+    },
+    {
+      "id": "hammer",
+      "path": "Props/Repair/Reference/hammer.glb"
+    },
+    {
+      "id": "measuring_tape",
+      "path": "Props/Repair/Reference/measuring_tape.glb"
+    },
+    {
+      "id": "screws",
+      "path": "Props/Repair/Reference/screws.glb"
+    },
+    {
+      "id": "repair_component",
+      "path": "Props/Repair/Reference/repair_component.glb"
+    },
+    {
+      "id": "steering_wheel",
+      "path": "Props/Vehicle/Reference/steering_wheel.glb"
+    },
+    {
+      "id": "car_sponge",
+      "path": "Props/Vehicle/Reference/car_sponge.glb"
+    },
+    {
+      "id": "water_spray",
+      "path": "Props/Vehicle/Reference/water_spray.glb"
+    },
+    {
+      "id": "tire_gauge",
+      "path": "Props/Vehicle/Reference/tire_gauge.glb"
+    },
+    {
+      "id": "vehicle_toolbox",
+      "path": "Props/Vehicle/Reference/vehicle_toolbox.glb"
+    },
+    {
+      "id": "maintenance_accessory",
+      "path": "Props/Vehicle/Reference/maintenance_accessory.glb"
+    },
+    {
+      "id": "tire",
+      "path": "Props/Vehicle/Reference/tire.glb"
+    },
+    {
+      "id": "vacuum_cleaner",
+      "path": "Props/Cleaning/Reference/vacuum_cleaner.glb"
+    },
+    {
+      "id": "broom",
+      "path": "Props/Cleaning/Reference/broom.glb"
+    },
+    {
+      "id": "dustpan",
+      "path": "Props/Cleaning/Reference/dustpan.glb"
+    },
+    {
+      "id": "cleaning_cloth",
+      "path": "Props/Cleaning/Reference/cleaning_cloth.glb"
+    },
+    {
+      "id": "spray_bottle",
+      "path": "Props/Cleaning/Reference/spray_bottle.glb"
+    },
+    {
+      "id": "cleaning_bucket",
+      "path": "Props/Cleaning/Reference/cleaning_bucket.glb"
+    },
+    {
+      "id": "cooking_pot",
+      "path": "Props/Cooking/Reference/cooking_pot.glb"
+    },
+    {
+      "id": "frying_pan",
+      "path": "Props/Cooking/Reference/frying_pan.glb"
+    },
+    {
+      "id": "cooking_spoon",
+      "path": "Props/Cooking/Reference/cooking_spoon.glb"
+    },
+    {
+      "id": "spatula",
+      "path": "Props/Cooking/Reference/spatula.glb"
+    },
+    {
+      "id": "plate",
+      "path": "Props/Cooking/Reference/plate.glb"
+    },
+    {
+      "id": "cup",
+      "path": "Props/Cooking/Reference/cup.glb"
+    },
+    {
+      "id": "chopping_board",
+      "path": "Props/Cooking/Reference/chopping_board.glb"
+    },
+    {
+      "id": "ingredients",
+      "path": "Props/Cooking/Reference/ingredients.glb"
+    },
+    {
+      "id": "prepared_food",
+      "path": "Props/Cooking/Reference/prepared_food.glb"
+    },
+    {
+      "id": "laundry_basket",
+      "path": "Props/Laundry/Reference/laundry_basket.glb"
+    },
+    {
+      "id": "clothes",
+      "path": "Props/Laundry/Reference/clothes.glb"
+    },
+    {
+      "id": "folded_towels",
+      "path": "Props/Laundry/Reference/folded_towels.glb"
+    },
+    {
+      "id": "sponge",
+      "path": "Props/Laundry/Reference/sponge.glb"
+    },
+    {
+      "id": "dishwashing_accessory",
+      "path": "Props/Laundry/Reference/dishwashing_accessory.glb"
+    },
+    {
+      "id": "detergent_bottle",
+      "path": "Props/Laundry/Reference/detergent_bottle.glb"
+    },
+    {
+      "id": "book",
+      "path": "Props/Family/Reference/book.glb"
+    },
+    {
+      "id": "watering_can",
+      "path": "Props/Family/Reference/watering_can.glb"
+    },
+    {
+      "id": "plant",
+      "path": "Props/Family/Reference/plant.glb"
+    },
+    {
+      "id": "gift_box",
+      "path": "Props/Family/Reference/gift_box.glb"
+    },
+    {
+      "id": "balloon",
+      "path": "Props/Family/Reference/balloon.glb"
+    },
+    {
+      "id": "birthday_cake",
+      "path": "Props/Family/Reference/birthday_cake.glb"
+    },
+    {
+      "id": "toy",
+      "path": "Props/Family/Reference/toy.glb"
+    },
+    {
+      "id": "pillow",
+      "path": "Props/Family/Reference/pillow.glb"
+    },
+    {
+      "id": "blanket",
+      "path": "Props/Family/Reference/blanket.glb"
+    },
+    {
+      "id": "workbench",
+      "path": "Props/Environment/Reference/workbench.glb"
+    },
+    {
+      "id": "shelf",
+      "path": "Props/Environment/Reference/shelf.glb"
+    },
+    {
+      "id": "car_panel",
+      "path": "Props/Environment/Reference/car_panel.glb"
+    },
+    {
+      "id": "water_trickle",
+      "path": "Props/Family/Reference/water_trickle.glb"
+    }
+  ],
+  "activities": [
+    {
+      "id": "shopping.basket",
+      "number": 1,
+      "name": "Shopping with a basket",
+      "category": "shopping",
+      "outfit": "shopping",
+      "package": "mvp",
+      "expression": "happy",
+      "durationSeconds": 11.2,
+      "loop": {
+        "enabled": true,
+        "minCycles": 2,
+        "maxCycles": 3,
+        "interruptAtBoundary": true
+      },
+      "effects": [],
+      "priority": 20,
+      "cooldown": {
+        "seconds": 180,
+        "categorySeconds": 45
+      },
+      "ambientWeight": 0.7,
+      "impliesBusinessEvent": false,
+      "animation": {
+        "package": "Animations/ReferenceMVP/animations.glb",
+        "entry": "SHOPPING_Basket_Enter",
+        "loop": "SHOPPING_Basket",
+        "completion": "SHOPPING_Basket_Complete",
+        "exit": "SHOPPING_Basket_Exit",
+        "loopDurationSeconds": 4,
+        "entryDurationSeconds": 1.2,
+        "completionDurationSeconds": 0.8,
+        "exitDurationSeconds": 1.2,
+        "blendSeconds": 0.22
+      },
+      "props": [
+        {
+          "id": "shopping_basket",
+          "socket": "Hand_Left",
+          "instanceId": "shopping.basket.0",
+          "driver": "ActivityProp_0",
+          "space": "socket"
+        }
+      ],
+      "requiredSockets": [
+        "Hand_Left"
+      ]
+    },
+    {
+      "id": "finance.calculator",
+      "number": 6,
+      "name": "Using a calculator",
+      "category": "finance",
+      "outfit": "studying",
+      "package": "mvp",
+      "expression": "thinking",
+      "durationSeconds": 11.2,
+      "loop": {
+        "enabled": true,
+        "minCycles": 2,
+        "maxCycles": 3,
+        "interruptAtBoundary": true
+      },
+      "effects": [],
+      "priority": 20,
+      "cooldown": {
+        "seconds": 180,
+        "categorySeconds": 45
+      },
+      "ambientWeight": 0.7,
+      "impliesBusinessEvent": false,
+      "animation": {
+        "package": "Animations/ReferenceMVP/animations.glb",
+        "entry": "FINANCE_Calculator_Enter",
+        "loop": "FINANCE_Calculator",
+        "completion": "FINANCE_Calculator_Complete",
+        "exit": "FINANCE_Calculator_Exit",
+        "loopDurationSeconds": 4,
+        "entryDurationSeconds": 1.2,
+        "completionDurationSeconds": 0.8,
+        "exitDurationSeconds": 1.2,
+        "blendSeconds": 0.22
+      },
+      "props": [
+        {
+          "id": "calculator",
+          "socket": "Hand_Left",
+          "instanceId": "finance.calculator.0",
+          "driver": "ActivityProp_0",
+          "space": "socket"
+        }
+      ],
+      "requiredSockets": [
+        "Hand_Left"
+      ]
+    },
+    {
+      "id": "repair.wrench",
+      "number": 10,
+      "name": "Repairing with a wrench",
+      "category": "repair",
+      "outfit": "repairs",
+      "package": "mvp",
+      "expression": "focused",
+      "durationSeconds": 11.2,
+      "loop": {
+        "enabled": true,
+        "minCycles": 2,
+        "maxCycles": 3,
+        "interruptAtBoundary": true
+      },
+      "effects": [],
+      "priority": 20,
+      "cooldown": {
+        "seconds": 180,
+        "categorySeconds": 45
+      },
+      "ambientWeight": 0.7,
+      "impliesBusinessEvent": false,
+      "animation": {
+        "package": "Animations/ReferenceMVP/animations.glb",
+        "entry": "REPAIR_Wrench_Enter",
+        "loop": "REPAIR_Wrench",
+        "completion": "REPAIR_Wrench_Complete",
+        "exit": "REPAIR_Wrench_Exit",
+        "loopDurationSeconds": 4,
+        "entryDurationSeconds": 1.2,
+        "completionDurationSeconds": 0.8,
+        "exitDurationSeconds": 1.2,
+        "blendSeconds": 0.22
+      },
+      "props": [
+        {
+          "id": "wrench",
+          "socket": "Hand_Right",
+          "instanceId": "repair.wrench.0",
+          "driver": "ActivityProp_0",
+          "space": "socket"
+        },
+        {
+          "id": "repair_component",
+          "socket": "environment",
+          "instanceId": "repair.wrench.stage.0",
+          "driver": "ActivityProp_1",
+          "space": "stage",
+          "parts": [
+            {
+              "node": "Repair_Fastener",
+              "driver": "ActivityProp_3"
+            }
+          ]
+        },
+        {
+          "id": "workbench",
+          "socket": "environment",
+          "instanceId": "repair.wrench.stage.1",
+          "driver": "ActivityProp_2",
+          "space": "stage"
+        }
+      ],
+      "requiredSockets": [
+        "Hand_Right"
+      ]
+    },
+    {
+      "id": "repair.toolbox",
+      "number": 12,
+      "name": "Organizing a toolbox",
+      "category": "repair",
+      "outfit": "repairs",
+      "package": "mvp",
+      "expression": "curious",
+      "durationSeconds": 11.2,
+      "loop": {
+        "enabled": true,
+        "minCycles": 2,
+        "maxCycles": 3,
+        "interruptAtBoundary": true
+      },
+      "effects": [],
+      "priority": 20,
+      "cooldown": {
+        "seconds": 180,
+        "categorySeconds": 45
+      },
+      "ambientWeight": 0.7,
+      "impliesBusinessEvent": false,
+      "animation": {
+        "package": "Animations/ReferenceMVP/animations.glb",
+        "entry": "REPAIR_Toolbox_Enter",
+        "loop": "REPAIR_Toolbox",
+        "completion": "REPAIR_Toolbox_Complete",
+        "exit": "REPAIR_Toolbox_Exit",
+        "loopDurationSeconds": 4,
+        "entryDurationSeconds": 1.2,
+        "completionDurationSeconds": 0.8,
+        "exitDurationSeconds": 1.2,
+        "blendSeconds": 0.22
+      },
+      "props": [
+        {
+          "id": "screwdriver",
+          "socket": "Hand_Right",
+          "instanceId": "repair.toolbox.0",
+          "driver": "ActivityProp_0",
+          "space": "stage"
+        },
+        {
+          "id": "toolbox",
+          "socket": "environment",
+          "instanceId": "repair.toolbox.stage.0",
+          "driver": "ActivityProp_1",
+          "space": "stage"
+        },
+        {
+          "id": "workbench",
+          "socket": "environment",
+          "instanceId": "repair.toolbox.stage.1",
+          "driver": "ActivityProp_2",
+          "space": "stage"
+        }
+      ],
+      "requiredSockets": [
+        "Hand_Right"
+      ]
+    },
+    {
+      "id": "vehicle.wash",
+      "number": 16,
+      "name": "Washing a car",
+      "category": "vehicle",
+      "outfit": "cleaning",
+      "package": "mvp",
+      "expression": "happy",
+      "durationSeconds": 11.2,
+      "loop": {
+        "enabled": true,
+        "minCycles": 2,
+        "maxCycles": 3,
+        "interruptAtBoundary": true
+      },
+      "effects": [],
+      "priority": 20,
+      "cooldown": {
+        "seconds": 180,
+        "categorySeconds": 45
+      },
+      "ambientWeight": 0.7,
+      "impliesBusinessEvent": false,
+      "animation": {
+        "package": "Animations/ReferenceMVP/animations.glb",
+        "entry": "VEHICLE_Wash_Enter",
+        "loop": "VEHICLE_Wash",
+        "completion": "VEHICLE_Wash_Complete",
+        "exit": "VEHICLE_Wash_Exit",
+        "loopDurationSeconds": 4,
+        "entryDurationSeconds": 1.2,
+        "completionDurationSeconds": 0.8,
+        "exitDurationSeconds": 1.2,
+        "blendSeconds": 0.22
+      },
+      "props": [
+        {
+          "id": "car_sponge",
+          "socket": "Hand_Right",
+          "instanceId": "vehicle.wash.0",
+          "driver": "ActivityProp_0",
+          "space": "socket"
+        },
+        {
+          "id": "car_panel",
+          "socket": "environment",
+          "instanceId": "vehicle.wash.stage.0",
+          "driver": "ActivityProp_1",
+          "space": "stage"
+        },
+        {
+          "id": "cleaning_bucket",
+          "socket": "environment",
+          "instanceId": "vehicle.wash.stage.1",
+          "driver": "ActivityProp_2",
+          "space": "stage"
+        }
+      ],
+      "requiredSockets": [
+        "Hand_Right"
+      ]
+    },
+    {
+      "id": "cleaning.vacuum",
+      "number": 19,
+      "name": "Vacuuming",
+      "category": "cleaning",
+      "outfit": "cleaning",
+      "package": "mvp",
+      "expression": "focused",
+      "durationSeconds": 11.2,
+      "loop": {
+        "enabled": true,
+        "minCycles": 2,
+        "maxCycles": 3,
+        "interruptAtBoundary": true
+      },
+      "effects": [],
+      "priority": 20,
+      "cooldown": {
+        "seconds": 180,
+        "categorySeconds": 45
+      },
+      "ambientWeight": 0.7,
+      "impliesBusinessEvent": false,
+      "animation": {
+        "package": "Animations/ReferenceMVP/animations.glb",
+        "entry": "CLEANING_Vacuum_Enter",
+        "loop": "CLEANING_Vacuum",
+        "completion": "CLEANING_Vacuum_Complete",
+        "exit": "CLEANING_Vacuum_Exit",
+        "loopDurationSeconds": 4,
+        "entryDurationSeconds": 1.2,
+        "completionDurationSeconds": 0.8,
+        "exitDurationSeconds": 1.2,
+        "blendSeconds": 0.22
+      },
+      "props": [
+        {
+          "id": "vacuum_cleaner",
+          "socket": "Hand_Right",
+          "instanceId": "cleaning.vacuum.0",
+          "driver": "ActivityProp_0",
+          "space": "socket"
+        }
+      ],
+      "requiredSockets": [
+        "Hand_Right"
+      ]
+    },
+    {
+      "id": "cleaning.sweep",
+      "number": 20,
+      "name": "Sweeping the floor",
+      "category": "cleaning",
+      "outfit": "cleaning",
+      "package": "mvp",
+      "expression": "happy",
+      "durationSeconds": 11.2,
+      "loop": {
+        "enabled": true,
+        "minCycles": 2,
+        "maxCycles": 3,
+        "interruptAtBoundary": true
+      },
+      "effects": [],
+      "priority": 20,
+      "cooldown": {
+        "seconds": 180,
+        "categorySeconds": 45
+      },
+      "ambientWeight": 0.7,
+      "impliesBusinessEvent": false,
+      "animation": {
+        "package": "Animations/ReferenceMVP/animations.glb",
+        "entry": "CLEANING_Sweep_Enter",
+        "loop": "CLEANING_Sweep",
+        "completion": "CLEANING_Sweep_Complete",
+        "exit": "CLEANING_Sweep_Exit",
+        "loopDurationSeconds": 4,
+        "entryDurationSeconds": 1.2,
+        "completionDurationSeconds": 0.8,
+        "exitDurationSeconds": 1.2,
+        "blendSeconds": 0.22
+      },
+      "props": [
+        {
+          "id": "broom",
+          "socket": "Hand_Right",
+          "instanceId": "cleaning.sweep.0",
+          "driver": "ActivityProp_0",
+          "space": "socket"
+        },
+        {
+          "id": "dustpan",
+          "socket": "environment",
+          "instanceId": "cleaning.sweep.stage.0",
+          "driver": "ActivityProp_1",
+          "space": "stage"
+        }
+      ],
+      "requiredSockets": [
+        "Hand_Right"
+      ]
+    },
+    {
+      "id": "cooking.stir_pot",
+      "number": 24,
+      "name": "Stirring a cooking pot",
+      "category": "cooking",
+      "outfit": "cooking",
+      "package": "mvp",
+      "expression": "happy",
+      "durationSeconds": 11.2,
+      "loop": {
+        "enabled": true,
+        "minCycles": 2,
+        "maxCycles": 3,
+        "interruptAtBoundary": true
+      },
+      "effects": [],
+      "priority": 20,
+      "cooldown": {
+        "seconds": 180,
+        "categorySeconds": 45
+      },
+      "ambientWeight": 0.7,
+      "impliesBusinessEvent": false,
+      "animation": {
+        "package": "Animations/ReferenceMVP/animations.glb",
+        "entry": "COOKING_StirPot_Enter",
+        "loop": "COOKING_StirPot",
+        "completion": "COOKING_StirPot_Complete",
+        "exit": "COOKING_StirPot_Exit",
+        "loopDurationSeconds": 4,
+        "entryDurationSeconds": 1.2,
+        "completionDurationSeconds": 0.8,
+        "exitDurationSeconds": 1.2,
+        "blendSeconds": 0.22
+      },
+      "props": [
+        {
+          "id": "cooking_spoon",
+          "socket": "Hand_Right",
+          "instanceId": "cooking.stir_pot.0",
+          "driver": "ActivityProp_0",
+          "space": "socket"
+        },
+        {
+          "id": "cooking_pot",
+          "socket": "environment",
+          "instanceId": "cooking.stir_pot.stage.0",
+          "driver": "ActivityProp_1",
+          "space": "stage"
+        },
+        {
+          "id": "workbench",
+          "socket": "environment",
+          "instanceId": "cooking.stir_pot.stage.1",
+          "driver": "ActivityProp_2",
+          "space": "stage"
+        }
+      ],
+      "requiredSockets": [
+        "Hand_Right"
+      ]
+    },
+    {
+      "id": "laundry.dishes",
+      "number": 29,
+      "name": "Washing dishes",
+      "category": "laundry",
+      "outfit": "cleaning",
+      "package": "mvp",
+      "expression": "happy",
+      "durationSeconds": 11.2,
+      "loop": {
+        "enabled": true,
+        "minCycles": 2,
+        "maxCycles": 3,
+        "interruptAtBoundary": true
+      },
+      "effects": [],
+      "priority": 20,
+      "cooldown": {
+        "seconds": 180,
+        "categorySeconds": 45
+      },
+      "ambientWeight": 0.7,
+      "impliesBusinessEvent": false,
+      "animation": {
+        "package": "Animations/ReferenceMVP/animations.glb",
+        "entry": "LAUNDRY_Dishes_Enter",
+        "loop": "LAUNDRY_Dishes",
+        "completion": "LAUNDRY_Dishes_Complete",
+        "exit": "LAUNDRY_Dishes_Exit",
+        "loopDurationSeconds": 4,
+        "entryDurationSeconds": 1.2,
+        "completionDurationSeconds": 0.8,
+        "exitDurationSeconds": 1.2,
+        "blendSeconds": 0.22
+      },
+      "props": [
+        {
+          "id": "plate",
+          "socket": "Hand_Left",
+          "instanceId": "laundry.dishes.0",
+          "driver": "ActivityProp_0",
+          "space": "socket"
+        },
+        {
+          "id": "sponge",
+          "socket": "Hand_Right",
+          "instanceId": "laundry.dishes.1",
+          "driver": "ActivityProp_1",
+          "space": "socket"
+        },
+        {
+          "id": "cleaning_bucket",
+          "socket": "environment",
+          "instanceId": "laundry.dishes.stage.0",
+          "driver": "ActivityProp_2",
+          "space": "stage"
+        },
+        {
+          "id": "workbench",
+          "socket": "environment",
+          "instanceId": "laundry.dishes.stage.1",
+          "driver": "ActivityProp_3",
+          "space": "stage"
+        }
+      ],
+      "requiredSockets": [
+        "Hand_Left",
+        "Hand_Right"
+      ]
+    },
+    {
+      "id": "laundry.fold",
+      "number": 30,
+      "name": "Folding clothes",
+      "category": "laundry",
+      "outfit": "cleaning",
+      "package": "mvp",
+      "expression": "focused",
+      "durationSeconds": 11.2,
+      "loop": {
+        "enabled": true,
+        "minCycles": 2,
+        "maxCycles": 3,
+        "interruptAtBoundary": true
+      },
+      "effects": [],
+      "priority": 20,
+      "cooldown": {
+        "seconds": 180,
+        "categorySeconds": 45
+      },
+      "ambientWeight": 0.7,
+      "impliesBusinessEvent": false,
+      "animation": {
+        "package": "Animations/ReferenceMVP/animations.glb",
+        "entry": "LAUNDRY_FoldClothes_Enter",
+        "loop": "LAUNDRY_FoldClothes",
+        "completion": "LAUNDRY_FoldClothes_Complete",
+        "exit": "LAUNDRY_FoldClothes_Exit",
+        "loopDurationSeconds": 4,
+        "entryDurationSeconds": 1.2,
+        "completionDurationSeconds": 0.8,
+        "exitDurationSeconds": 1.2,
+        "blendSeconds": 0.22
+      },
+      "props": [
+        {
+          "id": "clothes",
+          "socket": "environment",
+          "instanceId": "laundry.fold.stage.0",
+          "driver": "ActivityProp_0",
+          "space": "stage",
+          "parts": [
+            {
+              "node": "Clothes_Fold",
+              "driver": "ActivityProp_3"
+            }
+          ]
+        },
+        {
+          "id": "folded_towels",
+          "socket": "environment",
+          "instanceId": "laundry.fold.stage.1",
+          "driver": "ActivityProp_1",
+          "space": "stage"
+        },
+        {
+          "id": "workbench",
+          "socket": "environment",
+          "instanceId": "laundry.fold.stage.2",
+          "driver": "ActivityProp_2",
+          "space": "stage"
+        }
+      ],
+      "requiredSockets": []
+    },
+    {
+      "id": "family.water",
+      "number": 32,
+      "name": "Watering a plant",
+      "category": "family",
+      "outfit": "plain",
+      "package": "mvp",
+      "expression": "happy",
+      "durationSeconds": 11.2,
+      "loop": {
+        "enabled": true,
+        "minCycles": 2,
+        "maxCycles": 3,
+        "interruptAtBoundary": true
+      },
+      "effects": [
+        "water_trickle"
+      ],
+      "priority": 20,
+      "cooldown": {
+        "seconds": 180,
+        "categorySeconds": 45
+      },
+      "ambientWeight": 0.7,
+      "impliesBusinessEvent": false,
+      "animation": {
+        "package": "Animations/ReferenceMVP/animations.glb",
+        "entry": "FAMILY_WaterPlant_Enter",
+        "loop": "FAMILY_WaterPlant",
+        "completion": "FAMILY_WaterPlant_Complete",
+        "exit": "FAMILY_WaterPlant_Exit",
+        "loopDurationSeconds": 4,
+        "entryDurationSeconds": 1.2,
+        "completionDurationSeconds": 0.8,
+        "exitDurationSeconds": 1.2,
+        "blendSeconds": 0.22
+      },
+      "props": [
+        {
+          "id": "watering_can",
+          "socket": "Hand_Right",
+          "instanceId": "family.water.0",
+          "driver": "ActivityProp_0",
+          "space": "socket"
+        },
+        {
+          "id": "plant",
+          "socket": "environment",
+          "instanceId": "family.water.stage.0",
+          "driver": "ActivityProp_1",
+          "space": "stage"
+        },
+        {
+          "id": "water_trickle",
+          "socket": "environment",
+          "instanceId": "family.water.stream",
+          "role": "effect",
+          "driver": "ActivityProp_2",
+          "space": "stage"
+        }
+      ],
+      "requiredSockets": [
+        "Hand_Right"
+      ]
+    },
+    {
+      "id": "family.read",
+      "number": 33,
+      "name": "Reading a book",
+      "category": "family",
+      "outfit": "studying",
+      "package": "mvp",
+      "expression": "calm",
+      "durationSeconds": 15.2,
+      "loop": {
+        "enabled": true,
+        "minCycles": 2,
+        "maxCycles": 3,
+        "interruptAtBoundary": true
+      },
+      "effects": [],
+      "priority": 20,
+      "cooldown": {
+        "seconds": 240,
+        "categorySeconds": 45
+      },
+      "ambientWeight": 0.7,
+      "impliesBusinessEvent": false,
+      "animation": {
+        "package": "Animations/ReferenceMVP/animations.glb",
+        "entry": "FAMILY_ReadBook_Enter",
+        "loop": "FAMILY_ReadBook",
+        "completion": "FAMILY_ReadBook_Complete",
+        "exit": "FAMILY_ReadBook_Exit",
+        "loopDurationSeconds": 6,
+        "entryDurationSeconds": 1.2,
+        "completionDurationSeconds": 0.8,
+        "exitDurationSeconds": 1.2,
+        "blendSeconds": 0.22
+      },
+      "props": [
+        {
+          "id": "book",
+          "socket": "Hand_Left",
+          "instanceId": "family.read.0",
+          "driver": "ActivityProp_0",
+          "space": "socket"
+        }
+      ],
+      "requiredSockets": [
+        "Hand_Left"
+      ]
+    }
+  ],
+  "moduleMapping": {
+    "schemaVersion": 1,
+    "moduleCategories": {
+      "home": [
+        "family",
+        "shopping",
+        "laundry"
+      ],
+      "finance": [
+        "finance"
+      ],
+      "inventory": [
+        "shopping"
+      ],
+      "vehicles": [
+        "vehicle"
+      ],
+      "cleaning": [
+        "cleaning",
+        "laundry"
+      ],
+      "cooking": [
+        "cooking"
+      ],
+      "family": [
+        "family"
+      ]
+    },
+    "preserveCurrentActivity": true,
+    "minimumActivitySecondsBeforeContextSwitch": 10,
+    "ambientIntervalSeconds": [
+      35,
+      75
+    ],
+    "defaultModule": "home"
+  },
+  "timeline": {
+    "shopping.basket": {
+      "frame": 76,
+      "phases": {
+        "entry": [
+          1,
+          37
+        ],
+        "loop": [
+          38,
+          158
+        ],
+        "completion": [
+          159,
+          183
+        ],
+        "exit": [
+          184,
+          220
+        ]
+      },
+      "instances": [
+        "shopping.basket · shopping_basket"
+      ],
+      "view": {
+        "target": [
+          0.008236825466156006,
+          0.12197302281856537,
+          -0.0019237399101257324
+        ],
+        "direction": [
+          0.4555107355117798,
+          0.23205265402793884,
+          0.8594542741775513
+        ],
+        "span": 0.2954111099243164
+      }
+    },
+    "finance.calculator": {
+      "frame": 298,
+      "phases": {
+        "entry": [
+          231,
+          267
+        ],
+        "loop": [
+          268,
+          388
+        ],
+        "completion": [
+          389,
+          413
+        ],
+        "exit": [
+          414,
+          450
+        ]
+      },
+      "instances": [
+        "finance.calculator · calculator"
+      ],
+      "view": {
+        "target": [
+          0.004841983318328857,
+          0.1268506944179535,
+          0.011585831642150879
+        ],
+        "direction": [
+          0.43732815980911255,
+          0.4901091158390045,
+          0.7540140748023987
+        ],
+        "span": 0.28936320543289185
+      }
+    },
+    "repair.wrench": {
+      "frame": 522,
+      "phases": {
+        "entry": [
+          461,
+          497
+        ],
+        "loop": [
+          498,
+          618
+        ],
+        "completion": [
+          619,
+          643
+        ],
+        "exit": [
+          644,
+          680
+        ]
+      },
+      "instances": [
+        "repair.wrench · wrench",
+        "repair.wrench · repair_component",
+        "repair.wrench · Repair_Fastener",
+        "repair.wrench · workbench"
+      ],
+      "view": {
+        "target": [
+          -0.004714250564575195,
+          0.12615305185317993,
+          0.017900407314300537
+        ],
+        "direction": [
+          0.43732815980911255,
+          0.4901091158390045,
+          0.7540140748023987
+        ],
+        "span": 0.329732745885849
+      }
+    },
+    "repair.toolbox": {
+      "frame": 783,
+      "phases": {
+        "entry": [
+          691,
+          727
+        ],
+        "loop": [
+          728,
+          848
+        ],
+        "completion": [
+          849,
+          873
+        ],
+        "exit": [
+          874,
+          910
+        ]
+      },
+      "instances": [
+        "repair.toolbox · screwdriver",
+        "repair.toolbox · toolbox",
+        "repair.toolbox · workbench"
+      ],
+      "view": {
+        "target": [
+          -0.007855892181396484,
+          0.1272282898426056,
+          0.019145548343658447
+        ],
+        "direction": [
+          0.43732815980911255,
+          0.4901091158390045,
+          0.7540140748023987
+        ],
+        "span": 0.32635676860809326
+      }
+    },
+    "vehicle.wash": {
+      "frame": 984,
+      "phases": {
+        "entry": [
+          921,
+          957
+        ],
+        "loop": [
+          958,
+          1078
+        ],
+        "completion": [
+          1079,
+          1103
+        ],
+        "exit": [
+          1104,
+          1140
+        ]
+      },
+      "instances": [
+        "vehicle.wash · car_sponge",
+        "vehicle.wash · car_panel",
+        "vehicle.wash · cleaning_bucket"
+      ],
+      "view": {
+        "target": [
+          -0.020663946866989136,
+          0.11742424964904785,
+          0.03572428226470947
+        ],
+        "direction": [
+          0.43732815980911255,
+          0.4901091158390045,
+          0.7540140748023987
+        ],
+        "span": 0.3168410062789917
+      }
+    },
+    "cleaning.vacuum": {
+      "frame": 1234,
+      "phases": {
+        "entry": [
+          1151,
+          1187
+        ],
+        "loop": [
+          1188,
+          1308
+        ],
+        "completion": [
+          1309,
+          1333
+        ],
+        "exit": [
+          1334,
+          1370
+        ]
+      },
+      "instances": [
+        "cleaning.vacuum · vacuum_cleaner"
+      ],
+      "view": {
+        "target": [
+          -0.012719571590423584,
+          0.11864468455314636,
+          0.0148468017578125
+        ],
+        "direction": [
+          -0.37841859459877014,
+          0.38682791590690613,
+          0.8409302234649658
+        ],
+        "span": 0.3073153495788574
+      }
+    },
+    "cleaning.sweep": {
+      "frame": 1443,
+      "phases": {
+        "entry": [
+          1381,
+          1417
+        ],
+        "loop": [
+          1418,
+          1538
+        ],
+        "completion": [
+          1539,
+          1563
+        ],
+        "exit": [
+          1564,
+          1600
+        ]
+      },
+      "instances": [
+        "cleaning.sweep · broom",
+        "cleaning.sweep · dustpan"
+      ],
+      "view": {
+        "target": [
+          -0.017579346895217896,
+          0.11521843075752258,
+          0.014235973358154297
+        ],
+        "direction": [
+          -0.37841859459877014,
+          0.38682791590690613,
+          0.8409302234649658
+        ],
+        "span": 0.315935343503952
+      }
+    },
+    "cooking.stir_pot": {
+      "frame": 1686,
+      "phases": {
+        "entry": [
+          1611,
+          1647
+        ],
+        "loop": [
+          1648,
+          1768
+        ],
+        "completion": [
+          1769,
+          1793
+        ],
+        "exit": [
+          1794,
+          1830
+        ]
+      },
+      "instances": [
+        "cooking.stir_pot · cooking_spoon",
+        "cooking.stir_pot · cooking_pot",
+        "cooking.stir_pot · workbench"
+      ],
+      "view": {
+        "target": [
+          -0.005666911602020264,
+          0.12294089794158936,
+          0.015390276908874512
+        ],
+        "direction": [
+          -0.37841859459877014,
+          0.38682791590690613,
+          0.8409302234649658
+        ],
+        "span": 0.3397396206855774
+      }
+    },
+    "laundry.dishes": {
+      "frame": 1900,
+      "phases": {
+        "entry": [
+          1841,
+          1877
+        ],
+        "loop": [
+          1878,
+          1998
+        ],
+        "completion": [
+          1999,
+          2023
+        ],
+        "exit": [
+          2024,
+          2060
+        ]
+      },
+      "instances": [
+        "laundry.dishes · plate",
+        "laundry.dishes · sponge",
+        "laundry.dishes · cleaning_bucket",
+        "laundry.dishes · workbench"
+      ],
+      "view": {
+        "target": [
+          -0.005006998777389526,
+          0.11732497811317444,
+          0.01992213726043701
+        ],
+        "direction": [
+          -0.37841859459877014,
+          0.38682791590690613,
+          0.8409302234649658
+        ],
+        "span": 0.3146020770072937
+      }
+    },
+    "laundry.fold": {
+      "frame": 2138,
+      "phases": {
+        "entry": [
+          2071,
+          2107
+        ],
+        "loop": [
+          2108,
+          2228
+        ],
+        "completion": [
+          2229,
+          2253
+        ],
+        "exit": [
+          2254,
+          2290
+        ]
+      },
+      "instances": [
+        "laundry.fold · clothes",
+        "laundry.fold · Clothes_Fold",
+        "laundry.fold · folded_towels",
+        "laundry.fold · workbench"
+      ],
+      "view": {
+        "target": [
+          -0.004181593656539917,
+          0.11130818724632263,
+          0.025994300842285156
+        ],
+        "direction": [
+          0.43732815980911255,
+          0.4901091158390045,
+          0.7540140748023987
+        ],
+        "span": 0.32728686928749084
+      }
+    },
+    "family.water": {
+      "frame": 2399,
+      "phases": {
+        "entry": [
+          2301,
+          2337
+        ],
+        "loop": [
+          2338,
+          2458
+        ],
+        "completion": [
+          2459,
+          2483
+        ],
+        "exit": [
+          2484,
+          2520
+        ]
+      },
+      "instances": [
+        "family.water · watering_can",
+        "family.water · plant",
+        "family.water · Water_Stream"
+      ],
+      "view": {
+        "target": [
+          -0.006190121173858643,
+          0.11931705474853516,
+          0.01389455795288086
+        ],
+        "direction": [
+          -0.37841859459877014,
+          0.38682791590690613,
+          0.8409302234649658
+        ],
+        "span": 0.3011775314807892
+      }
+    },
+    "family.read": {
+      "frame": 2649,
+      "phases": {
+        "entry": [
+          2531,
+          2567
+        ],
+        "loop": [
+          2568,
+          2748
+        ],
+        "completion": [
+          2749,
+          2773
+        ],
+        "exit": [
+          2774,
+          2810
+        ]
+      },
+      "instances": [
+        "family.read · book"
+      ],
+      "view": {
+        "target": [
+          -0.006370842456817627,
+          0.12597942352294922,
+          0.014494240283966064
+        ],
+        "direction": [
+          -0.5298359990119934,
+          0.40297389030456543,
+          0.7462478876113892
+        ],
+        "span": 0.29263055324554443
+      }
+    }
+  },
+  "outfitRevision": "R05",
+  "defaultOutfit": "plain",
+  "sourceAsset": "Character/Source/companion_master_reference_mvp_r05.blend"
+}

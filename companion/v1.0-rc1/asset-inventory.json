@@ -1,0 +1,360 @@
+{
+  "release": "v1.0-rc1",
+  "checksumListSha256": "a2d0bf7bc2047cae850acf1c3d2c73619b875a8693496f6ec5e5e245c5bedb22",
+  "rigContract": "KY_Master250/1.0",
+  "appearanceRevision": "R04",
+  "files": {
+    "ActivityDefinitions/reference_core_r04.json": {
+      "sha256": "42dfa02a5630438b8b54e1176312402f95855fc72744499e0f163ecdca8dda11",
+      "bytes": 36969
+    },
+    "ActivityDefinitions/reference_expansion_r05.json": {
+      "sha256": "229513f08c7e8237816921589344c784c8ed839c16fa48bd1306c9cf64f448a1",
+      "bytes": 69914
+    },
+    "ActivityDefinitions/reference_mvp_r05.json": {
+      "sha256": "5f62c1b0e4d903112f312bc14c01508106303cb25ae932b2dcf3453fd00d67de",
+      "bytes": 37706
+    },
+    "Animations/ReferenceCoreR04/animations.glb": {
+      "sha256": "e36a970e9c46763d8474e11e341b7bfd606932121e9afd16ad2b23be35af1717",
+      "bytes": 681240
+    },
+    "Animations/ReferenceExpansion/animations.glb": {
+      "sha256": "85b7f3378334c92e7e56df5bb91d2d29d6407b77983f6fed6a4bb2ce918b00d4",
+      "bytes": 359200
+    },
+    "Animations/ReferenceMVP/animations.glb": {
+      "sha256": "762547f8fde5be3f3221dcec49ec0ec7313210b9b73b7f338f3fefc9c7af1224",
+      "bytes": 621180
+    },
+    "Animations/ReferenceR05/cleaning.glb": {
+      "sha256": "2179b5ea14f0210c2564d08b192c1e0117f42a80704c5ff757da12fc10f7e6e1",
+      "bytes": 155708
+    },
+    "Animations/ReferenceR05/cooking.glb": {
+      "sha256": "634b4719c221f1dcf09c62358c2798b47dbd13c17554ade8dcd972682cc985d1",
+      "bytes": 242204
+    },
+    "Animations/ReferenceR05/finance.glb": {
+      "sha256": "6affaad6d0f52e487ee91ec6180c9174e9c4b46d6b737139b59555c58a639a39",
+      "bytes": 210144
+    },
+    "Animations/ReferenceR05/home.glb": {
+      "sha256": "6b1f1ff963c39b9e3064f3cd9f36023634b6b9864e30212b7a7b139e92fc94a7",
+      "bytes": 282020
+    },
+    "Animations/ReferenceR05/vehicles.glb": {
+      "sha256": "3378c47bcab91cf6680467815f5489edc78ccc3d5928bf033885cf4a152cbf8e",
+      "bytes": 172284
+    },
+    "Character/Export/companion_master_reference_mvp.glb": {
+      "sha256": "9df408f46eae24c5666e1dd44e63cf68cc72a86869b9bbf7b54231ac39d5ed4e",
+      "bytes": 2469120
+    },
+    "Character/Rig/reference_master_sockets.json": {
+      "sha256": "dcd081ce03783cf54c3c6c5b4ee1f0d5c954e8bd953d0266f9f8a229260c77da",
+      "bytes": 2980
+    },
+    "Outfits/Cleaning/ReferenceR05/outfit_cleaning_r05.glb": {
+      "sha256": "de2c8076246a8b64cff91340e6c74977cca6fd318c61a7ebe530a96011703e32",
+      "bytes": 1040144
+    },
+    "Outfits/Cooking/ReferenceR05/outfit_cooking_r05.glb": {
+      "sha256": "19fb7b1d61d0251e4fc9ea1680a8e0bdc46dd5499d34105a2469e8d74ad8d544",
+      "bytes": 1672356
+    },
+    "Outfits/Repairs/ReferenceR05/outfit_repairs_r05.glb": {
+      "sha256": "1bfb2bbd419092659310f02c81e5870f23cdb06fdbc9516aa646eac8ece787c1",
+      "bytes": 2120752
+    },
+    "Outfits/Shopping/ReferenceR05/outfit_shopping_r05.glb": {
+      "sha256": "72c61090026dd98c09ab08d124747e44d83e9010cc953262bc7612603cdfbee1",
+      "bytes": 881152
+    },
+    "Outfits/Studying/ReferenceR05/outfit_studying_r05.glb": {
+      "sha256": "d6de1e805559eeb9548aa1fb3f873773ccaae1b6726a0f76f2a2e56cd50e539c",
+      "bytes": 1192236
+    },
+    "Props/Cleaning/Reference/broom.glb": {
+      "sha256": "87220dfdfbbace7e3616fec53363b895e03e4d2fa6878b12fa712783e5efb21b",
+      "bytes": 270944
+    },
+    "Props/Cleaning/Reference/cleaning_bucket.glb": {
+      "sha256": "f926df05b0ddace207c9584f31455a259b0933d37879ebd508f62e201bfa60c3",
+      "bytes": 121108
+    },
+    "Props/Cleaning/Reference/cleaning_cloth.glb": {
+      "sha256": "52078d12866c00574d541ac4f473991cf9821297f79fa858bd115401c9cb45bd",
+      "bytes": 122668
+    },
+    "Props/Cleaning/Reference/dustpan.glb": {
+      "sha256": "505bfb0b51edbc9c2db409a76d1244abc058b55866cee018c7ed7e869703aee2",
+      "bytes": 116816
+    },
+    "Props/Cleaning/Reference/spray_bottle.glb": {
+      "sha256": "729c15357d6d88b958591b8d3715dea04cd518aa32c686a7671c1df651a6727c",
+      "bytes": 882816
+    },
+    "Props/Cleaning/Reference/vacuum_cleaner.glb": {
+      "sha256": "65a4f72a6d9ddb86546fb2a7fab6ed4387cc6e6913177f4ed1252d73737f70cb",
+      "bytes": 877556
+    },
+    "Props/Cooking/Reference/chopping_board.glb": {
+      "sha256": "a0a63e1a0ca23acb8587c1a3e22bca1a3cc6690dfa52d09ea548189f49354d8f",
+      "bytes": 18548
+    },
+    "Props/Cooking/Reference/cooking_pot.glb": {
+      "sha256": "a9d8f6f29636ab5fc432848d46e6f82a3086998b37725304d0147a5a7e72bdf6",
+      "bytes": 752856
+    },
+    "Props/Cooking/Reference/cooking_spoon.glb": {
+      "sha256": "9893eff0c9db04f1e4f9417f457f6e5e13f6452814fa386fccccca7adef3b8bd",
+      "bytes": 32712
+    },
+    "Props/Cooking/Reference/cup.glb": {
+      "sha256": "774ba04facc0e08890f130515022acedd563fa7429137fd61faead700500ef95",
+      "bytes": 46028
+    },
+    "Props/Cooking/Reference/frying_pan.glb": {
+      "sha256": "bee713b86754437f5c88a96f9aecaca69ca675feeb20df5e3067d7d6c36b43d9",
+      "bytes": 756528
+    },
+    "Props/Cooking/Reference/ingredients.glb": {
+      "sha256": "db4b8456437bd5a5a89e3b07c07ed42edf73fa66d064b619659a9b50b888c45a",
+      "bytes": 28488
+    },
+    "Props/Cooking/Reference/plate.glb": {
+      "sha256": "f48b2a01c11b74e354541d379715ee978ffd2688210a48af3df32e6189d6479a",
+      "bytes": 17452
+    },
+    "Props/Cooking/Reference/prepared_food.glb": {
+      "sha256": "42c757567a182caac6e9ebb8d5bdfcea80894add2cae625487f78a5218488fec",
+      "bytes": 28492
+    },
+    "Props/Cooking/Reference/spatula.glb": {
+      "sha256": "3395a7275d42501b30383b318305948d68ada583dd6b653d7023ddf97e4f8550",
+      "bytes": 768252
+    },
+    "Props/Environment/Reference/car_panel.glb": {
+      "sha256": "7bbe496068989253233818d39443de1ac70102a4f01ad26f1087bfee6f6ba50c",
+      "bytes": 833356
+    },
+    "Props/Environment/Reference/shelf.glb": {
+      "sha256": "05fff3f63d7bfb8f23c4e9f2937494bc2d5aec0436855c97252d7874c83fb5d7",
+      "bytes": 98216
+    },
+    "Props/Environment/Reference/workbench.glb": {
+      "sha256": "1364ac3a4f43d81e2cd85765e6f34ee9370c7cd751136d5e8e3370ffbff7428d",
+      "bytes": 82404
+    },
+    "Props/Family/Reference/balloon.glb": {
+      "sha256": "ddd34290b10acaec70f2c793b9bbc7788f30d2c9e5ad08707d7de40083d14882",
+      "bytes": 120584
+    },
+    "Props/Family/Reference/birthday_cake.glb": {
+      "sha256": "88299952e38618feffb279917bc7d49bc49585ec5cc035efa7ffcc79ac84caf9",
+      "bytes": 154304
+    },
+    "Props/Family/Reference/blanket.glb": {
+      "sha256": "b8092f91bdba74321bcd5c9c2b47cdef3cb96c97110c2a080c4c78aa325d5756",
+      "bytes": 122884
+    },
+    "Props/Family/Reference/book.glb": {
+      "sha256": "9660094c557aea5a0f81562e0beb9cd59620fb8fd8fa2b72d4935c6c76b17b61",
+      "bytes": 149700
+    },
+    "Props/Family/Reference/gift_box.glb": {
+      "sha256": "95a90d8cb3d21604cc91ac3725fdd41b45f8da7891b1f6c19f855452aa68ebe1",
+      "bytes": 195668
+    },
+    "Props/Family/Reference/pillow.glb": {
+      "sha256": "68be64781d699794fb36595dc35cec85bc09f6f9f593c85f2776c4866a8e0082",
+      "bytes": 122652
+    },
+    "Props/Family/Reference/plant.glb": {
+      "sha256": "25a2c0ee3ab45d891af1ddfccdadeaad27dad80a3841d911aa0bc036453c39f1",
+      "bytes": 94584
+    },
+    "Props/Family/Reference/toy.glb": {
+      "sha256": "78bb9f1faf4cd30bb11be97db90fd0835757e70d3b42c819b6f28cadeb13dba5",
+      "bytes": 147204
+    },
+    "Props/Family/Reference/water_trickle.glb": {
+      "sha256": "fe3a5703d027324d2955547c99e16b686ca030b2749b2ca9e9909480c41bea72",
+      "bytes": 7804
+    },
+    "Props/Family/Reference/watering_can.glb": {
+      "sha256": "f5af07e963c639f2e3a53cd445e0a4353083155f94b107c8214144b278fbb20b",
+      "bytes": 875380
+    },
+    "Props/Finance/Reference/bank_card.glb": {
+      "sha256": "1a7fe65c65bb9ea21273360866a220ca8bcf1c9542e6c71db186bad1c89b1626",
+      "bytes": 121748
+    },
+    "Props/Finance/Reference/banknotes.glb": {
+      "sha256": "d8346c5d78c4405b9a511d6efb6b8d49fdcaa3220933dbcb2b7b391ce7762704",
+      "bytes": 135196
+    },
+    "Props/Finance/Reference/calculator.glb": {
+      "sha256": "448f041890619288cd7897fbb9208e573d03a84093fcfa12042b9d175209eba9",
+      "bytes": 227116
+    },
+    "Props/Finance/Reference/coins.glb": {
+      "sha256": "1262f245de58bf9d8b9d2ba413ba81e5302a1e791bc385b84e275932aa0ebc14",
+      "bytes": 150768
+    },
+    "Props/Finance/Reference/document.glb": {
+      "sha256": "0dbed449b27a65116682c637c0063b9c3f6e208ef0cb1bc98d864cb9650cb5b8",
+      "bytes": 121700
+    },
+    "Props/Finance/Reference/invoice.glb": {
+      "sha256": "7d83f57eddcf2fa2787c888ed080f585f6d1fcfa03e766349abd1fb6acc59291",
+      "bytes": 121700
+    },
+    "Props/Finance/Reference/receipt.glb": {
+      "sha256": "f29ebf2a7d42ea05d671b1fd32998a833cf8926775ddb007062c43715f9b8ac4",
+      "bytes": 121700
+    },
+    "Props/Finance/Reference/smartphone.glb": {
+      "sha256": "3d77008024338bc62dd4c65cc49e75727711fb172b0403e54d8e7384230b9ad2",
+      "bytes": 36732
+    },
+    "Props/Finance/Reference/wallet.glb": {
+      "sha256": "dce1f2d4ab083e820a1271d7db1db523dd02f39d3e37fab53e0b2604a81a7b2e",
+      "bytes": 117864
+    },
+    "Props/Laundry/Reference/clothes.glb": {
+      "sha256": "2edbe3119ab925b007be490716f3224c57ff6603baae8ea6cc2e8baa9c62418b",
+      "bytes": 106212
+    },
+    "Props/Laundry/Reference/detergent_bottle.glb": {
+      "sha256": "379bfe108403d34b6f43d51df10e03551b7196b3928a469fcc5dca725a356c70",
+      "bytes": 142440
+    },
+    "Props/Laundry/Reference/dishwashing_accessory.glb": {
+      "sha256": "31ac258689e37ec1ad60f635e117a45fb1d3f0a3200923c62f1bc471d83d3b03",
+      "bytes": 864864
+    },
+    "Props/Laundry/Reference/folded_towels.glb": {
+      "sha256": "85ffd73f22b19ef4764c9bf18f2205adf1304a88a50aa75216d3f5e30066ccdc",
+      "bytes": 139668
+    },
+    "Props/Laundry/Reference/laundry_basket.glb": {
+      "sha256": "f573729f72ae8fd15c00f3fcd33d3bc63c44da26cb8d004058079de384b83762",
+      "bytes": 214680
+    },
+    "Props/Laundry/Reference/sponge.glb": {
+      "sha256": "f5fde7e8c2518bab63ada8172f8a8c00c7a8bdc00354925953143931b04a1657",
+      "bytes": 122852
+    },
+    "Props/Laundry/ReferenceR05/laundry_basket.glb": {
+      "sha256": "443d18c1fb5b514b5ffa49bf04c797332a5ecdf186f70056d64464b10059dec6",
+      "bytes": 257132
+    },
+    "Props/Repair/Reference/hammer.glb": {
+      "sha256": "dad6ecc7de9b03501dea505f38aa80f12d1ad2a5215d38d39aadcfa7c49be99d",
+      "bytes": 769520
+    },
+    "Props/Repair/Reference/measuring_tape.glb": {
+      "sha256": "d4d1a336ad1f2c29d4754390097d4f9f36d4eeb4d26db857194eada349828960",
+      "bytes": 125420
+    },
+    "Props/Repair/Reference/repair_component.glb": {
+      "sha256": "80b3e8932ce2dd1370a12a2d61fcbe0b4bd5c5519f583705e7d26cf651f4e062",
+      "bytes": 764400
+    },
+    "Props/Repair/Reference/screwdriver.glb": {
+      "sha256": "c774479fbc74c0173b87684ef6c392e02138b0ba7e5ef843274aa3bd7cdbd2f6",
+      "bytes": 864844
+    },
+    "Props/Repair/Reference/screws.glb": {
+      "sha256": "55c5a7c5bd35e11bc4c6b28bb1382188a4bc2b3d2b47e8e0844173b1b932ae6a",
+      "bytes": 778632
+    },
+    "Props/Repair/Reference/toolbox.glb": {
+      "sha256": "3a6a93af0a46d41674c7e1085240ae1c35acfaddf51cc67e4d24e9a7d2591857",
+      "bytes": 918724
+    },
+    "Props/Repair/Reference/wrench.glb": {
+      "sha256": "105c422417d1d564ad8c7cf40a14d6beda4aa02eba48cf9421c502039ed6177a",
+      "bytes": 808636
+    },
+    "Props/Shopping/Reference/bread.glb": {
+      "sha256": "a2dc42d553f5d5e57166ec6a27ccb9aa3f422c05c7967e3677781daf3a135b8f",
+      "bytes": 113384
+    },
+    "Props/Shopping/Reference/fruit.glb": {
+      "sha256": "a677efcabfc5f6a45549754a249373a966652d0fd6cfabebe621f7b073308ace",
+      "bytes": 32644
+    },
+    "Props/Shopping/Reference/grocery_items.glb": {
+      "sha256": "2cd713073abad6c26181672d2dbf34edb31d248664a7bdd30939498056d5aecf",
+      "bytes": 132080
+    },
+    "Props/Shopping/Reference/household_product.glb": {
+      "sha256": "16d9923b54ef2e8f7df3eb38bd8f0cc636480823c45518911901e04bf408e138",
+      "bytes": 142444
+    },
+    "Props/Shopping/Reference/milk_carton.glb": {
+      "sha256": "47305a5b2913402f8c8e99f0c6bac7588454e726fda159b347d3c19e1a452f82",
+      "bytes": 148968
+    },
+    "Props/Shopping/Reference/shopping_bag.glb": {
+      "sha256": "40589b70cd1e8d8ba4a77dee69b1ad4c667a73efdbf040e75423cce159d97a89",
+      "bytes": 85812
+    },
+    "Props/Shopping/Reference/shopping_basket.glb": {
+      "sha256": "8f80beed3db3c3344ae47a3ff0416c25e74f90e17ad05e75351422880f8593ed",
+      "bytes": 232516
+    },
+    "Props/Shopping/Reference/vegetables.glb": {
+      "sha256": "aef45dbf43f9b570363e5c17dfc835b9117a835ed21ecadc3ee3f83855af2e76",
+      "bytes": 28172
+    },
+    "Props/Vehicle/Reference/car_sponge.glb": {
+      "sha256": "df6d0eaac8a1ce434922d220e2884d4ce09587e353718fd2b63a2c80a4d5c9f3",
+      "bytes": 122860
+    },
+    "Props/Vehicle/Reference/maintenance_accessory.glb": {
+      "sha256": "094938b7a0f634bbd1eac90b0c49162799a120894256194383a556d2d7c994cd",
+      "bytes": 753784
+    },
+    "Props/Vehicle/Reference/steering_wheel.glb": {
+      "sha256": "6910c0495214a97db620a26c2de9d4645419ff2b3bbd0e18c85d9263ec5d585c",
+      "bytes": 794820
+    },
+    "Props/Vehicle/Reference/tire.glb": {
+      "sha256": "44d7061510f6aed07f1b9e6db03efd35ed5bb3630cff9ca057939e8631eca5f7",
+      "bytes": 794728
+    },
+    "Props/Vehicle/Reference/tire_gauge.glb": {
+      "sha256": "4e046254f0baa200046ebd31a58e90053d238d71b685997928201606f9464238",
+      "bytes": 864840
+    },
+    "Props/Vehicle/Reference/vehicle_toolbox.glb": {
+      "sha256": "9fbbdd2b1cbe066bf3ed3a754e468fec38e1fddea895e54f0547c65f0314a8e5",
+      "bytes": 921704
+    },
+    "Props/Vehicle/Reference/water_spray.glb": {
+      "sha256": "f149e2c309495edbe25dc12ed75582e8906edc4ade0eb886f73eafb70d6c35c3",
+      "bytes": 882812
+    },
+    "Props/Vehicle/ReferenceR05/steering_column.glb": {
+      "sha256": "70ddf27fae051bba1bad9e374f6732d56bae9909c86c304f2a3023a98d568e62",
+      "bytes": 764348
+    },
+    "Props/Vehicle/ReferenceR05/tire_with_valve.glb": {
+      "sha256": "b82df3a92eae3b6d1088765643a19a08cd8aed847fb275aebadeb67173e9e664",
+      "bytes": 804604
+    }
+  },
+  "runtime": {
+    "behavior.mjs": "499b20cd400fefa158c4a9a886cbc1fde743b85e9f391eea7dffd31510c3f473",
+    "effects.mjs": "9a30f25b76544f475b9c6746b0e61d4632f213ef2d83c984ab058d91d5b84669",
+    "character-runtime.mjs": "d57e115358b2cdb79d95a27f7a4c652de5d7d831892b32d60836a27a4b8a91ba",
+    "master-spec-runtime.mjs": "7ade3ca1fab8053d6d4ced34332e35e213655196e5500f8fb0ad54e4ed9521be",
+    "reference-core-runtime.mjs": "1c792410eeb39567ca5f81a198788392a7aa6fe2f4b000e9c6c7814e419606ce",
+    "reference-mvp-runtime.mjs": "253ad350254abfe2af97da9bcbbb2a4c45f465032e9c97d136d77665c47ad336"
+  }
+}

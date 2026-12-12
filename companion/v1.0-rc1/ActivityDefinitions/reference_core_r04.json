@@ -1,0 +1,1798 @@
+{
+  "schemaVersion": 1,
+  "rigContract": "KY_Master250/1.0",
+  "appearanceRevision": "R04",
+  "masterAsset": "Character/Export/companion_master_reference_mvp.glb",
+  "animationPackage": "Animations/ReferenceCoreR04/animations.glb",
+  "fps": 30,
+  "motions": {
+    "tap": {
+      "name": "CORE_ApproachAndGlassTap",
+      "label": "Approach and glass tap",
+      "loop": false,
+      "frames": [
+        1,
+        112
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 7,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 15,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookLeft": 0.21,
+              "LookDown": 0.11
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookLeft": 0.21,
+              "LookDown": 0.11
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 42,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookLeft": 0.1,
+              "LookDown": 0.08
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookLeft": 0.1,
+              "LookDown": 0.08
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 54,
+          "targets": {
+            "eye_R": {
+              "Open": 1.0
+            },
+            "eye_L": {
+              "Open": 1.0
+            },
+            "mouth": {}
+          }
+        },
+        {
+          "frame": 57,
+          "targets": {
+            "eye_R": {
+              "Open": 1.0
+            },
+            "eye_L": {
+              "Open": 1.0
+            },
+            "mouth": {}
+          }
+        },
+        {
+          "frame": 69,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 91,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 111,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        }
+      ]
+    },
+    "attention": {
+      "name": "CORE_SoftAttentionPulse",
+      "label": "Soft attention pulse",
+      "loop": false,
+      "frames": [
+        124,
+        163
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 6,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 22,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 39,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        }
+      ]
+    },
+    "look-left": {
+      "name": "CORE_LookLeft",
+      "label": "Look left",
+      "loop": false,
+      "frames": [
+        175,
+        227
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 6,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookLeft": 0.72
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookLeft": 0.72
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 28,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookLeft": 0.41039999999999993
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookLeft": 0.41039999999999993
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 40,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 52,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        }
+      ]
+    },
+    "look-right": {
+      "name": "CORE_LookRight",
+      "label": "Look right",
+      "loop": false,
+      "frames": [
+        239,
+        291
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 6,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookRight": 0.72
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookRight": 0.72
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 28,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookRight": 0.41039999999999993
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookRight": 0.41039999999999993
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 40,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 52,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        }
+      ]
+    },
+    "look-up": {
+      "name": "CORE_LookUp",
+      "label": "Look up",
+      "loop": false,
+      "frames": [
+        303,
+        355
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 6,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookUp": 0.73
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookUp": 0.73
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 28,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookUp": 0.41609999999999997
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookUp": 0.41609999999999997
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 40,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 52,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        }
+      ]
+    },
+    "look-down": {
+      "name": "CORE_LookDown",
+      "label": "Look down",
+      "loop": false,
+      "frames": [
+        367,
+        419
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 6,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookDown": 0.73
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookDown": 0.73
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 28,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookDown": 0.41609999999999997
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookDown": 0.41609999999999997
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 40,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 52,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        }
+      ]
+    },
+    "sleep": {
+      "name": "CORE_CrossedLegBackSleep",
+      "label": "Crossed-leg back sleep",
+      "loop": true,
+      "frames": [
+        431,
+        527
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_R": {
+              "Closed": 1.0
+            },
+            "eye_L": {
+              "Closed": 1.0
+            },
+            "mouth": {
+              "SmallSmile": 1.0
+            }
+          }
+        },
+        {
+          "frame": 96,
+          "targets": {
+            "eye_R": {
+              "Closed": 1.0
+            },
+            "eye_L": {
+              "Closed": 1.0
+            },
+            "mouth": {
+              "SmallSmile": 1.0
+            }
+          }
+        }
+      ]
+    },
+    "idle": {
+      "name": "CORE_IdleBreathing",
+      "label": "Idle breathing",
+      "loop": true,
+      "frames": [
+        539,
+        683
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 89,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 92,
+          "targets": {
+            "eye_L": {
+              "Blink": 1
+            },
+            "eye_R": {
+              "Blink": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 96,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 144,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        }
+      ]
+    },
+    "observing": {
+      "name": "CORE_Opened",
+      "label": "Opened",
+      "loop": false,
+      "frames": [
+        695,
+        737
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 9,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 42,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        }
+      ]
+    },
+    "thinking": {
+      "name": "CORE_Thinking",
+      "label": "Thinking",
+      "loop": false,
+      "frames": [
+        749,
+        791
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 12,
+          "targets": {
+            "eye_L": {
+              "HalfClosed": 1
+            },
+            "eye_R": {
+              "HalfClosed": 1
+            },
+            "mouth": {
+              "Neutral": 1
+            }
+          }
+        },
+        {
+          "frame": 42,
+          "targets": {
+            "eye_L": {
+              "HalfClosed": 1
+            },
+            "eye_R": {
+              "HalfClosed": 1
+            },
+            "mouth": {
+              "Neutral": 1
+            }
+          }
+        }
+      ]
+    },
+    "responding": {
+      "name": "CORE_Responding",
+      "label": "Responding",
+      "loop": false,
+      "frames": [
+        803,
+        845
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 8,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "Speak": 1
+            }
+          }
+        },
+        {
+          "frame": 14,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 20,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "Speak": 1
+            }
+          }
+        },
+        {
+          "frame": 31,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 42,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        }
+      ]
+    },
+    "concerned": {
+      "name": "CORE_Concerned",
+      "label": "Concerned",
+      "loop": false,
+      "frames": [
+        857,
+        899
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 9,
+          "targets": {
+            "eye_L": {
+              "Focused": 1
+            },
+            "eye_R": {
+              "Focused": 1
+            },
+            "mouth": {
+              "Neutral": 1
+            }
+          }
+        },
+        {
+          "frame": 42,
+          "targets": {
+            "eye_L": {
+              "Focused": 1
+            },
+            "eye_R": {
+              "Focused": 1
+            },
+            "mouth": {
+              "Neutral": 1
+            }
+          }
+        }
+      ]
+    },
+    "lie-down": {
+      "name": "CORE_LieDown",
+      "label": "Lie down",
+      "loop": false,
+      "frames": [
+        911,
+        1023
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 13,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookDown": 0.22
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookDown": 0.22
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 46,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 102,
+          "targets": {
+            "eye_L": {
+              "HalfClosed": 1
+            },
+            "eye_R": {
+              "HalfClosed": 1
+            },
+            "mouth": {
+              "Neutral": 1
+            }
+          }
+        },
+        {
+          "frame": 112,
+          "targets": {
+            "eye_R": {
+              "Closed": 1.0
+            },
+            "eye_L": {
+              "Closed": 1.0
+            },
+            "mouth": {
+              "SmallSmile": 1.0
+            }
+          }
+        }
+      ],
+      "view": "movement",
+      "recovery": {
+        "reverseBeforeFrame": 112,
+        "finish": "sleep"
+      }
+    },
+    "wake-up": {
+      "name": "CORE_WakeUp",
+      "label": "Wake up",
+      "loop": false,
+      "frames": [
+        1035,
+        1107
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_R": {
+              "Closed": 1.0
+            },
+            "eye_L": {
+              "Closed": 1.0
+            },
+            "mouth": {
+              "SmallSmile": 1.0
+            }
+          }
+        },
+        {
+          "frame": 3,
+          "targets": {
+            "eye_R": {
+              "Closed": 1.0
+            },
+            "eye_L": {
+              "Closed": 1.0
+            },
+            "mouth": {
+              "SmallSmile": 1.0
+            }
+          }
+        },
+        {
+          "frame": 8,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookDown": 0.16
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookDown": 0.16
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 63,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 72,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        }
+      ],
+      "view": "movement",
+      "recovery": {
+        "startPose": "sleep",
+        "finish": "seated"
+      }
+    },
+    "stand-up": {
+      "name": "CORE_StandUp",
+      "label": "Stand up",
+      "loop": false,
+      "frames": [
+        1119,
+        1161
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 10,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookDown": 0.25
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookDown": 0.25
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 29,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 42,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        }
+      ],
+      "view": "movement",
+      "recovery": {
+        "startPose": "seated"
+      }
+    },
+    "turn": {
+      "name": "CORE_QuarterTurnAndReturn",
+      "label": "Quarter-turn and return",
+      "loop": false,
+      "frames": [
+        1173,
+        1274
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 6,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookRight": 0.68
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookRight": 0.68
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 36,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 54,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 61,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookLeft": 0.55
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookLeft": 0.55
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 88,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 101,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        }
+      ],
+      "view": "movement",
+      "recovery": {
+        "reverseBeforeFrame": 25
+      }
+    },
+    "jump": {
+      "name": "CORE_SmallJump",
+      "label": "Small jump",
+      "loop": false,
+      "frames": [
+        1286,
+        1338
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 9,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookDown": 0.26
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookDown": 0.26
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 17,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 33,
+          "targets": {
+            "eye_L": {
+              "HalfClosed": 1
+            },
+            "eye_R": {
+              "HalfClosed": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 36,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 52,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        }
+      ],
+      "view": "movement",
+      "recovery": {
+        "reverseBeforeFrame": 17
+      }
+    },
+    "sleep-sequence": {
+      "name": "CORE_SleepSequence",
+      "label": "Sleep sequence",
+      "loop": false,
+      "frames": [
+        1350,
+        1638
+      ],
+      "face": [
+        {
+          "frame": 0,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 13,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookDown": 0.22
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookDown": 0.22
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 46,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 102,
+          "targets": {
+            "eye_L": {
+              "HalfClosed": 1
+            },
+            "eye_R": {
+              "HalfClosed": 1
+            },
+            "mouth": {
+              "Neutral": 1
+            }
+          }
+        },
+        {
+          "frame": 112,
+          "targets": {
+            "eye_R": {
+              "Closed": 1.0
+            },
+            "eye_L": {
+              "Closed": 1.0
+            },
+            "mouth": {
+              "SmallSmile": 1.0
+            }
+          }
+        },
+        {
+          "frame": 166,
+          "targets": {
+            "eye_R": {
+              "Closed": 1.0
+            },
+            "eye_L": {
+              "Closed": 1.0
+            },
+            "mouth": {
+              "SmallSmile": 1.0
+            }
+          }
+        },
+        {
+          "frame": 169,
+          "targets": {
+            "eye_R": {
+              "Closed": 1.0
+            },
+            "eye_L": {
+              "Closed": 1.0
+            },
+            "mouth": {
+              "SmallSmile": 1.0
+            }
+          }
+        },
+        {
+          "frame": 174,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookDown": 0.16
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookDown": 0.16
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 229,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 238,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 246,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 256,
+          "targets": {
+            "eye_L": {
+              "Open": 1,
+              "LookDown": 0.25
+            },
+            "eye_R": {
+              "Open": 1,
+              "LookDown": 0.25
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 275,
+          "targets": {
+            "eye_L": {
+              "Open": 1
+            },
+            "eye_R": {
+              "Open": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        },
+        {
+          "frame": 288,
+          "targets": {
+            "eye_L": {
+              "Happy": 1
+            },
+            "eye_R": {
+              "Happy": 1
+            },
+            "mouth": {
+              "SmallSmile": 1
+            }
+          }
+        }
+      ],
+      "view": "movement",
+      "recovery": {
+        "reverseBeforeFrame": 112,
+        "interruptHoldUntilFrame": 166
+      }
+    }
+  },
+  "views": {
+    "scene": {
+      "direction": [
+        0.2738969027996063,
+        0.379921555519104,
+        0.8835384249687195
+      ],
+      "span": 0.31059911847114563,
+      "target": [
+        -0.02402709424495697,
+        0.1246505081653595,
+        0.04535013064742088
+      ]
+    },
+    "detail": {
+      "direction": [
+        0.3185018301010132,
+        0.5687534213066101,
+        0.7583377957344055
+      ],
+      "span": 0.07900000363588333,
+      "target": [
+        -0.08638565242290497,
+        0.10889051109552383,
+        0.10395150631666183
+      ]
+    },
+    "sleep": {
+      "direction": [
+        -0.6908555030822754,
+        0.6494042277336121,
+        0.3177936375141144
+      ],
+      "span": 0.2727775573730469,
+      "target": [
+        0.004103720188140869,
+        0.03490283340215683,
+        -0.1285315603017807
+      ]
+    },
+    "movement": {
+      "direction": [
+        0.6885290741920471,
+        0.49727103114128113,
+        0.5278723239898682
+      ],
+      "span": 0.33616822957992554,
+      "target": [
+        0.009796977043151855,
+        0.1038392186164856,
+        -0.08258671313524246
+      ]
+    }
+  },
+  "previews": [
+    "tap",
+    "attention",
+    "look-left",
+    "look-right",
+    "look-up",
+    "look-down",
+    "sleep",
+    "idle",
+    "lie-down",
+    "wake-up",
+    "stand-up",
+    "turn",
+    "jump",
+    "sleep-sequence"
+  ],
+  "reactionFaces": {
+    "idle": {
+      "eye_L": {
+        "Happy": 1
+      },
+      "eye_R": {
+        "Happy": 1
+      },
+      "mouth": {
+        "SmallSmile": 1
+      }
+    },
+    "observing": {
+      "eye_L": {
+        "Open": 1
+      },
+      "eye_R": {
+        "Open": 1
+      },
+      "mouth": {
+        "SmallSmile": 1
+      }
+    },
+    "thinking": {
+      "eye_L": {
+        "HalfClosed": 1
+      },
+      "eye_R": {
+        "HalfClosed": 1
+      },
+      "mouth": {
+        "Neutral": 1
+      }
+    },
+    "responding": {
+      "eye_L": {
+        "Open": 1
+      },
+      "eye_R": {
+        "Open": 1
+      },
+      "mouth": {
+        "SmallSmile": 1
+      }
+    },
+    "concerned": {
+      "eye_L": {
+        "Focused": 1
+      },
+      "eye_R": {
+        "Focused": 1
+      },
+      "mouth": {
+        "Neutral": 1
+      }
+    }
+  },
+  "tap": {
+    "contactFrame": 54,
+    "holdEndFrame": 57,
+    "approachTravelMm": 46.99999839067459,
+    "fixtureCenter": [
+      -0.09138566255569458,
+      0.10889051854610443,
+      0.10395148396492004
+    ],
+    "fixtureRotation": [
+      0.06425943970680237,
+      0.8888149857521057,
+      -0.13152247667312622,
+      0.4342586100101471
+    ],
+    "fixtureSize": [
+      0.12799997627735138,
+      0.12200000137090683
+    ],
+    "contactPoint": [
+      -0.09138564765453339,
+      0.10889051854610443,
+      0.10395149886608124
+    ],
+    "normal": [
+      0.7550479173660278,
+      -0.28960874676704407,
+      -0.5882426500320435
+    ],
+    "ripple": {
+      "startRadius": 0.0038,
+      "endRadius": 0.033,
+      "duration": 0.63,
+      "opacity": 0.66,
+      "color": "#258da1"
+    }
+  },
+  "attention": {
+    "startFrame": 5,
+    "point": [
+      0.0,
+      0.0008000002708286047,
+      0.006000000052154064
+    ],
+    "pulse": {
+      "startRadius": 0.046,
+      "endRadius": 0.061,
+      "duration": 0.84,
+      "opacity": 0.29,
+      "color": "#297a77"
+    }
+  },
+  "source": "Character/Source/companion_master_reference_core_r04.blend",
+  "approvedBodySha256": "ac605f3db8a3cd30293d2dfd40ac1f5a16f1997f6fea3cd4fb1cfb1d21ffef74"
+}
