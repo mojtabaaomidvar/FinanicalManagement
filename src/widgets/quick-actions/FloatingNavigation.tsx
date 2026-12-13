@@ -3,7 +3,7 @@ import { toFa } from "@/shared/lib/digits";
 import "./FloatingNavigation.css";
 import { useBackGuard } from "@/shared/lib/useBackGuard";
 import type { ModuleTone } from "@/shared/ui/ModuleTheme";
-import { AssistantRobot } from "./AssistantRobot";
+import { CompanionLauncher, type CompanionHostState } from "@/features/companion/ui/CompanionLauncher";
 
 export type QuickAddKind = "expense" | "income" | "transfer" | "shopping" | "task" | "activity" | "meal";
 
@@ -14,10 +14,11 @@ const QUICK_ITEMS: { kind: QuickAddKind; icon: string; label: string; tone: Modu
   { kind: "meal", icon: "i-food", label: "وعدهٔ غذایی", tone: "copper" },
 ];
 
-export function FloatingNavigation({ home, sections, sectionActive, onHome, onSections, onNotifications, notifications, count, hidden, onAssistant, onQuickAdd, tone = "teal" }: {
+export function FloatingNavigation({ home, sections, sectionActive, onHome, onSections, onNotifications, notifications, count, hidden, onAssistant, onQuickAdd, companion, tone = "teal" }: {
   home: boolean; sections: boolean; notifications: boolean; onHome: () => void; onSections: () => void;
   onNotifications: () => void; count: number; hidden: boolean;
   onAssistant: () => void;
+  companion: CompanionHostState;
   onQuickAdd: (kind: QuickAddKind) => void;
   sectionActive?: boolean;
   tone?: ModuleTone;
@@ -101,9 +102,7 @@ export function FloatingNavigation({ home, sections, sectionActive, onHome, onSe
       <button type="button" aria-current={notifications ? "page" : undefined} onClick={onNotifications}><span className="floating-bell"><svg aria-hidden="true"><use href="#i-bell" /></svg>
         {count > 0 ? <b>{toFa(count)}</b> : null}</span><span>اعلان‌ها</span></button>
     </nav>
-    <button type="button" className="floating-assistant" aria-label="بازکردن دستیار خانه‌یار" onClick={onAssistant}>
-      <span className="navigation-robot-track"><AssistantRobot /></span>
-    </button>
+    <CompanionLauncher host={companion} hidden={hidden} onOpenAssistant={onAssistant} />
     <div ref={accessRef} className="floating-quick-zone">
     <button ref={addButtonRef} type="button" className={`floating-quick-add${collapsed ? " is-collapsed" : ""}`}
       aria-label="افزودن سریع" aria-haspopup="true" aria-expanded={menuOpen}

@@ -75,7 +75,8 @@ export async function buildPortablePreview(root, portable, { catalog, visualCata
         if (!file.startsWith('src/')) return;
         const original = await readFile(args.path, 'utf8');
         const instrumented = instrumentCopySource(original, file, byFile.get(file), visualByFile.get(file), { portable: true })?.code ?? original;
-        return { contents: inlineAuthoredAssets(instrumented, file, assets), loader: extname(args.path).slice(1), resolveDir: resolve(args.path, '..') };
+        const extension = extname(args.path).slice(1);
+        return { contents: inlineAuthoredAssets(instrumented, file, assets), loader: ['mjs', 'cjs'].includes(extension) ? 'js' : extension, resolveDir: resolve(args.path, '..') };
       });
     } }],
   });

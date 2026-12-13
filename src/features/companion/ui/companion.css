@@ -1,0 +1,15 @@
+.companion-launcher.floating-assistant { inline-size: var(--navigation-robot-size, 112px); block-size: var(--navigation-robot-size, 112px); display: block; cursor: default; }
+.companion-launcher[hidden] { display: none; }
+.companion-stage { position: relative; display: block; inline-size: var(--navigation-robot-size, 112px); block-size: var(--navigation-robot-size, 112px); padding: 0; border: 0; border-radius: var(--r-btn); background: transparent; color: var(--text); font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.companion-stage canvas { display: block; inline-size: 100%; block-size: 100%; pointer-events: none; }
+.companion-stage canvas[hidden] { display: none; }
+.companion-stage:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+.companion-stage:active { opacity: .8; }
+.companion-fallback { display: grid; place-items: center; position: absolute; inset: 25%; border-radius: var(--r-pill); background: var(--card); font-size: var(--fs-2); }
+.companion-error { display: grid; gap: var(--sp-1); margin-block-start: var(--sp-1); font-size: var(--fs-4); }
+.companion-error button { min-block-size: 44px; border: 1px solid var(--border); border-radius: var(--r-btn); padding: var(--sp-2); background: var(--card); color: var(--text); font: inherit; cursor: pointer; touch-action: manipulation; }
+.companion-screen-ripple { position: absolute; border: var(--tap-stroke, 1px) solid var(--tap-color, currentColor); border-radius: 50%; opacity: 0; pointer-events: none; transform: translate(-50%, -50%); box-sizing: border-box; }
+.companion-screen-ripple.is-active { animation: screen-tap-expand var(--tap-duration, .63s) linear both; }
+.companion-screen-ripple.is-static { opacity: var(--tap-opacity, .66); }
+@keyframes screen-tap-expand { from { opacity: var(--tap-opacity); transform: translate(-50%, -50%) scale(var(--tap-start-scale)); } to { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .companion-screen-ripple.is-active { animation: none; opacity: var(--tap-opacity, .66); } }

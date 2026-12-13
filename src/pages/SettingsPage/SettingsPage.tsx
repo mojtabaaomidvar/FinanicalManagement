@@ -34,6 +34,7 @@ import { SettingsCard, SettingsRow, type RowTrailing } from "./SettingsCard";
 import { NotificationSettingsFeature } from "@/features/notifications";
 import { useTheme } from "@/app/providers/useTheme";
 import { usePwaUpdateState } from "@/app/pwaUpdate.tsx";
+import { AndroidUpdate, hasAndroidUpdater } from "@/features/android-update/ui/AndroidUpdate";
 import { APP_VERSION } from "@/shared/config/version";
 import { toFa } from "@/shared/lib/digits";
 import { useBackGuard } from "@/shared/lib/useBackGuard";
@@ -138,6 +139,7 @@ export function SettingsPage({
   /* بررسی به‌روزرسانی درجا انجام می‌شود (بدون زیرصفحه) — این کلید فقط
      برای نمایش «در حال بررسی…» روی همان ردیف است */
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [androidUpdateOpen, setAndroidUpdateOpen] = useState(false);
 
   const isOwner = member?.role === "owner";
 
@@ -767,6 +769,8 @@ export function SettingsPage({
             }
             onClick={() => void onUpdateRow()}
           />
+          {hasAndroidUpdater() ? <SettingsRow icon="download" label="به‌روزرسانی اندروید"
+            trailing={{ type: "chevron" }} onClick={() => setAndroidUpdateOpen(true)} /> : null}
           <SettingsRow
             icon="home-i"
             label="درباره"
@@ -798,6 +802,7 @@ export function SettingsPage({
         <p className="set-version">نسخه {toFa(APP_VERSION)}</p>
       </div>
 
+      {hasAndroidUpdater() ? <AndroidUpdate open={androidUpdateOpen} close={() => setAndroidUpdateOpen(false)} /> : null}
       {/* بودجه ماهانه — مودال ورود/ویرایش مبلغ (زیرصفحه‌ای در کار نیست) */}
       <Modal
         open={budgetOpen}

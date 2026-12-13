@@ -1,2 +1,6 @@
 # Linux deployment scripts must remain executable after Windows archive/export.
 *.sh text eol=lf
+# Match the approved asset inventory on Windows and Unix checkouts.
+public/companion/v1.0-rc1/ActivityDefinitions/*.json text eol=crlf
+public/companion/v1.0-rc1/Character/Rig/*.json text eol=crlf
+src/features/companion/runtime/vendor/*.mjs text eol=lf

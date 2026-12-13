@@ -21,41 +21,44 @@ def load(name, filename):
 
 
 class SmsReleaseTests(unittest.TestCase):
+    def lifecycle(self):
+        return load("sms_test_lifecycle", "backend/deploy/upgrade-sms-auto.py")
+
     def setUp(self):
-        self.r = r = load("sms_test_lifecycle", "backend/deploy/upgrade-sms-auto.py")
+        self.r = r = self.lifecycle()
         temporary = tempfile.TemporaryDirectory(prefix="ky037-sms-installer-", dir=os.environ.get("TEMP"))
         self.addCleanup(temporary.cleanup); self.root = Path(temporary.name)
         self.stack = self.enterContext(contextlib.ExitStack()); c = r.common
         self.stack.enter_context(patch.multiple(c, BASE=self.root / "management", DEPLOY=self.root / "deploy",
             CONFIG=self.root / "config.json", PWA=self.root / "pwa", STATE=self.root / "state", BACKUPS=self.root / "backups"))
         self.stack.enter_context(patch.object(r.compact, "PREVIOUS_STATE", self.root / "previous"))
-        self.stack.enter_context(patch.object(r, "NGINX", self.root / "nginx"))
-        self.stack.enter_context(patch.object(r, "GATEWAY_ENV", self.root / "gateway"))
+        runtime = getattr(r, 'web', r)
+        self.stack.enter_context(patch.object(runtime, "NGINX", self.root / "nginx"))
+        self.stack.enter_context(patch.object(runtime, "GATEWAY_ENV", self.root / "gateway"))
         self.bundle = self.root / "bundle"; self.identity = self.root / "identity"
         for path in (c.BASE / "source", c.BASE / "web", c.DEPLOY / "uploads", c.DEPLOY / "management", c.PWA,
                      self.bundle / "pwa", r.compact.PREVIOUS_STATE, self.identity):
             path.mkdir(parents=True, exist_ok=True)
         (c.BASE / "source/main.py").write_text("same management")
         (c.BASE / "web/version.json").write_text('{"version":"0.4.4"}')
-        (c.PWA / "version.json").write_text('{"version":"0.27.0"}')
-        (self.bundle / "pwa/version.json").write_text('{"version":"0.28.0"}')
+        (c.PWA / "version.json").write_text(json.dumps({"version":r.compact.BASELINE_VERSION}, separators=(',',':')))
+        (self.bundle / "pwa/version.json").write_text(json.dumps({"version":r.VERSION}, separators=(',',':')))
         for name in (".env", "docker-compose.release.json", "management/runtime.json", "uploads/sample"):
             (c.DEPLOY / name).write_text("synthetic unchanged settings")
         (self.identity / "identity").write_text("fictional identity")
-        r.NGINX.write_text("same nginx"); r.GATEWAY_ENV.write_text("same gateway")
+        runtime.NGINX.write_text("same nginx"); runtime.GATEWAY_ENV.write_text("same gateway")
         c.CONFIG.write_text(json.dumps({"mode": "production", "origin": "https://supp.khaanehyar.ir",
             "web_root": str(c.BASE / "web"), "state_dir": "/var/lib/khaneyar-management"}))
         for name in ("notification-container.py", "savings-release-container.py"):
             (self.bundle / name).write_bytes((ROOT / "backend/deploy" / name).read_bytes())
-        self.m = {"tag": "v0.28.0", "software_version": "0.28.0", "management_version": "0.4.4",
-            "api_source_contract": "0.18.0", "baseline_tag": "v0.27.0", "baseline_commit": r.compact.BASELINE_COMMIT,
-            "baseline_manifest_sha256": r.BASELINE_MANIFEST, "database_revision": "0045_family_savings",
+        self.m = {"tag": "v" + r.VERSION, "software_version": r.VERSION, "management_version": "0.4.4",
+            "api_source_contract": "0.18.0", "baseline_tag": "v" + r.compact.BASELINE_VERSION, "baseline_commit": r.compact.BASELINE_COMMIT,
+            "baseline_manifest_sha256": runtime.BASELINE_MANIFEST, "database_revision": "0045_family_savings",
             "database_migration_required": False, "deployment_scope": "pwa-only", "container": {},
             "pwa_sha256": c.tree(self.bundle / "pwa"), "baseline_pwa_sha256": c.tree(c.PWA),
             "baseline_web_sha256": c.tree(c.BASE / "web"), "management_source_sha256": c.tree(c.BASE / "source")}
         self.receipt = r.compact.PREVIOUS_STATE / "journal.json"
-        self.receipt.write_text(json.dumps({"phase": "completed", "manifest_sha256": r.BASELINE_MANIFEST,
-            "pwa_sha256": c.tree(c.PWA), "management_web_sha256": c.tree(c.BASE / "web")}))
+        self.make_receipt(runtime)
         self.write_manifest(); self.calls = []; self.failure = None; outer = self
 
         class Double(r.Installer):
@@ -76,7 +79,11 @@ class SmsReleaseTests(unittest.TestCase):
                 if self.protected() != self.journal["protected"]: raise ValueError("Protected state changed")
 
         self.Double = Double
-        self.before = c.tree(c.DEPLOY), c.tree(c.BASE), self.receipt.read_bytes(), r.NGINX.read_bytes(), r.GATEWAY_ENV.read_bytes()
+        self.before = c.tree(c.DEPLOY), c.tree(c.BASE), self.receipt.read_bytes(), runtime.NGINX.read_bytes(), runtime.GATEWAY_ENV.read_bytes()
+
+    def make_receipt(self, runtime):
+        self.receipt.write_text(json.dumps({"phase": "completed", "manifest_sha256": runtime.BASELINE_MANIFEST,
+            "pwa_sha256": self.m['baseline_pwa_sha256'], "management_web_sha256": self.m['baseline_web_sha256']}))
 
     def write_manifest(self):
         c = self.r.common
@@ -88,7 +95,7 @@ class SmsReleaseTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()): self.installer.apply()
 
     def tearDown(self):
-        c, r = self.r.common, self.r
+        c, r = self.r.common, getattr(self.r, 'web', self.r)
         self.assertEqual(self.before, (c.tree(c.DEPLOY), c.tree(c.BASE), self.receipt.read_bytes(), r.NGINX.read_bytes(), r.GATEWAY_ENV.read_bytes()))
         self.assertTrue(all(call == ("system", "is-active") for call in self.calls if call[0] == "system"))
 

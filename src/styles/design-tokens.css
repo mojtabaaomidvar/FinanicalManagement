@@ -266,7 +266,7 @@
   --header-safe-gap: var(--sp-5);
   --sheet-edge-gap: var(--sp-2);
   --navigation-quick-height: 48px;
-  --navigation-robot-size: var(--sp-9);
+  --navigation-robot-size: 112px;
   --navigation-quick-gap: var(--sp-3);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -277,6 +277,12 @@
   --notification-unread-second: rgb(255 255 255 / 89%);
   --notification-unread-third: rgb(255 255 255 / 82%);
   --notification-unread-rest: rgb(246 253 249 / 78%);
+}
+
+@media (max-width: 700px) {
+  :root {
+    --navigation-robot-size: 84px;
+  }
 }
 
 /* تم تیره همان قرارداد رنگ و عمق را دارد؛ انتخاب قبلی عضو حفظ می‌شود. */

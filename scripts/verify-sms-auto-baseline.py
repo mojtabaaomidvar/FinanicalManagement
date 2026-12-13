@@ -22,16 +22,16 @@ def get(url):
     return result.stdout
 
 
-def main():
+def main(version_name="0.27.0"):
     raw = get(RELEASE + "validation.json")
     if hashlib.sha256(raw).hexdigest() != MANIFEST_SHA:
-        raise ValueError("Published 0.27.0 manifest hash differs")
+        raise ValueError(f"Published {version_name} manifest hash differs")
     manifest = json.loads(raw)
     if (manifest.get("tag"), manifest.get("software_version"), manifest.get("source_commit"),
             manifest.get("api_source_contract"), manifest.get("database_revision"),
-            manifest.get("database_migration_required")) != ("v0.27.0", "0.27.0", BASE_COMMIT,
+            manifest.get("database_migration_required")) != ("v" + version_name, version_name, BASE_COMMIT,
             "0.18.0", "0045_family_savings", False):
-        raise ValueError("Published 0.27.0 baseline contract differs")
+        raise ValueError(f"Published {version_name} baseline contract differs")
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "baseline-validation.json").write_bytes(raw)
     jobs = [("pwa", name, digest, "https://pwa.khaanehyar.ir/" + quote(name))
@@ -50,7 +50,7 @@ def main():
     version = json.loads(get("https://pwa.khaanehyar.ir/version.json"))
     health = json.loads(get("https://api.khaanehyar.ir/api/v1/healthz"))
     management_version = json.loads(get("https://supp.khaanehyar.ir/management/version.json"))
-    if version.get("version") != "0.27.0" or health.get("status") != "ok" or health.get("feature_controls") != "v1" or health.get("ai_controls") != "v1":
+    if version.get("version") != version_name or health.get("status") != "ok" or health.get("feature_controls") != "v1" or health.get("ai_controls") != "v1":
         raise ValueError("Installed PWA version or API health differs")
     if management_version.get("version") != "0.4.4":
         raise ValueError("Installed management version differs")

@@ -640,6 +640,9 @@ function MainShell({
        </ModuleTheme>
        </PageActivityContext.Provider>)}
       <FloatingNavigation tone={moduleToneForRoute(route)} home={route === "hub"} sections={route === "sections"} onHome={() => nav("hub")}
+        companion={{ module: route, open: assistant.open, thinking: assistant.busy || assistant.actionBusy,
+          responding: Boolean(assistant.result), suggestionAvailable: Boolean(assistant.suggestions.feed?.suggestions.length),
+          error: Boolean(assistant.error), critical: form.open || form.busy || pendingSms.open, keyboardOpen: keyboard }}
         sectionActive={route !== "hub" && route !== "notifications"}
         onQuickAdd={quickAdd}
         onSections={() => nav("sections")} notifications={route === "notifications"} count={notif.count}

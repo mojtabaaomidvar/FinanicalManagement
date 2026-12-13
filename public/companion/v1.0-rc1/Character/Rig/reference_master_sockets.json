@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 2,
+  "rigContract": "KY_Master250/1.0",
+  "units": "meters",
+  "sockets": [
+    {
+      "id": "Head_Top",
+      "parentBone": "head",
+      "positionMeters": [
+        0.0,
+        0.0020000000949949026,
+        0.25
+      ]
+    },
+    {
+      "id": "Head_Left",
+      "parentBone": "head",
+      "positionMeters": [
+        0.08400000631809235,
+        0.0005000000237487257,
+        0.19200000166893005
+      ]
+    },
+    {
+      "id": "Head_Right",
+      "parentBone": "head",
+      "positionMeters": [
+        -0.08400000631809235,
+        0.0005000000237487257,
+        0.19200000166893005
+      ]
+    },
+    {
+      "id": "Chest",
+      "parentBone": "spine",
+      "positionMeters": [
+        0.0,
+        -0.029000001028180122,
+        0.10000000149011612
+      ]
+    },
+    {
+      "id": "Back",
+      "parentBone": "spine",
+      "positionMeters": [
+        0.0,
+        0.024800000712275505,
+        0.09600000083446503
+      ]
+    },
+    {
+      "id": "Waist",
+      "parentBone": "pelvis",
+      "positionMeters": [
+        0.0,
+        0.0,
+        0.06800000369548798
+      ]
+    },
+    {
+      "id": "Shoulder_Right",
+      "parentBone": "upper_arm_R",
+      "positionMeters": [
+        -0.0430000014603138,
+        0.0007000000332482159,
+        0.11300000548362732
+      ]
+    },
+    {
+      "id": "Hand_Right",
+      "parentBone": "hand_R",
+      "positionMeters": [
+        -0.05900000408291817,
+        -0.011500000953674316,
+        0.05300000309944153
+      ]
+    },
+    {
+      "id": "Wrist_Right",
+      "parentBone": "hand_R",
+      "positionMeters": [
+        -0.05900000408291817,
+        -0.0034000002779066563,
+        0.0650000050663948
+      ]
+    },
+    {
+      "id": "Hip_Right",
+      "parentBone": "thigh_R",
+      "positionMeters": [
+        -0.02200000174343586,
+        0.0010000000474974513,
+        0.06200000271201134
+      ]
+    },
+    {
+      "id": "Shoulder_Left",
+      "parentBone": "upper_arm_L",
+      "positionMeters": [
+        0.0430000014603138,
+        0.0007000000332482159,
+        0.11300000548362732
+      ]
+    },
+    {
+      "id": "Hand_Left",
+      "parentBone": "hand_L",
+      "positionMeters": [
+        0.05900000408291817,
+        -0.011500000953674316,
+        0.05300000309944153
+      ]
+    },
+    {
+      "id": "Wrist_Left",
+      "parentBone": "hand_L",
+      "positionMeters": [
+        0.05900000408291817,
+        -0.0034000002779066563,
+        0.0650000050663948
+      ]
+    },
+    {
+      "id": "Hip_Left",
+      "parentBone": "thigh_L",
+      "positionMeters": [
+        0.02200000174343586,
+        0.0010000000474974513,
+        0.06200000271201134
+      ]
+    },
+    {
+      "id": "Backpack",
+      "parentBone": "spine",
+      "positionMeters": [
+        0.0,
+        0.023800000548362732,
+        0.1080000028014183
+      ]
+    }
+  ]
+}
