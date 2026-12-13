@@ -1,0 +1,109 @@
+{
+  "apkFile": "khanehyar-1.3-preview-KY038.apk",
+  "apkBytes": 82151037,
+  "apkSha256": "2aa8ac27e1a39671f163a5ce4de5defe2b39760542a663199bc322931e490a4a",
+  "buildId": "KY038-dev-7bffce750836",
+  "sourceCommit": "20d3dcde3d86f9365bb03a41965ff5f2d4670de2",
+  "chunks": [
+    {
+      "file": "part-00.dat",
+      "bytes": 4194304,
+      "sha256": "29e1d86e783ba2dd84541b35c426c4cbeb3b80fd2119adf5908520e21c99bdd0"
+    },
+    {
+      "file": "part-01.dat",
+      "bytes": 4194304,
+      "sha256": "b3e452c509d03bcbfcf7dda7dcb2494a442a5a1499acff3ac846ebc82eba5622"
+    },
+    {
+      "file": "part-02.dat",
+      "bytes": 4194304,
+      "sha256": "d5a3bde3d951edf3f293d9885dfb1b2f25153c4ba3841b3eb5f31b6b4338b5af"
+    },
+    {
+      "file": "part-03.dat",
+      "bytes": 4194304,
+      "sha256": "d869172a7da3d5c69b71fe9bbfc1104cbb690ec3d3595d8e13250d2b9bdd68bc"
+    },
+    {
+      "file": "part-04.dat",
+      "bytes": 4194304,
+      "sha256": "eae08cc1ec31ef5f7578d42fcde9b994b38e491584551ab220e5184e4043d3ac"
+    },
+    {
+      "file": "part-05.dat",
+      "bytes": 4194304,
+      "sha256": "826020da00f321fae41a8246eae3b36b32451f2e4557e95972c1648d1d92d9b8"
+    },
+    {
+      "file": "part-06.dat",
+      "bytes": 4194304,
+      "sha256": "9e38d112747a603c0161e8994a3650a9555605104ea110d74add286eec3527bb"
+    },
+    {
+      "file": "part-07.dat",
+      "bytes": 4194304,
+      "sha256": "8e8c38a813f8379debb84efbb4a9b066cd6068ab515ef1e8be3158e05009494d"
+    },
+    {
+      "file": "part-08.dat",
+      "bytes": 4194304,
+      "sha256": "a25291a2bddf47866eae3582cdd542e3bdc78561735f809e66fac2b6b542e764"
+    },
+    {
+      "file": "part-09.dat",
+      "bytes": 4194304,
+      "sha256": "8d2a2d773f0ea6072fabc1675e1b082cecd800df9cd73ab4317213bf53181b3f"
+    },
+    {
+      "file": "part-10.dat",
+      "bytes": 4194304,
+      "sha256": "85317a512e0332154a4b0dfee07314c1ace9e2aeabe91d3aaa265fd80a2a8445"
+    },
+    {
+      "file": "part-11.dat",
+      "bytes": 4194304,
+      "sha256": "e05d52fbd5c64578563f3be1e848397048c3367a10ed1cf688ae8160bd6c31ea"
+    },
+    {
+      "file": "part-12.dat",
+      "bytes": 4194304,
+      "sha256": "861b9ce5b920e3bb8196ef91da29be406b6df4b69292c7f6da9d69e1633713ef"
+    },
+    {
+      "file": "part-13.dat",
+      "bytes": 4194304,
+      "sha256": "8b0bcadc78230f07633c96d15ad906ff28649f0cbdf5b5b3aa2f467dbf059bd0"
+    },
+    {
+      "file": "part-14.dat",
+      "bytes": 4194304,
+      "sha256": "f5f19d39c331e9887258624dcba938d4f8e7feb17e9284b6d5bc1b7ef27b0ebb"
+    },
+    {
+      "file": "part-15.dat",
+      "bytes": 4194304,
+      "sha256": "81e4532a1220e2776b4efa362a6768083dd147c237d32f5addb6ab9f70b7ec3e"
+    },
+    {
+      "file": "part-16.dat",
+      "bytes": 4194304,
+      "sha256": "4be7070b2531e80e10078b005331a69d09c6cf930f93cd1b4c57a22c826d6d7d"
+    },
+    {
+      "file": "part-17.dat",
+      "bytes": 4194304,
+      "sha256": "d5ab900ff1737829f0704010ef8d87d717cb4f5df0f23f088c8086ededa3a512"
+    },
+    {
+      "file": "part-18.dat",
+      "bytes": 4194304,
+      "sha256": "9ce6a1016966fd2e02fa8fcdfd74f732be4c4a01b1a62e86d526f0c182ed8c88"
+    },
+    {
+      "file": "part-19.dat",
+      "bytes": 2459261,
+      "sha256": "cdc9dd6d68f100965eeb62cf4776cff7c02fe128f3ff2d25a7ea9e5b0d4a24bf"
+    }
+  ]
+}

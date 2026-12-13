@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>نسخهٔ آزمایشی همراه خانه‌یار برای Android</title><style>
+:root{color-scheme:light dark;font-family:Tahoma,Vazirmatn,system-ui,sans-serif;background:#f3f6f5;color:#17252d}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px}.card{width:min(100%,680px);padding:clamp(22px,5vw,40px);background:#fff;border:1px solid #dbe5e2;border-radius:24px;box-shadow:0 16px 48px #1232}h1{font-size:clamp(1.35rem,4vw,2rem);margin:0 0 12px}p{line-height:1.95;color:#44545c}.facts{padding:16px;background:#f2f7f5;border-radius:16px;line-height:2;overflow-wrap:anywhere}.warning{border-inline-start:4px solid #b27419;padding:8px 14px;background:#fff8e9;border-radius:8px;color:#624717}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}a,button{font:inherit}a.button,button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 18px;border:0;border-radius:12px;text-decoration:none;background:#146c60;color:white;font-weight:700;cursor:pointer}a.secondary{background:#e5efec;color:#164d45}button:disabled{opacity:.6;cursor:wait}.status{min-height:2.4em;margin-top:12px;color:#164d45;overflow-wrap:anywhere}progress{width:100%;height:12px;margin-top:8px}[hidden]{display:none!important}
+</style></head><body><main class="card"><h1>دانلود نسخهٔ آزمایشی اندروید</h1><p>نمای روبه‌روی ربات و وضوح آن را روی گوشی امتحان کنید. این نسخه با داده‌های نمونه کار می‌کند.</p>
+<div class="facts">شناسهٔ ساخت <bdi dir="ltr">KY038-dev-7bffce750836</bdi><br>نسخهٔ <bdi dir="ltr">1.3-preview-KY038</bdi>، کد ۴<br>حجم فایل ۸۳ مگابایت<br><details><summary>مشخصات فایل و کد منبع</summary><bdi dir="ltr">20d3dcde3d86f9365bb03a41965ff5f2d4670de2</bdi><br><bdi dir="ltr">SHA-256 2aa8ac27e1a39671f163a5ce4de5defe2b39760542a663199bc322931e490a4a</bdi></details></div>
+<p class="warning">این بسته با امضای آزمایشی و با نام «خانه‌یار (آزمایشی)» کنار برنامهٔ اصلی نصب می‌شود. پس از دریافت فایل، نصب را در اندروید تأیید کنید.</p><div class="actions"><button id="download" type="button">بررسی و دریافت APK آزمایشی</button><a class="button secondary" href="./">بازکردن نسخهٔ وب</a></div>
+<progress id="progress" max="20" value="0" hidden aria-label="پیشرفت دریافت APK"></progress><p class="status" id="status" role="status" aria-live="polite"></p>
+<script>
+const button=document.querySelector('#download'),progress=document.querySelector('#progress'),status=document.querySelector('#status');
+const hex=buffer=>Array.from(new Uint8Array(buffer),b=>b.toString(16).padStart(2,'0')).join('');
+button.addEventListener('click',async()=>{button.disabled=true;button.setAttribute('aria-busy','true');progress.hidden=false;progress.value=0;status.textContent='در حال بررسی فهرست و آماده‌سازی دریافت، چند لحظه صبر کن.';try{
+const response=await fetch('./android-parts/android-parts.json',{cache:'no-store'});if(!response.ok)throw Error('فهرست دانلود با نامزد مطابقت نداشت.');const meta=await response.json();
+if(meta.buildId!=='KY038-dev-7bffce750836'||meta.sourceCommit!=='20d3dcde3d86f9365bb03a41965ff5f2d4670de2'||meta.apkSha256!=='2aa8ac27e1a39671f163a5ce4de5defe2b39760542a663199bc322931e490a4a'||meta.apkFile!=='khanehyar-1.3-preview-KY038.apk'||meta.apkBytes!==82151037||meta.chunks.length!==20)throw Error('فهرست دانلود با نامزد مطابقت نداشت.');
+const file=new Uint8Array(meta.apkBytes);let total=0;
+for(let i=0;i<meta.chunks.length;i++){
+  const item=meta.chunks[i];
+  if(item.file!=='part-'+String(i).padStart(2,'0')+'.dat'||item.bytes>4194304)throw Error('فهرست دانلود با نامزد مطابقت نداشت.');
+  status.textContent='در حال دریافت و بررسی بخش {part} از {total}'.replace('{part}',(i+1).toLocaleString('fa-IR')).replace('{total}',meta.chunks.length.toLocaleString('fa-IR'));
+  const part=await fetch('./android-parts/'+item.file,{cache:'no-store'});
+  if(part.status!==200)throw Error('دریافت ناموفق بود. اتصال را بررسی و مجدد تلاش کن.');
+  const bytes=await part.arrayBuffer();
+  if(bytes.byteLength!==item.bytes||hex(await crypto.subtle.digest('SHA-256',bytes))!==item.sha256)throw Error('دریافت ناموفق بود. اتصال را بررسی و مجدد تلاش کن.');
+  file.set(new Uint8Array(bytes),total);total+=bytes.byteLength;progress.value=i+1;
+}
+if(total!==meta.apkBytes||hex(await crypto.subtle.digest('SHA-256',file))!==meta.apkSha256)throw Error('دریافت ناموفق بود. اتصال را بررسی و مجدد تلاش کن.');
+const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([file],{type:'application/vnd.android.package-archive'}));link.download=meta.apkFile;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),120000);status.textContent='هش تمام بخش‌ها و APK نهایی تأیید شد. دریافت شروع می‌شود.';
+}catch(error){status.textContent=error.message==='فهرست دانلود با نامزد مطابقت نداشت.'?'فهرست دانلود با نامزد مطابقت نداشت.':'دریافت ناموفق بود. اتصال را بررسی و مجدد تلاش کن.';}finally{button.disabled=false;button.removeAttribute('aria-busy');}});
+</script></main></body></html>
