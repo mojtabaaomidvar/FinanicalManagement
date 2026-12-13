@@ -1,0 +1,14 @@
+{
+  "feature": "KY-038",
+  "version": "0.29.0",
+  "sourceCommit": "33f44eaa43810a644e8b8a7e6b82cb4719b60cd5",
+  "buildId": "KY038-dev-0c7bcee74cb0",
+  "sourceHash": "0c7bcee74cb0f6d1e95e2949e116ac84dac374a8a15ed32cd0b348f01a816676",
+  "htmlBytes": 4239069,
+  "htmlSha256": "f1d62ff7d67292f67428d065750cfa88d3053ade66204053cd7944d109535e99",
+  "webPreviewUrl": "https://mojtabaaomidvar.github.io/FinanicalManagement/companion-0.29.0-33f44eaa4381/",
+  "sharedAssetsUrl": "https://mojtabaaomidvar.github.io/FinanicalManagement/companion-ky038-8922595cc738-r1/companion/v1.0-rc1/",
+  "data": "Disposable in-memory fixtures",
+  "network": "Same-origin companion files only",
+  "productionInstallation": false
+}
