@@ -1,0 +1,14 @@
+{
+  "feature": "KY-005",
+  "version": "0.33.0",
+  "sourceCommit": "a88a412875a388d33ab7666e1d462a2d06a5d60d",
+  "buildId": "KY005-dev-e5b20b3d145c",
+  "sourceHash": "e5b20b3d145c38f6861459881da6f635c022384c1aa683dbb7cd583273574f38",
+  "htmlBytes": 5301378,
+  "htmlSha256": "2d74289f22862e396a87a41f8c2281edb3c6b12ad36f20a1ad23fbc49b21c8fe",
+  "webPreviewUrl": "https://mojtabaaomidvar.github.io/FinanicalManagement/weekly-0.33.0-a88a412875a3/",
+  "sharedAssetsUrl": "https://mojtabaaomidvar.github.io/FinanicalManagement/companion/v1.0-rc1/",
+  "data": "Disposable in-memory fixtures",
+  "network": "Same-origin companion and meal library files only",
+  "productionInstallation": false
+}
