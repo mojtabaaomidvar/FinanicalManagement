@@ -10,7 +10,7 @@ declare const self: ServiceWorkerGlobalScope & {
 };
 
 // Only the application shell enters CacheStorage; authenticated API responses do not.
-precacheAndRoute(self.__WB_MANIFEST);
+precacheAndRoute(self.__WB_MANIFEST, { ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^ky-icon$/] });
 cleanupOutdatedCaches();
 registerRoute(new NavigationRoute(createHandlerBoundToURL("/index.html"), {
   denylist: [/^\/api\//],

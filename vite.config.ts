@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { fileURLToPath, URL } from "node:url";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { copySourcePlugin } from "./scripts/copy-workbench/instrument.mjs";
 import { supportBrandingPlugin } from "./scripts/support-branding-plugin";
 import { releaseHistoryPlugin } from "./scripts/release-history-plugin";
@@ -12,6 +13,11 @@ import { releaseHistoryPlugin } from "./scripts/release-history-plugin";
    خودبه‌خود یکتاست و لازم نیست یادتان باشد عدد نسخه را دستی جلو ببرید.
    زمان به UTC ذخیره می‌شود و موقع نمایش به وقت محلی کاربر درمی‌آید. */
 const BUILD_TIME = new Date().toISOString();
+const iconNames = ["icon-192", "icon-512", "icon-maskable-512"];
+const iconHash = createHash("sha256");
+for (const name of iconNames) iconHash.update(readFileSync(new URL(`./public/icons/${name}.png`, import.meta.url)));
+const iconVersion = iconHash.digest("hex").slice(0, 12);
+const iconUrl = (name: string) => `/icons/${name}.png?ky-icon=${iconVersion}`;
 const APP_VERSION: string = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
 
 export default defineConfig(({ mode }) => {
@@ -19,6 +25,7 @@ export default defineConfig(({ mode }) => {
   return {
   define: {
     __BUILD_TIME__: JSON.stringify(BUILD_TIME),
+    __PWA_ICON_VERSION__: JSON.stringify(iconVersion),
     // محیط تست همیشه از پروکسی محلی استفاده می‌کند، حتی با وجود .env.local تولید.
     ...(isLocalSandbox ? {
       "import.meta.env.VITE_API_URL": JSON.stringify(""),
@@ -30,6 +37,9 @@ export default defineConfig(({ mode }) => {
     releaseHistoryPlugin("pwa", APP_VERSION),
     {
       name: "app-version-metadata",
+      transformIndexHtml(html) {
+        return html.replaceAll('href="/icons/icon-192.png"', `href="${iconUrl("icon-192")}"`);
+      },
       generateBundle() {
         this.emitFile({
           type: "asset",
@@ -71,10 +81,10 @@ export default defineConfig(({ mode }) => {
         background_color: "#f4f8f7",
         theme_color: "#f4f8f7",
         icons: [
-          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+          { src: iconUrl("icon-192"), sizes: "192x192", type: "image/png" },
+          { src: iconUrl("icon-512"), sizes: "512x512", type: "image/png" },
           {
-            src: "/icons/icon-maskable-512.png",
+            src: iconUrl("icon-maskable-512"),
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",

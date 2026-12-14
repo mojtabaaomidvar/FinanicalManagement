@@ -129,14 +129,10 @@ export function usePwaUpdate(): PwaUpdateState {
   }, []);
 
   const checkForUpdate = useCallback(async () => {
-    if (!("serviceWorker" in navigator)) return false;
+    if (!("serviceWorker" in navigator)) throw new Error("Service worker unavailable");
     const reg = await navigator.serviceWorker.getRegistration();
-    if (!reg) return false;
-    try {
-      await reg.update();
-    } catch {
-      return false;
-    }
+    if (!reg) throw new Error("Registration unavailable");
+    if (!reg.waiting) await reg.update();
 
     /* آپدیت async نصب می‌شود؛ اگر waiting بود همین حالا خبر بده */
     if (reg.waiting && navigator.serviceWorker.controller) {
@@ -169,13 +165,14 @@ export function usePwaUpdate(): PwaUpdateState {
       }
       const timer = setTimeout(() => finish(false), 10_000);
       sw.addEventListener("statechange", onState);
+      onState();
     });
 
     if (installed && reg.waiting && navigator.serviceWorker.controller) {
       setUpdateReady(true);
       return true;
     }
-    return false;
+    throw new Error("Update installation not confirmed");
   }, []);
 
   return { updateReady, applyUpdate, checkForUpdate };

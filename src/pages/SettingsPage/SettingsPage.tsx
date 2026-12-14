@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { IconUpdate } from "@/features/install-prompt/ui/IconUpdate";
 import { PageActivityContext, usePageActivity } from "@/shared/lib/pageActivity";
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
 import { CurrencyUnit } from "@/shared/ui/CurrencyUnit";
@@ -138,7 +139,8 @@ export function SettingsPage({
   }, []);
   /* بررسی به‌روزرسانی درجا انجام می‌شود (بدون زیرصفحه) — این کلید فقط
      برای نمایش «در حال بررسی…» روی همان ردیف است */
-  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateCheck, setUpdateCheck] = useState<"idle" | "checking" | "current" | "failed">("idle");
+  const checkingUpdate = updateCheck === "checking";
   const [androidUpdateOpen, setAndroidUpdateOpen] = useState(false);
 
   const isOwner = member?.role === "owner";
@@ -222,18 +224,18 @@ export function SettingsPage({
       return;
     }
     if (checkingUpdate) return;
-    setCheckingUpdate(true);
+    setUpdateCheck("checking");
     try {
       const found = await checkForUpdate();
+      setUpdateCheck(found ? "idle" : "current");
       show(
         found
           ? "نسخهٔ جدید آماده شد — «نصب» را بزنید"
           : "شما آخرین نسخه را دارید",
       );
     } catch {
+      setUpdateCheck("failed");
       show("بررسی به‌روزرسانی ناموفق بود");
-    } finally {
-      setCheckingUpdate(false);
     }
   }
 
@@ -760,6 +762,9 @@ export function SettingsPage({
           <SettingsRow
             icon="download"
             label="به‌روزرسانی"
+            sub={updateReady ? "نسخهٔ جدید آمادهٔ نصب است"
+              : updateCheck === "current" ? "در آخرین بررسی، برنامه به‌روز بود"
+              : updateCheck === "failed" ? "بررسی نشد، دوباره تلاش کنید" : undefined}
             trailing={
               updateReady
                 ? { type: "action", label: "نصب" }
@@ -799,6 +804,7 @@ export function SettingsPage({
             §۸.۵ ردیفی لازم نیست. متنِ ردیف هم عوض نشد: کاربر «خروج» را
             می‌فهمد و پاک‌شدنِ کش چیزی نیست که باید دربارهٔ آن تصمیم بگیرد. */}
 
+        <IconUpdate settings />
         <p className="set-version">نسخه {toFa(APP_VERSION)}</p>
       </div>
 
