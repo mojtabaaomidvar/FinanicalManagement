@@ -9,6 +9,7 @@ import { initialLibrarySelections, loadLibraryDetail, selectedLibraryIngredients
 import type { LibraryDetail, LibraryFood, LibrarySelections } from "../model/mealLibrary";
 import { statusText } from "../model/mealInventory";
 import { FoodArt } from "./FoodArt";
+import { hasMealPhoto, MealPhoto } from "./MealPhoto";
 import { useHouseholdRefresh } from "@/shared/lib/useHouseholdRefresh";
 
 export function MealLibraryDetail({ food, busy, error, forSlot, checkIngredients, onSave, onBack }: {
@@ -70,7 +71,7 @@ export function MealLibraryDetail({ food, busy, error, forSlot, checkIngredients
   return <div className="meal-library-detail">
     <button className="meal-back" type="button" disabled={busy} onClick={onBack}><Icon name="i-arrow-r" />بازگشت به انتخاب غذا</button>
     <div className="meal-detail-heading"><div><p className="meal-eyebrow">از کتابخانهٔ غذاها</p><h2 data-meal-content>{food.title}</h2>
-      <p>مواد اولیه را ببینید و ترکیب مناسب خانواده را انتخاب کنید.</p></div><FoodArt kind="dinner" /></div>
+      <p>مواد اولیه را ببینید و ترکیب مناسب خانواده را انتخاب کنید.</p></div>{hasMealPhoto(food.title) ? <MealPhoto className="meal-plate" title={food.title} /> : <FoodArt kind="dinner" />}</div>
     {failed ? <div className="meal-empty" role="alert"><p>مواد اولیهٔ این غذا دریافت نشد.</p>
       <button type="button" className="btn-secondary" onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</button></div>
       : !variant || !detail ? <p className="form-note" role="status">در حال دریافت مواد اولیه…</p> : <form onSubmit={event => { event.preventDefault(); save(); }}>
@@ -103,7 +104,7 @@ export function MealLibraryDetail({ food, busy, error, forSlot, checkIngredients
         <p data-meal-content>{variant.items.filter(item => item.kind === "equipment").map(item => item.name).join("، ")}</p><p className="form-note">وسایل جزو مواد اولیه ذخیره نمی‌شوند.</p></div> : null}
       <Field label="نام غذا در فهرست خانواده"><input className="text-input" aria-label="نام غذا در فهرست خانواده" value={title} maxLength={120}
         disabled={busy} onChange={event => { setTitle(event.target.value); setValidation(""); }} /></Field>
-      <p className="form-note">مقدار دستور مشخص نیست؛ «موجود در انبار» فقط وجود ماده را نشان می‌دهد. کافی‌بودن مقدار را خودتان بررسی کنید.</p>
+      <p className="form-note">«موجود در انبار» یعنی این ماده را دارید. پیش از پخت بررسی کنید که برای این وعده کافی باشد.</p>
       {stock.failed ? <div role="alert"><p className="form-error">موجودی انبار دریافت نشد؛ دوباره بررسی کنید.</p>
         <button className="btn-secondary" type="button" disabled={busy} onClick={() => { setStock(previous => ({ ...previous, key: "" })); setStockAttempt(value => value + 1); }}>بررسی دوبارهٔ انبار</button></div> : null}
       {validation || error ? <p className="form-error" role="alert">{validation || error}</p> : null}

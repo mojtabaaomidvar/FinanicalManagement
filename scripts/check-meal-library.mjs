@@ -127,9 +127,8 @@ try {
   await expect(page.getByRole('button', { name: 'جزئیات تست کتابخانه بدون مقدار', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'جزئیات نمونه: غذای هفته', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'جزئیات نمونه: غذای هفته', exact: true }).click();
-  await page.getByRole('button', { name: 'نمایش مقادیر ثبت‌شده', exact: true }).click();
-  await expect(page.getByRole('textbox', { name: 'مقدار مادهٔ ۱', exact: true })).toHaveValue('۲');
-  await page.getByRole('button', { name: 'بستن مقادیر ثبت‌شده', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'نمایش مقادیر ثبت‌شده', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: /^(مقدار|واحد) مادهٔ/ })).toHaveCount(0);
   const edited = page.waitForRequest(request => /\/meals\/dishes\/[^/]+$/.test(new URL(request.url()).pathname) && request.method() === 'PATCH');
   await page.getByRole('button', { name: 'ذخیرهٔ غذا', exact: true }).click();
   const oldIngredients = (await edited).postDataJSON().ingredients;
@@ -146,7 +145,7 @@ try {
   await shot(page, 'assigned-360');
   await page.locator('.meal-shopping-panel summary').click();
   await page.getByRole('button', { name: /^مواد لازم برای خرید \(/ }).click();
-  await expect(page.getByText('مقدار دستور غذا مشخص نیست؛ مقدار خرید را خودتان وارد کنید.').first()).toBeVisible();
+  await expect(page.getByText('مقدار خرید را وارد کنید.').first()).toBeVisible();
   await page.getByRole('button', { name: /^افزودن .* ماده به خرید$/ }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'خودتان وارد کنید' })).toBeVisible();
   await close(page);

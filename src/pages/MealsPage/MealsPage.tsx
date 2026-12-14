@@ -12,6 +12,9 @@ import { formatLong, formatWeekday, isoToJalali, today, weekdayIndex, WEEKDAYS }
 import { useOnline } from "@/shared/lib/useOnline";
 import { Card, Field, Icon } from "@/shared/ui";
 import { FoodArt } from "@/features/meals/ui/FoodArt";
+import { hasMealPhoto, MealPhoto } from "@/features/meals/ui/MealPhoto";
+import kitchenPhoto from "@/features/meals/ui/kitchen.jpg";
+import ricePhoto from "@/features/meals/ui/rice.jpg";
 import { MealDialog } from "@/features/meals/ui/MealDialog";
 import { MealLibrary } from "@/features/meals/ui/MealLibrary";
 import { MealLibraryDetail } from "@/features/meals/ui/MealLibraryDetail";
@@ -71,7 +74,6 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
   const [familyQuery, setFamilyQuery] = useState("");
   const [chooserQuery, setChooserQuery] = useState("");
   const [chooserSource, setChooserSource] = useState<"family" | "library">("family");
-  const [showAmounts, setShowAmounts] = useState(false);
   const currentWeek = mealWeekStart();
   const week = shiftMealWeek(currentWeek, weekOffset);
   const days = useMemo(() => mealWeekDays(week), [week]);
@@ -106,7 +108,7 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
     setQuickForm(false); quickSlot.current = null;
     setDialog(null); setTitle(""); setIngredients([]); setDishId(""); setListId("");
     setDialogError(""); setResult(null); operation.current = null;
-    setChooserQuery(""); setShowAmounts(false);
+    setChooserQuery("");
     setPending(null); setPendingChoices({}); setPendingListId(""); setPendingError("");
     selectionOperation.current = null;
   }, []);
@@ -157,7 +159,7 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
   const closeDialog = () => { if (!busy) clearForms(); };
   const openDish = (dish: MealDish | null) => {
     if (!available || busy || accessDenied) return;
-    setTitle(dish?.title ?? ""); setDialogError(""); setResult(null); setShowAmounts(false);
+    setTitle(dish?.title ?? ""); setDialogError(""); setResult(null);
     setIngredients((dish?.ingredients ?? []).map((row, index) => ({ key: String(index), title: row.title,
       catalogId: row.catalogId ?? null, qty: quantityText(row.qty), unit: row.unit ?? "", selected: true })));
     setDialog({ scope, kind: "dish", dish });
@@ -414,10 +416,10 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
   return <AppPage className="page active meals-page" aria-busy={loading || busy}>
     <header className="app-header"><div className="header-title"><h1>برنامهٔ غذایی</h1><p>برای سفرهٔ خانواده</p></div></header>
     <div className="content meals-content">
-      <div className="meal-kitchen-hero"><div className="meal-hero-copy"><p className="meal-eyebrow">دفتر آشپزخانهٔ ما</p>
+      <div className="meal-kitchen-hero"><img className="meal-kitchen-photo" src={kitchenPhoto} alt="" /><div className="meal-hero-copy"><p className="meal-eyebrow">آشپزخانهٔ خانواده</p>
         <h2>امروز چی بخوریم؟</h2><p>از صبحانه تا شام، غذای هر روز را با هم انتخاب کنیم.</p>
         <button type="button" className="meal-text-button" onClick={() => setTab("library")} disabled={!available || accessDenied || busy}>یک غذا از کتابخانه پیدا کنیم<Icon name="i-arrow-l" /></button>
-      </div><FoodArt className="meal-hero-art" /></div>
+      </div><img className="meal-plate" src={ricePhoto} alt="" /></div>
       {!available ? <Card><p className="modal-sub" role="status">مشاهده و مدیریت برنامهٔ غذایی به اتصال اینترنت و ورود معتبر نیاز دارد.</p></Card> : <>
         <nav className="meals-tabs" aria-label="بخش برنامهٔ غذایی">
           <button type="button" className={`meals-tab${tab === "week" ? " active" : ""}`} aria-pressed={tab === "week"} onClick={() => setTab("week")}>برنامهٔ هفته</button>
@@ -446,7 +448,7 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
               const entry = entries.find(row => row.date === date && row.mealType === type.value);
               const dish = entry ? catalog.get(entry.dishId) : null;
               return <div className="meal-slot" key={type.value}>
-                <FoodArt kind={type.value} className="meal-slot-art" />
+                {hasMealPhoto(dish?.title) ? <MealPhoto title={dish?.title} className="meal-slot-art" /> : <FoodArt kind={type.value} className="meal-slot-art" />}
                 <div className="meal-slot-main"><span className="meal-slot-type">{type.label}</span>
                   <button type="button" className={`meal-slot-dish${entry ? " assigned" : ""}`} disabled={busy || loading || Boolean(loadError)}
                     aria-label={`${entry ? "جزئیات" : "انتخاب غذا برای"} ${type.label} ${formatWeekday(isoToJalali(date))}`}
@@ -470,7 +472,7 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
           <div className="meal-search"><Icon name="i-search" /><input className="text-input" type="search" aria-label="جست‌وجو در غذاهای خانواده" placeholder="نام غذا را بنویسید"
             value={familyQuery} onChange={event => setFamilyQuery(event.target.value)} /></div>
           {familyDishes.length ? <Card><div className="meals-catalog">{familyDishes.map(dish => <div className="meal-dish-row" key={dish.id}>
-            <span className="meal-food-mark"><Icon name="i-food" /></span><button type="button" className="meal-dish-details" disabled={busy} onClick={() => openDish(dish)} aria-label={`جزئیات ${dish.title}`}>
+            {hasMealPhoto(dish.title) ? <MealPhoto className="meal-food-mark" title={dish.title} /> : <span className="meal-food-mark"><Icon name="i-food" /></span>}<button type="button" className="meal-dish-details" disabled={busy} onClick={() => openDish(dish)} aria-label={`جزئیات ${dish.title}`}>
               <b data-meal-content>{dish.title}</b><span data-meal-content>{dish.ingredients.slice(0, 5).map(row => row.title).join("، ")}</span></button>
             {dish.canDelete ? <button type="button" className="meal-close" disabled={busy} aria-label={`حذف ${dish.title}`}
               onClick={() => { setDialogError(""); setDialog({ scope, kind: "deleteDish", dish }); }}><Icon name="i-trash" /></button> : null}
@@ -479,6 +481,12 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
           <p className="form-note">همهٔ اعضای فعال غذاها را می‌بینند. سازنده و مدیران می‌توانند غذا را ویرایش کنند.</p>
         </> : null}
       </>}
+      <details className="meal-photo-credits"><summary>منابع عکس‌ها</summary>
+        <a href="https://commons.wikimedia.org/wiki/File:Adas_polo.JPG">عدس‌پلو، MRG90</a>
+        <a href="https://commons.wikimedia.org/wiki/File:Persian_tea.jpg">چای، Aryamehr</a>
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">برش عکس‌ها با مجوز CC BY-SA 4.0</a>
+        <a href="https://unsplash.com/license">آشپزخانه و ادویه، Unsplash</a>
+      </details>
     </div>
     <MealDialog open={activeDialog?.kind === "library"} fullscreenOnMobile={quickForm} onClose={closeDialog} title="مواد اولیهٔ غذا">
       {activeDialog?.kind === "library" ? <MealLibraryDetail key={activeDialog.food.id} food={activeDialog.food} busy={busy} error={dialogError}
@@ -519,18 +527,13 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
       <form onSubmit={event => { event.preventDefault(); saveDish(); }} autoComplete="off">
         <Field label="نام غذا"><input className="text-input" aria-label="نام غذا" value={title} maxLength={MEAL_LIMITS.title} disabled={busy || readOnlyDish}
           placeholder="مثلاً عدس‌پلو" onChange={event => setTitle(event.target.value)} /></Field>
-        <div className="meal-ingredients-title"><h3 className="meal-form-heading">مواد اولیه</h3>{ingredients.some(row => row.qty || row.unit) ? <button type="button" className="meal-text-button"
-          onClick={() => setShowAmounts(value => !value)}>{showAmounts ? "بستن مقادیر ثبت‌شده" : "نمایش مقادیر ثبت‌شده"}</button> : null}</div>
-        {!ingredients.length ? <p className="form-note">نام مواد اولیه را اکنون یا بعداً اضافه کنید؛ مقدار لازم نیست.</p> : null}
+        <div className="meal-ingredients-title"><h3 className="meal-form-heading">مواد اولیه</h3></div>
+        {!ingredients.length ? <p className="form-note">نام مواد اولیه را اکنون یا بعداً اضافه کنید.</p> : null}
         <div className="meal-ingredients">{ingredients.map((row, index) => <div className="meal-ingredient" key={row.key}>
           <div className="meal-ingredient-heading"><Field label="نام ماده"><input className="text-input" aria-label={`نام مادهٔ ${toFa(index + 1)}`} value={row.title} maxLength={MEAL_LIMITS.title}
             disabled={busy || readOnlyDish} onChange={event => changeIngredient(row.key, { title: event.target.value })} /></Field>
             {!readOnlyDish ? <button type="button" className="meal-close" aria-label={`حذف مادهٔ ${toFa(index + 1)}`} disabled={busy}
               onClick={() => setIngredients(previous => previous.filter(item => item.key !== row.key))}><Icon name="i-trash" /></button> : null}</div>
-          {showAmounts ? <div className="meal-ingredient-values"><Field label="مقدار ثبت‌شده"><input className="text-input" inputMode="decimal" aria-label={`مقدار مادهٔ ${toFa(index + 1)}`}
-            value={row.qty} disabled={busy || readOnlyDish} onChange={event => changeIngredient(row.key, { qty: event.target.value })} /></Field>
-            <Field label="واحد ثبت‌شده"><input className="text-input" aria-label={`واحد مادهٔ ${toFa(index + 1)}`} value={row.unit} maxLength={MEAL_LIMITS.unit}
-              disabled={busy || readOnlyDish} onChange={event => changeIngredient(row.key, { unit: event.target.value })} /></Field></div> : null}
         </div>)}</div>
         {!readOnlyDish ? <button type="button" className="btn-secondary" disabled={busy || ingredients.length >= MEAL_LIMITS.ingredients}
           onClick={() => setIngredients(previous => [...previous, { key: crypto.randomUUID(), title: "", qty: "", unit: "", selected: true }])}>افزودن مادهٔ لازم</button> : null}
@@ -577,7 +580,7 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
         {!ingredients.length ? <p className="form-note" role="status">برای وعده‌های انتخاب‌شده ماده‌ای ثبت نشده. مواد لازم غذاها را در فهرست غذاها اضافه کنید.</p> : null}
         <div className="meal-ingredients">{ingredients.map((row, index) => <div className="meal-ingredient" key={row.key}>
           <label className="meal-import-check"><input type="checkbox" checked={row.selected} disabled={busy} onChange={event => changeIngredient(row.key, { selected: event.target.checked })} /><b data-meal-content>{row.title}</b></label>
-          {!row.qty ? <p className="form-note">مقدار دستور غذا مشخص نیست؛ مقدار خرید را خودتان وارد کنید.</p> : null}
+          {!row.qty ? <p className="form-note">مقدار خرید را وارد کنید.</p> : null}
           {row.conflictingUnit ? <p className="meal-unit-warning">این ماده با چند واحد آمده؛ فقط یک واحد انتخاب کنید یا واحدها را دستی یکسان کنید.</p> : null}
           <div className="meal-ingredient-values"><Field label="مقدار"><input className="text-input" inputMode="decimal" aria-label={`مقدار ${row.title} ${toFa(index + 1)}`} value={row.qty}
             disabled={busy || !row.selected} onChange={event => changeIngredient(row.key, { qty: event.target.value })} /></Field>

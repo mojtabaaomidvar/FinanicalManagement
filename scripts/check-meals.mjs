@@ -109,12 +109,10 @@ try {
   assert.equal(await page.locator('.meals-week-label').innerText(), weekLabel);
   await page.getByRole('button', { name: 'غذای جدید', exact: true }).click();
   await page.getByLabel('نام غذا', { exact: true }).fill(marker + '-dish');
-  for (const [index, title, qty] of [[1, riceTitle, '۱٫۵'], [2, lentilTitle, '۱']]) {
+  for (const [index, title] of [[1, riceTitle], [2, lentilTitle]]) {
     await page.getByRole('button', { name: 'افزودن مادهٔ لازم', exact: true }).click();
     const digit = String(index).replace(/\d/g, number => '۰۱۲۳۴۵۶۷۸۹'[Number(number)]);
     await page.getByLabel('نام مادهٔ ' + digit, { exact: true }).fill(title);
-    await page.getByLabel('مقدار مادهٔ ' + digit, { exact: true }).fill(qty);
-    await page.getByLabel('واحد مادهٔ ' + digit, { exact: true }).fill('پیمانه');
   }
   await screenshot('meals-mobile-form');
   const savedDish = page.waitForResponse(response => response.url().endsWith('/meals/dishes') && response.request().method() === 'POST');
@@ -123,7 +121,7 @@ try {
   assert.equal(dishResponse.status(), 201);
   const dish = await dishResponse.json();
   createdDishes.push(dish);
-  assert.equal(Number(dish.ingredients[0].qty), 1.5, 'Persian decimal was misread');
+  assert.deepEqual(dish.ingredients.map(row => [row.qty, row.unit]), [[null, null], [null, null]]);
   await page.waitForFunction(() => !document.querySelector('.modal-overlay') && document.querySelector('.meals-page')?.getAttribute('aria-busy') === 'false');
   // Find empty slots so existing manual test plans remain intact.
   const slots = await page.locator('.meal-slot').evaluateAll(rows => rows.map((row, index) => row.querySelector('input') ? null : index).filter(index => index !== null));
@@ -140,9 +138,15 @@ try {
   }
   await screenshot('meals-mobile-week');
   await openImport(destination);
-  assert.equal(await page.getByLabel('مقدار ' + riceTitle + ' ۱', { exact: true }).inputValue(), '۳');
-  assert.equal(await page.getByLabel('مقدار ' + lentilTitle + ' ۲', { exact: true }).inputValue(), '۲');
-  await page.getByLabel('مقدار ' + lentilTitle + ' ۲', { exact: true }).fill('۲٫۵');
+  async function fillPurchaseAmounts() {
+    const rice = page.getByLabel('مقدار ' + riceTitle + ' ۱', { exact: true });
+    const lentils = page.getByLabel('مقدار ' + lentilTitle + ' ۲', { exact: true });
+    assert.equal(await rice.inputValue(), '');
+    assert.equal(await lentils.inputValue(), '');
+    await rice.fill('۳');
+    await lentils.fill('۲٫۵');
+  }
+  await fillPurchaseAmounts();
   await screenshot('meals-mobile-shopping');
   const imported = page.waitForResponse(response => response.url().endsWith('/ensure-missing'));
   await page.getByRole('button', { name: 'افزودن ۲ ماده به خرید', exact: true }).click();
@@ -160,6 +164,7 @@ try {
   await page.getByRole('button', { name: 'بستن', exact: true }).click();
   // Commit the operation while losing its response, then retry the unchanged form.
   await openImport(retryList);
+  await fillPurchaseAmounts();
   const operationIds = [];
   let loseResponse = true;
   await page.route('**/ensure-missing', async route => {

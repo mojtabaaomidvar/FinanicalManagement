@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/shared/ui";
+import { hasMealPhoto, MealPhoto } from "./MealPhoto";
 import { toFa } from "@/shared/lib/digits";
 import { filterLibrary, LIBRARY_PAGE_SIZE, loadLibrary } from "../model/mealLibrary";
 import type { LibraryFood, LibraryIndex } from "../model/mealLibrary";
@@ -53,7 +54,7 @@ export function MealLibrary({ onSelect, disabled = false, compact = false }: {
         <p>نام کوتاه‌تر یا دستهٔ دیگری را امتحان کنید.</p><button className="btn-secondary" type="button" onClick={reset}>پاک‌کردن جست‌وجو و فیلترها</button></div>
         : <ul className="meal-library-grid">{visible.map(food => <li key={food.id}>
           <button type="button" className="meal-food-tile" disabled={disabled} onClick={() => onSelect(food)} aria-label={`مواد اولیهٔ ${food.title}`}>
-            <span className="meal-food-mark"><Icon name="i-food" /></span>
+            {hasMealPhoto(food.title) ? <MealPhoto className="meal-food-mark" title={food.title} /> : <span className="meal-food-mark"><Icon name="i-food" /></span>}
             <span className="meal-food-copy"><b data-meal-content>{food.title}</b>
               <span className="meal-food-labels" data-meal-content>{food.meals.map(id => index.meals.find(tag => tag.id === id)?.label).filter(Boolean).join(" · ")}</span>
               <span className="meal-food-preview" data-meal-content>{food.ingredientPreview.join("، ")}</span>
