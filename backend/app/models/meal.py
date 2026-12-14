@@ -26,6 +26,7 @@ from app.db.base import Base
 
 class Dish(Base):
     __tablename__ = "meal_dishes"
+    recipe_id: Mapped[str | None] = mapped_column(Text)
     __table_args__ = (
         UniqueConstraint("id", "family_id", name="uq_meal_dishes_id_family"),
         CheckConstraint("revision >= 1", name="meal_dish_revision_positive"),

@@ -1,21 +1,70 @@
+import extraBanana_bread from "./Banana_bread.webp";
+import extraCaesar_salad from "./Caesar_salad.webp";
+import extraCappuccino from "./Cappuccino.webp";
+import extraChicken_nugget from "./Chicken_nugget.webp";
+import extraChicken_soup from "./Chicken_soup.webp";
+import extraChocolate_cake from "./Chocolate_cake.webp";
+import extraChocolate_chip_cookie from "./Chocolate_chip_cookie.webp";
+import extraFruit_salad from "./Fruit_salad.webp";
+import extraHamburger from "./Hamburger.webp";
+import extraHot_chocolate from "./Hot_chocolate.webp";
+import extraHot_dog from "./Hot_dog.webp";
+import extraHummus from "./Hummus.webp";
+import extraIce_cream from "./Ice_cream.webp";
+import extraLentil_soup from "./Lentil_soup.webp";
+import extraSushi from "./Sushi.webp";
+import extraWaffle from "./Waffle.webp";
+import extraChicken_salad from "./Chicken_salad.webp";
 import rice from "./rice.jpg";
 import tea from "./tea.jpg";
 import { mealPhotos } from "./mealPhotos";
+import { usePicture } from './PictureStore';
+import everyday from '../model/everyday.json';
+import abgoosht from './Abgoosht.webp';
+import falafel from './Falafel.webp';
+import kashk from './Kashk.webp';
+import kuku from './Kuku.webp';
+import loobia from './Loobia.webp';
+import omelette from './Omelette.webp';
+import pancake from './Pancake.webp';
+import zereshk from './Zereshk.webp';
 
 function photoFor(title?: string) {
   if (!title) return;
   const name = title.normalize("NFKC").replace(/[\s‌]/g, "").replace(/[يى]/g, "ی").replaceAll("ك", "ک").replaceAll("آ", "ا");
+  if (/^ابگوشت$/.test(name)) return abgoosht;
+  if (/^فلافل$/.test(name)) return falafel;
+  if (/^کشکوبادمجان$|^کشکبادمجان$/.test(name)) return kashk;
+  if (/^کوکوسبزی$/.test(name)) return kuku;
+  if (/^لوبیاپلو$/.test(name)) return loobia;
+  if (/^املت$/.test(name)) return omelette;
+  if (/^پنکیک$/.test(name)) return pancake;
+  if (/^زرشکپلوبامرغ$/.test(name)) return zereshk;
   if (/^(عدسپلو|پلوباعدس)/.test(name)) return rice;
   if (/^چای(سیاه|ایرانی|دمکرده|زعفرانی)?$/.test(name)) return tea;
+  if (/^(نانموزی|نانموزوگردو)$/.test(name)) return extraBanana_bread;
+  if (/^(سالادسزار)$/.test(name)) return extraCaesar_salad;
+  if (/^(کاپوچینو)$/.test(name)) return extraCappuccino;
+  if (/^(ناگتمرغ)$/.test(name)) return extraChicken_nugget;
+  if (/^(سوپمرغ|سوپمرغورشته)$/.test(name)) return extraChicken_soup;
+  if (/^(کیکشکلاتی)$/.test(name)) return extraChocolate_cake;
+  if (/^(کوکیشکلاتیچیپسی|کوکیشکلاتی)$/.test(name)) return extraChocolate_chip_cookie;
+  if (/^(سالادمیوه)$/.test(name)) return extraFruit_salad;
+  if (/^(همبرگر)$/.test(name)) return extraHamburger;
+  if (/^(هاتچاکلتیاشکلاتداغ|شکلاتداغ|هاتچاکلت)$/.test(name)) return extraHot_chocolate;
+  if (/^(هاتداگ)$/.test(name)) return extraHot_dog;
+  if (/^(هوموس|حمص)$/.test(name)) return extraHummus;
+  if (/^(بستنیوانیلی)$/.test(name)) return extraIce_cream;
+  if (/^(سوپعدسعربی|سوپعدس)$/.test(name)) return extraLentil_soup;
+  if (/^(سوشی)$/.test(name)) return extraSushi;
+  if (/^(وافل|وافلبلژیکی)$/.test(name)) return extraWaffle;
+  if (/^(سالادمرغ)$/.test(name)) return extraChicken_salad;
   return mealPhotos.find(photo => photo.match.test(name))?.src;
 }
 
-export function hasMealPhoto(title?: string) {
-  return Boolean(photoFor(title));
-}
-
-export function MealPhoto({ title, className }: { title?: string; className: string }) {
-  const src = photoFor(title);
+export function MealPhoto({ title, className, food }: { title?: string; className: string; food?: string }) {
+  const {photo} = usePicture(food);
+  const src = photo?.image ?? photoFor(everyday[food as keyof typeof everyday] ?? title);
   if (!src) return null;
   return <img className={className} src={src} alt="" loading="lazy" />;
 }

@@ -41,6 +41,7 @@ class Ingredient(BaseModel):
 
 
 class DishWrite(BaseModel):
+    recipe_id: str | None = Field(default=None, pattern=r'^recipe_[0-9a-f]{20}$')
     model_config = ConfigDict(extra="forbid")
     title: str = Field(min_length=1, max_length=120)
     ingredients: list[Ingredient] = Field(default_factory=list, max_length=50)
@@ -51,6 +52,7 @@ class DishUpdate(DishWrite):
 
 
 class DishOut(BaseModel):
+    recipe_id: str | None = None
     id: str
     title: str
     ingredients: list[Ingredient]

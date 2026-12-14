@@ -1,5 +1,8 @@
 import type { MealIngredient } from "@/domain/meal/meal.types";
 import { foodKey, foodName, isRecipe } from "./foodNames";
+import everyday from './everyday.json';
+
+export const everydayIds = Object.keys(everyday);
 import { exactInventorySuggestion, inventoryCatalogId } from "@/domain/inventory/inventory.catalog";
 
 export interface LibraryTag { id: string; label: string }
@@ -64,7 +67,7 @@ export function cleanLibrary(index: LibraryIndex): LibraryIndex {
     byName.set(key, group);
   }
   const foods = Array.from(byName.values(), sources => {
-    sources.sort((a,b) => a.title.length - b.title.length);
+    sources.sort((a,b) => Number(b.id in everyday) - Number(a.id in everyday) || a.title.length - b.title.length);
     const first = sources[0];
     return { ...first, title: foodName(first.title), sources,
       aliases: [...new Set(sources.flatMap(row => [row.title, ...row.aliases]))],

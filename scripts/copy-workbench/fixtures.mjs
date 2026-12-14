@@ -859,12 +859,20 @@ export function handlePreviewRequest(session, request) {
     const account = data.accounts.find(item => item.id === path.split('/')[3]); if (!account) return error('NOT_FOUND', 'حساب نمونه یافت نشد.', 404);
     account.sms_enabled = Boolean(body.enabled); return response(account);
   }
+  if (path === '/meals/photos' || path.startsWith('/meals/photos/')) {
+    const photos = data.mealPhotos ??= new Map();
+    if (path === '/meals/photos') return response(Object.fromEntries([...photos].map(([key,row])=>[key,row.revision])));
+    const key = path.split('/')[3];
+    if (method === 'POST') photos.set(key,{image:body.image,revision:crypto.randomUUID(),mine:true});
+    if (method === 'DELETE') { photos.delete(key); return response(null,204); }
+    return response(photos.get(key) ?? null);
+  }
   if (path === '/meals/dishes' && method === 'GET') return response(data.dishes, 200, { delayMs });
   if (path === '/meals/plan' && method === 'GET') {
     const weekStart = query.get('week_start') || data.today;
     return response({ week_start: weekStart, entries: data.mealEntries.filter(item => item.date >= weekStart && item.date <= dayOffset(weekStart, 6)) }, 200, { delayMs });
   }
-  if (path === '/meals/dishes' && method === 'POST') { const dish = newRow(session, { title: body.title, ingredients: clone(body.ingredients || []) }); data.dishes.push(dish); return response(dish, 201); }
+  if (path === '/meals/dishes' && method === 'POST') { const dish = newRow(session, { title: body.title, recipe_id:body.recipe_id, ingredients: clone(body.ingredients || []) }); data.dishes.push(dish); return response(dish, 201); }
   if (/^\/meals\/dishes\/[^/]+$/.test(path)) return mutateRow(session, 'dishes', path.split('/')[3], method, body);
   if (path === '/meals/plan/confirm' && method === 'POST') {
     const receipts = session.mealReceipts ??= new Map(), key = data.actor.id + ':' + body.operation_id;
@@ -900,7 +908,7 @@ export function handlePreviewRequest(session, request) {
       list.items.push(newRow(session, { list_id: list.id, ...item, checked: false, price: null, bought_at: null,
         bought_by_member_id: null, transaction_id: null, inventory_item_id: null, note: null })); added++;
     }
-    if (!dish) { dish = newRow(session, { title: body.dish.title, ingredients: checks.map(row => row.ingredient) }); data.dishes.push(dish); }
+    if (!dish) { dish = newRow(session, { title: body.dish.title, recipe_id:body.dish.recipe_id, ingredients: checks.map(row => row.ingredient) }); data.dishes.push(dish); }
     const saved = entry ?? newRow(session, { date: body.date, meal_type: body.meal_type, dish_id: dish.id });
     if (entry) { entry.dish_id = dish.id; entry.revision++; } else data.mealEntries.push(saved);
     const result = { entry: saved, dish, replayed: false, added_count: added, skipped_count: skipped };

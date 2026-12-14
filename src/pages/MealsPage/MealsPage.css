@@ -1,10 +1,6 @@
 /* آشپزخانهٔ خانواده */
 .meals-content { gap: var(--sp-5); }
 /* اعتبار عکس‌ها در پایان برنامه */
-.meal-photo-credits { color: var(--text-2); font-size: var(--fs-2); }
-.meal-photo-credits summary, .meal-photo-credits a { cursor: pointer; padding-block: var(--sp-3); min-block-size: var(--sp-8); }
-.meal-photo-credits a { display: block; color: var(--accent-strong); }
-.meal-photo-credits > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2); border-top: 1px solid var(--border); }
 .meals-page, .meals-sheet { --accent-strong: var(--t-emerald-fg); font-kerning: normal; text-rendering: optimizeLegibility; letter-spacing: 0; }
 .meals-page p, .meals-sheet p, .meals-sheet li { line-height: 1.9; }
 /* کنار اجاق؛ تصویر جا می‌گیرد و نوشته روی لایهٔ تیره می‌ماند. */
@@ -21,10 +17,7 @@
   background: var(--brand-navy);
 }
 .meal-kitchen-hero::after { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; background: linear-gradient(to left, rgb(24 17 10 / 77%), transparent 96%), linear-gradient(to top, rgb(24 17 10 / 87%), transparent 85%); pointer-events: none; }
-.meal-kitchen-hero .meal-plate { z-index: 1; }
-.meal-detail-heading .meal-plate { position: static; flex-shrink: 0; inline-size: var(--sp-10); }
 .meal-kitchen-photo { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: center 60%; border-radius: inherit; }
-.meal-plate { position: absolute; inset-inline-end: var(--sp-3); inset-block-end: calc(-1 * var(--sp-3)); inline-size: 28%; max-inline-size: calc(var(--sp-10) + var(--sp-5)); aspect-ratio: 1; object-fit: cover; border-radius: 50%; border: var(--sp-1) solid var(--on-navy); box-shadow: var(--shadow-2); }
 .meal-kitchen-hero .meal-eyebrow { color: var(--palette-gold-6); }
 .meal-hero-copy { display: grid; justify-items: start; gap: var(--sp-2); z-index: 1; }
 .meal-eyebrow { color: var(--accent-strong); font-size: var(--fs-2); font-weight: 600; }
@@ -189,3 +182,9 @@
   .meal-slot { gap: var(--sp-2); }
   .meals-days > .card { padding: var(--sp-4); }
 }
+.meal-picture { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); margin-block-end: var(--sp-4); }
+.meal-picture button { min-block-size: 44px; }
+.meal-picture p { flex-basis: 100%; }
+.meal-cover { display: block; inline-size: 100%; max-block-size: 42dvh; object-fit: contain; border-radius: var(--r-lg); background: var(--card-2); }
+.meal-food-tile { flex-wrap: wrap; }
+.meal-food-tile .meal-food-mark { inline-size: 100%; block-size: auto; aspect-ratio: 16/9; object-fit: contain; background: var(--card-2); }

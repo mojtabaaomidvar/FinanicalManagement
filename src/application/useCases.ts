@@ -217,6 +217,7 @@ export interface UseCases {
   listMaintenance: ListMaintenanceUseCase;
   addMaintenance: AddMaintenanceUseCase;
   listDishes: ListDishesUseCase;
+  mealPhotos: Pick<Container['repos']['meals'], 'photos' | 'photo' | 'savePhoto' | 'deletePhoto'>;
   addDish: AddDishUseCase;
   updateDish: UpdateDishUseCase;
   deleteDish: DeleteDishUseCase;
@@ -420,6 +421,7 @@ export function createUseCases(c: Container): UseCases {
     listMaintenance: new ListMaintenanceUseCase(c.repos.equipment),
     addMaintenance: new AddMaintenanceUseCase(c.repos.equipment),
     listDishes: new ListDishesUseCase(c.repos.meals),
+    mealPhotos: c.repos.meals,
     addDish: new AddDishUseCase(c.repos.meals),
     updateDish: new UpdateDishUseCase(c.repos.meals),
     deleteDish: new DeleteDishUseCase(c.repos.meals),

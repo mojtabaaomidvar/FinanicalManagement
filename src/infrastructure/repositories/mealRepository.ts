@@ -1,4 +1,4 @@
-import type { MealRepository } from "@/domain/meal/meal.repository";
+import type { MealRepository, FamilyPhoto } from "@/domain/meal/meal.repository";
 import type { DishInput, MealDish, MealEntry, MealEntryInput, MealIngredient, MealPlan, MealShoppingResult } from "@/domain/meal/meal.types";
 import type { MealIngredientCheck, MealSelectionInput, MealSelectionResult } from "@/domain/meal/meal.types";
 import type { OfflineScope } from "@/domain/shopping/offline.types";
@@ -9,6 +9,7 @@ import { AppError } from "@/shared/lib/appError";
 
 type IngredientRow = Omit<MealIngredient, "qty" | "catalogId"> & { qty: string | number | null; catalog_id?: string | null };
 type DishRow = {
+  recipe_id?: string | null;
   id: string; title: string; ingredients: IngredientRow[]; created_by: string | null;
   revision: number; created_at: string; updated_at: string; can_edit: boolean; can_delete: boolean;
 };
@@ -33,9 +34,9 @@ function mapIngredient(row: IngredientRow): MealIngredient {
 }
 const ingredientBody = (row: MealIngredient) => ({ title: row.title, qty: row.qty, unit: row.unit,
   ...(row.catalogId ? { catalog_id: row.catalogId } : {}) });
-const dishBody = (input: DishInput) => ({ title: input.title, ingredients: input.ingredients.map(ingredientBody) });
+const dishBody = (input: DishInput) => ({ title: input.title, recipe_id: input.recipeId, ingredients: input.ingredients.map(ingredientBody) });
 function mapDish(row: DishRow): MealDish {
-  return { id: row.id, title: row.title, ingredients: row.ingredients.map(mapIngredient), createdBy: row.created_by,
+  return { id: row.id, recipeId: row.recipe_id ?? undefined, title: row.title, ingredients: row.ingredients.map(mapIngredient), createdBy: row.created_by,
     revision: row.revision, createdAt: row.created_at, updatedAt: row.updated_at,
     canEdit: row.can_edit === true, canDelete: row.can_delete === true };
 }
@@ -58,6 +59,14 @@ export class RestMealRepository implements MealRepository {
     return { bearer, cache: "no-store" };
   }
 
+  async photos() { return this.client.get<Record<string,string>>('/meals/photos', await this.options()); }
+  async photo(key: string) { return this.client.get<FamilyPhoto | null>(`/meals/photos/${encodeURIComponent(key)}`, await this.options()); }
+  async savePhoto(key: string, image: string, revision?: string) {
+    return this.client.post<FamilyPhoto>(`/meals/photos/${encodeURIComponent(key)}`, {image,revision}, await this.options());
+  }
+  async deletePhoto(key: string, revision: string) {
+    await this.client.del(`/meals/photos/${encodeURIComponent(key)}?revision=${encodeURIComponent(revision)}`, await this.options());
+  }
   async listDishes(): Promise<MealDish[]> {
     return (await this.client.get<DishRow[]>("/meals/dishes", await this.options())).map(mapDish);
   }

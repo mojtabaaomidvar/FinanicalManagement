@@ -36,7 +36,8 @@ try {
     await page.locator('.meals-page').waitFor();
     const hero = page.locator('.meal-kitchen-hero');
     assert.equal(await hero.locator('.meal-kitchen-photo').evaluate(image => image.naturalWidth > 0), true);
-    assert.equal(await hero.locator('.meal-plate').evaluate(image => image.naturalWidth > 0), true);
+    assert.equal(await page.locator('.meal-plate,.meal-photo-credits').count(), 0);
+    await page.locator('.weekly-choice').first().waitFor();
     assert.equal(await page.locator('html').evaluate(node => node.scrollWidth <= innerWidth), true);
     assert.doesNotMatch(await hero.innerText(), /دفتر|قیمت|تومان/);
     await page.evaluate(() => document.fonts.ready);
@@ -44,6 +45,9 @@ try {
     viewports.push(width);
     if (width === 390) {
       await page.locator('.meals-tabs').getByRole('button', { name: 'کتابخانهٔ غذاها', exact: true }).click();
+      await page.locator('.meal-food-tile').first().waitFor();
+      assert.equal(await page.locator('.meal-food-tile img').count(),24);
+      await page.locator('.meal-food-tile img').evaluateAll(images => Promise.all(images.map(img=>{img.loading='eager';return img.decode()})));
       await page.getByRole('searchbox', { name: 'جست‌وجو در کتابخانهٔ غذاها' }).fill('عدس پلو');
       const recipe = page.getByRole('button', { name: /^مواد اولیهٔ عدس پلو/ }).first();
       await recipe.waitFor();
@@ -52,7 +56,16 @@ try {
       await page.locator('.meal-library-detail').waitFor();
       await page.locator('.meal-name-ingredient').first().waitFor();
       await page.screenshot({path: '.local-test/kitchen-photo/dish.png'});
-      assert.equal(await page.locator('.meal-detail-heading .meal-plate').evaluate(image => image.naturalWidth > 0), true);
+      const cover = page.locator('.meal-cover');
+      assert(await cover.evaluate(image => image.naturalWidth > 0 && image.clientWidth > 250));
+      const original = await cover.getAttribute('src');
+      await page.locator('.meal-picture input').setInputFiles('src/features/meals/ui/tea.jpg');
+      await page.getByRole('button',{name:'ذخیرهٔ عکس',exact:true}).click();
+      await page.getByRole('button',{name:'حذف عکس من'}).click();
+      assert.notEqual(await cover.getAttribute('src'),original);
+      await page.getByRole('button',{name:'تأیید حذف عکس'}).click();
+      await page.getByRole('button',{name:'افزودن عکس خانواده'}).waitFor();
+      assert.equal(await cover.getAttribute('src'),original);
     }
     await page.close();
   }

@@ -93,7 +93,7 @@ function WeeklyCard(props: Props & { target: string; storageKey: string }) {
           const item = result.get(slot.id);
           return item && <li key={slot.id}>
             <button type="button" className="weekly-choice" disabled={props.busy} onClick={() => props.select(slot,item)}>
-              <MealPhoto className="meal-food-mark" title={item.title} />
+              <MealPhoto food={item.food?.id ?? item.dish?.recipeId ?? item.dish?.id} className="meal-food-mark" title={item.title} />
               <span><small>{formatWeekday(isoToJalali(slot.date))} · {slot.mealType === 'lunch' ? 'ناهار' : 'شام'}</small>
                 <b data-meal-content>{item.title}</b></span>
             </button>

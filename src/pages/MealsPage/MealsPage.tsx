@@ -12,10 +12,10 @@ import { formatLong, formatWeekday, isoToJalali, today, weekdayIndex, WEEKDAYS }
 import { useOnline } from "@/shared/lib/useOnline";
 import { Card, Field, Icon } from "@/shared/ui";
 import { FoodArt } from "@/features/meals/ui/FoodArt";
-import { hasMealPhoto, MealPhoto } from "@/features/meals/ui/MealPhoto";
+import { MealPhoto } from "@/features/meals/ui/MealPhoto";
 import kitchenPhoto from "@/features/meals/ui/kitchen.jpg";
-import ghormehPhoto from "@/features/meals/ui/ghormeh.webp";
-import { mealPhotos } from "@/features/meals/ui/mealPhotos";
+import {PictureStore} from "@/features/meals/ui/PictureStore";
+import {PhotoEditor} from "@/features/meals/ui/PhotoEditor";
 import { MealDialog } from "@/features/meals/ui/MealDialog";
 import { WeeklySuggestions } from "@/features/meals/ui/WeeklySuggestions";
 import { suggestionWeek, weeklyRecipient } from "@/features/meals/model/weeklySuggestions";
@@ -418,13 +418,13 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
   const chooserDishes = dishes.filter(dish => normalizeFoodSearch(dish.title).includes(normalizeFoodSearch(chooserQuery)));
   const visibleDays = weekView ? days : [days[dayIndex]];
 
-  return <AppPage className="page active meals-page" aria-busy={loading || busy}>
+  return <PictureStore key={scope} enabled={available && !accessDenied}><AppPage className="page active meals-page" aria-busy={loading || busy}>
     <header className="app-header"><div className="header-title"><h1>برنامهٔ غذایی</h1><p>برای سفرهٔ خانواده</p></div></header>
     <div className="content meals-content">
       <div className="meal-kitchen-hero"><img className="meal-kitchen-photo" src={kitchenPhoto} alt="" /><div className="meal-hero-copy"><p className="meal-eyebrow">آشپزخانهٔ خانواده</p>
         <h2>امروز چی بخوریم؟</h2><p>از صبحانه تا شام، غذای هر روز را با هم انتخاب کنیم.</p>
         <button type="button" className="meal-text-button" onClick={() => setTab("library")} disabled={!available || accessDenied || busy}>یک غذا از کتابخانه پیدا کنیم<Icon name="i-arrow-l" /></button>
-      </div><img className="meal-plate" src={ghormehPhoto} alt="" /></div>
+      </div></div>
       {!available ? <Card><p className="modal-sub" role="status">مشاهده و مدیریت برنامهٔ غذایی به اتصال اینترنت و ورود معتبر نیاز دارد.</p></Card> : <>
         <nav className="meals-tabs" aria-label="بخش برنامهٔ غذایی">
           <button type="button" className={`meals-tab${tab === "week" ? " active" : ""}`} aria-pressed={tab === "week"} onClick={() => setTab("week")}>برنامهٔ هفته</button>
@@ -460,7 +460,7 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
               const entry = entries.find(row => row.date === date && row.mealType === type.value);
               const dish = entry ? catalog.get(entry.dishId) : null;
               return <div className="meal-slot" key={type.value}>
-                {hasMealPhoto(dish?.title) ? <MealPhoto title={dish?.title} className="meal-slot-art" /> : <FoodArt kind={type.value} className="meal-slot-art" />}
+                {dish ? <MealPhoto food={dish.recipeId ?? dish.id} title={dish.title} className="meal-slot-art" /> : <FoodArt kind={type.value} className="meal-slot-art" />}
                 <div className="meal-slot-main"><span className="meal-slot-type">{type.label}</span>
                   <button type="button" className={`meal-slot-dish${entry ? " assigned" : ""}`} disabled={busy || loading || Boolean(loadError)}
                     aria-label={`${entry ? "جزئیات" : "انتخاب غذا برای"} ${type.label} ${formatWeekday(isoToJalali(date))}`}
@@ -484,7 +484,7 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
           <div className="meal-search"><Icon name="i-search" /><input className="text-input" type="search" aria-label="جست‌وجو در غذاهای خانواده" placeholder="نام غذا را بنویسید"
             value={familyQuery} onChange={event => setFamilyQuery(event.target.value)} /></div>
           {familyDishes.length ? <Card><div className="meals-catalog">{familyDishes.map(dish => <div className="meal-dish-row" key={dish.id}>
-            {hasMealPhoto(dish.title) ? <MealPhoto className="meal-food-mark" title={dish.title} /> : <span className="meal-food-mark"><Icon name="i-food" /></span>}<button type="button" className="meal-dish-details" disabled={busy} onClick={() => openDish(dish)} aria-label={`جزئیات ${dish.title}`}>
+            <MealPhoto food={dish.recipeId ?? dish.id} className="meal-food-mark" title={dish.title} /><button type="button" className="meal-dish-details" disabled={busy} onClick={() => openDish(dish)} aria-label={`جزئیات ${dish.title}`}>
               <b data-meal-content>{dish.title}</b><span data-meal-content>{dish.ingredients.slice(0, 5).map(row => row.title).join("، ")}</span></button>
             {dish.canDelete ? <button type="button" className="meal-close" disabled={busy} aria-label={`حذف ${dish.title}`}
               onClick={() => { setDialogError(""); setDialog({ scope, kind: "deleteDish", dish }); }}><Icon name="i-trash" /></button> : null}
@@ -493,22 +493,13 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
           <p className="form-note">همهٔ اعضای فعال غذاها را می‌بینند. سازنده و مدیران می‌توانند غذا را ویرایش کنند.</p>
         </> : null}
       </>}
-      <details className="meal-photo-credits"><summary>منابع عکس‌ها</summary>
-        <a href="https://commons.wikimedia.org/wiki/File:Adas_polo.JPG">عدس‌پلو، MRG90</a>
-        <a href="https://commons.wikimedia.org/wiki/File:Persian_tea.jpg">چای، Aryamehr</a>
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/">برش عکس‌ها با مجوز CC BY-SA 4.0</a>
-        <a href="https://unsplash.com/license">آشپزخانه، Unsplash</a>
-        {mealPhotos.map(photo => <div key={photo.file}>
-          <a href={`https://commons.wikimedia.org/wiki/File:${photo.file}`}><bdi>{photo.author}</bdi></a>
-          <a href={`https://creativecommons.org/${photo.license}/`}>مجوز عکس برش‌خورده‌ <bdi>{photo.license.split("/").slice(1).join(" ")}</bdi></a>
-        </div>)}
-      </details>
     </div>
     <MealDialog open={activeDialog?.kind === "library"} fullscreenOnMobile={quickForm} onClose={closeDialog}
       title={activeDialog?.kind === "library" && <span className="meal-detail-heading" data-meal-content>
-        <MealPhoto className="meal-plate" title={activeDialog.food.title} />{activeDialog.food.title}</span>}>
+        {activeDialog.food.title}</span>}>
+      {activeDialog?.kind === "library" && <PhotoEditor key={activeDialog.food.id} food={activeDialog.food.id} title={activeDialog.food.title} />}
       {activeDialog?.kind === "library" ? <MealLibraryDetail key={activeDialog.food.id} food={activeDialog.food} busy={busy} error={dialogError}
-        checkIngredients={useCases!.checkMealIngredients} forSlot={Boolean(activeDialog.slot)} onBack={backFromLibrary} onSave={input => void saveLibraryFood(input)} /> : null}
+        checkIngredients={useCases!.checkMealIngredients} forSlot={Boolean(activeDialog.slot)} onBack={backFromLibrary} onSave={input => void saveLibraryFood({...input,recipeId:activeDialog.food.id})} /> : null}
     </MealDialog>
     <MealDialog open={available && !accessDenied && pending?.scope === scope} fullscreenOnMobile={quickForm} onClose={() => { if (!busy) clearForms(); }} title="تعیین تکلیف مواد ناموجود">
       {available && pending?.scope === scope ? <form onSubmit={event => { event.preventDefault(); void completePendingMeal(); }}>
@@ -542,6 +533,7 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
       </form> : null}
     </MealDialog>
     <MealDialog open={activeDialog?.kind === "dish"} fullscreenOnMobile={quickForm} onClose={closeDialog} title={readOnlyDish ? "جزئیات غذا" : activeDialog?.kind === "dish" && activeDialog.dish ? "ویرایش غذا" : "غذای جدید"}>
+      {activeDialog?.kind === "dish" && activeDialog.dish && <PhotoEditor key={activeDialog.dish.id} food={activeDialog.dish.recipeId ?? activeDialog.dish.id} title={activeDialog.dish.title} />}
       <form onSubmit={event => { event.preventDefault(); saveDish(); }} autoComplete="off">
         <Field label="نام غذا"><input className="text-input" aria-label="نام غذا" value={title} maxLength={MEAL_LIMITS.title} disabled={busy || readOnlyDish}
           placeholder="مثلاً عدس‌پلو" onChange={event => setTitle(event.target.value)} /></Field>
@@ -561,6 +553,7 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
     </MealDialog>
     <MealDialog open={activeDialog?.kind === "slot"} fullscreenOnMobile={quickForm} onClose={closeDialog} title="انتخاب غذای وعده">
       {activeDialog?.kind === "slot" ? <>
+        {catalog.has(dishId) && <PhotoEditor key={dishId} food={catalog.get(dishId)!.recipeId ?? dishId} title={catalog.get(dishId)!.title} />}
         <p className="meal-slot-caption">{MEAL_TYPES.find(type => type.value === activeDialog.mealType)?.label} · {formatWeekday(isoToJalali(activeDialog.date))}</p>
         {activeDialog.entry && !activeDialog.entry.canEdit ? <><h3 data-meal-content>{catalog.get(activeDialog.entry.dishId)?.title}</h3>
           <ul className="meal-readonly-ingredients">{catalog.get(activeDialog.entry.dishId)?.ingredients.map((row, index) => <li key={index} data-meal-content>{row.title}</li>)}</ul>
@@ -613,5 +606,5 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
         <button type="submit" className="btn-primary" disabled={busy || !listId || !selectedIngredients}>{busy ? "در حال افزودن…" : `افزودن ${toFa(selectedIngredients)} ماده به خرید`}</button>
       </form>}
     </MealDialog>
-  </AppPage>;
+  </AppPage></PictureStore>;
 }

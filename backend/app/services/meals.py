@@ -67,6 +67,7 @@ def _referenced(db: Session, actor: Member, dish_id: uuid.UUID) -> bool:
 
 def _dish_out(row: Dish, actor: Member, referenced: bool) -> DishOut:
     return DishOut(
+        recipe_id=row.recipe_id,
         id=str(row.id),
         title=row.title,
         ingredients=row.ingredients,
@@ -181,7 +182,11 @@ def create_dish_row(db: Session, actor: Member, body: DishWrite) -> Dish:
     )
     if count >= _MAX_DISHES:
         raise AppError("LIMIT_REACHED", "تعداد غذاها به سقف رسیده است.", 409)
-    row = Dish(family_id=actor.family_id, created_by=actor.id, title=title, ingredients=ingredients)
+    if body.recipe_id:
+        from app.services.meal_photo_catalog import RECIPES
+        if body.recipe_id not in RECIPES:
+            raise AppError('NOT_FOUND', 'غذا یافت نشد.', 404)
+    row = Dish(family_id=actor.family_id, created_by=actor.id, title=title, ingredients=ingredients, recipe_id=body.recipe_id)
     db.add(row)
     return row
 
@@ -343,7 +348,10 @@ def review_ingredients(
 
 def commit_selection(db: Session, actor: Member, body: MealSelectionWrite) -> MealSelectionOut:
     """Recheck stock and atomically save one meal, selected purchases and opaque receipt."""
-    encoded = json.dumps({"kind": "meal.confirm", "body": body.model_dump(mode="json")},
+    payload = body.model_dump(mode="json")
+    if body.dish and body.dish.recipe_id is None:
+        payload['dish'].pop('recipe_id', None)  # Preserve pre-photo receipt fingerprints.
+    encoded = json.dumps({"kind": "meal.confirm", "body": payload},
                          sort_keys=True, separators=(",", ":"))
     request_hash = hashlib.sha256(encoded.encode()).hexdigest()
     shopping._lock_operation(db, actor, body.operation_id)
@@ -420,7 +428,7 @@ def commit_selection(db: Session, actor: Member, body: MealSelectionWrite) -> Me
     ) if prepared else ([], []))
     if dish is None:
         linked = [check.ingredient for check in checks]
-        dish = create_dish_row(db, actor, DishWrite(title=body.dish.title, ingredients=linked))
+        dish = create_dish_row(db, actor, DishWrite(title=body.dish.title, ingredients=linked, recipe_id=body.dish.recipe_id))
         db.flush()
     if entry is None:
         entry = MealEntry(id=uuid.uuid4(), family_id=actor.family_id, created_by=actor.id,

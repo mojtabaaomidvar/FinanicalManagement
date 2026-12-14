@@ -30,7 +30,8 @@ describe('weekly kitchen', () => {
       const stock = [{catalogId:'preset:بادمجان',quantity:1}] as InventoryItem[];
       const ranked = rankedMeals(foods,[],[],stock,saturday);
       expect(ranked[0].score).toBeGreaterThan(0);
-      expect(ranked.find(r => r.title === 'میرزاقاسمی')?.score).toBeGreaterThan(0);
+      expect(ranked.find(r => r.title === 'کشک بادمجان')?.score).toBeGreaterThan(0);
+      expect(ranked.some(r => r.title === 'آبگوشت کلم قمری')).toBe(false);
       const random = rankedMeals(foods,[],[],[],saturday);
       const slots = remainingSlots(saturday,[],saturday);
       const {result,alternatives} = fillSuggestions(slots,random,{});
@@ -49,10 +50,15 @@ describe('weekly kitchen', () => {
     expect(remainingSlots(saturday,slots as unknown as MealEntry[],saturday)).toEqual([]);
     expect(remainingSlots(saturday,[], '2026-12-20')).toHaveLength(12);
   });
-  it('restricts the prompt to the active spouse or sole active member', () => {
+  it('includes active managers, spouse and sole member only', () => {
     const owner = {id:'1',familyId:'f',status:'active',membershipState:'active',relation:'خودم'} as Member;
     const spouse = {...owner,id:'2',relation:'همسر'};
     expect(weeklyRecipient(owner,[owner,spouse])).toBe(false);
+    for (const role of ['owner','admin'] as const) {
+      const manager = {...owner,role};
+      expect(weeklyRecipient(manager,[manager,spouse])).toBe(true);
+      expect(weeklyRecipient({...manager,membershipState:'pending'},[manager,spouse])).toBe(false);
+    }
     expect(weeklyRecipient(spouse,[owner,spouse])).toBe(true);
     expect(weeklyRecipient(owner,[owner,{...spouse,membershipState:'pending'}])).toBe(true);
     expect(weeklyRecipient(owner,[])).toBe(false);

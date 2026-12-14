@@ -10,6 +10,7 @@ export interface MealIngredient {
 }
 
 export interface MealDish {
+  recipeId?: string;
   id: string;
   title: string;
   ingredients: MealIngredient[];
@@ -22,6 +23,7 @@ export interface MealDish {
 }
 
 export interface DishInput {
+  recipeId?: string;
   title: string;
   ingredients: MealIngredient[];
 }

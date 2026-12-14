@@ -186,7 +186,7 @@ def clean_tables(database: Any) -> Iterator[None]:
             conn.execute(
                 text(
                     "SELECT tablename FROM pg_tables "
-                    "WHERE schemaname = 'public' AND tablename <> 'alembic_version' "
+                    "WHERE schemaname = 'public' AND tablename NOT IN ('alembic_version','meal_system_images') "
                     "ORDER BY tablename"
                 )
             )

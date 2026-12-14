@@ -24,11 +24,44 @@ from app.schemas.meals import (
     MealSelectionOut,
     MealSelectionWrite,
 )
-from app.services import meals
+from app.services import meals, meal_photos
+from fastapi import Path
+from pydantic import BaseModel, ConfigDict, Field
 
 router = APIRouter(prefix="/meals", tags=["meals"])
 TenantMember = Annotated[Member, Depends(get_tenant_member)]
 DbSession = Annotated[Session, Depends(get_db)]
+PhotoKey = Annotated[str, Path(pattern=r'^(recipe_[a-f0-9]{20}|[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12})$')]
+
+
+class PhotoInput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    image: str = Field(min_length=1, max_length=1050000)
+    revision: uuid.UUID | None = None
+
+
+@router.get('/photos')
+def photo_inventory(member: TenantMember, db: DbSession, response: Response):
+    response.headers['Cache-Control'] = 'private, no-store'
+    return meal_photos.inventory(db, member)
+
+
+@router.get('/photos/{food}')
+def photo(food: PhotoKey, member: TenantMember, db: DbSession, response: Response):
+    response.headers['Cache-Control'] = 'private, no-store'
+    return meal_photos.read(db, member, food)
+
+
+@router.post('/photos/{food}')
+def save_photo(food: PhotoKey, body: PhotoInput, member: TenantMember, db: DbSession, response: Response):
+    response.headers['Cache-Control'] = 'private, no-store'
+    return meal_photos.change(db, member, food, body.revision, body.image)
+
+
+@router.delete('/photos/{food}', status_code=204)
+def remove_photo(food: PhotoKey, revision: uuid.UUID, member: TenantMember, db: DbSession):
+    meal_photos.change(db, member, food, revision)
+    return Response(status_code=204)
 
 
 @router.post("/ingredients/check", response_model=list[IngredientCheck])
