@@ -25,6 +25,7 @@ import type { Route } from "@/app/router";
 import { SOON_MODULES, type HubModule } from "./modules";
 import { HomeOverview } from "./HomeOverview";
 import { HomeBillboard } from "./HomeBillboard";
+import { IconUpdate } from "@/features/install-prompt/ui/IconUpdate";
 import type { TxType } from "@/domain/transaction/transaction.types";
 import { HomeModules } from "./HomeModules";
 import { useHomePreferences } from "./useHomePreferences";
@@ -234,6 +235,7 @@ export function HubPage({
           title?.focus({ preventScroll: true });
         }} /> : null}
 
+      {view === "dashboard" && <IconUpdate />}
       {view === "dashboard" && !restricted && <WeeklySuggestions today={todayIso} open={() => onNav("meals")} />}
       <HomeModules key={`${family?.id}:${member?.id}`} preferences={homePreferences.preferences}
         onChange={homePreferences.changePreferences} disabled={!homePreferences.ready}

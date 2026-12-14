@@ -1,0 +1,14 @@
+.icon-update {
+  margin-block: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.icon-update-heading { display: flex; align-items: center; gap: var(--sp-3); }
+.icon-update p { margin-block: var(--sp-2); }
+.icon-update summary { cursor: pointer; font-weight: 700; padding-block: 10px; min-height: 48px; }
+.icon-update .btn-secondary { min-height: 48px; white-space: normal; }

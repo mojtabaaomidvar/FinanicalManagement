@@ -1,4 +1,4 @@
-"""PWA 0.33.0, using the receipt and backup rules of the installed 0.31.0 recovery."""
+"""PWA 0.34.0, using the receipt and backup rules of the installed 0.33.0 recovery."""
 import hashlib
 import importlib.util
 import json
@@ -15,19 +15,19 @@ recovery = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(recovery)
 web = recovery.load('companion_web', HERE, 'upgrade-sms-auto.py')
 compact, common, locks = web.compact, web.common, web.locks
-VERSION = compact.VERSION = compact.history.PWA_VERSION = '0.33.0'
-compact.BASELINE_VERSION = '0.31.0'
-compact.BASELINE_COMMIT = '9f214d620e511b0b04d1b6e5060c30a10f4ec9d9'
-web.BASELINE_MANIFEST = '400462d4792b28cd363257e404d55df09e5d32055b56c85420d07bb35544a52b'
-compact.PREVIOUS_STATE = Path('/var/lib/khaneyar/releases/kitchen-0.31.0')
-compact.STAGE_SUFFIX = 'weekly0330'
-common.STATE = Path('/var/lib/khaneyar/releases/weekly-0.33.0')
-common.BACKUPS = Path('/var/backups/khaneyar/weekly-0.33.0')
+VERSION = compact.VERSION = compact.history.PWA_VERSION = '0.34.0'
+compact.BASELINE_VERSION = '0.33.0'
+compact.BASELINE_COMMIT = 'a88a412875a388d33ab7666e1d462a2d06a5d60d'
+web.BASELINE_MANIFEST = '93df184502015370e2e84b8162cdaa0eb2fa6a863e9e022f9fd540f4906a98ca'
+compact.PREVIOUS_STATE = Path('/var/lib/khaneyar/releases/weekly-0.33.0')
+compact.STAGE_SUFFIX = 'icon0340'
+common.STATE = Path('/var/lib/khaneyar/releases/icon-0.34.0')
+common.BACKUPS = Path('/var/backups/khaneyar/icon-0.34.0')
 
 
 class Installer(recovery.corrected_installer(web)):
     def preflight(self):
-        self.check = 'completed 0.31.0 receipt and verified backup'
+        self.check = 'completed 0.33.0 receipt and verified backup'
         path = compact.PREVIOUS_STATE / 'journal.json'
         locks.no_links(path)
         prior = json.loads(path.read_bytes())
@@ -55,7 +55,7 @@ class Installer(recovery.corrected_installer(web)):
     def apply(self):
         # Enter the shared lifecycle directly so only this release reports completion.
         compact.Installer.apply(self)
-        print('WEEKLY UPGRADE COMPLETE: KhanehYar PWA 0.33.0 / API 0.18.0 / schema 0045 / management 0.4.4', flush=True)
+        print('ICON UPGRADE COMPLETE: KhanehYar PWA 0.34.0 / API 0.18.0 / schema 0045 / management 0.4.4', flush=True)
         print('Protected backup/log: ' + str(self.backup), flush=True)
 
 

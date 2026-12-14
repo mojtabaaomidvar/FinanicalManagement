@@ -2,6 +2,16 @@
   "schema_version": 1,
   "releases": [
     {
+      "id": "pwa-0.34.0", "component": "pwa", "version": "0.34.0", "released_on": "2026-12-14", "notes_status": "complete",
+      "user_notes": {
+        "summary": "اگر هنوز نشان قبلی خانه‌یار را می‌بینید، راهنمای دستگاهتان را در تنظیمات باز کنید.",
+        "features": [{"id":"icon-guide","text":"در نسخهٔ نصب‌شده، پس از زدن «متوجه شدم»، پیام خانه تا تغییر بعدی نشان بسته می‌ماند."}],
+        "improvements": [{"id":"update-status","text":"نتیجهٔ آخرین بررسی به‌روزرسانی را در تنظیمات می‌بینید."}],
+        "fixes": [{"id":"check-error","text":"اگر بررسی نسخه ناموفق باشد، برنامه دیگر پیام به‌روز بودن را نشان نمی‌دهد."}]
+      },
+      "technical_notes": [{"id":"ky018-icon-url","text":"نشانی هر سه تصویر نصب بر اساس محتوای آن‌ها نسخه‌گذاری می‌شود."}]
+    },
+    {
       "id": "pwa-0.33.0", "component": "pwa", "version": "0.33.0", "released_on": "2026-12-14", "notes_status": "complete",
       "user_notes": {
         "summary": "برای ناهار و شام هفته از موجودی انبار خانه کمک بگیرید.",

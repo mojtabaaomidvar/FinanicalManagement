@@ -33,6 +33,25 @@ import { Capacitor } from "@capacitor/core";
 
 /** فلگِ «نصب شد» — تنها چیزی که این صفحه را برای همیشه خاموش می‌کند. */
 const INSTALLED_KEY = "khaneyar.a2hs.installed";
+declare const __PWA_ICON_VERSION__: string;
+export const iconVersion = typeof __PWA_ICON_VERSION__ === "string" ? __PWA_ICON_VERSION__ : "preview";
+export const iconSeenKey = "khaneyar.a2hs.icon-seen";
+
+export function acknowledgeIcon() {
+  safeSet(iconSeenKey, iconVersion);
+}
+
+export function runsAsPwa() {
+  return !isInsideWebView() && (window.matchMedia("(display-mode: standalone)").matches ||
+    window.matchMedia("(display-mode: minimal-ui)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true);
+}
+
+export function needsIconNotice() {
+  if (!runsAsPwa()) return false;
+  const seen = safeGet(iconSeenKey);
+  return seen !== null ? seen !== iconVersion : safeGet(INSTALLED_KEY) === "1" || safeGet("khaneyar.intro.seen") === "1";
+}
 
 export type InstallPlatform = "ios" | "android" | "other";
 
@@ -89,7 +108,7 @@ function isPhone(): boolean {
   return coarse && touch && shortSide < 600;
 }
 
-function detectPlatform(): InstallPlatform {
+export function detectPlatform(): InstallPlatform {
   const ua = navigator.userAgent;
   if (/android/i.test(ua)) return "android";
   if (/iphone|ipad|ipod/i.test(ua)) return "ios";
@@ -142,6 +161,8 @@ export function useInstallPrompt(): InstallPromptModel {
   /* بازبینیِ بعد از mount — همان تله‌ی تزریقِ دیرهنگامِ پلِ کپاسیتور */
   useEffect(() => {
     setAllowed(shouldShow());
+    // Establish the baseline before a first-time user completes the intro.
+    if (runsAsPwa() && !needsIconNotice()) acknowledgeIcon();
   }, []);
 
   /* کروم اندروید: رویداد را نگه می‌داریم تا دکمه‌ی «نصب» واقعی بدهیم */
@@ -151,6 +172,7 @@ export function useInstallPrompt(): InstallPromptModel {
       setDeferred(e as BeforeInstallPromptEvent);
     };
     const onInstalled = () => {
+      acknowledgeIcon();
       safeSet(INSTALLED_KEY, "1");
       setAllowed(false);
     };
