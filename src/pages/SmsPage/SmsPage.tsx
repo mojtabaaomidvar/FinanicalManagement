@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { AppPage } from "@/shared/ui/AppPage";
 import { useApp } from "@/app/providers/AppProvider";
 import type { usePendingSmsModel } from "@/features/pending-sms/model/usePendingSmsModel";
@@ -25,7 +24,6 @@ export function SmsPage({ model: m, onImported }: {
           <Icon name="i-repeat" size={20} /></button>
       </div>
       <p className="section-hint">پیامک‌ها تا ثبت نهایی یا نادیده‌گرفتن در این فهرست باقی می‌مانند.</p>
-      <CourtyardLoader loading={m.loading} failed={Boolean(m.loadError)} />
       {m.loading ? <p role="status" className="section-hint">در حال دریافت پیامک‌ها…</p> : null}
       {m.loadError ? <div role="alert" className="sms-inbox-error"><p>{m.loadError}</p>
         <button type="button" className="btn-secondary" onClick={() => void m.load()}>تلاش دوباره</button></div> : null}

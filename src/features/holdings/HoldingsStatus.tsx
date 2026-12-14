@@ -1,9 +1,11 @@
 import type { HoldingsModel } from "./useHoldings";
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 
 export function HoldingsStatus({ model }: { model: HoldingsModel }) {
-  return <><CourtyardLoader loading={model.loading} failed={Boolean(model.loadError)} />
-    {model.loading ? <p className="section-hint" role="status">در حال دریافت دارایی‌ها…</p> : !model.loadError ? null : (
+  if (model.loading) {
+    return <p className="section-hint" role="status">در حال دریافت دارایی‌ها…</p>;
+  }
+  if (!model.loadError) return null;
+  return (
     <div role="alert">
       {model.refreshFailed ? (
         <p className="section-hint">تغییر ذخیره شد؛ فهرست دارایی‌ها تازه نشد.</p>
@@ -18,5 +20,5 @@ export function HoldingsStatus({ model }: { model: HoldingsModel }) {
         دریافت دوباره دارایی‌ها
       </button>
     </div>
-  )}</>;
+  );
 }

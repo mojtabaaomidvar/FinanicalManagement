@@ -1,8 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { usePageActivity } from "@/shared/lib/pageActivity";
+import { useEffect, useState } from "react";
 import "./CourtyardLoader.css";
 
-type Props = { loading: boolean; failed?: boolean; startup?: boolean; inline?: boolean };
 const colors = ["#006459", "#20a58b", "#07483f", "#078475"];
 
 export function CourtyardMark() {
@@ -21,34 +19,16 @@ export function CourtyardMark() {
   </svg>;
 }
 
-export function CourtyardLoader({ loading, failed = false, startup = false, inline = false }: Props) {
-  const active = usePageActivity();
+export function CourtyardLoader({ loading }: { loading: boolean }) {
   const [visible, setVisible] = useState(false);
-  const badge = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const el = badge.current;
-    if (!el || loading) return;
-    const turn = el.querySelector('.courtyard-frame')?.getAnimations?.()[0];
-    if (!turn) { setVisible(false); return; }
-    // Let the current turn and its single wink finish before fading out.
-    const phase = Number(turn.currentTime) % 2700;
-    const delay = Math.max(0, 1600 - phase);
-    el.style.animationDelay = `${delay}ms`;
-    const hide = window.setTimeout(() => setVisible(false), delay + 130);
-    return () => { window.clearTimeout(hide); el.style.removeProperty('animation-delay'); };
-  }, [visible, active, loading, failed]);
   useEffect(() => {
-    if (!active || (!loading && failed)) { setVisible(false); return; }
-    if (loading) {
-      if (visible) return;
-      const show = window.setTimeout(() => setVisible(true), 160);
-      return () => window.clearTimeout(show);
-    }
-  }, [active, loading, failed, visible]);
+    if (!loading && !visible) return;
+    const timer = window.setTimeout(() => setVisible(loading), loading ? 300 : 120);
+    return () => window.clearTimeout(timer);
+  }, [loading, visible]);
 
-  if (!active || !visible || (!loading && failed)) return null;
-  return <span aria-hidden="true" className={`courtyard-loader${inline ? " courtyard-loader-inline" : ""}${startup ? " courtyard-startup" : ""}`}
-    data-state={loading ? "loading" : "done"}>
-    <span className="courtyard-badge" ref={badge}><CourtyardMark /></span>
+  if (!visible) return null;
+  return <span aria-hidden="true" className="courtyard-loader" data-state={loading ? "loading" : "done"}>
+    <CourtyardMark />
   </span>;
 }

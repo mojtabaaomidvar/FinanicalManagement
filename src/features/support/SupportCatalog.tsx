@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { useEffect, useRef, useState } from "react";
 import { AppError } from "@/shared/lib/appError";
 import { INVENTORY_GROUP_LABELS } from "@/domain/inventory/inventory.labels";
@@ -76,7 +75,6 @@ export function SupportCatalog({ refresh, onSessionExpired }: { refresh: number;
     {message && <p role="status">{message}</p>}
     {error && <div className="support-state" role="alert"><p>{error}</p>
       <button disabled={busy} onClick={() => setRevision(value => value + 1)}>تلاش دوباره</button></div>}
-    <CourtyardLoader loading={loading} failed={Boolean(error)} />
     {loading ? <div className="support-state" role="status">در حال دریافت پیشنهادهای کالا…</div>
       : data && !data.items.length ? <div className="support-state" role="status">پیشنهادی با این وضعیت وجود ندارد.</div>
         : data && <><ul className="support-catalog-list">{data.items.map(item => <li key={item.id}>

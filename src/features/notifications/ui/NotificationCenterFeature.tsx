@@ -1,6 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
 import { CurrencyUnit } from "@/shared/ui/CurrencyUnit";
-import { CourtyardLoader, CourtyardMark } from "@/shared/ui/CourtyardLoader";
 import { recurringTemplate } from "@/domain/transaction/recurring.rules";
 /* §۷ — مرکزِ اعلان (زنگ + فهرست).
 
@@ -284,9 +283,7 @@ export function NotificationCenterFeature({
       <div className="notifications-refresh-row" data-pull-refresh-indicator>
         <button type="button" className="notifications-refresh-action" data-pull-refresh-visual disabled={!m.canRefresh || loading}
           aria-busy={refreshing} onClick={() => void refreshAll()}>
-          <span className="notifications-refresh-icon" data-pull-refresh-icon aria-hidden="true">
-            <CourtyardMark />
-          </span>
+          <span className="notifications-refresh-icon" data-pull-refresh-icon aria-hidden="true"><Icon name="i-refresh" size={18} /></span>
           <span className="notifications-refresh-copy"><span className="notifications-refresh-label">تازه‌سازی…</span>
             <span className="notifications-refresh-meter" aria-hidden="true"><span data-pull-refresh-progress /></span>
           </span>
@@ -301,7 +298,6 @@ export function NotificationCenterFeature({
       {disabledFeatures.length || m.onlineSummaryState?.disabledSources?.length ? <p className="notifications-note notifications-disabled" role="status">
         بخش‌های غیرفعال‌شده توسط مدیر سامانه در یادآوری‌ها محاسبه نمی‌شوند؛ سایر بخش‌ها در دسترس‌اند.
       </p> : null}
-      <CourtyardLoader loading={loading} failed={Boolean(incomplete)} />
       {loading ? <p role="status" className="section-hint">در حال دریافت اعلان‌ها…</p> : null}
       {incomplete ? <div className="notifications-error" role="alert">
         <span>بخشی از اطلاعات اعلان‌ها دریافت نشد.</span>

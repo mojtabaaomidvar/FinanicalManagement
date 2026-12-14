@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 /* UI مودال پیامک‌های ثبت‌نشده — رسیدگی یکی‌یکی */
 
 import { useEffect, useState } from "react";
@@ -56,7 +55,6 @@ export function PendingSmsFeature({ model: m }: { model: ReturnType<typeof usePe
         </span> : null}
       </div>
 
-      <CourtyardLoader loading={m.loading} failed={Boolean(m.loadError)} />
       {m.loading ? <p className="section-hint" role="status">در حال دریافت پیامک‌ها…</p> : null}
       {m.loadError ? <div role="alert">
         <p className="field-error">{m.loadError}</p>

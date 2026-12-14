@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { memberRelationLabel } from "@/shared/lib/uiLabels";
 /* کارت پروفایل کاربر — آواتار (پیشنهادی/آپلود) + اطلاعات
    ────────────────────────────────────────────────────
@@ -166,7 +165,7 @@ export function ProfileCard() {
         onClick={() => fileRef.current?.click()}
         style={{ marginBottom: 16 }}
       >
-        <CourtyardLoader inline loading={uploading} />{uploading ? "در حال آپلود…" : /* @copy-text src/pages/SettingsPage/ProfileCard.tsx:62:typescript-string */ "انتخاب عکس"}
+        {uploading ? "در حال آپلود…" : /* @copy-text src/pages/SettingsPage/ProfileCard.tsx:62:typescript-string */ "انتخاب عکس"}
       </button>
 
       <div className="form-grid">

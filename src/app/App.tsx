@@ -87,7 +87,8 @@ function AppBody() {
   const keyboard = useMobileViewport();
   const [releaseHistoryOpen, setReleaseHistoryOpen] = useState(false);
   const [releaseUpdateOpen, setReleaseUpdateOpen] = useState(false);
-  const { phase, useCases, member, refreshData } = useApp();
+  const { phase, useCases, member, refreshData, homeDataStatus } = useApp();
+  const [initialReadFinished, setInitialReadFinished] = useState(false);
   const navigation = useNavigation(member ? `${member.familyId}:${member.id}` : "anonymous");
   const { route, navigate: setRoute } = navigation;
   const [inviteToken, setInviteToken] = useState<string | null>(null);
@@ -139,9 +140,15 @@ function AppBody() {
 
   /* بوم‌شدن داده پس از ورود */
   useEffect(() => {
-    if (phase === "ready") {
-      void refreshData().then(() => setRefreshKey((k) => k + 1)).catch((error) => show((error as Error).message));
+    if (phase !== "ready") {
+      setInitialReadFinished(false);
+      return;
     }
+    let current = true;
+    void refreshData().then(() => setRefreshKey((k) => k + 1))
+      .catch((error) => show((error as Error).message))
+      .finally(() => { if (current) setInitialReadFinished(true); });
+    return () => { current = false; };
   }, [phase, refreshData]);
 
   /* نسخه جدید + کاربر لاگین‌شده → نوتیفیکیشن با دکمه به‌روزرسانی (یک‌بار) */
@@ -294,7 +301,8 @@ function AppBody() {
   return (
     <>
       <div className={showPageBack ? "app-with-mobile-back" : undefined}>{content()}</div>
-      <CourtyardLoader loading={phase === "boot" && !devOverride && (!install.visible || Boolean(inviteToken))} startup />
+      <CourtyardLoader loading={!devOverride && (!install.visible || Boolean(inviteToken)) &&
+        (phase === "boot" || (phase === "ready" && !initialReadFinished && homeDataStatus.loading))} />
       {showPageBack ? <button type="button" className="mobile-page-back" aria-label="بازگشت به صفحهٔ قبل"
         onClick={() => { if (!requestBack()) { if (phase === "ready" && route !== "hub") setRoute("hub"); else if (history.length > 1) history.back(); } }}>
         <svg><use href="#i-arrow-r" /></svg>
@@ -357,7 +365,7 @@ function MainShell({
   bumpFilterSignal: () => void;
 }) {
   const { useCases, members, family, shoppingLists,
-    cur, subcategories, shoppingSync, offlineSession, refreshTasks, homeDataStatus } = useApp();
+    cur, subcategories, shoppingSync, offlineSession, refreshTasks } = useApp();
   const online = useOnline();
   const restricted = !online || shoppingSync.offline || offlineSession;
   const [visited, setVisited] = useState<Route[]>([route]);
@@ -520,7 +528,6 @@ function MainShell({
   return (
     <PageNavigationContext.Provider value={{ back: onBack, canBack }}>
     <div className={`application-shell${keyboard ? " keyboard-open" : ""}`} data-navigation-hidden={route === "settings" || undefined}>
-      <CourtyardLoader startup loading={homeDataStatus.loading && !["hub", "notifications", "bills", "budgets"].includes(route)} failed={homeDataStatus.incomplete} />
       {accessibleVisits.map(pageRoute => <PageActivityContext.Provider key={pageRoute} value={pageRoute === route}>
       <ModuleTheme tone={moduleToneForRoute(pageRoute)} className="page-visit" data-route={pageRoute} hidden={pageRoute !== route} {...(pageRoute !== route ? { inert: "" } : {})}>
       {(() => { const route = pageRoute; return <>

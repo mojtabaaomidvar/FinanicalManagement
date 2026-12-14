@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { AppPage } from "@/shared/ui/AppPage";
 import { usePetsModel } from "@/features/pets/model/usePetsModel";
 import { formatLong, isoToJalali } from "@/shared/lib/jalali";
@@ -22,7 +21,6 @@ export function PetsPage({ onChanged, onOpenTasks }: {
         <Card><div className="pets-summary"><div><p className="pets-count">{toFa(model.pets.length)} حیوان خانگی</p><p className="form-note">مدیر خانواده مشخصات و کارهای مراقبتی را ثبت می‌کند.</p></div><Icon name="i-heart" size={30} /></div>
           {model.canCreate ? <button type="button" className="btn-primary" disabled={model.loading || busy || model.accessDenied} onClick={() => model.openProfile(null)}>ثبت حیوان جدید</button> : null}</Card>
         <input type="search" className="text-input" aria-label="جست‌وجوی حیوانات" placeholder="نام، نوع یا نژاد" value={model.query} onChange={(event) => model.setQuery(event.target.value)} />
-        <CourtyardLoader loading={model.loading || model.detailLoading} failed={Boolean(model.loadError || model.accessDenied)} />
         {model.loading || model.detailLoading ? <p className="form-note" role="status">در حال دریافت اطلاعات حیوانات…</p> : null}
         {model.loadError ? <Card><p className="modal-sub" role="alert">{model.loadError}</p><button type="button" className="btn-secondary" disabled={model.loading || busy || model.detailLoading} onClick={() => void model.reload()}>تلاش دوباره</button></Card> : null}
         {model.visible.length ? <div className="pets-list">{model.visible.map((pet) => <Card key={pet.id}><div className="pets-row" id={`pet-${pet.id}`}>

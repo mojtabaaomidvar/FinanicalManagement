@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { useEffect, useState } from "react";
 import { Field, Icon } from "@/shared/ui";
 import { toFa } from "@/shared/lib/digits";
@@ -72,7 +71,6 @@ export function MealLibraryDetail({ food, busy, error, forSlot, checkIngredients
     <button className="meal-back" type="button" disabled={busy} onClick={onBack}><Icon name="i-arrow-r" />بازگشت به انتخاب غذا</button>
     <div className="meal-detail-heading"><div><p className="meal-eyebrow">از کتابخانهٔ غذاها</p><h2 data-meal-content>{food.title}</h2>
       <p>مواد اولیه را ببینید و ترکیب مناسب خانواده را انتخاب کنید.</p></div><FoodArt kind="dinner" /></div>
-    <CourtyardLoader loading={(!variant || !detail) && !failed} failed={Boolean(failed)} />
     {failed ? <div className="meal-empty" role="alert"><p>مواد اولیهٔ این غذا دریافت نشد.</p>
       <button type="button" className="btn-secondary" onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</button></div>
       : !variant || !detail ? <p className="form-note" role="status">در حال دریافت مواد اولیه…</p> : <form onSubmit={event => { event.preventDefault(); save(); }}>

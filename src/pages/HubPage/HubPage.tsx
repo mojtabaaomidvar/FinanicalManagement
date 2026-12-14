@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { AppPage } from "@/shared/ui/AppPage";
 import { CurrencyUnit } from "@/shared/ui/CurrencyUnit";
 import type { ReactNode } from "react";
@@ -222,7 +221,6 @@ export function HubPage({
         </div>
       </header>
 
-      <CourtyardLoader loading={loading || market.loading || walletBalances.summary.status === "loading"} failed={Boolean(incomplete || market.error || walletBalances.summary.status === "error")} />
       {view === "dashboard" ? <HomeBillboard wallets={{ count: personalWallets.length, ...personalWalletBalance }} budget={stats.budget}
         dues={{ overdue: overview.overdue.length, today: overview.today.length, upcoming: overview.upcoming.length }}
         currency={cur} loading={loading} incomplete={incomplete}

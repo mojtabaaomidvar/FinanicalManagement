@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { useApp } from "@/app/providers/AppProvider";
 import type { TxFormModel } from "../model/useTxFormModel";
@@ -221,7 +220,6 @@ export function TransactionFormFeature({ form: m, onSaved }: {
           {isTransfer ? <label>به حساب<Select aria-label="حساب مقصد" value={m.form.toAccountId}
             onChange={toAccountId => m.setForm(previous => ({ ...previous, toAccountId }))}
               options={[{ value: "", label: "انتخاب حساب مقصد…" }, ...savingsOptions.filter(item => item.value !== m.form.accountId), ...accountOptions(destinations), ...privateDestinations, ...unavailableBalanceOptions(true)]} /></label> : null}
-          <CourtyardLoader loading={isTransfer && transferTargets.loading} failed={Boolean(transferTargets.error)} />
           {isTransfer && transferTargets.loading ? <p className="tx-simple-hint" role="status">در حال دریافت مقصدهای انتقال…</p> : null}
           {isTransfer && transferTargets.error ? <div role="status">
             <p className="field-error">دریافت مقصدهای انتقال انجام نشد.</p>

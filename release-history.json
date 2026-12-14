@@ -2,6 +2,16 @@
   "schema_version": 1,
   "releases": [
     {
+      "id": "pwa-0.30.1", "component": "pwa", "version": "0.30.1", "released_on": "2026-12-14", "notes_status": "complete",
+      "user_notes": {
+        "summary": "نشان خانه‌یار هنگام بارگذاری کامل در مرکز صفحه نمایش داده می‌شود.",
+        "features": [],
+        "improvements": [{"id":"centered","text":"نشان بزرگ‌تر شده و پس‌زمینه به‌آرامی تار می‌شود. آیکون وب هم با این نشان هماهنگ شده است."}],
+        "fixes": [{"id":"refresh","text":"به‌روزرسانی یک بخش دیگر کل صفحه را نمی‌پوشاند."}]
+      },
+      "technical_notes": [{"id":"ky018-centered","text":"KY-018 نمایش نشان پس از ۳۰۰ میلی‌ثانیه انتظار برای بارگذاری کامل فعال می‌شود."}]
+    },
+    {
       "id": "pwa-0.30.0", "component": "pwa", "version": "0.30.0", "released_on": "2026-12-14", "notes_status": "complete",
       "user_notes": {
         "summary": "هنگام بارگذاری و تازه‌سازی، نشان خندان خانه‌یار را می‌بینید.",

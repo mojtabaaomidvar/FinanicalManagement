@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { AppPage } from "@/shared/ui/AppPage";
 import { useChildrenModel } from "@/features/children/model/useChildrenModel";
 import { childAgeLabel, childStatusLabel } from "@/features/children/model/childPresentation";
@@ -23,7 +22,6 @@ export function ChildrenPage({ onChanged, navigate }: {
         <Card><div className="children-summary"><div><p className="children-count">{toFa(model.children.length)} فرزند</p><p className="form-note">مشخصات فرزندان با مدیر خانواده ثبت و ویرایش می‌شود.</p></div><Icon name="i-users" size={30} /></div>
           {model.canCreate ? <button type="button" className="btn-primary" disabled={model.loading || busy || model.accessDenied} onClick={() => model.openItem(null)}>ثبت فرزند جدید</button> : null}</Card>
         <input type="search" className="text-input" aria-label="جست‌وجوی فرزندان" placeholder="نام فرزند" value={model.query} onChange={(event) => model.setQuery(event.target.value)} />
-        <CourtyardLoader loading={model.loading || model.detailLoading} failed={Boolean(model.loadError || model.accessDenied)} />
         {model.loading || model.detailLoading ? <p className="form-note" role="status">در حال دریافت اطلاعات فرزندان…</p> : null}
         {model.loadError ? <Card><p className="modal-sub" role="alert">{model.loadError}</p><button type="button" className="btn-secondary" disabled={model.loading || busy || model.detailLoading} onClick={() => void model.reload()}>تلاش دوباره</button></Card> : null}
         {model.visible.length ? <div className="children-list">{model.visible.map((child) => <Card key={child.id}><div className="children-row" id={`child-${child.id}`}>

@@ -6,7 +6,6 @@ import type { SupportUsage as UsageData } from "./api";
 import { SupportUsage } from "./SupportUsage";
 import { SupportCatalog } from "./SupportCatalog";
 import { supportPageTitle } from "./branding";
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import "./support.css";
 
 const pageLabels: Record<SupportPage, string> = { overview: "نمای کلی", users: "پیگیری کاربران", usage: "آمار استفاده", technical: "وضعیت فنی", catalog: "بررسی کالاهای تازه" };
@@ -36,7 +35,7 @@ function Failure({ message, retry }: { message: string; retry: () => void }) {
   return <div className="support-state" role="alert"><p>{message}</p><button onClick={retry}>تلاش دوباره</button></div>;
 }
 function Loading() {
-  return <div className="support-state" role="status"><CourtyardLoader loading inline />در حال دریافت وضعیت…</div>;
+  return <div className="support-state" role="status"><span className="support-loader" aria-hidden="true" />در حال دریافت وضعیت…</div>;
 }
 function Metric({ label, value, accent = false }: { label: string; value: number; accent?: boolean }) {
   return <div className={`support-metric${accent ? " support-metric-accent" : ""}`}><span>{label}</span><strong>{count(value)}</strong></div>;

@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { AppPage } from "@/shared/ui/AppPage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
@@ -203,7 +202,6 @@ export function InventoryPage() {
                 setForm(previous => ({ ...previous, title: suggestion.title, unit: suggestion.unit, category: suggestion.group }));
                 setError(null);
               }} />
-          <CourtyardLoader loading={catalog.loading} failed={Boolean(catalog.failed)} />
           {catalog.loading && <p className="form-note" role="status">در حال دریافت فهرست کالاها…</p>}
           {catalog.failed && !offline && <div className="form-note"><p>فهرست تازه دریافت نشد؛ پیشنهادهای ذخیره‌شده در دسترس‌اند.</p>
             <button type="button" className="btn-ghost" onClick={catalog.retry}>دریافت دوبارهٔ فهرست کالاها</button></div>}

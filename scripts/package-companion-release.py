@@ -13,9 +13,9 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / '.local-test/companion-release'
 PREVIEW = ROOT / '.local-test/companion'
-VERSION, TAG, ARCHIVE = '0.30.0', 'v0.30.0', 'orbit-0.30.0.tgz'
+VERSION, TAG, ARCHIVE = '0.30.1', 'v0.30.1', 'orbit-0.30.1.tgz'
 ASSETS = (ARCHIVE, 'validation.json', 'install.sh', 'verification.json', 'test-build.json', 'SHA256SUMS')
-NOTES = ROOT / 'docs/deployment-orbit-0.30.0.md'
+NOTES = ROOT / 'docs/deployment-orbit-0.30.1.md'
 spec = importlib.util.spec_from_file_location('web_package', ROOT / 'scripts/package-sms-auto-release.py')
 web = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(web)
@@ -26,7 +26,7 @@ sha, load, git = web.sha, web.load, web.git
 
 def bootstrap(checksum):
     history.TAG, history.ARCHIVE = TAG, ARCHIVE
-    return (history.bootstrap(checksum).replace(b'history-0.15.1', b'orbit-0.30.0')
+    return (history.bootstrap(checksum).replace(b'history-0.15.1', b'orbit-0.30.1')
             .replace(b'upgrade-history.py', b'upgrade-companion.py'))
 
 
@@ -43,7 +43,7 @@ def evidence(commit, pwa):
     report = load(OUT / 'baseline-check.json')
     require(report['passed'] and report['source_commit'] == baseline.BASE_COMMIT and
             report['manifest_sha256'] == baseline.MANIFEST_SHA and report['public_files_checked'] == 426,
-            'Live 0.29.0 baseline check required')
+            'Live 0.30.0 baseline check required')
     tests = load(OUT / 'frontend-tests.json')
     require(tests['success'] and not tests['numFailedTests'] and not tests['numPendingTests']
             and tests['numPassedTests'] >= 1177, 'Frontend regression failed')
@@ -132,8 +132,8 @@ def main():
     assets = {ARCHIVE:packed, 'install.sh':bootstrap(sha(packed)), 'validation.json':files['validation.json'],
               'verification.json':files['verification.json'], 'test-build.json':(PREVIEW/'test-build.json').read_bytes()}
     assets['SHA256SUMS'] = ''.join(sha(data)+'  '+name+'\n' for name,data in assets.items()).encode()
-    commands = ['curl -4fL --proto \'=https\' --proto-redir \'=https\' https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/'+TAG+'/install.sh -o /root/ky0300.sh',
-                "echo '"+sha(assets['install.sh'])+"  /root/ky0300.sh' | sha256sum -c - && bash /root/ky0300.sh"]
+    commands = ['curl -4fL --proto \'=https\' --proto-redir \'=https\' https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/'+TAG+'/install.sh -o /root/ky0301.sh',
+                "echo '"+sha(assets['install.sh'])+"  /root/ky0301.sh' | sha256sum -c - && bash /root/ky0301.sh"]
     require(max(map(len,commands)) <= 400, 'VNC limit exceeded')
     for name, data in assets.items():
         (OUT/name).write_bytes(data)

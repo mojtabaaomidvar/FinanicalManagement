@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/shared/ui";
 import { toFa } from "@/shared/lib/digits";
@@ -37,7 +36,6 @@ export function MealLibrary({ onSelect, disabled = false, compact = false }: {
       <input className="text-input" type="search" value={query} aria-label="جست‌وجو در کتابخانهٔ غذاها"
         placeholder="امروز چه غذایی درست کنیم؟" disabled={disabled} onChange={event => changeFilter(() => setQuery(event.target.value))} />
     </div>
-    <CourtyardLoader loading={!index && !failed} failed={Boolean(failed)} />
     {failed ? <div className="meal-empty" role="alert"><h3>فهرست غذاها دریافت نشد.</h3>
       <p>اتصال را بررسی کنید و دوباره تلاش کنید.</p><button className="btn-secondary" type="button" onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</button></div>
       : !index ? <div className="meal-empty" role="status"><p>در حال آماده‌کردن کتابخانهٔ غذاها…</p></div> : <>

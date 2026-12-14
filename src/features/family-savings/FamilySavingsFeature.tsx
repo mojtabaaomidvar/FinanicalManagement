@@ -7,7 +7,6 @@ import { useTxFormModel } from "@/features/transaction-form/model/useTxFormModel
 import { TransactionFormFeature } from "@/features/transaction-form/ui/TransactionFormFeature";
 import { parseScheduledAmount } from "@/domain/transaction/recurring.rules";
 import { Card, Field, JalaliDateInput, Modal } from "@/shared/ui";
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { compareMoney, formatMoney } from "@/shared/lib/money";
 import { toInputAmount } from "@/shared/lib/currency";
 import { formatISO, formatLong, isoToJalali, jalaliToIso, parse } from "@/shared/lib/jalali";
@@ -156,7 +155,6 @@ function SavingsContent({ useCases, walletsOnly }: { useCases: UseCases; wallets
     {pending ? <Card><p role="status">نتیجهٔ یک عملیات قبلی مشخص نیست؛ ابتدا رسید همان عملیات را بررسی کنید.</p>
       <button type="button" className="btn-secondary" disabled={busy} onClick={() => void resolve()}>بررسی رسید عملیات قبلی</button></Card> : null}
     {error ? <Card><p role="alert">{error}</p></Card> : null}
-    <CourtyardLoader loading={loading} failed={Boolean(error)} />
     {loading ? <p className="form-note" role="status">در حال دریافت پس‌انداز خانوادگی…</p> : null}
     {!walletsOnly ? <><button type="button" className="btn-primary" disabled={locked || !canCreate} onClick={() => openForm(null)}>ساخت هدف خانوادگی</button>
       {goals.map(goal => <Card key={goal.id}><button type="button" className="savings-goal" disabled={busy} onClick={() => { setManagement(false); setSelectedId(goal.id); }}>
@@ -200,7 +198,6 @@ function SavingsContent({ useCases, walletsOnly }: { useCases: UseCases; wallets
           <button type="button" className="btn-secondary goals-danger-text" disabled={locked} onClick={() => confirmAction(selected, "", "DELETE", "عنوان، یادداشت و پیوندهای هدف حذف می‌شوند؛ کیف، دسترسی مستقل و همهٔ تراکنش‌ها باقی می‌مانند.", "تأیید حذف هدف")}>حذف هدف خانوادگی</button>
         </div></details> : null}
         <h3>تاریخچهٔ مشارکت</h3>{selected.canManage ? <label className="goals-check"><input type="checkbox" checked={management} onChange={event => setManagement(event.target.checked)} /><span>نمای مدیریتیِ مشارکت‌ها</span></label> : <p className="form-note">فقط سهم خودتان نمایش داده می‌شود.</p>}
-        <CourtyardLoader loading={historyLoading} failed={Boolean(historyError)} />
         {historyLoading ? <p role="status">در حال دریافت تاریخچه…</p> : null}{historyError ? <p role="alert">{historyError}</p> : null}
         {history.map(row => <div className="savings-history" key={`${row.transactionId}:${row.direction}`}><span>{row.direction === "credit" ? "افزایش سهم" : "کاهش سهم"} · {amountText(row.amount)} · {formatLong(isoToJalali(row.date))}</span>
           {management ? <span>{members.find(person => person.id === row.memberId)?.name ?? "عضو خارج‌شده"}</span> : null}

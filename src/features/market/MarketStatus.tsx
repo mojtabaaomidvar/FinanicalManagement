@@ -1,14 +1,14 @@
 import { Icon } from "@/shared/ui";
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import type { useMarket } from "./useMarket";
+
 type MarketStatusProps = Pick<ReturnType<typeof useMarket>, "data" | "error" | "loading" | "refresh">;
 
 export function MarketStatus({ data, error, loading, refresh }: MarketStatusProps) {
   return (
     <>
-      <CourtyardLoader loading={loading} failed={Boolean(error || data?.stale)} />
       {loading ? (
         <p className="section-hint" role="status">
+          <span className="spinner" />
           {data ? "در حال تازه‌سازی قیمت‌ها…" : "در حال دریافت قیمت‌ها…"}
         </p>
       ) : null}

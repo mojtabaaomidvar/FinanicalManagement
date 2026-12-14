@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { AppPage } from "@/shared/ui/AppPage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
@@ -291,7 +290,6 @@ export function DocumentsPage({ onChanged }: { onChanged?: () => Promise<void> |
               className={`documents-tab${filter === option.value ? " active" : ""}`}
               aria-pressed={filter === option.value} onClick={() => setFilter(option.value)}>{option.label}</button>)}
           </div>
-          <CourtyardLoader loading={loading} failed={Boolean(loadError)} />
           {loading ? <p className="form-note" role="status">در حال دریافت اسناد…</p> : null}
           {loadError ? <Card><p className="modal-sub" role="alert">{loadError}</p>
             <button type="button" className="btn-secondary" disabled={loading} onClick={() => void reload()}>تلاش دوباره</button>
@@ -350,7 +348,7 @@ export function DocumentsPage({ onChanged }: { onChanged?: () => Promise<void> |
           <Field label="فایل سند">{editing ? <>
             <p className="document-file-name">{editing.fileName}</p><p className="form-note">{fileSizeLabel(editing.fileSize)}</p>
             <button type="button" className="btn-secondary" disabled={downloading} onClick={() => void showFile(editing)}>
-              <CourtyardLoader inline loading={downloading} failed={Boolean(formError)} />{downloading ? "در حال دریافت فایل…" : editing.mimeType === "application/pdf" ? "دریافت PDF" : "مشاهدهٔ فایل"}</button>
+              {downloading ? "در حال دریافت فایل…" : editing.mimeType === "application/pdf" ? "دریافت PDF" : "مشاهدهٔ فایل"}</button>
           </> : <>
             <input ref={fileInput} className="document-file-input" type="file" aria-label="فایل سند"
               accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp" disabled={busy}

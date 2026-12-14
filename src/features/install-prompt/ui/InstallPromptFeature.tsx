@@ -126,27 +126,7 @@ function stepsFor(platform: InstallPlatform): Step[] {
    صفحه‌ی اصلی می‌نشیند. رنگش ثابت است و از توکنِ تم نمی‌آید، چون آیکونِ
    نرم‌افزار در تم روشن و تیره یکی است. */
 function AppIconGlyph({ x, y, size }: { x: number; y: number; size: number }) {
-  const pad = size * 0.176;
-  /* مسیرهای نشان در جعبه‌ی ۹۶×۹۶ کشیده شده‌اند */
-  const k = (size - pad * 2) / 96;
-  return (
-    <g>
-      <rect
-        x={x}
-        y={y}
-        width={size}
-        height={size}
-        rx={size * 0.29}
-        fill="#0D1B2A"
-      />
-      <g transform={`translate(${x + pad} ${y + pad}) scale(${k})`}>
-        <path fill="#FFFFFF" d="M48 7 85 35H72L48 17 24 35H11L48 7Z" />
-        <path fill="#FFFFFF" d="M18 37h17v42H18zM61 37h17v42H61z" />
-        <path fill="#34D399" d="M39 79V57c0-5 4-9 9-9s9 4 9 9v22H39Z" />
-        <path fill="#FFFFFF" d="M31 79h34v6H31z" />
-      </g>
-    </g>
-  );
+  return <image href="/khaneyar-mark.svg" x={x} y={y} width={size} height={size} />;
 }
 
 /* ── شکل: صفحه‌ی اصلیِ گوشی، با خانه‌های خالی و آیکونی که دارد می‌آید ──

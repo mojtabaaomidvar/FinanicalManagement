@@ -22,7 +22,7 @@ class EntryBoundary extends Component<{ children: ReactNode }, { failed: boolean
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <EntryBoundary><Suspense fallback={<main dir="rtl" style={{ padding: 32 }} role="status"><CourtyardLoader loading startup />در حال بارگذاری برنامه…</main>}>
+    <EntryBoundary><Suspense fallback={<main dir="rtl" style={{ padding: 32 }} role="status"><CourtyardLoader loading />در حال بارگذاری برنامه…</main>}>
       {isSupport ? <SupportPanel /> : <Application />}
     </Suspense></EntryBoundary>
   </StrictMode>,

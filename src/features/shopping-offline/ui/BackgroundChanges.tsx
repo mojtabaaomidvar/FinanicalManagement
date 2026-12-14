@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
 import { Modal } from "@/shared/ui";
@@ -63,7 +62,6 @@ export function BackgroundChanges() {
           </div>
         </li>;
       })}</ul>
-      <CourtyardLoader loading={Boolean(waiting && shoppingSync.syncing)} failed={Boolean(shoppingSync.offline)} />
       {waiting ? <button type="button" className="btn-secondary" disabled={busy || shoppingSync.syncing} onClick={() => {
         setError(""); void retryShoppingSync().catch(cause => setError(cause instanceof Error ? cause.message : "ارسال تغییرها انجام نشد؛ دوباره تلاش کنید."));
       }}>{shoppingSync.syncing ? "در حال همگام‌سازی…" : "تلاش برای همگام‌سازی"}</button> : null}

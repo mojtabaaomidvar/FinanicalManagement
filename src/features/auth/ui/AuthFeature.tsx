@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { memberRelationLabel } from "@/shared/lib/uiLabels";
 /* UI احراز هویت — موبایل‌فرست
    سوییچر قرصی متحرک + اسلاید نرم فرم‌ها + OTP */
@@ -142,7 +141,7 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
               value={m.joinPassword}
               onChange={(e) => m.setJoinPassword(e.target.value)}
             />
-            <button className="auth-submit" type="submit" disabled={m.busy}><CourtyardLoader inline loading={m.busy} />
+            <button className="auth-submit" type="submit" disabled={m.busy}>
               {m.busy ? "…" : "ارسال درخواست عضویت"}
             </button>
           </form>
@@ -200,7 +199,7 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
               value={m.resetPhone}
               onChange={(e) => m.setResetPhone(e.target.value)}
             />
-            <button className="auth-submit" type="submit" disabled={m.busy}><CourtyardLoader inline loading={m.busy} />
+            <button className="auth-submit" type="submit" disabled={m.busy}>
               {m.busy ? "…" : "ارسال کد بازیابی"}
             </button>
           </form>
@@ -264,7 +263,7 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
               value={m.resetPassword}
               onChange={(e) => m.setResetPassword(e.target.value)}
             />
-            <button className="auth-submit" type="submit" disabled={m.busy}><CourtyardLoader inline loading={m.busy} />
+            <button className="auth-submit" type="submit" disabled={m.busy}>
               {m.busy ? "…" : "تغییر رمز"}
             </button>
           </form>
@@ -334,7 +333,7 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
               value={m.otpCode}
               onChange={(e) => m.setOtpCode(e.target.value)}
             />
-            <button className="auth-submit" type="submit" disabled={m.busy}><CourtyardLoader inline loading={m.busy} />
+            <button className="auth-submit" type="submit" disabled={m.busy}>
               {m.busy
                 ? "…"
                 : /* §۲.۶ — در مسیرِ «پیوستن با کد» این دکمه وارد نمی‌کند،
@@ -434,7 +433,7 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
               value={m.loginPassword}
               onChange={(e) => m.setLoginPassword(e.target.value)}
             />
-            <button className="auth-submit" type="submit" disabled={m.busy}><CourtyardLoader inline loading={m.busy} />
+            <button className="auth-submit" type="submit" disabled={m.busy}>
               {m.busy ? "…" : "ورود"}
             </button>
             {/* §۹.۵ — فقط وقتی سرور می‌تواند کد بفرستد. روی سرورِ بی‌درگاهِ
@@ -536,7 +535,7 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
               value={m.regPassword}
               onChange={(e) => m.setRegPassword(e.target.value)}
             />
-            <button className="auth-submit" type="submit" disabled={m.busy}><CourtyardLoader inline loading={m.busy} />
+            <button className="auth-submit" type="submit" disabled={m.busy}>
               {m.busy ? "…" : m.preReg ? "تکمیل ثبت‌نام" : "ساخت خانواده"}
             </button>
             <p className="auth-note">

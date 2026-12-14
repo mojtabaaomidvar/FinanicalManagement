@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { AppPage } from "@/shared/ui/AppPage";
 /* §۱.۱۰ — صفحهٔ تقویم و مناسبت‌ها.
 
@@ -259,7 +258,6 @@ export function CalendarPage({ onOpenItem, initialDate, onInitialDateConsumed, s
           <button type="button" className="btn-secondary" disabled={syncing || restricted}
             onClick={() => void refresh()}>{syncing ? "در حال بازخوانی…" : "بازخوانی تقویم"}</button>
         </div>
-        <CourtyardLoader loading={loading || syncing} failed={Boolean(incomplete)} />
         {loading ? <p className="calendar-status" role="status">در حال دریافت موعدهای خانه…</p> : null}
         {!loading && incomplete ? <p className="calendar-status" role="status">
           بخشی از اطلاعات دریافت نشد؛ برای دریافت دوباره «بازخوانی تقویم» را بزنید.

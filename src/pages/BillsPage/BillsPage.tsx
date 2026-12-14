@@ -1,5 +1,4 @@
 import { AppPage } from "@/shared/ui/AppPage";
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { addMoney } from "@/shared/lib/money";
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
 import { CurrencyUnit, InputCurrencyUnit } from "@/shared/ui";
@@ -674,13 +673,12 @@ function BillReadNotice({ status, busy, onReload }: {
   busy: boolean;
   onReload: () => void;
 }) {
-  const loader = <CourtyardLoader loading={status === "loading"} failed={status === "error"} />;
-  if (status === "loading") return <>{loader}<p className="modal-sub" role="status">در حال دریافت قبوض…</p></>;
+  if (status === "loading") return <p className="modal-sub" role="status">در حال دریافت قبوض…</p>;
   if (status === "error") return <div className="bill-read-error" role="status">
     <p>دریافت قبوض ممکن نشد؛ دوباره تلاش کنید.</p>
     <button type="button" className="btn-secondary" disabled={busy} onClick={onReload}>دریافت دوباره</button>
   </div>;
-  return <>{loader}</>;
+  return null;
 }
 
 function BillRow({

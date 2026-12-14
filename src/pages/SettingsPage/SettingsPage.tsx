@@ -1,4 +1,3 @@
-import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { AppPage } from "@/shared/ui/AppPage";
 import { PageActivityContext, usePageActivity } from "@/shared/lib/pageActivity";
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
@@ -770,7 +769,6 @@ export function SettingsPage({
             }
             onClick={() => void onUpdateRow()}
           />
-          <CourtyardLoader loading={checkingUpdate} />
           {hasAndroidUpdater() ? <SettingsRow icon="download" label="به‌روزرسانی اندروید"
             trailing={{ type: "chevron" }} onClick={() => setAndroidUpdateOpen(true)} /> : null}
           <SettingsRow
@@ -900,7 +898,6 @@ function VersionCard() {
 
   return (
     <Card title="نسخه و به‌روزرسانی">
-      <CourtyardLoader loading={checking} />
       <div className="version-status">
         <div className="version-info">
           <h4>نسخه {toFa(APP_VERSION)}</h4>

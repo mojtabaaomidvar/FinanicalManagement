@@ -173,7 +173,7 @@ export function OnboardingFeature({
           {m.step === "welcome" ? (
             <div className="onb-hero">
               <span className="onb-logo" aria-hidden="true">
-                <Icon name="i-home" size={40} />
+                <img src="/khaneyar-mark.svg" width="84" height="84" alt="" />
               </span>
               <h1 className="onb-title onb-title-hero">به خانه‌یار خوش آمدی</h1>
               <p className="onb-sub onb-sub-hero">
