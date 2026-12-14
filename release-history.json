@@ -2,6 +2,16 @@
   "schema_version": 1,
   "releases": [
     {
+      "id": "pwa-0.31.0", "component": "pwa", "version": "0.31.0", "released_on": "2026-12-14", "notes_status": "complete",
+      "user_notes": {
+        "summary": "در آشپزخانهٔ خانواده، قورمه‌سبزی را روی میز می‌بینید.",
+        "features": [{"id":"dish-photos","text":"برای ۱۰۰ عنوان غذا در کتابخانه، جزئیات و برنامهٔ هفتگی عکس اضافه شده است."}],
+        "improvements": [{"id":"ingredients","text":"فرم غذا نام مواد اولیه را نشان می‌دهد و مقدار خرید را جداگانه وارد می‌کنید."}],
+        "fixes": []
+      },
+      "technical_notes": [{"id":"ky005-kitchen","text":"۱۹ تصویر برای غذاهای مشابه با ذکر منبع و مجوز استفاده شده است."}]
+    },
+    {
       "id": "pwa-0.30.1", "component": "pwa", "version": "0.30.1", "released_on": "2026-12-14", "notes_status": "complete",
       "user_notes": {
         "summary": "نشان خانه‌یار هنگام بارگذاری کامل در مرکز صفحه نمایش داده می‌شود.",

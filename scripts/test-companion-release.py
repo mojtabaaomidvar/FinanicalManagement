@@ -1,4 +1,4 @@
-"""Exercise the PWA installer using an unmodified receipt from the 0.30.0 recovery."""
+"""Exercise the PWA installer using an unmodified receipt from the 0.30.1 recovery."""
 import contextlib
 import importlib.util
 import io
@@ -21,14 +21,14 @@ class CompanionReleaseTests(sms.SmsReleaseTests):
         return sms.load('companion', 'backend/deploy/upgrade-companion.py')
 
     def make_receipt(self, runtime):
-        # Produce the exact canonical shape by activating a disposable 0.30.0 PWA.
+        # Produce the exact canonical shape by activating a disposable 0.30.1 PWA.
         producer = sms.SmsReleaseTests('test_complete_repeat_and_private_backup_without_restarts_or_migrations')
         prior_release = sms.load('prior_companion', 'backend/deploy/upgrade-companion.py')
         producer.lifecycle = lambda: prior_release
-        prior_release.VERSION = prior_release.compact.VERSION = prior_release.compact.history.PWA_VERSION = '0.30.0'
-        prior_release.compact.BASELINE_VERSION = '0.29.0'
-        prior_release.compact.BASELINE_COMMIT = '33f44eaa43810a644e8b8a7e6b82cb4719b60cd5'
-        prior_release.web.BASELINE_MANIFEST = '4e993b7ee9695c5b688967a046ea79b73c5060fe8715e9e5db33466df8ed1af1'
+        prior_release.VERSION = prior_release.compact.VERSION = prior_release.compact.history.PWA_VERSION = '0.30.1'
+        prior_release.compact.BASELINE_VERSION = '0.30.0'
+        prior_release.compact.BASELINE_COMMIT = '76195a22994cfbb6cd90b0c6c3cc9a11a6b3db47'
+        prior_release.web.BASELINE_MANIFEST = '9456b4142e6459f5b8a55bc0eddcd5e514beb0875151a1da59720835764aa050'
         producer.setUp()
         try:
             prior = json.loads(producer.receipt.read_bytes())
@@ -76,14 +76,14 @@ class CompanionReleaseTests(sms.SmsReleaseTests):
     def test_pinned_bootstrap_rejects_traversal_and_preserves_changed_retained_files(self):
         pack = sms.load('companion_package', 'scripts/package-companion-release.py')
         script = pack.bootstrap('a' * 64).decode()
-        self.assertIn('/v0.30.1/orbit-0.30.1.tgz', script)
+        self.assertIn('/v0.31.0/kitchen-0.31.0.tgz', script)
         self.assertIn('"$release/upgrade-companion.py"', script)
         self.assertIn('a' * 64, script)
         subprocess.run(['bash', '-n'], input=script.encode(), check=True)
         extract = script.split("<<'EXTRACT'\n", 1)[1].split('\nEXTRACT\n', 1)[0]
         target = self.root / 'retained'
-        self.assertIn('/opt/khaneyar-management/releases/orbit-0.30.1', extract)
-        extract = extract.replace('/opt/khaneyar-management/releases/orbit-0.30.1', str(target))
+        self.assertIn('/opt/khaneyar-management/releases/kitchen-0.31.0', extract)
+        extract = extract.replace('/opt/khaneyar-management/releases/kitchen-0.31.0', str(target))
         archive = self.root / 'check.tgz'
         def run(name):
             with tarfile.open(archive, 'w:gz') as tar:

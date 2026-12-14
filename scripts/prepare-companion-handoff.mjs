@@ -16,12 +16,12 @@ assert.equal(preview.productionInstallation, false);
 assert.ok(!html.includes('api.khaanehyar.ir') && !html.includes('localhost:5700'));
 const base = 'https://mojtabaaomidvar.github.io/FinanicalManagement/';
 const sharedAssetsUrl = base + 'companion/v1.0-rc1/';
-const slug = 'orbit-0.30.1-' + sourceCommit.slice(0,12);
+const slug = 'kitchen-0.31.0-' + sourceCommit.slice(0,12);
 const marker = "window.__COMPANION_PREVIEW_ASSET_BASE__='/companion/v1.0-rc1/'";
 assert.equal(html.split(marker).length, 2);
 const hosted = html.replace(marker, `window.__COMPANION_PREVIEW_ASSET_BASE__='${sharedAssetsUrl}'`).replaceAll('\r\n','\n');
-const metadata = {feature:'KY-018', version:'0.30.1', sourceCommit, buildId:preview.buildId, sourceHash:preview.sourceHash,
-  htmlBytes:Buffer.byteLength(hosted), htmlSha256:hash(hosted),  sharedAssetsUrl,
+const metadata = {feature:'KY-005', version:'0.31.0', sourceCommit, buildId:preview.buildId, sourceHash:preview.sourceHash,
+  htmlBytes:Buffer.byteLength(hosted), htmlSha256:hash(hosted), webPreviewUrl:base + slug + '/', sharedAssetsUrl,
   data:'Disposable in-memory fixtures', network:'Same-origin companion and meal library files only', productionInstallation:false};
 await writeFile(resolve(root,'hosted.html'), hosted);
 await writeFile(resolve(root,'test-build.json'), JSON.stringify(metadata,null,2)+'\n');

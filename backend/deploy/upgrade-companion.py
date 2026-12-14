@@ -1,4 +1,4 @@
-"""PWA 0.30.1, using the receipt and backup rules of the installed 0.30.0 recovery."""
+"""PWA 0.31.0, using the receipt and backup rules of the installed 0.30.1 recovery."""
 import hashlib
 import importlib.util
 import json
@@ -15,19 +15,19 @@ recovery = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(recovery)
 web = recovery.load('companion_web', HERE, 'upgrade-sms-auto.py')
 compact, common, locks = web.compact, web.common, web.locks
-VERSION = compact.VERSION = compact.history.PWA_VERSION = '0.30.1'
-compact.BASELINE_VERSION = '0.30.0'
-compact.BASELINE_COMMIT = '76195a22994cfbb6cd90b0c6c3cc9a11a6b3db47'
-web.BASELINE_MANIFEST = '9456b4142e6459f5b8a55bc0eddcd5e514beb0875151a1da59720835764aa050'
-compact.PREVIOUS_STATE = Path('/var/lib/khaneyar/releases/orbit-0.30.0')
-compact.STAGE_SUFFIX = 'orbit0301'
-common.STATE = Path('/var/lib/khaneyar/releases/orbit-0.30.1')
-common.BACKUPS = Path('/var/backups/khaneyar/orbit-0.30.1')
+VERSION = compact.VERSION = compact.history.PWA_VERSION = '0.31.0'
+compact.BASELINE_VERSION = '0.30.1'
+compact.BASELINE_COMMIT = '389eefd33240324c6f32af565e47d7d7eeff727d'
+web.BASELINE_MANIFEST = '3245ed0a9d54b23813f5e0a139051a40b2aa6c7320edd921613dd12b6b5563f0'
+compact.PREVIOUS_STATE = Path('/var/lib/khaneyar/releases/orbit-0.30.1')
+compact.STAGE_SUFFIX = 'kitchen0310'
+common.STATE = Path('/var/lib/khaneyar/releases/kitchen-0.31.0')
+common.BACKUPS = Path('/var/backups/khaneyar/kitchen-0.31.0')
 
 
 class Installer(recovery.corrected_installer(web)):
     def preflight(self):
-        self.check = 'completed 0.30.0 receipt and verified backup'
+        self.check = 'completed 0.30.1 receipt and verified backup'
         path = compact.PREVIOUS_STATE / 'journal.json'
         locks.no_links(path)
         prior = json.loads(path.read_bytes())
@@ -55,7 +55,7 @@ class Installer(recovery.corrected_installer(web)):
     def apply(self):
         # Enter the shared lifecycle directly so only this release reports completion.
         compact.Installer.apply(self)
-        print('ORBIT UPGRADE COMPLETE: KhanehYar PWA 0.30.1 / API 0.18.0 / schema 0045 / management 0.4.4', flush=True)
+        print('KITCHEN UPGRADE COMPLETE: KhanehYar PWA 0.31.0 / API 0.18.0 / schema 0045 / management 0.4.4', flush=True)
         print('Protected backup/log: ' + str(self.backup), flush=True)
 
 
