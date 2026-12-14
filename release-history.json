@@ -2,6 +2,16 @@
   "schema_version": 1,
   "releases": [
     {
+      "id": "pwa-0.30.0", "component": "pwa", "version": "0.30.0", "released_on": "2026-12-14", "notes_status": "complete",
+      "user_notes": {
+        "summary": "هنگام بارگذاری و تازه‌سازی، نشان خندان خانه‌یار را می‌بینید.",
+        "features": [],
+        "improvements": [{"id":"courtyard","text":"قطعه‌های نشان یک دور می‌چرخند و کنار هم می‌نشینند. با فعال بودن کاهش حرکت، نشان ثابت می‌ماند."}],
+        "fixes": []
+      },
+      "technical_notes": [{"id":"ky018-orbit","text":"KY-018 نشان مشترک بارگذاری وب را به وضعیت درخواست‌ها پیوند می‌دهد."}]
+    },
+    {
       "id": "pwa-0.29.0", "component": "pwa", "version": "0.29.0", "released_on": "2026-12-13", "notes_status": "complete",
       "user_notes": {
         "summary": "همراه سه‌بعدی خانه‌یار رو به شماست و با تغییر بخش، لباس و حرکتش عوض می‌شود.",

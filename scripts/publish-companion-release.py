@@ -1,4 +1,4 @@
-"""Publish only the verified 0.29.0 PWA package. Installation runs in the owner's VNC console."""
+"""Publish only the verified 0.30.0 PWA package. Installation runs in the owner's VNC console."""
 import importlib.util
 from pathlib import Path
 
@@ -10,7 +10,7 @@ publisher = package.web.module('companion_publish', 'scripts/publish-wallet-comp
 publisher.common.DIRECTORY = package.OUT
 publisher.common.TAG, publisher.common.ASSETS = package.TAG, package.ASSETS
 publisher.NOTES = package.NOTES
-publisher.TITLE = 'خانه‌یار ۰٫۲۹٫۰ | همراه سه‌بعدی در وب'
+publisher.TITLE = 'KhanehYar 0.30.0 | Courtyard loading and refresh'
 
 if __name__ == '__main__':
     publisher.main()

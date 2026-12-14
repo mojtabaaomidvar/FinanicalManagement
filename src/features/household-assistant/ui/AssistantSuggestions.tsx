@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { AssistantSuggestion } from "@/domain/assistant/contextual.types";
 import type { useAssistantSuggestions } from "../model/useAssistantSuggestions";
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { toFa } from "@/shared/lib/digits";
 import "./AssistantSuggestions.css";
 
@@ -17,6 +18,7 @@ export function AssistantSuggestions({ model, onChoose, disabled, offline }: {
       <h2 id={titleId}>{feed?.mode === "grounded" ? "این‌ها رو با هم بررسی کنیم؟" : "مثلاً می‌تونی ازم بخوای…"}</h2>
       <p id={hintId}>با انتخاب پیشنهاد، فقط متن آماده می‌شه؛ ارسال با خودته.</p>
     </div>
+    <CourtyardLoader loading={loading} failed={Boolean(error)} />
     {loading ? <p role="status">دارم اطلاعات مجاز خونه رو برای پیشنهادها بررسی می‌کنم…</p> : null}
     {offline ? <p role="status">برای گرفتن پیشنهاد تازه به اینترنت نیاز داریم؛ چیزی خودکار ارسال نمی‌شه.</p> : null}
     {error !== null ? <p role="alert" className="field-error">{error}</p> : null}

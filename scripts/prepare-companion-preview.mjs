@@ -14,6 +14,7 @@ const adaptation = `<script>(()=>{
     const assets=new URL(window.__COMPANION_PREVIEW_ASSET_BASE__,location.href);
     window.fetch=(input,init)=>{
       const url=new URL(input instanceof Request?input.url:String(input),location.href);
+      if(url.origin===location.origin && /^\\/meal-library\\/(index|details-[a-f0-9]+)\\.json$/.test(url.pathname))return assetFetch(new URL('.'+url.pathname,location.href),init);
       if(assets.origin===location.origin&&url.href.startsWith(assets.href))return assetFetch(input,init);
       return fixtures(input,init);
     };
@@ -29,7 +30,7 @@ await mkdir(resolve('.local-test/companion'), { recursive: true });
 await writeFile(resolve('.local-test/companion/index.html'), html);
 await writeFile(resolve('.local-test/companion/preview.json'), JSON.stringify({
   ...(JSON.parse(await readFile(resolve(directory, 'build.json')))),
-  fixture: 'disposable in-memory API; only local companion public assets enabled',
+  fixture: 'disposable in-memory API; same-origin companion and meal library files',
   localPreviewSha256: createHash('sha256').update(html).digest('hex'), published: false, productionWrites: 0,
 }, null, 2));
 console.log('Prepared isolated companion preview');

@@ -18,6 +18,7 @@ import { AppPage } from "@/shared/ui/AppPage";
 import type { CSSProperties } from "react";
 import { useState } from "react";
 import { BrandMark, Icon } from "@/shared/ui";
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { toFa } from "@/shared/lib/digits";
 import { formatAmount } from "@/shared/lib/format";
 import { useBackGuard } from "@/shared/lib/useBackGuard";
@@ -717,9 +718,10 @@ function StockSearchCard({
         </p>
       ) : null}
 
+      <CourtyardLoader loading={loading} failed={Boolean(error)} />
       {loading ? (
         <p className="market-search-hint" role="status">
-          <span className="spinner" /> در حال جست‌وجو…
+           در حال جست‌وجو…
         </p>
       ) : null}
 

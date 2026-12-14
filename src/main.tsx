@@ -1,3 +1,4 @@
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { Component, lazy, StrictMode, Suspense, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "@/global.css";
@@ -21,7 +22,7 @@ class EntryBoundary extends Component<{ children: ReactNode }, { failed: boolean
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <EntryBoundary><Suspense fallback={<main dir="rtl" style={{ padding: 32 }} role="status">در حال بارگذاری برنامه…</main>}>
+    <EntryBoundary><Suspense fallback={<main dir="rtl" style={{ padding: 32 }} role="status"><CourtyardLoader loading startup />در حال بارگذاری برنامه…</main>}>
       {isSupport ? <SupportPanel /> : <Application />}
     </Suspense></EntryBoundary>
   </StrictMode>,

@@ -1,4 +1,4 @@
-"""Exercise the PWA installer using an unmodified receipt from the 0.28.0 recovery."""
+"""Exercise the PWA installer using an unmodified receipt from the 0.29.0 recovery."""
 import contextlib
 import importlib.util
 import io
@@ -21,19 +21,19 @@ class CompanionReleaseTests(sms.SmsReleaseTests):
         return sms.load('companion', 'backend/deploy/upgrade-companion.py')
 
     def make_receipt(self, runtime):
-        # Produce the exact canonical shape by activating a disposable 0.28.0 PWA.
+        # Produce the exact canonical shape by activating a disposable 0.29.0 PWA.
         producer = sms.SmsReleaseTests('test_complete_repeat_and_private_backup_without_restarts_or_migrations')
+        prior_release = sms.load('prior_companion', 'backend/deploy/upgrade-companion.py')
+        producer.lifecycle = lambda: prior_release
+        prior_release.VERSION = prior_release.compact.VERSION = prior_release.compact.history.PWA_VERSION = '0.29.0'
+        prior_release.compact.BASELINE_VERSION = '0.28.0'
+        prior_release.compact.BASELINE_COMMIT = '1aa1d6b3eaaabdeb3447f49073039e3eeb56bb7a'
+        prior_release.web.BASELINE_MANIFEST = prior_release.recovery.MANIFESTS['sms-0.28.0.tgz']
         producer.setUp()
         try:
             prior = json.loads(producer.receipt.read_bytes())
             producer.receipt.write_text(json.dumps({'phase': 'completed', 'manifest_sha256': prior['manifest_sha256'],
-                'new_pwa': prior['pwa_sha256'], 'protected': {'management_web': prior['management_web_sha256']}}))
-            recovered = self.r.recovery.corrected_installer(producer.r)
-
-            class Producer(recovered, producer.Double):
-                pass
-
-            producer.Double = Producer
+                'private_backup_verified': True, 'database_migration_executed': False, 'new_pwa': prior['pwa_sha256'], 'protected': {'management_web': prior['management_web_sha256']}}))
             producer.run_install()
             data = (producer.r.common.STATE / 'journal.json').read_bytes()
             manifest_sha = producer.r.common.digest(producer.bundle / 'validation.json')
@@ -76,14 +76,14 @@ class CompanionReleaseTests(sms.SmsReleaseTests):
     def test_pinned_bootstrap_rejects_traversal_and_preserves_changed_retained_files(self):
         pack = sms.load('companion_package', 'scripts/package-companion-release.py')
         script = pack.bootstrap('a' * 64).decode()
-        self.assertIn('/v0.29.0/companion-0.29.0.tgz', script)
+        self.assertIn('/v0.30.0/orbit-0.30.0.tgz', script)
         self.assertIn('"$release/upgrade-companion.py"', script)
         self.assertIn('a' * 64, script)
         subprocess.run(['bash', '-n'], input=script.encode(), check=True)
         extract = script.split("<<'EXTRACT'\n", 1)[1].split('\nEXTRACT\n', 1)[0]
         target = self.root / 'retained'
-        self.assertIn('/opt/khaneyar-management/releases/companion-0.29.0', extract)
-        extract = extract.replace('/opt/khaneyar-management/releases/companion-0.29.0', str(target))
+        self.assertIn('/opt/khaneyar-management/releases/orbit-0.30.0', extract)
+        extract = extract.replace('/opt/khaneyar-management/releases/orbit-0.30.0', str(target))
         archive = self.root / 'check.tgz'
         def run(name):
             with tarfile.open(archive, 'w:gz') as tar:

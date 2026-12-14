@@ -1,3 +1,4 @@
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { AppPage } from "@/shared/ui/AppPage";
 import { CurrencyUnit } from "@/shared/ui/CurrencyUnit";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -322,6 +323,7 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
         <input type="search" className="text-input" aria-label="جست‌وجوی خودروها" placeholder="نام خودرو، برند، مدل یا پلاک" value={query} onChange={(event) => setQuery(event.target.value)} />
         <div className="vehicle-tabs" role="group" aria-label="فیلتر خودروها">{FILTERS.map((option) => <button type="button" key={option.value}
           className={`vehicle-tab${filter === option.value ? " active" : ""}`} aria-pressed={filter === option.value} onClick={() => setFilter(option.value)}>{option.label}</button>)}</div>
+        <CourtyardLoader loading={loading} failed={Boolean(loadError)} />
         {loading ? <p className="form-note" role="status">در حال دریافت خودرو و نگهداری…</p> : null}
         {loadError ? <Card><p className="modal-sub" role="alert">{loadError}</p><button type="button" className="btn-secondary" disabled={loading || busy} onClick={() => void reload()}>تلاش دوباره</button></Card> : null}
         {visible.length ? <div className="vehicle-list">{visible.map((item) => <Card key={item.id}><div className="vehicle-row" id={`vehicle-${item.id}`}>
@@ -345,12 +347,13 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
           <div><dt>یادآور سرویس</dt><dd>{detailItem.serviceReminderEnabled ? "روشن" : "خاموش"}</dd></div></dl>
         {detailItem.canEdit ? <div className="vehicle-actions"><button type="button" className="btn-primary" disabled={busy} onClick={() => openService(detailItem)}>ثبت سرویس انجام‌شده</button>
           <button type="button" className="btn-secondary" disabled={busy} onClick={() => openItem(detailItem)}>ویرایش خودرو</button></div> : <p className="form-note">ویرایش و ثبت سرویس در اختیار سازندهٔ خودرو و مدیر خانواده است.</p>}
-        {detailItem.canViewHistory && linkedDocument ? <div className="vehicle-link"><span>سند خودرو: {linkedDocument.title}</span><button type="button" className="btn-secondary" disabled={downloading} onClick={() => void downloadDocument(linkedDocument)}>{downloading ? "در حال دریافت سند…" : "مشاهدهٔ سند خودرو"}</button></div> : null}
+        {detailItem.canViewHistory && linkedDocument ? <div className="vehicle-link"><span>سند خودرو: {linkedDocument.title}</span><button type="button" className="btn-secondary" disabled={downloading} onClick={() => void downloadDocument(linkedDocument)}><CourtyardLoader inline loading={downloading} failed={Boolean(fileError)} />{downloading ? "در حال دریافت سند…" : "مشاهدهٔ سند خودرو"}</button></div> : null}
         {detailItem.canViewHistory && !linkedDocument && onOpenDocuments ? <button type="button" className="vehicle-text-action" onClick={onOpenDocuments}>اسناد خانه</button> : null}
         {linkedTask ? <div className="vehicle-link"><span>کار مرتبط: {linkedTask.title} · {linkedTask.completed ? "انجام‌شده" : "در انتظار انجام"}</span>
           {onOpenTasks ? <button type="button" className="btn-secondary" onClick={onOpenTasks}>بازکردن کارهای خانه</button> : null}</div> : null}
         {fileError ? <p className="form-error" role="alert">{fileError}</p> : null}
         {detailItem.canViewHistory ? <><h2 className="vehicle-section-title">سابقهٔ سرویس</h2>
+        <CourtyardLoader loading={historyLoading} failed={Boolean(historyError)} />
         {historyLoading ? <p className="form-note" role="status">در حال دریافت سابقه…</p> : null}
         {historyError ? <><p className="form-error" role="alert">{historyError}</p><button type="button" className="btn-secondary" onClick={() => void loadHistory(detailItem)}>دریافت دوبارهٔ سابقه</button></> : null}
         {!historyLoading && !historyError && !records.length ? <p className="form-note">هنوز سرویس انجام‌شده‌ای ثبت نشده است.</p> : null}

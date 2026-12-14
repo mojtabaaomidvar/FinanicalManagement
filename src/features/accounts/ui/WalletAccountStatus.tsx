@@ -1,6 +1,7 @@
 import type { Account } from "@/domain/account/account.types";
 import type { WalletBalanceState } from "../model/useWalletBalances";
 import type { WalletBalanceSummary } from "../model/walletBalanceSummary";
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 
 /** Retain selected identity and title while unavailable money is never selectable. */
 export function pendingWalletOptions(accounts: Account[], rows: ReadonlyMap<string, WalletBalanceState>, ownerId: string | null) {
@@ -13,8 +14,8 @@ export function pendingWalletOptions(accounts: Account[], rows: ReadonlyMap<stri
 }
 
 export function WalletAccountStatus({ summary, onRetry }: { summary: WalletBalanceSummary; onRetry: () => void }) {
-  if (summary.status === "ready") return null;
-  return summary.status === "loading" ? <p className="tx-simple-hint" role="status">در حال دریافت موجودی حساب‌ها…</p>
+  return <><CourtyardLoader loading={summary.status === "loading"} failed={summary.status === "error"} />
+    {summary.status === "ready" ? null : summary.status === "loading" ? <p className="tx-simple-hint" role="status">در حال دریافت موجودی حساب‌ها…</p>
     : <div className="tx-simple-hint" role="status"><p>موجودی بعضی حساب‌ها دریافت نشد؛ انتخاب قبلی حفظ شده است.</p>
-      <button type="button" className="btn-secondary" onClick={onRetry}>دریافت دوبارهٔ موجودی</button></div>;
+      <button type="button" className="btn-secondary" onClick={onRetry}>دریافت دوبارهٔ موجودی</button></div>}</>;
 }

@@ -1,3 +1,4 @@
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { useEffect, useId, useRef, useState } from "react";
 import type { UnsupportedReason } from "@/domain/assistant/assistant.types";
 import type { Member } from "@/domain/family/family.types";
@@ -71,6 +72,7 @@ export function HouseholdAssistant({ model, offline, lists, members, onShopping,
         offline={offline} onChoose={suggestion => {
           if (model.chooseSuggestion(suggestion.prompt)) document.getElementById(inputId)?.focus({ preventScroll: true });
         }} /> : null}
+      <CourtyardLoader loading={model.busy || model.actionBusy || model.checking || model.restoring} failed={Boolean(model.error || model.storageError || offline)} />
       {model.busy ? <p role="status">شناخت درخواست، بررسی بخش‌های مرتبط و آماده‌سازی گزارش؛ هنوز هیچ تغییری ثبت نشده است.</p> : null}
       {model.actionBusy ? <p role="status">در حال بررسی تغییر یا دریافت نتیجهٔ ثبت…</p> : null}
       {model.checking ? <p role="status">در حال بررسی اتصال دستیار…</p> : null}

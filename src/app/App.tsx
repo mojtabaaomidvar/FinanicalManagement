@@ -63,6 +63,7 @@ import { PetsPage } from "@/pages/PetsPage";
 import { MarketPage } from "@/pages/MarketPage";
 import { SettingsPage, type SettingsSection } from "@/pages/SettingsPage";
 import { OfflineBar } from "@/shared/ui";
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { useToast } from "./providers/ToastProvider";
 import { DevPanel, type DevOverride } from "./dev/DevPanel";
 import { useOnline } from "@/shared/lib/useOnline";
@@ -293,6 +294,7 @@ function AppBody() {
   return (
     <>
       <div className={showPageBack ? "app-with-mobile-back" : undefined}>{content()}</div>
+      <CourtyardLoader loading={phase === "boot" && !devOverride && (!install.visible || Boolean(inviteToken))} startup />
       {showPageBack ? <button type="button" className="mobile-page-back" aria-label="بازگشت به صفحهٔ قبل"
         onClick={() => { if (!requestBack()) { if (phase === "ready" && route !== "hub") setRoute("hub"); else if (history.length > 1) history.back(); } }}>
         <svg><use href="#i-arrow-r" /></svg>
@@ -355,7 +357,7 @@ function MainShell({
   bumpFilterSignal: () => void;
 }) {
   const { useCases, members, family, shoppingLists,
-    cur, subcategories, shoppingSync, offlineSession, refreshTasks } = useApp();
+    cur, subcategories, shoppingSync, offlineSession, refreshTasks, homeDataStatus } = useApp();
   const online = useOnline();
   const restricted = !online || shoppingSync.offline || offlineSession;
   const [visited, setVisited] = useState<Route[]>([route]);
@@ -518,6 +520,7 @@ function MainShell({
   return (
     <PageNavigationContext.Provider value={{ back: onBack, canBack }}>
     <div className={`application-shell${keyboard ? " keyboard-open" : ""}`} data-navigation-hidden={route === "settings" || undefined}>
+      <CourtyardLoader startup loading={homeDataStatus.loading && !["hub", "notifications", "bills", "budgets"].includes(route)} failed={homeDataStatus.incomplete} />
       {accessibleVisits.map(pageRoute => <PageActivityContext.Provider key={pageRoute} value={pageRoute === route}>
       <ModuleTheme tone={moduleToneForRoute(pageRoute)} className="page-visit" data-route={pageRoute} hidden={pageRoute !== route} {...(pageRoute !== route ? { inert: "" } : {})}>
       {(() => { const route = pageRoute; return <>

@@ -1,3 +1,4 @@
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { AppPage } from "@/shared/ui/AppPage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
@@ -258,6 +259,7 @@ export function TasksPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
             </button>
           ))}
         </div>
+        <CourtyardLoader loading={loading} failed={Boolean(loadError)} />
         {loading ? <p className="form-note" role="status">در حال دریافت کارها…</p> : null}
         {loadError ? (
           <Card>

@@ -86,6 +86,7 @@ export function HomeSummaryWidget({
     <section className="home-panel">
       {/* ── موجودی کل ── */}
       <div className="hp-top">
+        <CourtyardLoader loading={walletBalances.summary.status === "loading"} failed={walletBalances.summary.status === "error"} />
         <p className="hp-label">موجودی نقد حساب‌ها</p>
         <h2
           className="hp-balance"
@@ -193,3 +194,4 @@ export function HomeSummaryWidget({
     </section>
   );
 }
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";

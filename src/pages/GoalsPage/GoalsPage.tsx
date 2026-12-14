@@ -1,3 +1,4 @@
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { AppPage } from "@/shared/ui/AppPage";
 import { useGoalsModel } from "@/features/goals/model/useGoalsModel";
 import { goalKindLabel, goalStatusLabel, type GoalKindFilter, type GoalStatusFilter } from "@/features/goals/model/goalPresentation";
@@ -34,6 +35,7 @@ export function GoalsPage({ initialGoalId, onChanged, onInitialGoalConsumed }: {
           className={`goals-tab${model.kindFilter === option.value ? " active" : ""}`} aria-pressed={model.kindFilter === option.value} onClick={() => model.setKindFilter(option.value)}>{option.label}</button>)}</div>
           <div className="goals-tabs" role="group" aria-label="فیلتر وضعیت">{STATUSES.map((option) => <button type="button" key={option.value}
             className={`goals-tab${model.statusFilter === option.value ? " active" : ""}`} aria-pressed={model.statusFilter === option.value} onClick={() => model.setStatusFilter(option.value)}>{option.label}</button>)}</div></div>
+        <CourtyardLoader loading={model.loading || model.detailLoading} failed={Boolean(model.loadError || model.accessDenied)} />
         {model.loading || model.detailLoading ? <p className="form-note" role="status">در حال دریافت اهداف و آرزوها…</p> : null}
         {model.loadError ? <Card><p className="modal-sub" role="alert">{model.loadError}</p><button type="button" className="btn-secondary" disabled={model.loading || busy} onClick={() => void model.reload()}>تلاش دوباره</button></Card> : null}
         {model.visible.length ? <div className="goals-list">{model.visible.map((item) => <Card key={item.id}><div className="goals-row" id={`goal-${item.id}`}>

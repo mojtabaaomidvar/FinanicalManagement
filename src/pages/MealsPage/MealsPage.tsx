@@ -1,3 +1,4 @@
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { AppPage } from "@/shared/ui/AppPage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
@@ -424,6 +425,7 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
           <button type="button" className={`meals-tab${tab === "library" ? " active" : ""}`} aria-pressed={tab === "library"} onClick={() => setTab("library")}>کتابخانهٔ غذاها</button>
           <button type="button" className={`meals-tab${tab === "dishes" ? " active" : ""}`} aria-pressed={tab === "dishes"} onClick={() => setTab("dishes")}>غذاهای خانواده</button>
         </nav>
+        <CourtyardLoader loading={loading} failed={Boolean(loadError)} />
         {loading ? <p className="form-note" role="status">در حال دریافت برنامهٔ غذایی…</p> : null}
         {loadError ? <Card><p className="modal-sub" role="alert">{loadError}</p><button type="button" className="btn-secondary" disabled={loading || busy} onClick={() => void reload()}>تلاش دوباره</button></Card> : null}
         {tab === "week" && !accessDenied ? <>

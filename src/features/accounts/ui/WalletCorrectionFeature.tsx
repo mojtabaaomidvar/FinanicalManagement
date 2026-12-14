@@ -8,6 +8,7 @@ import { convertMoneyDraft } from "@/shared/lib/moneyDraft";
 import { formatMoney, formatMoneyInput, moneyFits, negateMoney, parseMoneyInput, subtractMoney } from "@/shared/lib/money";
 import { formatISO, isoToJalali } from "@/shared/lib/jalali";
 import { usePageActivity } from "@/shared/lib/pageActivity";
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 
 /** A target alone never writes. Pending operations require explicit recovery. */
 export function WalletCorrectionFeature({ account, onClose, onSaved, historyOnly = false }: {
@@ -124,6 +125,7 @@ export function WalletCorrectionFeature({ account, onClose, onSaved, historyOnly
 
   return <Modal open={active && owner} onClose={close} title={historyOnly ? "سابقهٔ اصلاح موجودی" : "اصلاح موجودی"} sheetClassName="account-form-sheet wallet-correction-sheet">
     <p>{account.title}</p>
+    <CourtyardLoader loading={loading} failed={Boolean(error || historyError)} />
     {loading ? <p role="status">در حال دریافت موجودی و سابقه…</p> : null}
     {error !== null ? <p className="field-error" role="alert">{error}</p> : null}
     {recoveryBlocked ? <p className="field-error" role="alert">درخواست قبلی قابل بررسی نیست؛ برای جلوگیری از ثبت تکراری، درخواست تازه ارسال نمی‌شود.</p> : null}

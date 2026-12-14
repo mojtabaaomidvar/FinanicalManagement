@@ -1,3 +1,4 @@
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import type { PaymentMethod, TransferFeeMethod } from "@/domain/transaction/transaction.types";
 import { Select } from "@/shared/ui";
 
@@ -37,6 +38,7 @@ export function BankPaymentFields({ mode, choice, paymentMethod = "", method, on
           { value: "internal", label: "داخلی (حساب به حساب)" }, { value: "card_to_card", label: "کارت‌به‌کارت" },
           { value: "paya", label: "پایا" }, { value: "satna", label: "ساتنا" }, { value: "pol", label: "پل" }]} />
     </label> : null}
+    <CourtyardLoader loading={loading} failed={Boolean(error)} />
     {loading ? <p className="tx-simple-hint" role="status">در حال بررسی حساب…</p> : null}
     {error ? <p className="field-error" role="alert">{error}</p> : null}
   </div>;

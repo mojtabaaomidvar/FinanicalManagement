@@ -1,0 +1,34 @@
+.courtyard-loader {
+  display: block;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  margin-inline: auto;
+  flex: none;
+  pointer-events: none;
+  z-index: 1;
+}
+.courtyard-loader-inline { display: inline-block; width: 24px; height: 24px; vertical-align: middle; margin-inline: 4px; }
+.courtyard-startup { position: fixed; inset: 0; margin: auto; width: 80px; height: 80px; transform: translateY(-68px); }
+.courtyard-badge, svg.courtyard-mark { display: block; width: 100%; height: 100%; direction: ltr; overflow: visible; }
+.courtyard-loader[data-state="done"] .courtyard-badge { animation: courtyard-exit 120ms var(--ease-out, ease-out) both; }
+.courtyard-frame { transform-box: view-box; transform-origin: 50px 50px; }
+.courtyard-eye { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .courtyard-loader .courtyard-frame { animation: courtyard-turn 2700ms ease-in-out infinite; }
+  .courtyard-loader .courtyard-fold { animation: courtyard-close 2700ms ease-in-out infinite; }
+  .courtyard-loader .courtyard-eye { animation: courtyard-wink 2700ms ease-in-out infinite; }
+}
+@keyframes courtyard-turn {
+  0%, 7.407% { transform: rotate(0deg); }
+  44.444%, 100% { transform: rotate(360deg); }
+}
+@keyframes courtyard-close {
+  0%, 7.407%, 100% { transform: translateY(-10px); }
+  51.852%, 92.593% { transform: translateY(0); }
+}
+@keyframes courtyard-wink {
+  0%, 51.852%, 59.259%, 100% { transform: none; }
+  55%, 56% { transform: scale(1.15, .18); }
+}
+@keyframes courtyard-exit { to { opacity: 0; transform: scale(.9); } }

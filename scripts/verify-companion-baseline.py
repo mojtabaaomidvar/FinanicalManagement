@@ -1,4 +1,4 @@
-"""Use the existing read-only inventory verifier for the installed 0.28.0 package."""
+"""Use the existing read-only inventory verifier for the installed 0.29.0 package."""
 import importlib.util
 from pathlib import Path
 
@@ -7,9 +7,9 @@ spec = importlib.util.spec_from_file_location('pwa_inventory', ROOT / 'scripts/v
 inventory = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(inventory)
 inventory.OUT = ROOT / '.local-test/companion-release'
-inventory.BASE_COMMIT = '1aa1d6b3eaaabdeb3447f49073039e3eeb56bb7a'
-inventory.MANIFEST_SHA = '3729d0dc5b2701b4183f25a29cbfff9be59943756a01ccd500607a9de5c60ffb'
-inventory.RELEASE = 'https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/v0.28.0/'
+inventory.BASE_COMMIT = '33f44eaa43810a644e8b8a7e6b82cb4719b60cd5'
+inventory.MANIFEST_SHA = '4e993b7ee9695c5b688967a046ea79b73c5060fe8715e9e5db33466df8ed1af1'
+inventory.RELEASE = 'https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/v0.29.0/'
 
 if __name__ == '__main__':
-    inventory.main('0.28.0')
+    inventory.main('0.29.0')

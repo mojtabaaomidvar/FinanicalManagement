@@ -1,3 +1,4 @@
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { useEffect, useState } from "react";
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import { Modal } from "@/shared/ui/Modal";
@@ -46,6 +47,7 @@ export function AndroidUpdate({ open, close }: { open: boolean; close: () => voi
       {info ? <p>نسخهٔ اندروید {toFa(info.versionName)}</p> : null}
       <p>به‌روزرسانی برنامه با تأیید نصب در اندروید انجام می‌شود.</p>
       {info?.nextVersion ? <p>نسخهٔ تازه: {toFa(info.nextVersion)}</p> : null}
+      <CourtyardLoader loading={status === "checking" || status === "downloading"} failed={Boolean(error)} />
       {status === "checking" ? <p role="status">در حال بررسی به‌روزرسانی…</p> : null}
       {status === "current" ? <p role="status">آخرین نسخهٔ اندروید نصب است.</p> : null}
       {status === "unpublished" ? <p role="status">بستهٔ تازه‌ای برای دریافت منتشر نشده است.</p> : null}

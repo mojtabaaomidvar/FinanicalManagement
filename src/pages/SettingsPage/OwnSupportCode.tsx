@@ -1,3 +1,4 @@
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { useEffect, useState } from "react";
 import { getContainer } from "@/infrastructure/repositories/container";
 import { RestClient } from "@/infrastructure/api/restClient";
@@ -17,6 +18,7 @@ export function OwnSupportCode({ providedCode }: { providedCode?: string } = {})
   }, [retry, providedCode]);
   return <section className="own-support-code"><h3>کد پشتیبانی من</h3>
     <p>برای پیگیری وضعیت ثبت‌نام، فقط این کد را به پشتیبانی بدهید.</p>
+    <CourtyardLoader loading={!error && !code} failed={Boolean(error)} />
     {error ? <div role="alert"><p>{error}</p><button onClick={() => setRetry(n => n+1)}>تلاش دوباره</button></div>
       : !code ? <p role="status">در حال دریافت کد…</p>
         : <div><code dir="ltr">{code}</code><button onClick={async () => {

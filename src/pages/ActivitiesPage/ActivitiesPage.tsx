@@ -1,3 +1,4 @@
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { AppPage } from "@/shared/ui/AppPage";
 import { useActivitiesModel } from "@/features/activities/model/useActivitiesModel";
 import { activityStatusLabel, type ActivityFilter } from "@/features/activities/model/activityPresentation";
@@ -37,6 +38,7 @@ export function ActivitiesPage({ initialActivityId, onChanged, onInitialActivity
         <input type="search" className="text-input" aria-label="جست‌وجوی برنامه‌ها" placeholder="عنوان، توضیح یا مکان" value={model.query} onChange={(event) => model.setQuery(event.target.value)} />
         <div className="activities-tabs" role="group" aria-label="فیلتر وضعیت">{FILTERS.map((option) => <button type="button" key={option.value}
           className={`activities-tab${model.filter === option.value ? " active" : ""}`} aria-pressed={model.filter === option.value} onClick={() => model.setFilter(option.value)}>{option.label}</button>)}</div>
+        <CourtyardLoader loading={model.loading || model.detailLoading} failed={Boolean(model.loadError || model.accessDenied)} />
         {model.loading || model.detailLoading ? <p className="form-note" role="status">در حال دریافت برنامه‌ها…</p> : null}
         {model.loadError ? <Card><p className="modal-sub" role="alert">{model.loadError}</p><button type="button" className="btn-secondary" disabled={model.loading || busy} onClick={() => void model.reload()}>تلاش دوباره</button></Card> : null}
         {model.visible.length ? <div className="activities-list">{model.visible.map((item) => <Card key={item.id}><div className="activities-row" id={`activity-${item.id}`}>

@@ -1,3 +1,4 @@
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { memberRelationLabel } from "@/shared/lib/uiLabels";
 import { OwnSupportCode } from "@/pages/SettingsPage/OwnSupportCode";
 /* UI پذیرش دعوت — عضویت در خانواده با لینک/QR */
@@ -131,7 +132,7 @@ export function InviteAcceptFeature({ token }: { token: string }) {
             className="btn-primary btn-block"
             disabled={m.busy}
           >
-            ارسال درخواست عضویت
+            <CourtyardLoader inline loading={m.busy} />ارسال درخواست عضویت
           </button>
         </form>
 

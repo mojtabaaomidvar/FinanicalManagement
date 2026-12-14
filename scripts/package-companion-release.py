@@ -13,9 +13,9 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / '.local-test/companion-release'
 PREVIEW = ROOT / '.local-test/companion'
-VERSION, TAG, ARCHIVE = '0.29.0', 'v0.29.0', 'companion-0.29.0.tgz'
+VERSION, TAG, ARCHIVE = '0.30.0', 'v0.30.0', 'orbit-0.30.0.tgz'
 ASSETS = (ARCHIVE, 'validation.json', 'install.sh', 'verification.json', 'test-build.json', 'SHA256SUMS')
-NOTES = ROOT / 'docs/deployment-companion-0.29.0.md'
+NOTES = ROOT / 'docs/deployment-orbit-0.30.0.md'
 spec = importlib.util.spec_from_file_location('web_package', ROOT / 'scripts/package-sms-auto-release.py')
 web = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(web)
@@ -26,7 +26,7 @@ sha, load, git = web.sha, web.load, web.git
 
 def bootstrap(checksum):
     history.TAG, history.ARCHIVE = TAG, ARCHIVE
-    return (history.bootstrap(checksum).replace(b'history-0.15.1', b'companion-0.29.0')
+    return (history.bootstrap(checksum).replace(b'history-0.15.1', b'orbit-0.30.0')
             .replace(b'upgrade-history.py', b'upgrade-companion.py'))
 
 
@@ -42,8 +42,8 @@ def require(ok, error):
 def evidence(commit, pwa):
     report = load(OUT / 'baseline-check.json')
     require(report['passed'] and report['source_commit'] == baseline.BASE_COMMIT and
-            report['manifest_sha256'] == baseline.MANIFEST_SHA and report['public_files_checked'] == 338,
-            'Live 0.28.0 baseline check required')
+            report['manifest_sha256'] == baseline.MANIFEST_SHA and report['public_files_checked'] == 426,
+            'Live 0.29.0 baseline check required')
     tests = load(OUT / 'frontend-tests.json')
     require(tests['success'] and not tests['numFailedTests'] and not tests['numPendingTests']
             and tests['numPassedTests'] >= 1177, 'Frontend regression failed')
@@ -51,7 +51,7 @@ def evidence(commit, pwa):
     build = web.read_log(OUT / 'build.log')
     require(all(re.search(r'\b' + key + r'\s+' + value + r'\s*$', copy, re.M) for key, value in
                 [('tests','153'), ('pass','153'), ('fail','0'), ('skipped','0')]), 'Copy tests incomplete')
-    require('PASS: 6934 editable UI texts; no unregistered display candidates.' in build and
+    require('PASS: 6937 editable UI texts; no unregistered display candidates.' in build and
             'precache' in build and 'dist/sw.js' in build, 'Missing build or copy checks')
     installer = web.read_log(OUT / 'installer-linux.log')
     require('Ran 23 tests' in installer and installer.strip().endswith('OK'), 'Linux installer regression incomplete')
@@ -66,7 +66,7 @@ def evidence(commit, pwa):
             {x['width'] for x in mobile['checks'] if isinstance(x, dict)} == {390, 430, 1440}, 'Missing activity or viewport')
     require(pwa == load(OUT / 'build-inventory.json'), 'Build changed since validation')
     return {'passed': True, 'source_commit': commit, 'pwa_sha256': pwa, 'baseline': report,
-            'frontend_passed': tests['numPassedTests'], 'copy_tests': 153, 'copy_coverage': 6934,
+            'frontend_passed': tests['numPassedTests'], 'copy_tests': 153, 'copy_coverage': 6937,
             'linux_installer_tests': 23, 'browser': browser, 'mobile': mobile,
             'limits': ['Disposable installer files with Docker, systemd, identity and public HTTP doubles.',
                        'Desktop browser automation only. Physical phone and owner VNC results are separate.']}
@@ -81,10 +81,6 @@ def main():
                  'management-version.json','android','site')
     require(not git('diff','--name-only',baseline.BASE_COMMIT,commit,'--',*protected), 'Protected source differs')
     old, new = json.loads(git('show',baseline.BASE_COMMIT+':package-lock.json')), load(ROOT/'package-lock.json')
-    require(new['packages'][''].get('dependencies',{}).pop('three') == '0.182.0' and
-            new['packages'].pop('node_modules/three')['integrity'] ==
-            'sha512-GbHabT+Irv+ihI1/f5kIIsZ+Ef9Sl5A1Y7imvS5RQjWgtTPfPnZ43JmlYI7NtCRDK9zir20lQpfg8/9Yd02OvQ==',
-            'Expected pinned renderer')
     for row in (old, new):
         row.pop('version')
         row['packages'][''].pop('version')
@@ -114,7 +110,7 @@ def main():
     manifest.update(tag=TAG, source_commit=commit, software_version=VERSION, build_time=version['buildTime'],
                     baseline_tag=previous['tag'], baseline_commit=baseline.BASE_COMMIT, baseline_manifest_sha256=baseline.MANIFEST_SHA,
                     baseline_pwa_sha256=previous['pwa_sha256'], pwa_sha256=pwa, database_migration_required=False,
-                    api_source_unchanged=True, deployment_scope='pwa-only', web_dependency_added='three@0.182.0',
+                    api_source_unchanged=True, deployment_scope='pwa-only', web_dependency_added=None,
                     contains_credentials=False, contains_real_data=False, installed_on_server=False,
                     files_sha256={n:sha(b) for n,b in files.items()})
     files['validation.json'] = encoded(manifest)
@@ -136,8 +132,8 @@ def main():
     assets = {ARCHIVE:packed, 'install.sh':bootstrap(sha(packed)), 'validation.json':files['validation.json'],
               'verification.json':files['verification.json'], 'test-build.json':(PREVIEW/'test-build.json').read_bytes()}
     assets['SHA256SUMS'] = ''.join(sha(data)+'  '+name+'\n' for name,data in assets.items()).encode()
-    commands = ['curl -4fL --proto \'=https\' --proto-redir \'=https\' https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/'+TAG+'/install.sh -o /root/ky029.sh',
-                "echo '"+sha(assets['install.sh'])+"  /root/ky029.sh' | sha256sum -c - && bash /root/ky029.sh"]
+    commands = ['curl -4fL --proto \'=https\' --proto-redir \'=https\' https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/'+TAG+'/install.sh -o /root/ky0300.sh',
+                "echo '"+sha(assets['install.sh'])+"  /root/ky0300.sh' | sha256sum -c - && bash /root/ky0300.sh"]
     require(max(map(len,commands)) <= 400, 'VNC limit exceeded')
     for name, data in assets.items():
         (OUT/name).write_bytes(data)

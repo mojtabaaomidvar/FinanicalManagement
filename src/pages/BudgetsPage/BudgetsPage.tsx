@@ -1,3 +1,4 @@
+import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { AppPage } from "@/shared/ui/AppPage";
 import { absMoney, compareMoney, legacyBudgetInteger, legacyIntegerMoney, subtractMoney } from "@/shared/lib/money";
 import { CurrencyUnit, InputCurrencyUnit } from "@/shared/ui";
@@ -371,6 +372,7 @@ export function BudgetsPage() {
       </header>
 
       <div className="content">
+        <CourtyardLoader loading={budgetDataStatus === "loading"} failed={budgetDataStatus === "error"} />
         {budgetDataStatus !== "ready" ? <Card>
           {budgetDataStatus === "loading" ? <p className="budget-data-message" role="status">در حال دریافت بودجه‌ها…</p> : <div className="budget-data-message" role="alert">
             <p>اطلاعات بودجه‌ها دریافت نشد؛ مقادیر خالی به معنی نبود بودجه نیست.</p>
