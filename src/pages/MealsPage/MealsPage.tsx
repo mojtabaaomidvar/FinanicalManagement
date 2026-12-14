@@ -17,6 +17,9 @@ import kitchenPhoto from "@/features/meals/ui/kitchen.jpg";
 import ghormehPhoto from "@/features/meals/ui/ghormeh.webp";
 import { mealPhotos } from "@/features/meals/ui/mealPhotos";
 import { MealDialog } from "@/features/meals/ui/MealDialog";
+import { WeeklySuggestions } from "@/features/meals/ui/WeeklySuggestions";
+import { suggestionWeek, weeklyRecipient } from "@/features/meals/model/weeklySuggestions";
+import { useTehranDay } from "@/shared/lib/useTehranDay";
 import { MealLibrary } from "@/features/meals/ui/MealLibrary";
 import { MealLibraryDetail } from "@/features/meals/ui/MealLibraryDetail";
 import { normalizeFoodSearch } from "@/features/meals/model/mealLibrary";
@@ -55,7 +58,9 @@ const ingredientInput = (row: IngredientForm): MealIngredient => ({ title: row.t
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "انجام عملیات ناموفق بود. دوباره تلاش کنید.";
 
 export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps) {
-  const { phase, member, family, useCases, shoppingSync, offlineSession } = useApp();
+  const { phase, member, members, family, useCases, shoppingSync, offlineSession } = useApp();
+  const { todayIso } = useTehranDay();
+  const currentWeek = mealWeekStart(todayIso);
   const { show } = useToast();
   const online = useOnline();
   const available = phase === "ready" && member?.status === "active" && member.membershipState === "active" &&
@@ -68,14 +73,13 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
   const mutationPending = useRef(false);
   const operation = useRef<{ key: string; id: string } | null>(null);
   const selectionOperation = useRef<{ key: string; id: string } | null>(null);
-  const [weekOffset, setWeekOffset] = useState(0);
+  const [weekOffset, setWeekOffset] = useState(() => !quickAddId && weeklyRecipient(member,members) && suggestionWeek(todayIso) !== currentWeek ? 1 : 0);
   const [tab, setTab] = useState<"week" | "library" | "dishes">("week");
   const [dayIndex, setDayIndex] = useState(() => weekdayIndex(today()));
   const [weekView, setWeekView] = useState(false);
   const [familyQuery, setFamilyQuery] = useState("");
   const [chooserQuery, setChooserQuery] = useState("");
   const [chooserSource, setChooserSource] = useState<"family" | "library">("family");
-  const currentWeek = mealWeekStart();
   const week = shiftMealWeek(currentWeek, weekOffset);
   const days = useMemo(() => mealWeekDays(week), [week]);
   const [data, setData] = useState<MealData>(EMPTY_DATA);
@@ -436,6 +440,13 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
             <button type="button" className="meal-week-step" disabled={busy || weekOffset >= 1} onClick={() => setWeekOffset(offset => offset + 1)}>هفتهٔ بعد<Icon name="i-arrow-l" /></button>
           </div>
           <p className="meals-week-label">{formatLong(isoToJalali(days[0]))} تا {formatLong(isoToJalali(days[6]))}</p>
+          {data.scope === scope && data.week === week && !loadError && <WeeklySuggestions key={week} today={todayIso} week={week} dishes={dishes} entries={entries} busy={busy || loading}
+            select={(slot,item) => {
+              const destination = { date: slot.date, mealType: slot.mealType, entry: null };
+              setDayIndex(days.indexOf(slot.date));
+              if (item.dish) { openSlot(slot.date,slot.mealType,null); setDishId(item.dish.id); setChooserQuery(item.dish.title); }
+              else if (item.food) { setDialogError(""); setDialog({scope,kind:"library",food:item.food,slot:destination}); }
+            }} />}
           <div className="meal-day-selector" role="group" aria-label="روزهای برنامهٔ غذایی">{days.map((date, index) => <button type="button" key={date}
             className={`meal-day-button${dayIndex === index && !weekView ? " active" : ""}`} aria-pressed={dayIndex === index && !weekView} disabled={busy}
             onClick={() => { setDayIndex(index); setWeekView(false); }}><span>{WEEKDAYS[index]}</span><b>{toFa(isoToJalali(date)[2])}</b>
@@ -493,7 +504,9 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
         </div>)}
       </details>
     </div>
-    <MealDialog open={activeDialog?.kind === "library"} fullscreenOnMobile={quickForm} onClose={closeDialog} title="مواد اولیهٔ غذا">
+    <MealDialog open={activeDialog?.kind === "library"} fullscreenOnMobile={quickForm} onClose={closeDialog}
+      title={activeDialog?.kind === "library" && <span className="meal-detail-heading" data-meal-content>
+        <MealPhoto className="meal-plate" title={activeDialog.food.title} />{activeDialog.food.title}</span>}>
       {activeDialog?.kind === "library" ? <MealLibraryDetail key={activeDialog.food.id} food={activeDialog.food} busy={busy} error={dialogError}
         checkIngredients={useCases!.checkMealIngredients} forSlot={Boolean(activeDialog.slot)} onBack={backFromLibrary} onSave={input => void saveLibraryFood(input)} /> : null}
     </MealDialog>

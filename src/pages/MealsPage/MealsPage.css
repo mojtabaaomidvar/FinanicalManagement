@@ -22,8 +22,7 @@
 }
 .meal-kitchen-hero::after { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; background: linear-gradient(to left, rgb(24 17 10 / 77%), transparent 96%), linear-gradient(to top, rgb(24 17 10 / 87%), transparent 85%); pointer-events: none; }
 .meal-kitchen-hero .meal-plate { z-index: 1; }
-.meal-detail-heading .meal-plate { position: static; flex-shrink: 0; }
-.meal-detail-heading .food-art { inline-size: var(--sp-9); flex-shrink: 0; }
+.meal-detail-heading .meal-plate { position: static; flex-shrink: 0; inline-size: var(--sp-10); }
 .meal-kitchen-photo { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: center 60%; border-radius: inherit; }
 .meal-plate { position: absolute; inset-inline-end: var(--sp-3); inset-block-end: calc(-1 * var(--sp-3)); inline-size: 28%; max-inline-size: calc(var(--sp-10) + var(--sp-5)); aspect-ratio: 1; object-fit: cover; border-radius: 50%; border: var(--sp-1) solid var(--on-navy); box-shadow: var(--shadow-2); }
 .meal-kitchen-hero .meal-eyebrow { color: var(--palette-gold-6); }
@@ -132,10 +131,7 @@
 .meal-close { min-inline-size: var(--sp-8); min-block-size: var(--sp-8); display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-7); color: var(--text-2); border-radius: var(--r-md); }
 .meal-close:hover { background: var(--card-2); }
 .meal-back { padding-inline: 0; justify-content: start; margin-block-end: var(--sp-3); }
-.meal-detail-heading { position: relative; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4); background: var(--card-2); border-radius: var(--r-lg); margin-block-end: var(--sp-5); }
-.meal-detail-heading > div { min-inline-size: 0; flex: 1; }
-.meal-detail-heading h2 { font-size: var(--fs-6); line-height: 1.45; margin-block: var(--sp-2); overflow-wrap: anywhere; }
-.meal-detail-heading p:not(.meal-eyebrow) { font-size: var(--fs-2); }
+.meal-detail-heading { display: flex; align-items: center; gap: var(--sp-3); line-height: 1.45; overflow-wrap: anywhere; }
 .meal-ingredients-title { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-block: var(--sp-4) var(--sp-2); }
 .meal-form-heading { font-size: var(--fs-4); line-height: 1.45; font-weight: 600; }
 .meal-name-ingredients, .meal-readonly-ingredients { list-style: none; padding: 0; margin-block-end: var(--sp-5); }

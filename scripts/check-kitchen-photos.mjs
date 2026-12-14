@@ -52,7 +52,7 @@ try {
       await page.locator('.meal-library-detail').waitFor();
       await page.locator('.meal-name-ingredient').first().waitFor();
       await page.screenshot({path: '.local-test/kitchen-photo/dish.png'});
-      assert.equal(await page.locator('.meal-library-detail .meal-plate').evaluate(image => image.naturalWidth > 0), true);
+      assert.equal(await page.locator('.meal-detail-heading .meal-plate').evaluate(image => image.naturalWidth > 0), true);
     }
     await page.close();
   }

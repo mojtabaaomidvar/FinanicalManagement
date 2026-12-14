@@ -1,0 +1,10 @@
+.weekly-meals { display: grid; gap: var(--sp-2); min-inline-size: 0; }
+.weekly-meals h2 { font-size: var(--fs-4); line-height: 1.5; }
+.weekly-meals button { min-block-size: 44px; }
+.weekly-meals ul { list-style: none; padding: 0; margin: 0; }
+.weekly-meals li, .weekly-choice { display: flex; align-items: center; gap: var(--sp-2); }
+.weekly-meals li { border-block-start: 1px solid var(--border-strong); padding-block: var(--sp-2); }
+.weekly-choice { min-inline-size: 0; flex: 1; text-align: start; color: inherit; overflow-wrap: anywhere; }
+.weekly-choice b, .weekly-choice small { display: block; line-height: 1.6; }
+.weekly-choice small, .weekly-hide { font-size: var(--fs-2); color: var(--muted); }
+.weekly-hide { justify-self: center; }

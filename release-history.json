@@ -2,6 +2,16 @@
   "schema_version": 1,
   "releases": [
     {
+      "id": "pwa-0.33.0", "component": "pwa", "version": "0.33.0", "released_on": "2026-12-14", "notes_status": "complete",
+      "user_notes": {
+        "summary": "برای ناهار و شام هفته از موجودی انبار خانه کمک بگیرید.",
+        "features": [{"id":"weekly-meals","text":"همسر یا تنها عضو فعال خانواده می‌تواند پیشنهاد هر وعده را تغییر دهد یا پیشنهادهای همان هفته را روی دستگاه پنهان کند."}],
+        "improvements": [{"id":"food-library","text":"نام‌های تکراری غذاها یکجا آمده‌اند و بالای جزئیات فقط نام و عکس غذا دیده می‌شود."}],
+        "fixes": []
+      },
+      "technical_notes": [{"id":"ky005-weekly","text":"پیشنهادها از پنجشنبه برای هفتهٔ بعد آماده می‌شوند و وعده‌های ثبت‌شده را حفظ می‌کنند."}]
+    },
+    {
       "id": "pwa-0.31.0", "component": "pwa", "version": "0.31.0", "released_on": "2026-12-14", "notes_status": "complete",
       "user_notes": {
         "summary": "در آشپزخانهٔ خانواده، قورمه‌سبزی را روی میز می‌بینید.",

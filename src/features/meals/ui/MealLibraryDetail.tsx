@@ -8,8 +8,6 @@ import { dishError } from "@/domain/meal/meal.rules";
 import { initialLibrarySelections, loadLibraryDetail, selectedLibraryIngredients } from "../model/mealLibrary";
 import type { LibraryDetail, LibraryFood, LibrarySelections } from "../model/mealLibrary";
 import { statusText } from "../model/mealInventory";
-import { FoodArt } from "./FoodArt";
-import { hasMealPhoto, MealPhoto } from "./MealPhoto";
 import { useHouseholdRefresh } from "@/shared/lib/useHouseholdRefresh";
 
 export function MealLibraryDetail({ food, busy, error, forSlot, checkIngredients, onSave, onBack }: {
@@ -69,9 +67,6 @@ export function MealLibraryDetail({ food, busy, error, forSlot, checkIngredients
     onSave(input);
   };
   return <div className="meal-library-detail">
-    <button className="meal-back" type="button" disabled={busy} onClick={onBack}><Icon name="i-arrow-r" />بازگشت به انتخاب غذا</button>
-    <div className="meal-detail-heading"><div><p className="meal-eyebrow">از کتابخانهٔ غذاها</p><h2 data-meal-content>{food.title}</h2>
-      <p>مواد اولیه را ببینید و ترکیب مناسب خانواده را انتخاب کنید.</p></div>{hasMealPhoto(food.title) ? <MealPhoto className="meal-plate" title={food.title} /> : <FoodArt kind="dinner" />}</div>
     {failed ? <div className="meal-empty" role="alert"><p>مواد اولیهٔ این غذا دریافت نشد.</p>
       <button type="button" className="btn-secondary" onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</button></div>
       : !variant || !detail ? <p className="form-note" role="status">در حال دریافت مواد اولیه…</p> : <form onSubmit={event => { event.preventDefault(); save(); }}>
@@ -110,5 +105,6 @@ export function MealLibraryDetail({ food, busy, error, forSlot, checkIngredients
       {validation || error ? <p className="form-error" role="alert">{validation || error}</p> : null}
       <button className="btn-primary meal-form-submit" type="submit" disabled={busy || checking || stock.failed}>{busy ? "در حال ذخیره…" : forSlot ? "ذخیرهٔ غذا و انتخاب برای وعده" : "افزودن به غذاهای خانواده"}</button>
     </form>}
+    <button className="meal-back" type="button" disabled={busy} onClick={onBack}><Icon name="i-arrow-r" />بازگشت به انتخاب غذا</button>
   </div>;
 }

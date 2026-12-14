@@ -29,6 +29,7 @@ import type { TxType } from "@/domain/transaction/transaction.types";
 import { HomeModules } from "./HomeModules";
 import { useHomePreferences } from "./useHomePreferences";
 import { useHomeToday } from "./useHomeToday";
+import { WeeklySuggestions } from "@/features/meals/ui/WeeklySuggestions";
 import "./HubPage.css";
 import { addMoney } from "@/shared/lib/money";
 import { useWalletBalances } from "@/features/accounts/model/useWalletBalances";
@@ -233,6 +234,7 @@ export function HubPage({
           title?.focus({ preventScroll: true });
         }} /> : null}
 
+      {view === "dashboard" && !restricted && <WeeklySuggestions today={todayIso} open={() => onNav("meals")} />}
       <HomeModules key={`${family?.id}:${member?.id}`} preferences={homePreferences.preferences}
         onChange={homePreferences.changePreferences} disabled={!homePreferences.ready}
         view={view} subtitle={subtitle} onNav={onNav}
