@@ -1,0 +1,14 @@
+{
+  "feature": "KY-005",
+  "version": "0.31.0",
+  "sourceCommit": "4416380b4e51fbb8f91b2014e6662fee65a8f5a3",
+  "buildId": "KY005-dev-4c54446f68e0",
+  "sourceHash": "4c54446f68e03dec70d9baa5a4530e593855b815f3f6380c0751a006e3b543ce",
+  "htmlBytes": 5278629,
+  "htmlSha256": "d155dbe5d382c36ee224c69dd436a625041200124528cc512ca575c92b4a46d9",
+  "webPreviewUrl": "https://mojtabaaomidvar.github.io/FinanicalManagement/kitchen-0.31.0-4416380b4e51/",
+  "sharedAssetsUrl": "https://mojtabaaomidvar.github.io/FinanicalManagement/companion/v1.0-rc1/",
+  "data": "Disposable in-memory fixtures",
+  "network": "Same-origin companion and meal library files only",
+  "productionInstallation": false
+}
