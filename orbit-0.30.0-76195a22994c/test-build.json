@@ -1,0 +1,14 @@
+{
+  "feature": "KY-018",
+  "version": "0.30.0",
+  "sourceCommit": "76195a22994cfbb6cd90b0c6c3cc9a11a6b3db47",
+  "buildId": "KY018-dev-34c792a7125c",
+  "sourceHash": "34c792a7125c5e40bf2e345d91655e7d41122873f6650db170cdd8652124b1c9",
+  "htmlBytes": 4246177,
+  "htmlSha256": "6e89097ea031663e3d75fa63d8363b8cc879d1df3b710e078c665aeecc515176",
+  "webPreviewUrl": "https://mojtabaaomidvar.github.io/FinanicalManagement/orbit-0.30.0-76195a22994c/",
+  "sharedAssetsUrl": "https://mojtabaaomidvar.github.io/FinanicalManagement/companion/v1.0-rc1/",
+  "data": "Disposable in-memory fixtures",
+  "network": "Same-origin companion and meal library files only",
+  "productionInstallation": false
+}
