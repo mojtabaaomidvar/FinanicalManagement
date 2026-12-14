@@ -4,6 +4,7 @@
 .meal-photo-credits { color: var(--text-2); font-size: var(--fs-2); }
 .meal-photo-credits summary, .meal-photo-credits a { cursor: pointer; padding-block: var(--sp-3); min-block-size: var(--sp-8); }
 .meal-photo-credits a { display: block; color: var(--accent-strong); }
+.meal-photo-credits > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2); border-top: 1px solid var(--border); }
 .meals-page, .meals-sheet { --accent-strong: var(--t-emerald-fg); font-kerning: normal; text-rendering: optimizeLegibility; letter-spacing: 0; }
 .meals-page p, .meals-sheet p, .meals-sheet li { line-height: 1.9; }
 /* کنار اجاق؛ تصویر جا می‌گیرد و نوشته روی لایهٔ تیره می‌ماند. */

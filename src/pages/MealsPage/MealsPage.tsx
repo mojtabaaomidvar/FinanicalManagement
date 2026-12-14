@@ -14,7 +14,8 @@ import { Card, Field, Icon } from "@/shared/ui";
 import { FoodArt } from "@/features/meals/ui/FoodArt";
 import { hasMealPhoto, MealPhoto } from "@/features/meals/ui/MealPhoto";
 import kitchenPhoto from "@/features/meals/ui/kitchen.jpg";
-import ricePhoto from "@/features/meals/ui/rice.jpg";
+import ghormehPhoto from "@/features/meals/ui/ghormeh.webp";
+import { mealPhotos } from "@/features/meals/ui/mealPhotos";
 import { MealDialog } from "@/features/meals/ui/MealDialog";
 import { MealLibrary } from "@/features/meals/ui/MealLibrary";
 import { MealLibraryDetail } from "@/features/meals/ui/MealLibraryDetail";
@@ -419,7 +420,7 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
       <div className="meal-kitchen-hero"><img className="meal-kitchen-photo" src={kitchenPhoto} alt="" /><div className="meal-hero-copy"><p className="meal-eyebrow">آشپزخانهٔ خانواده</p>
         <h2>امروز چی بخوریم؟</h2><p>از صبحانه تا شام، غذای هر روز را با هم انتخاب کنیم.</p>
         <button type="button" className="meal-text-button" onClick={() => setTab("library")} disabled={!available || accessDenied || busy}>یک غذا از کتابخانه پیدا کنیم<Icon name="i-arrow-l" /></button>
-      </div><img className="meal-plate" src={ricePhoto} alt="" /></div>
+      </div><img className="meal-plate" src={ghormehPhoto} alt="" /></div>
       {!available ? <Card><p className="modal-sub" role="status">مشاهده و مدیریت برنامهٔ غذایی به اتصال اینترنت و ورود معتبر نیاز دارد.</p></Card> : <>
         <nav className="meals-tabs" aria-label="بخش برنامهٔ غذایی">
           <button type="button" className={`meals-tab${tab === "week" ? " active" : ""}`} aria-pressed={tab === "week"} onClick={() => setTab("week")}>برنامهٔ هفته</button>
@@ -485,7 +486,11 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
         <a href="https://commons.wikimedia.org/wiki/File:Adas_polo.JPG">عدس‌پلو، MRG90</a>
         <a href="https://commons.wikimedia.org/wiki/File:Persian_tea.jpg">چای، Aryamehr</a>
         <a href="https://creativecommons.org/licenses/by-sa/4.0/">برش عکس‌ها با مجوز CC BY-SA 4.0</a>
-        <a href="https://unsplash.com/license">آشپزخانه و ادویه، Unsplash</a>
+        <a href="https://unsplash.com/license">آشپزخانه، Unsplash</a>
+        {mealPhotos.map(photo => <div key={photo.file}>
+          <a href={`https://commons.wikimedia.org/wiki/File:${photo.file}`}><bdi>{photo.author}</bdi></a>
+          <a href={`https://creativecommons.org/${photo.license}/`}>مجوز عکس برش‌خورده‌ <bdi>{photo.license.split("/").slice(1).join(" ")}</bdi></a>
+        </div>)}
       </details>
     </div>
     <MealDialog open={activeDialog?.kind === "library"} fullscreenOnMobile={quickForm} onClose={closeDialog} title="مواد اولیهٔ غذا">
