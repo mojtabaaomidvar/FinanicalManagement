@@ -51,7 +51,7 @@ def evidence(commit, pwa):
     build = web.read_log(OUT / 'build.log')
     require(all(re.search(r'\b' + key + r'\s+' + value + r'\s*$', copy, re.M) for key, value in
                 [('tests','153'), ('pass','153'), ('fail','0'), ('skipped','0')]), 'Copy tests incomplete')
-    require('PASS: 6937 editable UI texts; no unregistered display candidates.' in build and
+    require('PASS: 6941 editable UI texts; no unregistered display candidates.' in build and
             'precache' in build and 'dist/sw.js' in build, 'Missing build or copy checks')
     installer = web.read_log(OUT / 'installer-linux.log')
     require('Ran 23 tests' in installer and installer.strip().endswith('OK'), 'Linux installer regression incomplete')
@@ -66,7 +66,7 @@ def evidence(commit, pwa):
             {x['width'] for x in mobile['checks'] if isinstance(x, dict)} == {390, 430, 1440}, 'Missing activity or viewport')
     require(pwa == load(OUT / 'build-inventory.json'), 'Build changed since validation')
     return {'passed': True, 'source_commit': commit, 'pwa_sha256': pwa, 'baseline': report,
-            'frontend_passed': tests['numPassedTests'], 'copy_tests': 153, 'copy_coverage': 6937,
+            'frontend_passed': tests['numPassedTests'], 'copy_tests': 153, 'copy_coverage': 6941,
             'linux_installer_tests': 23, 'browser': browser, 'mobile': mobile,
             'limits': ['Disposable installer files with Docker, systemd, identity and public HTTP doubles.',
                        'Desktop browser automation only. Physical phone and owner VNC results are separate.']}
