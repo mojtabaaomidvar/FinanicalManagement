@@ -5,7 +5,7 @@ import { resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
 
 const root = resolve('.');
-const preview = await readFile(resolve(root, '.local-test/kitchen-photo/Kitchen-App.html'));
+const preview = await readFile(resolve(root, '.local-test/companion/hosted.html'));
 const library = resolve(root, 'public/meal-library');
 const errors = [], externalRequests = [], viewports = [];
 const server = createServer(async (request, response) => {
@@ -71,6 +71,6 @@ try {
   }
   assert.deepEqual(errors, []);
   assert.deepEqual(externalRequests, []);
-  console.log(JSON.stringify({ passed: true, build: 'KY005-dev photo preview', viewports, dishPhoto: true, kitchenPhoto: true,
+  console.log(JSON.stringify({ passed: true, build: 'KY005 0.35.0', viewports, dishPhoto: true, kitchenPhoto: true,
     externalRequests, errors }, null, 2));
 } finally { await browser.close(); await new Promise(done => server.close(done)); }

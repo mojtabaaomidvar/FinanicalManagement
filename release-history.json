@@ -2,6 +2,16 @@
   "schema_version": 1,
   "releases": [
     {
+      "id":"pwa-0.35.0", "component":"pwa", "version":"0.35.0", "released_on":"2026-12-15", "notes_status":"complete",
+      "user_notes": {
+        "summary":"برای غذاهای خانواده عکس دلخواهتان را بگذارید.",
+        "features":[{"id":"private-pictures","text":"فقط اعضای خانواده عکس را می‌بینند و فرستنده می‌تواند آن را عوض یا حذف کند."}],
+        "improvements":[{"id":"daily-food","text":"غذاهای روزمره را با عکس بزرگ ببینید. مدیران خانواده هم پیشنهاد هفتگی دریافت می‌کنند."}],
+        "fixes":[]
+      },
+      "technical_notes":[{"id":"local-images","text":"فایل عکس‌های پیش‌فرض در خانه‌یار نگهداری می‌شود."}]
+    },
+    {
       "id": "pwa-0.34.0", "component": "pwa", "version": "0.34.0", "released_on": "2026-12-14", "notes_status": "complete",
       "user_notes": {
         "summary": "اگر هنوز نشان قبلی خانه‌یار را می‌بینید، راهنمای دستگاهتان را در تنظیمات باز کنید.",
