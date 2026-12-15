@@ -185,7 +185,7 @@ class Installer(home.Installer):
         self.drop_restore()
         if self.container("database") != BASELINE_REVISION:
             raise ValueError("Live schema changed during migration rehearsal")
-        print("3/5 Database backup restored and migration 0043 rehearsed; applying the checked additive migration...",
+        print(f"3/5 Database backup restored and migration {REVISION} rehearsed; applying the checked additive migration...",
               flush=True)
         if self.container("migrate") != "MIGRATED":
             raise ValueError("Migration 0043 did not complete")

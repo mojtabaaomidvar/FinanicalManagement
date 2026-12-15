@@ -8,6 +8,7 @@ from pathlib import Path
 import stat
 import sys
 
+sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("savings_installer_base", HERE / "upgrade-assistant-evolution.py")
 previous = importlib.util.module_from_spec(spec)
