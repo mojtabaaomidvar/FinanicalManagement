@@ -1,4 +1,4 @@
-"""PWA 0.34.0, using the receipt and backup rules of the installed 0.33.0 recovery."""
+"""PWA 0.35.1, using the receipt and backup rules of the installed 0.35.0 recovery."""
 import hashlib
 import importlib.util
 import json
@@ -15,25 +15,25 @@ recovery = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(recovery)
 web = recovery.load('companion_web', HERE, 'upgrade-sms-auto.py')
 compact, common, locks = web.compact, web.common, web.locks
-VERSION = compact.VERSION = compact.history.PWA_VERSION = '0.34.0'
-compact.BASELINE_VERSION = '0.33.0'
-compact.BASELINE_COMMIT = 'a88a412875a388d33ab7666e1d462a2d06a5d60d'
-web.BASELINE_MANIFEST = '93df184502015370e2e84b8162cdaa0eb2fa6a863e9e022f9fd540f4906a98ca'
-compact.PREVIOUS_STATE = Path('/var/lib/khaneyar/releases/weekly-0.33.0')
-compact.STAGE_SUFFIX = 'icon0340'
-common.STATE = Path('/var/lib/khaneyar/releases/icon-0.34.0')
-common.BACKUPS = Path('/var/backups/khaneyar/icon-0.34.0')
+VERSION = compact.VERSION = compact.history.PWA_VERSION = '0.35.1'
+compact.BASELINE_VERSION = '0.35.0'
+compact.BASELINE_COMMIT = '57bf5a3998587eccececcb470519ca4219aeb848'
+web.BASELINE_MANIFEST = '0e22ad0ebfe97e1f963e608dc695b039c86be313209cb2371ba8c551f01e65d9'
+compact.PREVIOUS_STATE = Path('/var/lib/khaneyar/releases/photos-0.35.0')
+compact.STAGE_SUFFIX = 'meals0351'
+common.STATE = Path('/var/lib/khaneyar/releases/meals-0.35.1')
+common.BACKUPS = Path('/var/backups/khaneyar/meals-0.35.1')
 
 
 class Installer(recovery.corrected_installer(web)):
     def preflight(self):
-        self.check = 'completed 0.33.0 receipt and verified backup'
-        path = compact.PREVIOUS_STATE / 'journal.json'
-        locks.no_links(path)
-        prior = json.loads(path.read_bytes())
-        if prior.get('private_backup_verified') is not True or prior.get('database_migration_executed') is not False:
-            raise ValueError('Previous PWA backup or migration status differs')
-        super().preflight()
+        self.check = 'completed PWA 0.35.0 receipt'
+        receipt = compact.PREVIOUS_STATE / 'journal.json'
+        locks.no_links(receipt)
+        prior = json.loads(receipt.read_bytes())
+        if prior.get('activated') is not True:
+            raise ValueError('An activated photo release is required')
+        web.Installer.preflight(self)
 
     def probe(self):
         super().probe()
@@ -55,7 +55,7 @@ class Installer(recovery.corrected_installer(web)):
     def apply(self):
         # Enter the shared lifecycle directly so only this release reports completion.
         compact.Installer.apply(self)
-        print('ICON UPGRADE COMPLETE: KhanehYar PWA 0.34.0 / API 0.18.0 / schema 0045 / management 0.4.4', flush=True)
+        print('MEALS UPGRADE COMPLETE: KhanehYar PWA 0.35.1 / API 0.19.0 / schema 0047 / management 0.4.4', flush=True)
         print('Protected backup/log: ' + str(self.backup), flush=True)
 
 

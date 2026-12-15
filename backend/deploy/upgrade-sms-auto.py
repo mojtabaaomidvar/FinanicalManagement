@@ -21,7 +21,7 @@ compact.STAGE_SUFFIX = "sms0280"
 compact.PREVIOUS_STATE = Path("/var/lib/khaneyar/releases/sms-0.27.0")
 common.STATE, common.BACKUPS = Path("/var/lib/khaneyar/releases/sms-0.28.0"), Path("/var/backups/khaneyar/sms-0.28.0")
 compact.history.PWA_VERSION = VERSION
-compact.history.home2.REVISION = "0045_family_savings"
+compact.history.home2.REVISION = "0047_meal_images"
 BASELINE_MANIFEST = "4bb66eb1357072c9adb3e80ae84dd87b3f67920c5598b01a114cac1a68337572"
 NGINX = Path("/etc/nginx/sites-available/khaneyar.conf")
 GATEWAY_ENV = Path("/opt/khaneyar-ai-gateway/backend/ai_gateway/.env")
@@ -31,7 +31,7 @@ class Installer(compact.Installer):
     def preflight(self):
         self.check = "completed exact 0.27.0 receipt"
         m = self.manifest
-        if m.get("baseline_manifest_sha256") != BASELINE_MANIFEST or m.get("api_source_contract") != "0.18.0":
+        if m.get("baseline_manifest_sha256") != BASELINE_MANIFEST or m.get("api_source_contract") != "0.19.0":
             raise ValueError("Unexpected SMS baseline/API contract")
         previous = compact.PREVIOUS_STATE / "journal.json"
         locks.no_links(previous)
@@ -51,9 +51,9 @@ class Installer(compact.Installer):
         return super().protected() | {"nginx": common.digest(NGINX), "gateway_environment": common.digest(GATEWAY_ENV)}
 
     def verify_runtime(self):
-        self.check = "read-only installed API 0.18.0 and unchanged schema 0045"
+        self.check = "read-only installed API 0.19.0 and unchanged schema 0047"
         helper = (self.bundle / "notification-container.py").read_text(encoding="utf-8").split('\nif __name__ == "__main__":', 1)[0]
-        savings = (self.bundle / "savings-release-container.py").read_text(encoding="utf-8").replace("from __future__ import annotations\n", "")
+        savings = (self.bundle / "photos-container.py").read_text(encoding="utf-8").replace("from __future__ import annotations\n", "")
         for mode, expected in (("source", "NEW"), ("database", compact.history.home2.REVISION)):
             code = helper + "\n" + savings + "\ntry:\n main(" + repr(mode) + ",json.loads(" + repr(json.dumps(self.manifest["container"])) + "),None)\n"
             code += "except Exception:\n raise SystemExit('SMS read-only runtime check failed; private diagnostics withheld.') from None\n"
@@ -91,7 +91,7 @@ class Installer(compact.Installer):
 
     def apply(self):
         super().apply()
-        print("SMS UPGRADE COMPLETE: KhanehYar PWA 0.28.0; API source 0.18.0 / schema 0045 unchanged; management 0.4.4 preserved.", flush=True)
+        print("SMS UPGRADE COMPLETE: KhanehYar PWA 0.28.0; API source 0.19.0 / schema 0047 unchanged; management 0.4.4 preserved.", flush=True)
         print("Protected backup/log: " + str(self.backup), flush=True)
 
 

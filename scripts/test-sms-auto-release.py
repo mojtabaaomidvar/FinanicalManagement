@@ -49,11 +49,11 @@ class SmsReleaseTests(unittest.TestCase):
         runtime.NGINX.write_text("same nginx"); runtime.GATEWAY_ENV.write_text("same gateway")
         c.CONFIG.write_text(json.dumps({"mode": "production", "origin": "https://supp.khaanehyar.ir",
             "web_root": str(c.BASE / "web"), "state_dir": "/var/lib/khaneyar-management"}))
-        for name in ("notification-container.py", "savings-release-container.py"):
+        for name in ("notification-container.py", "photos-container.py"):
             (self.bundle / name).write_bytes((ROOT / "backend/deploy" / name).read_bytes())
         self.m = {"tag": "v" + r.VERSION, "software_version": r.VERSION, "management_version": "0.4.4",
-            "api_source_contract": "0.18.0", "baseline_tag": "v" + r.compact.BASELINE_VERSION, "baseline_commit": r.compact.BASELINE_COMMIT,
-            "baseline_manifest_sha256": runtime.BASELINE_MANIFEST, "database_revision": "0045_family_savings",
+            "api_source_contract": "0.19.0", "baseline_tag": "v" + r.compact.BASELINE_VERSION, "baseline_commit": r.compact.BASELINE_COMMIT,
+            "baseline_manifest_sha256": runtime.BASELINE_MANIFEST, "database_revision": "0047_meal_images",
             "database_migration_required": False, "deployment_scope": "pwa-only", "container": {},
             "pwa_sha256": c.tree(self.bundle / "pwa"), "baseline_pwa_sha256": c.tree(c.PWA),
             "baseline_web_sha256": c.tree(c.BASE / "web"), "management_source_sha256": c.tree(c.BASE / "source")}
@@ -153,7 +153,7 @@ class SmsReleaseTests(unittest.TestCase):
         def compose(*args, **kwargs):
             self.assertEqual(args, ("exec", "-T", "api", "python", "-"))
             code = kwargs["data"].decode(); compile(code, "probe", "exec"); calls.append(code)
-            return b"NEW" if "main('source'," in code else b"0045_family_savings"
+            return b"NEW" if "main('source'," in code else b"0047_meal_images"
         i.compose = compose; self.r.Installer.verify_runtime(i); self.assertEqual(len(calls), 2)
         i.compose = lambda *_, **__: b"unexpected"
         with self.assertRaises(ValueError): self.r.Installer.verify_runtime(i)

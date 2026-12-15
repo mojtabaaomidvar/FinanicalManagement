@@ -2,6 +2,16 @@
   "schema_version": 1,
   "releases": [
     {
+      "id":"pwa-0.35.1", "component":"pwa", "version":"0.35.1", "released_on":"2026-12-15", "notes_status":"complete",
+      "user_notes": {
+        "summary":"عکس‌های کتابخانه کوچک‌تر شدند و مواد اولیه بالاتر قرار گرفتند.",
+        "features":[],
+        "improvements":[{"id":"food-banner","text":"در فهرست، عکس گرد کنار نام غذاست. با انتخاب غذا، نام آن را روی بنر کوتاه می‌بینید."}],
+        "fixes":[{"id":"settings-icon","text":"گزینهٔ راهنمای به‌روزرسانی نشان از تنظیمات حذف شد."}]
+      },
+      "technical_notes":[{"id":"web-only","text":"این به‌روزرسانی فقط فایل‌های وب را تغییر می‌دهد و ساختار پایگاه داده ثابت می‌ماند."}]
+    },
+    {
       "id":"pwa-0.35.0", "component":"pwa", "version":"0.35.0", "released_on":"2026-12-15", "notes_status":"complete",
       "user_notes": {
         "summary":"برای غذاهای خانواده عکس دلخواهتان را بگذارید.",

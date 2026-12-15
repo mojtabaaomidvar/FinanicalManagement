@@ -1,4 +1,4 @@
-"""Exercise the PWA installer using an unmodified receipt from the 0.33.0 recovery."""
+"""Exercise the PWA installer using an unmodified receipt from the 0.35.0 recovery."""
 import contextlib
 import importlib.util
 import io
@@ -21,34 +21,13 @@ class CompanionReleaseTests(sms.SmsReleaseTests):
         return sms.load('companion', 'backend/deploy/upgrade-companion.py')
 
     def make_receipt(self, runtime):
-        # Produce the exact canonical shape by activating a disposable 0.33.0 PWA.
-        producer = sms.SmsReleaseTests('test_complete_repeat_and_private_backup_without_restarts_or_migrations')
-        prior_release = sms.load('prior_companion', 'backend/deploy/upgrade-companion.py')
-        producer.lifecycle = lambda: prior_release
-        prior_release.VERSION = prior_release.compact.VERSION = prior_release.compact.history.PWA_VERSION = '0.33.0'
-        prior_release.compact.BASELINE_VERSION = '0.31.0'
-        prior_release.compact.BASELINE_COMMIT = '9f214d620e511b0b04d1b6e5060c30a10f4ec9d9'
-        prior_release.web.BASELINE_MANIFEST = '400462d4792b28cd363257e404d55df09e5d32055b56c85420d07bb35544a52b'
-        producer.setUp()
-        try:
-            prior = json.loads(producer.receipt.read_bytes())
-            producer.receipt.write_text(json.dumps({'phase': 'completed', 'manifest_sha256': prior['manifest_sha256'],
-                'private_backup_verified': True, 'database_migration_executed': False, 'new_pwa': prior['pwa_sha256'], 'protected': {'management_web': prior['management_web_sha256']}}))
-            producer.run_install()
-            data = (producer.r.common.STATE / 'journal.json').read_bytes()
-            manifest_sha = producer.r.common.digest(producer.bundle / 'validation.json')
-            self.assertEqual(json.loads(data)['new_pwa'], self.m['baseline_pwa_sha256'])
-            self.enterContext(patch.object(runtime, 'BASELINE_MANIFEST', manifest_sha))
-            self.m['baseline_manifest_sha256'] = manifest_sha
-            self.receipt.write_bytes(data)
-        finally:
-            producer.doCleanups()
+        super().make_receipt(runtime)
+        self.receipt.write_text(json.dumps(json.loads(self.receipt.read_bytes()) | {'activated':True}))
 
-    def test_receipt_rejects_wrong_inventory_and_unverified_backups(self):
+    def test_receipt_rejects_wrong_inventory_or_inactive_release(self):
         original = self.receipt.read_bytes()
         try:
-            for bad in ({'protected': {}}, {'new_pwa': {}}, {'private_backup_verified': False},
-                        {'database_migration_executed': True}, {'manifest_sha256': 'wrong'}):
+            for bad in ({'management_web_sha256':{}},{'pwa_sha256':{}},{'activated':False},{'manifest_sha256':'wrong'}):
                 self.receipt.write_text(json.dumps(json.loads(original) | bad))
                 with self.assertRaises(ValueError):
                     self.run_install()
@@ -76,14 +55,14 @@ class CompanionReleaseTests(sms.SmsReleaseTests):
     def test_pinned_bootstrap_rejects_traversal_and_preserves_changed_retained_files(self):
         pack = sms.load('companion_package', 'scripts/package-companion-release.py')
         script = pack.bootstrap('a' * 64).decode()
-        self.assertIn('/v0.34.0/icon-0.34.0.tgz', script)
+        self.assertIn('/v0.35.1/meals-0.35.1.tgz', script)
         self.assertIn('"$release/upgrade-companion.py"', script)
         self.assertIn('a' * 64, script)
         subprocess.run(['bash', '-n'], input=script.encode(), check=True)
         extract = script.split("<<'EXTRACT'\n", 1)[1].split('\nEXTRACT\n', 1)[0]
         target = self.root / 'retained'
-        self.assertIn('/opt/khaneyar-management/releases/icon-0.34.0', extract)
-        extract = extract.replace('/opt/khaneyar-management/releases/icon-0.34.0', str(target))
+        self.assertIn('/opt/khaneyar-management/releases/meals-0.35.1', extract)
+        extract = extract.replace('/opt/khaneyar-management/releases/meals-0.35.1', str(target))
         archive = self.root / 'check.tgz'
         def run(name):
             with tarfile.open(archive, 'w:gz') as tar:
