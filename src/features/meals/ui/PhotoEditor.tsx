@@ -4,7 +4,7 @@ import {compressImage} from '@/shared/lib/image';
 import {usePicture} from './PictureStore';
 import {MealPhoto} from './MealPhoto';
 
-export function PhotoEditor({food,title}:{food:string;title:string}) {
+export function PhotoEditor({food,title,photoInHeader = false}:{food:string;title:string;photoInHeader?:boolean}) {
   const {useCases}=useApp();
   const {photo,loading,failed,retry}=usePicture(food);
   const input=useRef<HTMLInputElement>(null);
@@ -29,7 +29,10 @@ export function PhotoEditor({food,title}:{food:string;title:string}) {
     } catch {setError(true);retry()} finally {setBusy(false)}
   }
   return <section className="meal-picture">
-    {draft?.image ? <img className="meal-cover" src={draft.image} alt="پیش‌نمایش عکس غذا"/> : <MealPhoto food={food} title={title} className="meal-cover"/>}
+    {(draft?.image || !photoInHeader) && <div className="meal-banner">
+      {draft?.image ? <img className="meal-cover" src={draft.image} alt="پیش‌نمایش عکس غذا"/> : <MealPhoto food={food} title={title} className="meal-cover"/>}
+      <strong data-meal-content>{title}</strong>
+    </div>}
     {failed ? <button type="button" className="btn-secondary" onClick={retry}>دریافت دوبارهٔ عکس خانواده</button>
       : busy || loading ? <p role="status">در حال پردازش عکس…</p>
       : draft ? <>

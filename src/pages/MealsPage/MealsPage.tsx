@@ -495,9 +495,11 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
       </>}
     </div>
     <MealDialog open={activeDialog?.kind === "library"} fullscreenOnMobile={quickForm} onClose={closeDialog}
-      title={activeDialog?.kind === "library" && <span className="meal-detail-heading" data-meal-content>
-        {activeDialog.food.title}</span>}>
-      {activeDialog?.kind === "library" && <PhotoEditor key={activeDialog.food.id} food={activeDialog.food.id} title={activeDialog.food.title} />}
+      title={activeDialog?.kind === "library" && <>
+        <MealPhoto food={activeDialog.food.id} title={activeDialog.food.title} className="meal-cover" />
+        <span className="meal-detail-heading" data-meal-content>{activeDialog.food.title}</span>
+      </>}>
+      {activeDialog?.kind === "library" && <PhotoEditor photoInHeader key={activeDialog.food.id} food={activeDialog.food.id} title={activeDialog.food.title} />}
       {activeDialog?.kind === "library" ? <MealLibraryDetail key={activeDialog.food.id} food={activeDialog.food} busy={busy} error={dialogError}
         checkIngredients={useCases!.checkMealIngredients} forSlot={Boolean(activeDialog.slot)} onBack={backFromLibrary} onSave={input => void saveLibraryFood({...input,recipeId:activeDialog.food.id})} /> : null}
     </MealDialog>

@@ -1,5 +1,4 @@
 import { AppPage } from "@/shared/ui/AppPage";
-import { IconUpdate } from "@/features/install-prompt/ui/IconUpdate";
 import { PageActivityContext, usePageActivity } from "@/shared/lib/pageActivity";
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
 import { CurrencyUnit } from "@/shared/ui/CurrencyUnit";
@@ -804,7 +803,6 @@ export function SettingsPage({
             §۸.۵ ردیفی لازم نیست. متنِ ردیف هم عوض نشد: کاربر «خروج» را
             می‌فهمد و پاک‌شدنِ کش چیزی نیست که باید دربارهٔ آن تصمیم بگیرد. */}
 
-        <IconUpdate settings />
         <p className="set-version">نسخه {toFa(APP_VERSION)}</p>
       </div>
 
