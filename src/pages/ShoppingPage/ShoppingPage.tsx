@@ -1,3 +1,4 @@
+import type { HomeRequest } from "@/domain/home/attention";
 import { AppPage } from "@/shared/ui/AppPage";
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
 import { CurrencyUnit, InputCurrencyUnit } from "@/shared/ui";
@@ -71,7 +72,7 @@ const EMPTY_ITEM: ItemForm = {
   inventoryItemId: "",
 };
 
-export function ShoppingPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps) {
+export function ShoppingPage({ quickAddId, onQuickAddConsumed, target, consumed }: QuickAddPageProps & HomeRequest<"shopping">) {
   const {
     useCases, cur, accounts, shoppingLists, inventory, refreshData, shoppingSync, homeDataStatus,
   } = useApp();
@@ -235,6 +236,14 @@ export function ShoppingPage({ quickAddId, onQuickAddConsumed }: QuickAddPagePro
     setItemOpen(true);
   }
 
+  useQuickAddRequest(target?.sequence, !busy, () => {
+    if (!target || listOpen || itemOpen || tripOpen) return;
+    const list = shoppingLists.find(row => row.id === target.listId);
+    const item = list?.items.find(row => row.id === target.itemId && row.listId === list.id && !row.boughtAt);
+    if (!item) return show("این قلم دیگر در فهرست خرید نیست.");
+    setActiveId(item.listId);
+    openEditItem(item);
+  }, consumed);
   useQuickAddRequest(quickAddId, Boolean(useCases) && !homeDataStatus.loading && !busy, () => {
     if (listOpen || itemOpen || tripOpen) { show("فرم باز قبلی حفظ شده است؛ ابتدا همان فرم را تکمیل یا ببندید."); return; }
     setQuickForm(true);

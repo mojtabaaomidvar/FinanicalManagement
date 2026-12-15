@@ -1,3 +1,5 @@
+import { useQuickAddRequest } from "@/shared/lib/useQuickAddRequest";
+import type { HomeRequest } from "@/domain/home/attention";
 import { AppPage } from "@/shared/ui/AppPage";
 import { addMoney } from "@/shared/lib/money";
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
@@ -69,7 +71,7 @@ const EMPTY: FormState = {
   note: "",
 };
 
-export function BillsPage() {
+export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
   const { useCases, cur, accounts, members, bills, billDataStatus, member, family, refreshData } = useApp();
   const { show } = useToast();
 
@@ -228,6 +230,12 @@ export function BillsPage() {
     setNotice(null);
   }
 
+  useQuickAddRequest(target?.sequence, !busy && billDataStatus !== "loading", () => {
+    if (!target || open || paying || unavailable) return;
+    const bill = bills.find(row => row.id === target.billId && row.dueDate === target.dueIso && row.state === "unpaid");
+    if (bill) openPay(bill);
+    else setNotice("وضعیت یا سررسید این قبض تغییر کرده است.");
+  }, consumed);
   function openPay(bill: Bill) {
     if (writing.current || unavailable || bill.state !== "unpaid") return;
     setPaying(bill);

@@ -18,7 +18,10 @@ import { totalPending } from "@/domain/shopping/shopping.rules";
 import { useMarket } from "@/features/market";
 import { cmp, isoToJalali, jalaliToIso } from "@/shared/lib/jalali";
 import { deriveHomeOverview } from "@/domain/home/homeOverview.rules";
-import type { NotificationRef } from "@/domain/notification/notification.types";
+import type { HomeTarget } from "@/domain/home/attention";
+import type { BankSms } from "@/domain/sms/sms.types";
+import { buildCategoryResolver } from "@/domain/category/resolve";
+import { budgetAlerts, purchaseNeeds } from "@/domain/home/attention";
 import type { NotificationsModel } from "@/features/notifications/model/useNotificationsModel";
 import { useOnline } from "@/shared/lib/useOnline";
 import type { Route } from "@/app/router";
@@ -28,7 +31,8 @@ import { HomeBillboard } from "./HomeBillboard";
 import { IconUpdate } from "@/features/install-prompt/ui/IconUpdate";
 import type { TxType } from "@/domain/transaction/transaction.types";
 import { HomeModules } from "./HomeModules";
-import { useHomePreferences } from "./useHomePreferences";
+import type { useHomePreferences } from "./useHomePreferences";
+import type { HomeGroupId } from "@/domain/home/homePreferences.types";
 import { useHomeToday } from "./useHomeToday";
 import { WeeklySuggestions } from "@/features/meals/ui/WeeklySuggestions";
 import "./HubPage.css";
@@ -37,19 +41,24 @@ import { useWalletBalances } from "@/features/accounts/model/useWalletBalances";
 import { summarizeWalletBalances } from "@/features/accounts/model/walletBalanceSummary";
 
 export function HubPage({
+  group, homePreferences, notificationCount,
   onNav,
   onAddTransaction,
   summary,
-  onOpenItem,
+  onOpenItem, sms,
   onRetry,
   view = "dashboard",
 }: {
   onNav: (r: Route) => void;
   onAddTransaction: (type: TxType) => void;
-  summary: Pick<NotificationsModel, "documents" | "equipment" | "vehicles" | "goals" | "activities" | "onlineSummaryState">;
-  onOpenItem: (ref: NotificationRef) => void;
+  summary: Pick<NotificationsModel, "documents" | "equipment" | "vehicles" | "goals" | "activities" | "onlineSummaryState" | "retrySource">;
+  sms: { list: BankSms[]; loading: boolean; loadError: string | null; load: () => Promise<void> };
+  onOpenItem: (ref: HomeTarget) => void;
   onRetry: () => void;
   view?: "dashboard" | "sections";
+  group?: HomeGroupId;
+  homePreferences: ReturnType<typeof useHomePreferences>;
+  notificationCount: number;
 }) {
   const {
     member,
@@ -66,21 +75,23 @@ export function HubPage({
     tasks,
     shoppingSync,
     offlineSession,
-    homeDataStatus,
+    homeDataStatus, homeSources = {}, retryHomeSource, customCategories,
     disabledFeatures = [],
-    useCases,
   } = useApp();
   const online = useOnline();
   const restricted = !online || shoppingSync.offline || offlineSession;
   const walletBalances = useWalletBalances(accounts, !restricted);
   const personalWallets = accounts.filter(account => account.familyId === family?.id && account.memberId === member?.id && account.kind === "wallet");
   const personalWalletBalance = summarizeWalletBalances(personalWallets.map(account => account.id), walletBalances.rows);
-  const homePreferences = useHomePreferences({ memberId: member?.id, familyId: family?.id, useCases, restricted });
   const { todayIso, todayJ } = useHomeToday();
+  const ready = (source: keyof typeof homeSources) => !restricted && homeSources[source] === "ready";
+  const local = (source: "tasks" | "shopping" | "inventory") => restricted || ready(source);
+  const resolve = useMemo(() => buildCategoryResolver(customCategories), [customCategories]);
   const overviewData = {
-    bills: restricted ? [] : bills,
-    events: restricted ? [] : events,
-    tasks,
+    bills: ready("bills") ? bills : [],
+    events: ready("calendar") ? events : [],
+    txs: ready("transactions") ? txs.filter(tx => tx.familyId === family?.id) : [],
+    tasks: local("tasks") ? tasks : [],
     equipment: restricted ? [] : summary.equipment,
     vehicles: restricted ? [] : summary.vehicles,
     goals: restricted ? [] : summary.goals.filter((row) => row.ownerId === member?.id),
@@ -119,7 +130,7 @@ export function HubPage({
       : 0;
 
     return {
-      monthCount: monthTxs.length,
+      spend, monthCount: monthTxs.length,
       monthExpense: totals.expense,
       budget: { limit: budgets.reduce((sum, budget) => sum + budget.amount, 0),
         spent: addMoney(...budgets.map(budget => spend.get(budget.category) ?? "0")) },
@@ -211,6 +222,11 @@ export function HubPage({
           </p>
         </div>
         <div className="hub-head-actions">
+          <button type="button" className="hub-bell" onClick={() => onNav("notifications")}
+            aria-label={notificationCount ? `اعلان‌ها، ${toFa(notificationCount)} خوانده‌نشده` : "اعلان‌ها"}>
+            <Icon name="i-bell" size={22} />
+            {notificationCount > 0 && <span className="hub-bell-dot">{toFa(notificationCount)}</span>}
+          </button>
           <button
             type="button"
             className="hub-avatar"
@@ -237,13 +253,17 @@ export function HubPage({
 
       {view === "dashboard" && <IconUpdate />}
       {view === "dashboard" && !restricted && <WeeklySuggestions today={todayIso} open={() => onNav("meals")} />}
-      <HomeModules key={`${family?.id}:${member?.id}`} preferences={homePreferences.preferences}
+      <HomeModules key={`${family?.id}:${member?.id}`} group={group} preferences={homePreferences.preferences}
         onChange={homePreferences.changePreferences} disabled={!homePreferences.ready}
         view={view} subtitle={subtitle} onNav={onNav}
         saving={homePreferences.saving} pending={homePreferences.pending} conflict={homePreferences.conflict}
         error={homePreferences.error} restricted={restricted} onRetry={homePreferences.retry}>
-      <HomeOverview overview={overview} data={overviewData} todayIso={todayIso} loading={loading}
-        incomplete={incomplete} offline={restricted} onOpen={onOpenItem} onRetry={onRetry} />
+      <HomeOverview key={`${family?.id}:${member?.id}`} overview={overview} data={overviewData} todayIso={todayIso} loading={loading}
+        incomplete={incomplete} offline={restricted} onOpen={onOpenItem} onRetry={onRetry}
+        summary={summary} sources={homeSources} retrySource={retryHomeSource} resolve={resolve}
+        sms={sms} familyId={family?.id}
+        alerts={ready("transactions") && ready("budgets") ? budgetAlerts(budgets.filter(b => b.familyId === family?.id), stats.spend) : []}
+        needs={purchaseNeeds(local("shopping") ? shoppingLists : [], local("inventory") && local("shopping") ? inventory : [])} />
 
       </HomeModules>
 

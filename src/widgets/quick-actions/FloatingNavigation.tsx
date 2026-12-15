@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { toFa } from "@/shared/lib/digits";
+import { HOME_GROUPS } from "@/domain/home/homePreferences.rules";
+import type { HomeGroupId } from "@/domain/home/homePreferences.types";
 import "./FloatingNavigation.css";
 import { useBackGuard } from "@/shared/lib/useBackGuard";
 import type { ModuleTone } from "@/shared/ui/ModuleTheme";
@@ -14,13 +15,20 @@ const QUICK_ITEMS: { kind: QuickAddKind; icon: string; label: string; tone: Modu
   { kind: "meal", icon: "i-food", label: "وعدهٔ غذایی", tone: "copper" },
 ];
 
-export function FloatingNavigation({ home, sections, sectionActive, onHome, onSections, onNotifications, notifications, count, hidden, onAssistant, onQuickAdd, companion, tone = "teal" }: {
-  home: boolean; sections: boolean; notifications: boolean; onHome: () => void; onSections: () => void;
-  onNotifications: () => void; count: number; hidden: boolean;
+const tabs: { id: HomeGroupId | "hub"; label: string; icon: string }[] = [
+  { id: "money", label: "مالی", icon: "i-wallet" },
+  { id: "daily", label: "روزمره", icon: "i-check" },
+  { id: "hub", label: "خانه", icon: "i-home" },
+  { id: "belongings", label: "وسایل", icon: "i-briefcase" },
+  { id: "family", label: "خانواده", icon: "i-users" },
+];
+
+export function FloatingNavigation({ activeGroup, onHome, onGroup, hidden, onAssistant, onQuickAdd, companion, tone = "teal" }: {
+  activeGroup?: HomeGroupId;
+  onHome: () => void; onGroup: (id: HomeGroupId) => void; hidden: boolean;
   onAssistant: () => void;
   companion: CompanionHostState;
   onQuickAdd: (kind: QuickAddKind) => void;
-  sectionActive?: boolean;
   tone?: ModuleTone;
 }) {
   const accessRef = useRef<HTMLDivElement>(null);
@@ -59,7 +67,7 @@ export function FloatingNavigation({ home, sections, sectionActive, onHome, onSe
     onScroll();
     document.addEventListener("scroll", onScroll, { passive: true, capture: true });
     return () => document.removeEventListener("scroll", onScroll, true);
-  }, [home, sections, notifications]);
+  }, [companion.module, activeGroup]);
 
   function closeMenu(restoreFocus = false) {
     if (restoreFocus || accessRef.current?.querySelector(".quick-add-menu")?.contains(document.activeElement)) {
@@ -97,10 +105,15 @@ export function FloatingNavigation({ home, sections, sectionActive, onHome, onSe
     <div className="floating-access-controls">
     <nav className="floating-navigation" aria-label="دسترسی سریع">
       <span className="navigation-spotlight" aria-hidden="true" />
-      <button type="button" aria-current={home ? "page" : undefined} onClick={onHome}><svg aria-hidden="true"><use href="#i-home" /></svg><span>خانه</span></button>
-      <button type="button" aria-current={sections ? "page" : sectionActive ? "location" : undefined} onClick={onSections}><svg aria-hidden="true"><use href="#i-grid4" /></svg><span>بخش‌ها</span></button>
-      <button type="button" aria-current={notifications ? "page" : undefined} onClick={onNotifications}><span className="floating-bell"><svg aria-hidden="true"><use href="#i-bell" /></svg>
-        {count > 0 ? <b>{toFa(count)}</b> : null}</span><span>اعلان‌ها</span></button>
+      {tabs.map(({ id, icon, label }) => {
+        const current = id === "hub" ? companion.module === "hub" : activeGroup === id;
+        const title = HOME_GROUPS.find(group => group.id === id)?.title ?? label;
+        return <button key={id} type="button" data-nav-group={id} aria-label={title} title={title}
+          aria-current={current ? id === "hub" || companion.module === "sections" ? "page" : "location" : undefined}
+          onClick={() => id === "hub" ? onHome() : onGroup(id)}>
+          <svg aria-hidden="true"><use href={`#${icon}`} /></svg><span>{label}</span>
+        </button>;
+      })}
     </nav>
     <CompanionLauncher host={companion} hidden={hidden} onOpenAssistant={onAssistant} />
     <div ref={accessRef} className="floating-quick-zone">

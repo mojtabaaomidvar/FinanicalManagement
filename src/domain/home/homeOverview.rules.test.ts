@@ -70,14 +70,16 @@ describe("home work overview", () => {
     expect(reminders(data).map((row) => row.id)).toEqual(["tasks:task-1", "tasks:undated"]);
   });
 
-  it("shows today and tomorrow and excludes older or distant task deadlines", () => {
+  it("separates overdue and seven-day deadlines without extending notifications", () => {
     const overview = deriveHomeOverview(input({ tasks: [
       task({ id: "past", dueDate: "2026-11-14" }), task({ id: "today" }),
       task({ id: "tomorrow", dueDate: "2026-11-16" }),
       task({ id: "boundary", dueDate: "2026-11-22" }),
       task({ id: "beyond", dueDate: "2026-11-23" }),
     ] }));
-    expect(overview.overdue).toEqual([]);
+    expect(overview.overdue.map(row => row.id)).toEqual(["tasks:past"]);
+    expect(overview.week.map(row => row.id)).toEqual(["tasks:boundary"]);
+    expect(reminders(input({ tasks: [task({dueDate:"2026-11-14"}), task({dueDate:"2026-11-22"})] }))).toEqual([]);
     expect(overview.today.map((row) => row.id)).toEqual(["tasks:today"]);
     expect(overview.upcoming.map((row) => row.id)).toEqual(["tasks:tomorrow"]);
   });
@@ -125,7 +127,7 @@ describe("home work overview", () => {
 
   it("requires an account context before returning any deadline", () => {
     expect(deriveHomeOverview(input({ memberId: undefined, tasks: [task()], bills: [bill()],
-      events: [event()], goals: [goal()] }))).toEqual({ overdue: [], today: [], upcoming: [] });
+      events: [event()], goals: [goal()] }))).toEqual({ overdue: [], today: [], upcoming: [], week: [] });
   });
 
   it("keeps canonical family activities once when they also appear in calendar events", () => {
@@ -141,7 +143,7 @@ describe("home work overview", () => {
       bills: [bill({ state: "paid" }), bill({ id: "cancelled", state: "cancelled" })],
       activities: [activity({ status: "done" }), activity({ id: "cancelled", status: "cancelled" })],
     }));
-    expect(overview).toEqual({ overdue: [], today: [], upcoming: [] });
+    expect(overview).toEqual({ overdue: [], today: [], upcoming: [], week: [] });
   });
 
   it("treats an odometer-only service reached exactly as due now and a passed target as overdue", () => {

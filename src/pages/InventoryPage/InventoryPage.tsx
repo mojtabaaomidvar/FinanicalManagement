@@ -1,3 +1,5 @@
+import { useQuickAddRequest } from "@/shared/lib/useQuickAddRequest";
+import type { HomeRequest } from "@/domain/home/attention";
 import { AppPage } from "@/shared/ui/AppPage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
@@ -21,7 +23,7 @@ import "./InventoryPage.css";
 interface ItemForm { title: string; unit: string; quantity: string; category: InventoryCatalogGroup | ""; note: string }
 const EMPTY: ItemForm = { title: "", unit: "", quantity: "۰", category: "", note: "" };
 
-export function InventoryPage() {
+export function InventoryPage({ target, consumed }: HomeRequest<"inventory">) {
   const { useCases, inventory, shoppingLists, refreshData, shoppingSync, member, family } = useApp();
   const { show } = useToast();
   const online = useOnline(), offline = !online || shoppingSync.offline;
@@ -148,6 +150,12 @@ export function InventoryPage() {
     if (!shoppingLists.length) { show("اول یک لیست خرید بسازید."); return; }
     setSendingId(item.id); setSendList(shoppingLists[0].id); setSendQty("۱"); setError(null);
   }
+  useQuickAddRequest(target?.sequence, !busy, () => {
+    if (!target || open || sendingId || adjustingId) return;
+    const item = inventory.find(row => row.id === target.inventoryId && row.quantity === 0);
+    if (item && !queued.has(item.id)) sendToList(item);
+    else show("وضعیت موجودی یا خرید این قلم تغییر کرده است.");
+  }, consumed);
   async function addToList() {
     if (!useCases || !sending || writing.current) return;
     if (purchase === null) { setError("مقدار خرید را بزرگ‌تر از صفر وارد کنید."); return; }

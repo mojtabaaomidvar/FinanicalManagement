@@ -49,6 +49,7 @@ const EMPTY_ACTIVITIES: Activity[] = [];
 
 export interface OnlineSummaryState {
   loading: boolean;
+  pendingSources?: OnlineSummarySource[];
   failedSources: OnlineSummarySource[];
   failures?: SummaryFailure[];
   disabledSources?: OnlineSummarySource[];
@@ -64,6 +65,7 @@ export interface NotificationsModel {
   busy: string | null;
   dismiss: (n: AppNotification) => Promise<void>;
   reload: () => Promise<void>;
+  retrySource?: (source: OnlineSummarySource) => Promise<void>;
   opened: ReadonlySet<string>;
   markOpened: (note: AppNotification) => Promise<void>;
   /** بیرون داده می‌شود چون UI برای ساختنِ برچسب («فلانی می‌خواهد عضو شود»)
@@ -130,7 +132,7 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
   const onlineSummaryState = useMemo<OnlineSummaryState>(() => !summaryEligible
     ? { loading: false, failedSources: [] }
     : summarySnapshot?.scope === scope
-      ? { loading: summarySnapshot.loading, failedSources: summarySnapshot.failedSources, failures: summarySnapshot.failures, disabledSources: summarySnapshot.disabledSources }
+      ? { loading: summarySnapshot.loading, pendingSources: summarySnapshot.pendingSources, failedSources: summarySnapshot.failedSources, failures: summarySnapshot.failures, disabledSources: summarySnapshot.disabledSources }
       : { loading: true, failedSources: [] }, [summaryEligible, summarySnapshot, scope]);
   const requestVersion = useRef(0);
   const context = useRef({ scope, restricted });
@@ -159,8 +161,11 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
     leadDays: { ...DEFAULT_NOTIFICATION_PREFS.leadDays, tasks: taskNotificationPrefs.lead_days },
   } : prefs, [restricted, taskNotificationPrefs, prefs]);
 
-  const reload = useCallback(async (silent = false) => {
-    const version = ++requestVersion.current;
+  const retryTurns = useRef(new Map<OnlineSummarySource, number>());
+  const reload = useCallback(async (silent = false, only?: OnlineSummarySource) => {
+    const version = only ? requestVersion.current : ++requestVersion.current;
+    const turn = only ? (retryTurns.current.get(only) ?? 0) + 1 : 0;
+    if (only) retryTurns.current.set(only, turn);
     if (!silent) {
       setDocumentSnapshot(null); setEquipmentSnapshot(null); setVehicleSnapshot(null);
       setGoalSnapshot(null); setActivitySnapshot(null); setSummarySnapshot(null);
@@ -172,8 +177,12 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
     const failedSources: OnlineSummarySource[] = [];
     const failures: SummaryFailure[] = [];
     const disabledSources: OnlineSummarySource[] = [];
-    if (!silent) setSummarySnapshot({ scope, loading: true, failedSources: [] });
-    const current = () => requestVersion.current === version
+    const sources: OnlineSummarySource[] = only ? [only] : ["notificationState", "documents", "equipment", "vehicles", "membership", "goals", "activities"];
+    setSummarySnapshot(prev => only && prev?.scope === scope ? { ...prev,
+      pendingSources: [...new Set([...(prev.pendingSources ?? []), only])],
+      failedSources: prev.failedSources.filter(key => key !== only),
+    } : { scope, loading: !silent, failedSources: [], pendingSources: sources });
+    const current = () => requestVersion.current === version && (!only || retryTurns.current.get(only) === turn)
       && context.current.scope === scope && !context.current.restricted
       && (typeof navigator === "undefined" || navigator.onLine !== false);
     const failed = (source: OnlineSummarySource, error: unknown) => {
@@ -183,8 +192,8 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
       failures.push(summaryFailure(source, error));
     };
     if (role !== "owner") setJoinRequests([]);
-    await Promise.allSettled([
-      (async () => {
+    const jobs: Record<OnlineSummarySource, () => Promise<void>> = {
+      notificationState: async () => {
         try {
         const state = await useCases.getNotificationState.execute();
         if (!current()) return;
@@ -198,8 +207,8 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
           if (current()) setOpeningSnapshot({ scope: openingScope, keys: confirmed.opened });
         }));
         } catch (error) { failed("notificationState", error); }
-      })(),
-      (async () => {
+      },
+      documents: async () => {
         if (member.membershipState !== "active") return;
         try {
           const rows = await useCases.listDocuments.execute();
@@ -209,8 +218,8 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
           if (current()) setDocumentSnapshot(null);
           failed("documents", error);
         }
-      })(),
-      (async () => {
+      },
+      equipment: async () => {
         if (member.status !== "active" || member.membershipState !== "active") return;
         try {
           const rows = await useCases.listEquipment.execute();
@@ -219,8 +228,8 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
           if (current()) setEquipmentSnapshot(null);
           failed("equipment", error);
         }
-      })(),
-      (async () => {
+      },
+      vehicles: async () => {
         if (member.status !== "active" || member.membershipState !== "active") return;
         try {
           const result = await useCases.listVehicles.execute();
@@ -229,8 +238,8 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
           if (current()) setVehicleSnapshot(null);
           failed("vehicles", error);
         }
-      })(),
-      (async () => {
+      },
+      membership: async () => {
         if (role !== "owner") return;
         try {
           const requests = await useCases.listJoinRequests.execute();
@@ -239,8 +248,8 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
           if (current()) setJoinRequests([]);
           failed("membership", error);
         }
-      })(),
-      (async () => {
+      },
+      goals: async () => {
         if (member.status !== "active" || member.membershipState !== "active") return;
         try {
           const result = await useCases.listGoals.execute();
@@ -249,8 +258,8 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
           if (current()) setGoalSnapshot(null);
           failed("goals", error);
         }
-      })(),
-      (async () => {
+      },
+      activities: async () => {
         if (member.status !== "active" || member.membershipState !== "active") return;
         try {
           const result = await useCases.listActivities.execute();
@@ -259,9 +268,20 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
           if (current()) setActivitySnapshot(null);
           failed("activities", error);
         }
-      })(),
-    ]);
-    if (current()) setSummarySnapshot({ scope, loading: false, failedSources, failures, disabledSources });
+      },
+    };
+    await Promise.allSettled(sources.map(async source => {
+      await jobs[source]();
+      if (!current()) return;
+      setSummarySnapshot(prev => {
+        if (!prev || prev.scope !== scope) return prev;
+        const pendingSources = prev.pendingSources?.filter(key => key !== source) ?? [];
+        return { scope, pendingSources, loading: prev.loading && pendingSources.length > 0,
+          failedSources: [...prev.failedSources.filter(key => key !== source), ...failedSources.filter(key => key === source)],
+          disabledSources: [...(prev.disabledSources ?? []).filter(key => key !== source), ...disabledSources.filter(key => key === source)],
+          failures: [...(prev.failures ?? []).filter(row => row.source !== source), ...failures.filter(row => row.source === source)] };
+      });
+    }));
   }, [useCases, phase, role, member?.id, member?.status, member?.membershipState, family?.id, scope, restricted, openingScope]);
   useHouseholdRefresh(() => reload(true));
 
@@ -396,6 +416,7 @@ export function useNotificationsModel(refreshKey: number): NotificationsModel {
     busy,
     dismiss,
     reload,
+    retrySource: source => reload(true, source),
     opened,
     markOpened,
     joinRequests,

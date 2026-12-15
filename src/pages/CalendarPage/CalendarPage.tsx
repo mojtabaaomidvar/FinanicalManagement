@@ -1,3 +1,5 @@
+import { useQuickAddRequest } from "@/shared/lib/useQuickAddRequest";
+import type { HomeRequest } from "@/domain/home/attention";
 import { AppPage } from "@/shared/ui/AppPage";
 /* §۱.۱۰ — صفحهٔ تقویم و مناسبت‌ها.
 
@@ -59,7 +61,7 @@ import "./CalendarPage.css";
  *  نباید باشد: آن «کِی خبر بده» است، این «چه چیزی در پیش است». */
 const UPCOMING_DAYS = 30;
 
-export function CalendarPage({ onOpenItem, initialDate, onInitialDateConsumed, summary, onRefresh }: {
+export function CalendarPage({ target, consumed, onOpenItem, initialDate, onInitialDateConsumed, summary, onRefresh }: HomeRequest<"event"> & {
   onOpenItem: (ref: CalendarTarget) => void; initialDate?: string;
   onInitialDateConsumed?: () => void;
   summary: Pick<NotificationsModel, "equipment" | "vehicles" | "onlineSummaryState">;
@@ -231,6 +233,12 @@ export function CalendarPage({ onOpenItem, initialDate, onInitialDateConsumed, s
     catch (error) { if (current()) show(error instanceof Error ? error.message : "بازخوانی ناموفق بود."); }
     finally { if (current()) setSyncing(false); }
   };
+  useQuickAddRequest(target?.sequence, Boolean(target && jalaliToIso(selected) === target.dateIso), () => {
+    if (!target) return;
+    const row = document.querySelector<HTMLElement>(`.page-visit:not([hidden]) [data-calendar-list="day"] [data-calendar-entry-id="event:${CSS.escape(target.eventId)}"]`);
+    if (!row) return show("این رویداد دیگر در تقویم نیست.");
+    row.scrollIntoView({ block: "center" }); row.focus({ preventScroll: true });
+  }, consumed);
   const renderEntry = (entry: CalendarEntry, upcomingRow = false) => {
     const eventId = entry.ref.kind === "event" ? entry.ref.eventId
       : entry.ref.kind === "activities" ? entry.ref.activityId : undefined;
@@ -461,7 +469,7 @@ function CalendarEntryRow({
       {onClick ? <Icon name="i-arrow-l" size={16} /> : null}
     </>;
   return (
-    <div className="calendar-entry event-item" data-calendar-entry-id={entry.id}
+    <div className="calendar-entry event-item" tabIndex={-1} data-calendar-entry-id={entry.id}
       data-calendar-ref-id={sourceId} data-calendar-ref-kind={ref.kind} data-calendar-source={entry.source}>
       {onClick ? <button type="button" className="calendar-entry-main" onClick={onClick}
         aria-label={`بازکردن ${entry.title} · ${label}`}>{content}</button>

@@ -9,7 +9,10 @@ import type { QuickAddKind } from "@/widgets/quick-actions/FloatingNavigation";
 import { PageActivityContext } from "@/shared/lib/pageActivity";
 import { PageNavigationContext } from "@/shared/ui/AppPage";
 import { ModuleTheme, ModuleToneContext } from "@/shared/ui/ModuleTheme";
-import { moduleToneForRoute } from "@/pages/HubPage/modules";
+import { ACTIVE_MODULES, moduleToneForRoute } from "@/pages/HubPage/modules";
+import { useHomePreferences } from "@/pages/HubPage/useHomePreferences";
+import { homeModuleGroup } from "@/domain/home/homePreferences.rules";
+import type { HomeGroupId } from "@/domain/home/homePreferences.types";
 import { FloatingNavigation } from "@/widgets/quick-actions/FloatingNavigation";
 import { useNativeSmsReader } from "./useNativeSmsReader";
 import { useTheme } from "./providers/useTheme";
@@ -67,7 +70,7 @@ import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
 import { useToast } from "./providers/ToastProvider";
 import { DevPanel, type DevOverride } from "./dev/DevPanel";
 import { useOnline } from "@/shared/lib/useOnline";
-import type { NotificationRef } from "@/domain/notification/notification.types";
+import type { HomeTarget } from "@/domain/home/attention";
 import { useHouseholdAssistant } from "@/features/household-assistant/model/useHouseholdAssistant";
 import { HouseholdAssistant } from "@/features/household-assistant/ui/HouseholdAssistant";
 import { ReleaseHistoryDialog } from "@/features/release-history/ReleaseHistory";
@@ -364,11 +367,16 @@ function MainShell({
   filterSignal: number;
   bumpFilterSignal: () => void;
 }) {
-  const { useCases, members, family, shoppingLists,
+  const { useCases, members, family, member, txs, shoppingLists,
     cur, subcategories, shoppingSync, offlineSession, refreshTasks } = useApp();
   const online = useOnline();
   const restricted = !online || shoppingSync.offline || offlineSession;
   const [visited, setVisited] = useState<Route[]>([route]);
+  const [sectionGroup, setSectionGroup] = useState<HomeGroupId>();
+  const homePreferences = useHomePreferences({ memberId: currentMemberId, familyId: family?.id, useCases, restricted });
+  const activeModule = ACTIVE_MODULES.find(item => item.route === route);
+  const activeGroup = route === "sections" ? sectionGroup
+    : activeModule ? homeModuleGroup(homePreferences.preferences, activeModule.id) : undefined;
   const localRoutes = ["hub", "sections", "notifications", "shopping", "inventory", "tasks", "transactions", "calendar", "bills", "vehicles", "pets", "equipment", "activities", "goals", "children", "settings"];
   const allowedRoutes = restricted ? MAIN_ROUTES.filter(r => localRoutes.includes(r)) : MAIN_ROUTES;
   const accessibleVisits = visited.filter(r => allowedRoutes.includes(r));
@@ -418,9 +426,9 @@ function MainShell({
   useEffect(() => {
     if (!pendingSms.open || form.open) return;
     const sms = pendingSms.list[pendingSms.idx];
-    if (sms) { form.openSms(sms); pendingSms.close(); }
+    if (sms && !pendingSms.loadError && !pendingSms.loading && !restricted) { form.openSms(sms); pendingSms.close(); }
     else if (pendingSms.loadError) { show(pendingSms.loadError); pendingSms.close(); }
-  }, [pendingSms.open, pendingSms.idx, pendingSms.list, pendingSms.loadError, form.open]);
+  }, [pendingSms.open, pendingSms.idx, pendingSms.list, pendingSms.loadError, pendingSms.loading, restricted, form.open]);
 
   /* سیگنال‌های یک‌بارمصرف برای مقصد اعلان در صفحه‌های نگه‌داری‌شده. */
   const [settingsSection, setSettingsSection] =
@@ -430,6 +438,11 @@ function MainShell({
   const [goalId, setGoalId] = useState<string | undefined>();
   const [activityId, setActivityId] = useState<string | undefined>();
   const [calendarDate, setCalendarDate] = useState<string | undefined>();
+  const [target, setTarget] = useState<(HomeTarget & { sequence: number; scope: string; route: Route })>();
+  const actorScope = `${family?.id}:${currentMemberId}:${member?.role}`;
+  const activeTarget = target?.scope === actorScope && target.route === route ? target : undefined;
+  const consumeTarget = () => setTarget(undefined);
+  useEffect(() => { if (target && !activeTarget) setTarget(undefined); }, [target, activeTarget]);
   const quickSequence = useRef(0);
   const [quickRequest, setQuickRequest] = useState<{ id: number; kind: QuickAddKind } | null>(null);
   const consumeQuickAdd = () => setQuickRequest(null);
@@ -441,6 +454,8 @@ function MainShell({
         return;
       }
       setRoute(r);
+      if (r === "sections") setSectionGroup(undefined);
+      setTarget(undefined);
       setQuickRequest(null);
       /* هر ناوبریِ معمولی مقصدِ زیرصفحهٔ تنظیمات را پاک می‌کند، وگرنه
          دفعهٔ بعد که کاربر خودش روی «تنظیمات» می‌زند، باز هم همان
@@ -493,12 +508,31 @@ function MainShell({
     setQuickRequest(null);
   }, [route, restricted, quickRequest, form.open, form.busy]);
 
-  const openRecord = (ref: NotificationRef) => {
-    if (restricted && ref.kind !== "tasks") return;
+  const openRecord = (ref: HomeTarget) => {
+    if (restricted && !["tasks", "shopping", "inventory"].includes(ref.kind)) return;
+    const go = (destination: Route) => {
+      nav(destination);
+      setTarget({ ...ref, route: destination, sequence: ++quickSequence.current, scope: actorScope });
+    };
     switch (ref.kind) {
-      case "tasks": nav("tasks"); break;
-      case "bills": nav("bills"); break;
-      case "event": nav("calendar"); setCalendarDate(ref.dateIso); break;
+      case "sms":
+        if (!form.open && !form.busy && !pendingSms.busy && !pendingSms.loading) {
+          void pendingSms.load({ review: true, smsId: ref.smsId });
+        }
+        break;
+      case "recurring": {
+        const tx = txs.find(row => row.id === ref.txId && row.familyId === family?.id);
+        if (tx && !form.busy && !form.open && (member?.role === "owner" || member?.role === "admin")) {
+          void form.openForOccurrence(tx, ref.dueIso);
+        }
+        break;
+      }
+      case "budget": go("budgets"); break;
+      case "shopping": go("shopping"); break;
+      case "inventory": go("inventory"); break;
+      case "tasks": go("tasks"); break;
+      case "bills": go("bills"); break;
+      case "event": go("calendar"); setCalendarDate(ref.dateIso); break;
       case "equipment": nav("equipment"); setEquipmentId(ref.equipmentId); break;
       case "vehicles": nav("vehicles"); setVehicleId(ref.vehicleId); break;
       case "goals":
@@ -533,11 +567,15 @@ function MainShell({
       {(() => { const route = pageRoute; return <>
         {route === "hub" || route === "sections" ? (
           <HubPage
+            key={route === "sections" ? sectionGroup ?? "all" : "hub"}
+            group={route === "sections" ? sectionGroup : undefined}
+            homePreferences={homePreferences} notificationCount={notif.count}
             view={route === "sections" ? "sections" : "dashboard"}
             onNav={nav}
             onAddTransaction={type => {
               form.openNew(); form.setType(type);
             }}
+            sms={pendingSms}
             summary={notif}
             onOpenItem={openRecord}
             onRetry={() => { void Promise.allSettled([bumpRefresh(), notif.reload()]); }}
@@ -562,14 +600,14 @@ function MainShell({
         ) : null}
         {route === "reports" ? <ReportsPage /> : null}
         {route === "accounts" ? <AccountsPage /> : null}
-        {route === "budgets" ? <BudgetsPage /> : null}
-        {route === "bills" ? <BillsPage /> : null}
-        {route === "calendar" ? <CalendarPage initialDate={calendarDate} summary={notif}
+        {route === "budgets" ? <BudgetsPage target={activeTarget?.kind === "budget" ? activeTarget : undefined} consumed={consumeTarget} /> : null}
+        {route === "bills" ? <BillsPage target={activeTarget?.kind === "bills" ? activeTarget : undefined} consumed={consumeTarget} /> : null}
+        {route === "calendar" ? <CalendarPage target={activeTarget?.kind === "event" ? activeTarget : undefined} consumed={consumeTarget} initialDate={calendarDate} summary={notif}
           onInitialDateConsumed={() => setCalendarDate(undefined)}
           onOpenItem={openRecord} onRefresh={bumpRefresh} /> : null}
-        {route === "shopping" ? <ShoppingPage quickAddId={quickRequest?.kind === "shopping" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
-        {route === "inventory" ? <InventoryPage /> : null}
-        {route === "tasks" ? <TasksPage quickAddId={quickRequest?.kind === "task" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
+        {route === "shopping" ? <ShoppingPage target={activeTarget?.kind === "shopping" ? activeTarget : undefined} consumed={consumeTarget} quickAddId={quickRequest?.kind === "shopping" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
+        {route === "inventory" ? <InventoryPage target={activeTarget?.kind === "inventory" ? activeTarget : undefined} consumed={consumeTarget} /> : null}
+        {route === "tasks" ? <TasksPage target={activeTarget?.kind === "tasks" ? activeTarget : undefined} consumed={consumeTarget} quickAddId={quickRequest?.kind === "task" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
         {route === "documents" ? <DocumentsPage onChanged={notif.reload} /> : null}
         {route === "meals" ? <MealsPage quickAddId={quickRequest?.kind === "meal" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
         {route === "equipment" ? <EquipmentPage initialEquipmentId={equipmentId}
@@ -649,14 +687,13 @@ function MainShell({
        </>; })()}
        </ModuleTheme>
        </PageActivityContext.Provider>)}
-      <FloatingNavigation tone={moduleToneForRoute(route)} home={route === "hub"} sections={route === "sections"} onHome={() => nav("hub")}
+      <FloatingNavigation tone={moduleToneForRoute(route)} activeGroup={activeGroup} onHome={() => nav("hub")}
         companion={{ module: route, open: assistant.open, thinking: assistant.busy || assistant.actionBusy,
           responding: Boolean(assistant.result), suggestionAvailable: Boolean(assistant.suggestions.feed?.suggestions.length),
           error: Boolean(assistant.error), critical: form.open || form.busy || pendingSms.open, keyboardOpen: keyboard }}
-        sectionActive={route !== "hub" && route !== "notifications"}
         onQuickAdd={quickAdd}
-        onSections={() => nav("sections")} notifications={route === "notifications"} count={notif.count}
-        onNotifications={() => nav("notifications")} hidden={route === "settings" || form.open || pendingSms.open || assistant.open}
+        onGroup={id => { nav("sections"); setSectionGroup(id); }}
+        hidden={route === "settings" || form.open || pendingSms.open || assistant.open}
         onAssistant={() => { if (!form.open && !form.busy && !pendingSms.open) assistant.show(route); }} />
       <ModuleToneContext.Provider value="teal"><HouseholdAssistant model={assistant} offline={restricted} lists={shoppingLists} members={members}
         onChanged={async () => { await bumpRefresh(); await notif.reload(); }}

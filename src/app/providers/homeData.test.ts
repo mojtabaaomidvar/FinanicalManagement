@@ -17,6 +17,21 @@ function fixture() {
 }
 
 describe("independent household reads under managed feature controls", () => {
+  it("shows shopping before a slow bill read and ignores its late result after switching households", async () => {
+    const uc = fixture(), bills = vi.fn();
+    let finish!: () => void, current = true;
+    vi.mocked(uc.listBills.execute).mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve([]); }));
+    let shown!: () => void;
+    const shoppingReady = new Promise<void>(resolve => { shown = resolve; });
+    const done = readHomeData(uc, false, () => current, { bills, shopping: result => {
+      expect(result.status).toBe("ready"); shown();
+    } });
+    await shoppingReady;
+    current = false;
+    finish();
+    await done;
+    expect(bills).not.toHaveBeenCalled();
+  });
   it("keeps exact successful financial/household data when transactions are disabled, then reads them after re-enable", async () => {
     const uc = fixture();
     vi.mocked(uc.listTransactions.execute).mockRejectedValueOnce(policy("FEATURE_DISABLED"));

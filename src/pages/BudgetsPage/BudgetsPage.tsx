@@ -1,3 +1,5 @@
+import { useQuickAddRequest } from "@/shared/lib/useQuickAddRequest";
+import type { HomeRequest } from "@/domain/home/attention";
 import { AppPage } from "@/shared/ui/AppPage";
 import { absMoney, compareMoney, legacyBudgetInteger, legacyIntegerMoney, subtractMoney } from "@/shared/lib/money";
 import { CurrencyUnit, InputCurrencyUnit } from "@/shared/ui";
@@ -25,7 +27,7 @@ import "./BudgetsPage.css";
 import { formatAmount } from "@/shared/lib/format";
 import { toDisplay } from "@/shared/lib/currency";
 
-export function BudgetsPage() {
+export function BudgetsPage({ target, consumed }: HomeRequest<"budget">) {
   const {
     useCases,
     family,
@@ -164,6 +166,21 @@ export function BudgetsPage() {
     return cat.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
   }).sort((a, b) => Number(budgetMap.has(b.id)) - Number(budgetMap.has(a.id)));
 
+  const [focusBudget, setFocusBudget] = useState<string>();
+  useQuickAddRequest(target?.sequence, !busy && budgetDataStatus !== "loading", () => {
+    if (!target || restricted || budgetDataStatus !== "ready") return;
+    const budget = budgets.find(row => row.id === target.budgetId && row.familyId === family?.id);
+    if (!budget) return show("این بودجه دیگر در دسترس نیست.");
+    setFilter("all"); setQuery("");
+    setFocusBudget(budget.id);
+  }, consumed);
+  useEffect(() => {
+    if (!focusBudget || budgetDataStatus === "loading") return;
+    const row = document.querySelector<HTMLElement>(`.page-visit:not([hidden]) [data-budget-id="${CSS.escape(focusBudget)}"]`);
+    row?.scrollIntoView({ block: "center" });
+    row?.focus({ preventScroll: true });
+    setFocusBudget(undefined);
+  }, [focusBudget, budgetDataStatus]);
   function openEdit(cat: Category) {
     if (!canManage || writing.current || budgetDataStatus !== "ready") return;
     const b = budgetMap.get(cat.id);
@@ -494,9 +511,9 @@ export function BudgetsPage() {
               <button
                 key={cat.id}
                 type="button"
-                className="budget-row"
+                className="budget-row" data-budget-id={b?.id}
                 onClick={() => openEdit(cat)}
-                disabled={!canManage || busy}
+                disabled={busy} aria-disabled={!canManage || busy}
               >
                 <div className="budget-row-head">
                   <span className="budget-cat">

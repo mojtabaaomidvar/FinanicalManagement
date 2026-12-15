@@ -29,8 +29,8 @@ import { mapAccount, mapEvent, mapMember, mapTransaction, type AccountRow, type 
 import { mapBill, type BillRow } from "@/infrastructure/repositories/billRepository";
 import { mapSubcategory, type SubcategoryRow } from "@/infrastructure/repositories/subcategoryRepository";
 import { mapCustomCategory, type CustomCategoryRow } from "@/infrastructure/repositories/customCategoryRepository";
-import { readHomeData } from "./homeData";
-import type { ModuleRead } from "@/shared/lib/featureAccess";
+import { readHomeData, homeReaders, type HomeStatus, type HomeSource } from "./homeData";
+import { readModule, type ModuleRead } from "@/shared/lib/featureAccess";
 import type {
   InventoryItem,
   ShoppingList,
@@ -91,6 +91,8 @@ interface AppState {
   offlineSession: boolean;
   /** Readiness of the existing data used by the household overview. */
   homeDataStatus: { loading: boolean; incomplete: boolean };
+  homeSources: HomeStatus;
+  retryHomeSource: (source: keyof HomeStatus) => Promise<void>;
   disabledFeatures: readonly string[];
   discardShoppingChange: (id: string) => Promise<void>;
   retryShoppingSync: () => Promise<void>;
@@ -134,17 +136,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [shoppingSync, setShoppingSync] = useState<ShoppingSyncStatus>(emptySync);
   const [offlineSession, setOfflineSession] = useState(false);
   const [homeSnapshot, setHomeSnapshot] = useState<{
-    scope: string; loading: boolean; incomplete: boolean; disabledFeatures: string[];
+    scope: string; loading: boolean; incomplete: boolean; errors: string[]; disabledFeatures: string[];
   } | null>(null);
   const homeScope = `${phase}:${member?.id ?? ""}:${family?.id ?? ""}`;
   const homeRestricted = offlineSession || shoppingSync.offline
     || (typeof navigator !== "undefined" && navigator.onLine === false);
+  const [sourceState, setSourceState] = useState<{ scope: string; status: HomeStatus }>();
+  const sourceFailure = sourceState?.scope === homeScope && Object.values(sourceState.status).some(status => status === "error" || status === "loading");
   const homeDataStatus = useMemo(() => phase !== "ready"
     ? { loading: false, incomplete: false }
     : homeRestricted ? { loading: false, incomplete: true }
       : homeSnapshot?.scope === homeScope
-        ? { loading: homeSnapshot.loading, incomplete: homeSnapshot.incomplete }
-        : { loading: true, incomplete: false }, [phase, homeRestricted, homeSnapshot, homeScope]);
+        ? { loading: homeSnapshot.loading, incomplete: homeSnapshot.incomplete || sourceFailure || homeSnapshot.errors.length > 0 }
+        : { loading: true, incomplete: false }, [phase, homeRestricted, homeSnapshot, homeScope, sourceFailure]);
   const identity = useRef({ phase, memberId: member?.id, familyId: family?.id });
   const currencyEpoch = useRef(0);
   const identityChanged = identity.current.phase !== phase || identity.current.memberId !== member?.id || identity.current.familyId !== family?.id;
@@ -270,14 +274,67 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => { active = false; unsubscribe(); };
   }, [offlineEngine, phase, member?.id, family?.id]);
 
+  const retries = useRef(new Map<keyof HomeStatus, number>());
+  function sourceHandlers(scope: string) {
+    function handler<T>(key: HomeSource, setter: (rows: T[]) => void) {
+      return (result: ModuleRead<T[]>) => {
+        if (result.status === "ready") setter(result.value);
+        if (result.status === "disabled") setter([]);
+        if (key === "bills") setBillDataStatus(result.status === "error" ? "error" : "ready");
+        if (key === "budgets") setBudgetDataStatus(result.status === "error" ? "error" : "ready");
+        setSourceState(prev => prev?.scope === scope ? { scope, status: { ...prev.status, [key]: result.status } } : prev);
+      };
+    }
+    return {
+      transactions: handler("transactions", setTxs), calendar: handler("calendar", setEvents),
+      shopping: handler("shopping", setShoppingLists), inventory: handler("inventory", setInventory),
+      budgets: handler("budgets", setBudgets), bills: handler("bills", setBills),
+    };
+  }
+  async function retryHomeSource(key: keyof HomeStatus) {
+    if (!useCases || homeRestricted || phase !== "ready" || sourceState?.status[key] !== "error") return;
+    const turn = (retries.current.get(key) ?? 0) + 1;
+    retries.current.set(key, turn);
+    const generation = dataGeneration.current;
+    setSourceState(prev => prev && { ...prev, status: { ...prev.status, [key]: "loading" } });
+    if (key === "tasks") {
+      const result = await readModule(refreshTasks);
+      if (mounted.current && generation === dataGeneration.current && retries.current.get(key) === turn) {
+        setSourceState(prev => prev?.scope === homeScope ? { ...prev, status: { ...prev.status, tasks: result.status } } : prev);
+      }
+      return;
+    }
+    const readers = homeReaders(useCases), handlers = sourceHandlers(homeScope);
+    async function retry<T>(read: () => Promise<T>, apply: (result: ModuleRead<T>) => void) {
+      const result = await readModule(read);
+      if (!mounted.current || generation !== dataGeneration.current || retries.current.get(key) !== turn || navigator.onLine === false) return;
+      apply(result);
+      setHomeSnapshot(prev => prev?.scope === homeScope ? { ...prev,
+        disabledFeatures: result.status === "disabled" ? [...prev.disabledFeatures, key] : prev.disabledFeatures,
+        errors: result.status === "error" ? prev.errors : prev.errors.filter(name => name !== key),
+      } : prev);
+    }
+    switch (key) {
+      case "bills": return retry(readers.bills, handlers.bills);
+      case "calendar": return retry(readers.calendar, handlers.calendar);
+      case "inventory": return retry(readers.inventory, handlers.inventory);
+      case "shopping": return retry(readers.shopping, handlers.shopping);
+      case "budgets": return retry(readers.budgets, handlers.budgets);
+      case "transactions": return retry(readers.transactions, handlers.transactions);
+    }
+  }
+
   const refreshData = useMemo(
     () => async (options?: { silent?: boolean }) => {
       if (!useCases) return;
       const actor = identity.current;
       const request = ++dataGeneration.current;
       const requestScope = `${actor.phase}:${actor.memberId ?? ""}:${actor.familyId ?? ""}`;
+      const errors: string[] = [];
+      const loading: HomeStatus = { transactions: "loading", bills: "loading", calendar: "loading", shopping: "loading", inventory: "loading", budgets: "loading", tasks: "loading" };
+      setSourceState({ scope: requestScope, status: loading });
       if (!options?.silent) {
-        setHomeSnapshot(previous => ({ scope: requestScope, loading: true, incomplete: false,
+        setHomeSnapshot(previous => ({ scope: requestScope, loading: true, incomplete: false, errors: [],
           disabledFeatures: previous?.scope === requestScope ? previous.disabledFeatures : [] }));
         setBillDataStatus("loading"); setBudgetDataStatus("loading");
       }
@@ -288,11 +345,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         && identity.current.phase === actor.phase
         && identity.current.memberId === actor.memberId && identity.current.familyId === actor.familyId;
       try {
-        const cached = await offlineEngine?.refresh();
+        const cached = await offlineEngine?.refresh().catch(() => undefined);
         if (!stillCurrent()) return;
         if (cached) {
-          incomplete = incomplete || cached.offline || !cached.scope
-            || cached.scope.memberId !== actor.memberId || cached.scope.familyId !== actor.familyId;
+          if (!cached.scope || cached.scope.memberId !== actor.memberId || cached.scope.familyId !== actor.familyId) {
+            incomplete = true;
+            setSourceState(undefined);
+            return;
+          }
+          incomplete = incomplete || cached.offline;
           setShoppingSync(syncStatus(cached));
           if (cached.offline || cached.pending.length) setShoppingLists((previous) => {
             const rows = offlineLists(cached.view);
@@ -306,10 +367,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (cached.offline || !cached.scope) return;
         }
 
-        const reads = await readHomeData(useCases, !options?.silent, stillCurrent);
+        setSourceState({ scope: requestScope, status: { ...loading, tasks: cached ? "ready" : "error" } });
+        const reads = await readHomeData(useCases, !options?.silent, stillCurrent, sourceHandlers(requestScope));
         if (!stillCurrent()) return;
-        const values = Object.values(reads);
-        incomplete = incomplete || values.some(result => result.status === "error");
+        errors.push(...Object.keys(reads).filter(key => !(key in loading) && reads[key as keyof typeof reads].status === "error"));
         disabledFeatures = Object.entries(reads).filter(([, result]) => result.status === "disabled").map(([name]) => name);
         const apply = <T,>(result: ModuleRead<T>, set: (value: T) => void, empty: T) => {
           if (result.status === "ready") set(result.value);
@@ -317,17 +378,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         };
         if (reads.family.status === "ready") setFamily(reads.family.value);
         apply(reads.members, setMembers, []);
-        apply(reads.transactions, setTxs, []);
         apply(reads.accounts, setAccounts, []);
         apply(reads.subcategories, setSubcategories, []);
         apply(reads.categories, setCustomCategories, []);
-        apply(reads.calendar, setEvents, []);
-        apply(reads.budgets, setBudgets, []);
-        setBudgetDataStatus(reads.budgets.status === "error" ? "error" : "ready");
-        apply(reads.bills, setBills, []);
-        setBillDataStatus(reads.bills.status === "error" ? "error" : "ready");
-        apply(reads.shopping, setShoppingLists, []);
-        apply(reads.inventory, setInventory, []);
         const current = await useCases.restoreSession.execute();
         if (!current || current.offline) incomplete = true;
         if (stillCurrent() && current && !current.offline) {
@@ -338,17 +391,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
       } catch (error) {
         incomplete = true;
-        if (stillCurrent()) { setBillDataStatus("error"); setBudgetDataStatus("error"); }
+        if (stillCurrent()) {
+          setSourceState(prev => prev && { ...prev, status: Object.fromEntries(Object.entries(prev.status)
+            .map(([key, value]) => [key, value === "loading" ? "error" : value])) });
+          setBillDataStatus("error"); setBudgetDataStatus("error");
+        }
         throw error;
       } finally {
-        if (stillCurrent()) setHomeSnapshot({ scope: requestScope, loading: false, incomplete, disabledFeatures });
+        if (stillCurrent()) setHomeSnapshot({ scope: requestScope, loading: false, incomplete, errors: [...errors], disabledFeatures });
       }
     },
     [useCases, offlineEngine],
   );
 
   useEffect(() => {
-    const disconnect = () => { dataGeneration.current += 1; setHomeSnapshot(null); };
+    const disconnect = () => { dataGeneration.current += 1; setSourceState(undefined); setHomeSnapshot(null); };
     const reconnect = () => { void refreshData().catch(() => undefined); };
     window.addEventListener("offline", disconnect);
     window.addEventListener("online", reconnect);
@@ -437,6 +494,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       shoppingSync,
       offlineSession,
       homeDataStatus,
+      homeSources: !homeRestricted && sourceState?.scope === homeScope ? sourceState.status : {},
+      retryHomeSource,
       disabledFeatures: !homeRestricted && homeSnapshot?.scope === homeScope ? homeSnapshot.disabledFeatures : [],
       discardShoppingChange: async (id) => { await offlineEngine?.discard(id); },
       retryShoppingSync: async () => { await refreshData(); },
@@ -493,6 +552,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       homeRestricted,
       homeScope,
       homeSnapshot,
+      sourceState,
       shoppingLists,
       inventory,
       tasks,

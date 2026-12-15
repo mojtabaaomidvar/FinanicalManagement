@@ -115,7 +115,10 @@ export function usePendingSmsModel(
       if (pending.length && reviewTarget.current !== null) {
         if (selected < 0) { reviewTarget.current = null; setOpen(false); notify("این پیامک دیگر در انتظار ثبت نیست؛ فهرست تازه شد."); }
         else { reviewTarget.current = pending[selected].id; hydrate(pending[selected]); setOpen(true); }
-      } else if (!pending.length) { reviewTarget.current = null; setOpen(false); }
+      } else if (!pending.length) {
+        if (selectedId) notify("این پیامک دیگر در انتظار ثبت نیست؛ فهرست تازه شد.");
+        reviewTarget.current = null; setOpen(false);
+      }
     } catch (e) {
       if (mine !== readTurn.current || !current()) return;
       setLoadError(e instanceof Error ? e.message : "خطا در دریافت پیامک‌ها");

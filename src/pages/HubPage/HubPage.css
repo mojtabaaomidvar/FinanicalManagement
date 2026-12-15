@@ -90,6 +90,11 @@
   cursor: pointer;
 }
 .hub-overview-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.hub-week { margin-block-start: var(--sp-4); border-block-start: 1px solid var(--border); }
+.hub-week > summary { padding-block: var(--sp-3); min-block-size: 44px; font-size: var(--fs-3); font-weight: 600; cursor: pointer; }
+.hub-week > summary span { margin-inline-start: var(--sp-2); color: var(--text-2); font-size: var(--fs-2); font-weight: 400; }
+.hub-week .hub-overview-group { margin-block-start: var(--sp-1); }
+.hub-overview .hub-overview-row:focus-visible, .hub-week > summary:focus-visible { outline: 2px solid var(--t-emerald-fg); outline-offset: 2px; }
 .hub-overview-status,
 .hub-overview-empty { margin-block-start: var(--sp-3); color: var(--text-2); font-size: var(--fs-2); line-height: 1.85; }
 .hub-more-modules { margin-block-end: var(--sp-6); }
@@ -117,6 +122,8 @@
 .home-loading-row > span:first-child { block-size: var(--sp-7); }
 
 /* صفحهٔ اصلی: آواتار لمس‌پذیر و موعدهای دو ستونی با خواندن راست‌به‌چپ. */
+.hub-head-actions .hub-bell { inline-size: var(--sp-8); block-size: var(--sp-8); }
+.home-catalog > .home-group:only-child { grid-column: 1 / -1; }
 .application-shell .hub-avatar { inline-size: var(--sp-8); block-size: var(--sp-8); border: 0; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); }
 @media (min-width: 1024px) {
   .hub-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); padding: var(--sp-5); }

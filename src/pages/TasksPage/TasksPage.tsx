@@ -1,3 +1,4 @@
+import type { HomeRequest } from "@/domain/home/attention";
 import { AppPage } from "@/shared/ui/AppPage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
@@ -34,7 +35,7 @@ const FILTERS: { value: TaskFilter; label: string; empty: string }[] = [
   { value: "completed", label: "انجام‌شده", empty: "هنوز کاری انجام‌شده ثبت نشده." },
 ];
 
-export function TasksPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps) {
+export function TasksPage({ quickAddId, onQuickAddConsumed, target, consumed }: QuickAddPageProps & HomeRequest<"tasks">) {
   const {
     useCases, tasks, member, members, refreshTasks, shoppingSync, offlineSession,
   } = useApp();
@@ -114,6 +115,12 @@ export function TasksPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
   };
 
   const closeForm = () => { if (!busy) setOpen(false); };
+  useQuickAddRequest(target?.sequence, !busy && !loading, () => {
+    if (!target || open || completing || deleting || loadError) return;
+    const task = tasks.find(row => row.id === target.taskId && !row.completed);
+    if (task) openTask(task);
+    else show("این کار دیگر در فهرست کارهای باز نیست.");
+  }, consumed);
   useQuickAddRequest(quickAddId, Boolean(useCases && member) && !busy && !loading, () => {
     if (open || completing || deleting) { show("فرم باز قبلی حفظ شده است؛ ابتدا همان فرم را تکمیل یا ببندید."); return; }
     openNew(); setQuickForm(true);

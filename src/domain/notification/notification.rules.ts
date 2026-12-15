@@ -13,7 +13,7 @@
 
 import type { JDate } from "@/shared/lib/jalali";
 import { addDays, cmp, isoToJalali, isTodayOrTomorrow } from "@/shared/lib/jalali";
-import { reminderDueList } from "@/domain/transaction/recurring.rules";
+import { pendingDueList, reminderDueList } from "@/domain/transaction/recurring.rules";
 import type { Transaction } from "@/domain/transaction/transaction.types";
 import type { Bill } from "@/domain/bill/bill.types";
 import type { Task } from "@/domain/task/task.types";
@@ -88,12 +88,14 @@ function recurringNotes(input: DeriveInput): AppNotification[] {
   if (input.role !== "owner" && input.role !== "admin") return [];
   const out: AppNotification[] = [];
 
-  for (const { tx, dueIso } of reminderDueList(input.txs, input.todayJ)) {
+  const due = input.purpose === "home" ? pendingDueList(input.txs, addDays(input.todayJ, 7))
+    : reminderDueList(input.txs, input.todayJ);
+  for (const { tx, dueIso } of due) {
     const isFuture = cmp(isoToJalali(dueIso), input.todayJ) > 0;
     out.push({
       id: `recurring:${tx.id}:${dueIso}`,
       domain: "recurring",
-      severity: isFuture ? "soon" : "pending",
+      severity: isFuture ? "soon" : cmp(isoToJalali(dueIso), input.todayJ) < 0 ? "overdue" : "pending",
       dateIso: dueIso,
       dismissible: false,
       ref: { kind: "recurring", txId: tx.id, dueIso },
@@ -115,7 +117,7 @@ function recurringNotes(input: DeriveInput): AppNotification[] {
    گاردِ نقش ندارد: قبضِ خانه دادهٔ HOUSEHOLD_SHAREDِ §۵.۲ است و همهٔ اعضا
    باید بدانند برقِ خانه سرِ سررسید است، نه فقط مدیر. */
 function billNotes(input: DeriveInput): AppNotification[] {
-  const horizon = addDays(input.todayJ, 1);
+  const horizon = addDays(input.todayJ, input.purpose === "home" ? 7 : 1);
   const out: AppNotification[] = [];
 
   for (const bill of input.bills) {
@@ -147,7 +149,7 @@ function billNotes(input: DeriveInput): AppNotification[] {
      id بود «نادیده گرفتم»ِ تولدِ امسال، تولدِ همهٔ سال‌های بعد را هم برای
      همیشه خفه می‌کرد. */
 function eventNotes(input: DeriveInput): AppNotification[] {
-  const horizon = addDays(input.todayJ, 1);
+  const horizon = addDays(input.todayJ, input.purpose === "home" ? 7 : 1);
   const out: AppNotification[] = [];
 
   for (const ev of input.events) {
@@ -199,7 +201,7 @@ function membershipNotes(input: DeriveInput): AppNotification[] {
 
 function taskNotes(input: DeriveInput): AppNotification[] {
   if (!input.memberId) return [];
-  const horizon = addDays(input.todayJ, 1);
+  const horizon = addDays(input.todayJ, input.purpose === "home" ? 7 : 1);
   return (input.tasks ?? []).flatMap((task): AppNotification[] => {
     if (task.completed || (input.purpose !== "home" && task.assigneeId !== input.memberId)) return [];
     // An assignment is actionable immediately; a deadline increases its urgency.
@@ -218,7 +220,7 @@ function taskNotes(input: DeriveInput): AppNotification[] {
 
 function documentNotes(input: DeriveInput): AppNotification[] {
   if (!input.memberId) return [];
-  const horizon = addDays(input.todayJ, 1);
+  const horizon = addDays(input.todayJ, input.purpose === "home" ? 7 : 1);
   return (input.documents ?? []).flatMap((document): AppNotification[] => {
     if (!document.reminderEnabled || !document.expiryDate) return [];
     // مجوز اصلی در سرور است؛ دادهٔ خصوصیِ عضو دیگر در این تابع هم رد می‌شود.
@@ -240,7 +242,7 @@ function documentNotes(input: DeriveInput): AppNotification[] {
 
 function equipmentNotes(input: DeriveInput): AppNotification[] {
   if (!input.memberId) return [];
-  const horizon = addDays(input.todayJ, 1);
+  const horizon = addDays(input.todayJ, input.purpose === "home" ? 7 : 1);
   const out: AppNotification[] = [];
   for (const item of input.equipment ?? []) {
     const dates = [
@@ -267,7 +269,7 @@ function equipmentNotes(input: DeriveInput): AppNotification[] {
 
 function vehicleNotes(input: DeriveInput): AppNotification[] {
   if (!input.memberId) return [];
-  const horizon = addDays(input.todayJ, 1);
+  const horizon = addDays(input.todayJ, input.purpose === "home" ? 7 : 1);
   const out: AppNotification[] = [];
   for (const item of input.vehicles ?? []) {
     const serviceDate = item.serviceDueDate ? isoToJalali(item.serviceDueDate) : null;
@@ -275,7 +277,7 @@ function vehicleNotes(input: DeriveInput): AppNotification[] {
     const mileageReached = item.serviceDueOdometer !== null
       && item.odometer >= item.serviceDueOdometer;
     if ((input.purpose === "home" || item.serviceReminderEnabled) && (dateReached || mileageReached)) {
-      const dateRelative = serviceDate && item.serviceDueDate && isTodayOrTomorrow(item.serviceDueDate, input.todayJ)
+      const dateRelative = serviceDate && item.serviceDueDate && (input.purpose === "home" || isTodayOrTomorrow(item.serviceDueDate, input.todayJ))
         ? cmp(serviceDate, input.todayJ) : null;
       const mileagePassed = item.serviceDueOdometer !== null
         && item.odometer > item.serviceDueOdometer;
@@ -286,7 +288,7 @@ function vehicleNotes(input: DeriveInput): AppNotification[] {
         severity: (dateRelative !== null && dateRelative < 0) || mileagePassed
           ? "overdue" : dateRelative === 0 || mileageReached ? "pending" : "soon",
         // Mileage is a current condition even when the calendar date is outside the window.
-        dateIso: mileageReached && item.serviceDueDate && !isTodayOrTomorrow(item.serviceDueDate, input.todayJ)
+        dateIso: mileageReached && item.serviceDueDate && (input.purpose === "home" ? !dateReached : !isTodayOrTomorrow(item.serviceDueDate, input.todayJ))
           ? null : item.serviceDueDate,
         dismissible: false,
         ref: { kind: "vehicles", vehicleId: item.id, reason: "service" },
@@ -318,7 +320,7 @@ function vehicleNotes(input: DeriveInput): AppNotification[] {
 
 function goalNotes(input: DeriveInput): AppNotification[] {
   if (!input.memberId) return [];
-  const horizon = addDays(input.todayJ, 1);
+  const horizon = addDays(input.todayJ, input.purpose === "home" ? 7 : 1);
   return (input.goals ?? []).flatMap((item): AppNotification[] => {
     // مدیر یا والد هم به هدف خصوصی عضو دیگر دسترسی ندارد.
     if (item.ownerId !== input.memberId || item.status !== "active"
@@ -339,7 +341,7 @@ function goalNotes(input: DeriveInput): AppNotification[] {
 
 function activityNotes(input: DeriveInput): AppNotification[] {
   if (!input.memberId) return [];
-  const horizon = addDays(input.todayJ, 1);
+  const horizon = addDays(input.todayJ, input.purpose === "home" ? 7 : 1);
   return (input.activities ?? []).flatMap((item): AppNotification[] => {
     if (item.status !== "planned" || (input.purpose !== "home" && !item.reminderEnabled)) return [];
     const when = isoToJalali(item.date);
@@ -386,7 +388,7 @@ export function deriveNotifications(input: DeriveInput): AppNotification[] {
   for (const domain of Object.keys(BUILDERS) as NotificationDomain[]) {
     if (!domainOn(input.prefs, domain)) continue;
     // Historical and distant dates never enter reminders. Stored legacy lead days cannot widen the window.
-    out.push(...BUILDERS[domain](input).filter(note => note.dateIso === null || isTodayOrTomorrow(note.dateIso, input.todayJ)));
+    out.push(...BUILDERS[domain](input).filter(note => input.purpose === "home" || note.dateIso === null || isTodayOrTomorrow(note.dateIso, input.todayJ)));
   }
 
   out.sort((a, b) => {

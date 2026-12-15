@@ -19,7 +19,8 @@ function PinIcon() {
   </svg>;
 }
 export function HomeModules({ preferences, onChange, disabled, subtitle, onNav, children, view,
-  saving, pending, conflict, error, restricted, onRetry }: {
+  saving, pending, conflict, error, restricted, onRetry, group: selectedGroup }: {
+  group?: HomeGroupId;
   preferences: HomePreferences; onChange: (next: HomePreferences) => void; disabled: boolean;
   subtitle: (module: HubModule) => ReactNode; onNav: (route: Route) => void;
   children: ReactNode; view: "dashboard" | "sections"; saving: boolean; pending: boolean;
@@ -70,7 +71,7 @@ export function HomeModules({ preferences, onChange, disabled, subtitle, onNav, 
       </div>
       {!preferences.pins.length ? <p className="home-quick-empty"><PinIcon />از بخش‌های خانه، کاشی دلخواهت را پین کن.</p> : null}
     </section> : <section className="home-catalog" aria-label="بخش‌های دسته‌بندی‌شدهٔ خانه">
-      {preferences.groupOrder.map(id => {
+      {(selectedGroup ? [selectedGroup] : preferences.groupOrder).map(id => {
         const groupId = id as HomeGroupId, group = groupById.get(groupId)!, ids = preferences.groupModules[groupId], style = groupStyle[groupId];
         return <section key={id} className={`home-group tone-${style.tone}`} data-home-group={id} aria-labelledby={`home-group-${id}`}>
           <header className="home-group-head">
