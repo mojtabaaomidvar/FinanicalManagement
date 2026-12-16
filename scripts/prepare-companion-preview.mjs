@@ -22,7 +22,7 @@ const adaptation = `<script>(()=>{
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();</script>`;
-let html = original.replace('"route":"hub"','"route":"meals"').replace("connect-src 'none'", "connect-src 'self' blob:").replace('</head>', before + '</head>').replace('</body>', adaptation + '</body>');
+let html = original.replace("connect-src 'none'", "connect-src 'self' blob:").replace('</head>', before + '</head>').replace('</body>', adaptation + '</body>');
 const bundledAssetBase = 'assetBase:"/companion/v1.0-rc1/"';
 if (html.split(bundledAssetBase).length !== 2) throw new Error('Expected exactly one bundled companion asset root');
 html = html.replace(bundledAssetBase, 'assetBase:window.__COMPANION_PREVIEW_ASSET_BASE__');

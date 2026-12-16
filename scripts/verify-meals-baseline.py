@@ -1,4 +1,4 @@
-"""Read-only check that the exact published 0.35.0 baseline is still live."""
+"""Read-only check that the exact published 0.35.1 baseline is still live."""
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
@@ -8,9 +8,9 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / ".local-test/companion-release"
-BASE_COMMIT = "57bf5a3998587eccececcb470519ca4219aeb848"
-MANIFEST_SHA = "0e22ad0ebfe97e1f963e608dc695b039c86be313209cb2371ba8c551f01e65d9"
-RELEASE = "https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/v0.35.0/"
+BASE_COMMIT = "e6235df624099221ebb862ca7a602314cf8f93df"
+MANIFEST_SHA = "4781ca87314f3bd03cc0ccedda07fda102de808d69b861bb29d0590fd5377fb5"
+RELEASE = "https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/v0.35.1/"
 
 
 def get(url):
@@ -22,7 +22,7 @@ def get(url):
     return result.stdout
 
 
-def main(version_name="0.35.0"):
+def main(version_name="0.35.1"):
     raw = get(RELEASE + "validation.json")
     if hashlib.sha256(raw).hexdigest() != MANIFEST_SHA:
         raise ValueError(f"Published {version_name} manifest hash differs")
@@ -30,7 +30,7 @@ def main(version_name="0.35.0"):
     if (manifest.get("tag"), manifest.get("software_version"), manifest.get("source_commit"),
             manifest.get("api_source_contract"), manifest.get("database_revision"),
             manifest.get("database_migration_required")) != ("v" + version_name, version_name, BASE_COMMIT,
-            "0.19.0", "0047_meal_images", True):
+            "0.19.0", "0047_meal_images", False):
         raise ValueError(f"Published {version_name} baseline contract differs")
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "baseline-validation.json").write_bytes(raw)

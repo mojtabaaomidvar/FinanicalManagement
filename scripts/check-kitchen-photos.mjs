@@ -7,11 +7,11 @@ import { chromium } from 'playwright';
 const root = resolve('.');
 const preview = await readFile(resolve(root, '.local-test/companion/hosted.html'));
 const library = resolve(root, 'public/meal-library');
-const errors = [], externalRequests = [], viewports = [];
+const errors = [], externalRequests = [], viewports = [], navigation = {}, attention = {};
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, 'http://localhost').pathname;
   try {
-    if (path === '/settings') { response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(preview.toString().replace('"route":"meals"','"route":"settings"')); return; }
+    if (path === '/settings') { response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(preview.toString().replace('"route":"hub"','"route":"settings"')); return; }
     if (path === '/') { response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(preview); return; }
     const match = path.match(/^\/meal-library\/(index\.json|details-[a-f0-9]{2}\.json)$/);
     if (!match) { response.writeHead(404).end(); return; }
@@ -38,7 +38,39 @@ try {
     assert.equal(await page.locator('.settings-pages .icon-update').count(),0);
     await page.goto(origin);
     await page.waitForFunction(() => window.__COPY_PREVIEW_OBSERVED__ === true);
+    await page.locator('.hub-overview[aria-busy="false"]').waitFor();
+    const tabs = page.locator('.floating-navigation button[data-nav-group]');
+    assert.equal(await tabs.count(), 5);
+    assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(node => node.dataset.navGroup)), ['money','daily','hub','belongings','family']);
+    assert.equal(await tabs.nth(2).getAttribute('aria-current'), 'page');
+    navigation[width] = await tabs.evaluateAll(nodes => nodes.map(node => ({group:node.dataset.navGroup,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height,label:node.innerText,active:node.getAttribute('aria-current')})));
+    assert(await page.locator('.hub-bell').count());
+    for (const [index, group] of ['money','daily','belongings','family'].entries()) {
+      const tab=tabs.nth(index < 2 ? index : index + 1);
+      await tab.click();
+      await page.locator(`.home-group[data-home-group="${group}"]`).waitFor();
+      assert.equal(await page.locator('.home-group:not([data-home-group="'+group+'"])').count(),0);
+      assert.equal(await tab.getAttribute('aria-current'),'page');
+    }
+    await tabs.nth(2).click();
+    await page.locator('.hub-overview[aria-busy="false"]').waitFor();
+    attention[width] = {rows:await page.locator('.hub-overview [data-home-item-id]').count(),week:await page.locator('.hub-week summary').textContent()};
+    assert(attention[width].rows > 0);
+    if (width === 390) {
+      const center=await tabs.nth(2).boundingBox(),nav=await page.locator('.floating-navigation').boundingBox();
+      assert(Math.abs(center.x+center.width/2-(nav.x+nav.width/2))<3);
+      await page.screenshot({path:'.local-test/companion/home-navigation.png',fullPage:true});
+    }
+    await page.waitForFunction(() => window.__COPY_PREVIEW_OBSERVED__ === true);
+    assert(navigation[width].every(t=>t.width>=44 && t.height>=44));
+    await page.locator('.hub-week summary').click();
+    await page.locator('.hub-week [data-home-item-id]').first().waitFor();
+    await page.locator('.hub-bell:visible').click();
+    await page.locator('.page-visit[data-route="notifications"]:visible').waitFor();
+    await tabs.nth(1).click();
+    await page.locator('[data-home-module="meals"]:visible').click();
     await page.locator('.meals-page').waitFor();
+    assert.equal(await tabs.nth(1).getAttribute('aria-current'),'location');
     const hero = page.locator('.meal-kitchen-hero');
     assert.equal(await hero.locator('.meal-kitchen-photo').evaluate(image => image.naturalWidth > 0), true);
     assert.equal(await page.locator('.meal-plate,.meal-photo-credits').count(), 0);
@@ -83,6 +115,6 @@ try {
   }
   assert.deepEqual(errors, []);
   assert.deepEqual(externalRequests, []);
-  console.log(JSON.stringify({ passed: true, settings: true, buildId: JSON.parse(await readFile('.local-test/companion/preview.json')).buildId, viewports, dishPhoto: true, kitchenPhoto: true,
+  console.log(JSON.stringify({ passed: true, settings: true, navigation: true, attention: true, navigationMeasurements:navigation, attentionMeasurements:attention, buildId: JSON.parse(await readFile('.local-test/companion/preview.json')).buildId, viewports, dishPhoto: true, kitchenPhoto: true,
     externalRequests, errors }, null, 2));
 } finally { await browser.close(); await new Promise(done => server.close(done)); }

@@ -50,7 +50,7 @@ def corrected_installer(original):
             self.check = "canonical completed exact " + original.compact.BASELINE_VERSION + " receipt"
             m = self.manifest
             if (m.get("baseline_manifest_sha256"), m.get("api_source_contract")) != (
-                    original.BASELINE_MANIFEST, "0.18.0"):
+                    original.BASELINE_MANIFEST, getattr(original, "API_CONTRACT", "0.18.0")):
                 raise ValueError("Unexpected SMS baseline/API contract")
             previous = original.compact.PREVIOUS_STATE / "journal.json"
             original.locks.no_links(previous)
