@@ -5,8 +5,10 @@ import { resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
 
 const root = resolve('.');
-const preview = await readFile(resolve(root, '.local-test/companion/hosted.html'));
+const preview = await readFile(resolve(root, '.local-test/companion/index.html'));
 const library = resolve(root, 'public/meal-library');
+const companion = resolve(root, 'public/companion/v1.0-rc1');
+const companionBase = '/companion/v1.0-rc1/';
 const errors = [], externalRequests = [], viewports = [], navigation = {}, attention = {};
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, 'http://localhost').pathname;
@@ -22,13 +24,21 @@ const server = createServer(async (request, response) => {
 });
 await new Promise(done => server.listen(0, '127.0.0.1', done));
 const origin = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({ channel: 'msedge' });
+const browser = await chromium.launch({ channel: 'msedge', args: ['--enable-unsafe-swiftshader'] });
 try {
   for (const width of [320, 375, 390, 844, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: width === 844 ? 390 : 800 } });
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
+      if (url.origin === origin && url.pathname.startsWith(companionBase)) {
+        if (width === 320) return route.abort();
+        const file = resolve(companion, decodeURIComponent(url.pathname.slice(companionBase.length)));
+        if (!file.startsWith(companion + sep)) { externalRequests.push(url.href); return route.abort(); }
+        const ext = file.slice(file.lastIndexOf('.')).toLowerCase();
+        const contentType = ext === '.json' ? 'application/json' : ext === '.png' ? 'image/png' : 'model/gltf-binary';
+        return route.fulfill({path:file,contentType});
+      }
       if (url.origin === origin || ['data:', 'blob:'].includes(url.protocol)) return route.continue();
       externalRequests.push(url.origin + url.pathname); return route.abort();
     });
@@ -39,6 +49,7 @@ try {
     await page.goto(origin);
     await page.waitForFunction(() => window.__COPY_PREVIEW_OBSERVED__ === true);
     await page.locator('.hub-overview[aria-busy="false"]').waitFor();
+    await page.locator(width === 320 ? '.companion-error' : '[data-companion-ready="true"]').waitFor({state:'attached'});
     const tabs = page.locator('.floating-navigation button[data-nav-group]');
     assert.equal(await tabs.count(), 5);
     assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(node => node.dataset.navGroup)), ['money','daily','hub','belongings','family']);
@@ -56,12 +67,11 @@ try {
     await page.locator('.hub-overview[aria-busy="false"]').waitFor();
     attention[width] = {rows:await page.locator('.hub-overview [data-home-item-id]').count(),week:await page.locator('.hub-week summary').textContent()};
     assert(attention[width].rows > 0);
-    if (width === 390) {
+    {
       const center=await tabs.nth(2).boundingBox(),nav=await page.locator('.floating-navigation').boundingBox();
       assert(Math.abs(center.x+center.width/2-(nav.x+nav.width/2))<3);
-      await page.screenshot({path:'.local-test/companion/home-navigation.png',fullPage:true});
+      await page.screenshot({path:`.local-test/companion/home-navigation-${width}.png`});
     }
-    await page.waitForFunction(() => window.__COPY_PREVIEW_OBSERVED__ === true);
     assert(navigation[width].every(t=>t.width>=44 && t.height>=44));
     await page.locator('.hub-week summary').click();
     await page.locator('.hub-week [data-home-item-id]').first().waitFor();
@@ -74,7 +84,7 @@ try {
     const hero = page.locator('.meal-kitchen-hero');
     assert.equal(await hero.locator('.meal-kitchen-photo').evaluate(image => image.naturalWidth > 0), true);
     assert.equal(await page.locator('.meal-plate,.meal-photo-credits').count(), 0);
-    await page.locator('.weekly-choice').first().waitFor();
+    await page.locator('.meals-page .weekly-choice').first().waitFor();
     assert.equal(await page.locator('html').evaluate(node => node.scrollWidth <= innerWidth), true);
     assert.doesNotMatch(await hero.innerText(), /دفتر|قیمت|تومان/);
     await page.evaluate(() => document.fonts.ready);
