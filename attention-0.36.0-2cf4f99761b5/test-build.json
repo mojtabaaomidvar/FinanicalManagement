@@ -1,0 +1,14 @@
+{
+  "feature": "KY-006",
+  "version": "0.36.0",
+  "sourceCommit": "2cf4f99761b51362fb0c21eaff46e59820e86dbe",
+  "buildId": "KY006-dev-4adb50628e51",
+  "sourceHash": "4adb50628e5130ca90316fa164d50fe9368fc906d31b7662951b979069960a89",
+  "htmlBytes": 7940843,
+  "htmlSha256": "564a5a4fb473d2ba37ae15170bcbbd6b92f3f7b5b8dff0a704349d31ca9a92bb",
+  "webPreviewUrl": "https://mojtabaaomidvar.github.io/FinanicalManagement/attention-0.36.0-2cf4f99761b5/",
+  "sharedAssetsUrl": "https://mojtabaaomidvar.github.io/FinanicalManagement/companion/v1.0-rc1/",
+  "data": "Disposable in-memory fixtures",
+  "network": "Same-origin companion and meal library files only",
+  "productionInstallation": false
+}
