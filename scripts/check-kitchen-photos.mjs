@@ -73,6 +73,7 @@ try {
       await page.screenshot({path:`.local-test/companion/home-navigation-${width}.png`});
     }
     assert(navigation[width].every(t=>t.width>=44 && t.height>=44));
+    await page.locator('.hub-week summary').evaluate(el=>el.scrollIntoView({block:'center'}));
     await page.locator('.hub-week summary').click();
     await page.locator('.hub-week [data-home-item-id]').first().waitFor();
     await page.locator('.hub-bell:visible').click();

@@ -6,12 +6,11 @@
 .companion-stage:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
 .companion-stage:active { opacity: .8; }
 .companion-fallback { display: grid; place-items: center; position: absolute; inset: 25%; border-radius: var(--r-pill); background: var(--card); font-size: var(--fs-2); }
-.companion-error {
-  position: absolute; inset-block-end: 100%; inset-inline-end: 0;
-  display: grid; gap: var(--sp-1); inline-size: min(12rem, 65vw); padding: var(--sp-2);
-  font-size: var(--fs-2); background: var(--card); color: var(--text);
-  border-radius: var(--r-btn); box-shadow: var(--shadow-md);
-}
+.companion-launcher.floating-assistant:has(.companion-error) { block-size: auto; }
+.companion-launcher:has(.companion-error) .companion-stage { block-size: 44px; }
+.companion-launcher:has(.companion-error) .companion-fallback { inset: 0; }
+.companion-error { display: grid; margin-block-start: var(--sp-1); font-size: var(--fs-2); color: var(--text); }
+.companion-error span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 .companion-error button { min-block-size: 44px; border: 1px solid var(--border); border-radius: var(--r-btn); padding: var(--sp-2); background: var(--card); color: var(--text); font: inherit; cursor: pointer; touch-action: manipulation; }
 .companion-screen-ripple { position: absolute; border: var(--tap-stroke, 1px) solid var(--tap-color, currentColor); border-radius: 50%; opacity: 0; pointer-events: none; transform: translate(-50%, -50%); box-sizing: border-box; }
 .companion-screen-ripple.is-active { animation: screen-tap-expand var(--tap-duration, .63s) linear both; }
