@@ -1,4 +1,4 @@
-"""Exercise the PWA installer using an unmodified receipt from the 0.35.1 recovery."""
+"""Exercise the PWA installer using an unmodified receipt from the 0.36.0 recovery."""
 import contextlib
 import importlib.util
 import io
@@ -58,14 +58,14 @@ class CompanionReleaseTests(sms.SmsReleaseTests):
     def test_pinned_bootstrap_rejects_traversal_and_preserves_changed_retained_files(self):
         pack = sms.load('companion_package', 'scripts/package-companion-release.py')
         script = pack.bootstrap('a' * 64).decode()
-        self.assertIn('/v0.36.0/attention-0.36.0.tgz', script)
+        self.assertIn('/v0.36.1/login-update-0.36.1.tgz', script)
         self.assertIn('"$release/upgrade-companion.py"', script)
         self.assertIn('a' * 64, script)
         subprocess.run(['bash', '-n'], input=script.encode(), check=True)
         extract = script.split("<<'EXTRACT'\n", 1)[1].split('\nEXTRACT\n', 1)[0]
         target = self.root / 'retained'
-        self.assertIn('/opt/khaneyar-management/releases/attention-0.36.0', extract)
-        extract = extract.replace('/opt/khaneyar-management/releases/attention-0.36.0', str(target))
+        self.assertIn('/opt/khaneyar-management/releases/login-update-0.36.1', extract)
+        extract = extract.replace('/opt/khaneyar-management/releases/login-update-0.36.1', str(target))
         archive = self.root / 'check.tgz'
         def run(name):
             with tarfile.open(archive, 'w:gz') as tar:

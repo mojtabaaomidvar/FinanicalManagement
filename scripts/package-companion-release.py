@@ -13,9 +13,9 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / '.local-test/companion-release'
 PREVIEW = ROOT / '.local-test/companion'
-VERSION, TAG, ARCHIVE = '0.36.0', 'v0.36.0', 'attention-0.36.0.tgz'
+VERSION, TAG, ARCHIVE = '0.36.1', 'v0.36.1', 'login-update-0.36.1.tgz'
 ASSETS = (ARCHIVE, 'validation.json', 'install.sh', 'verification.json', 'test-build.json', 'SHA256SUMS')
-NOTES = ROOT / 'docs/deployment-attention-0.36.0.md'
+NOTES = ROOT / 'docs/deployment-login-update-0.36.1.md'
 spec = importlib.util.spec_from_file_location('web_package', ROOT / 'scripts/package-sms-auto-release.py')
 web = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(web)
@@ -26,7 +26,7 @@ sha, load, git = web.sha, web.load, web.git
 
 def bootstrap(checksum):
     history.TAG, history.ARCHIVE = TAG, ARCHIVE
-    return (history.bootstrap(checksum).replace(b'history-0.15.1', b'attention-0.36.0')
+    return (history.bootstrap(checksum).replace(b'history-0.15.1', b'login-update-0.36.1')
             .replace(b'upgrade-history.py', b'upgrade-companion.py'))
 
 
@@ -43,7 +43,7 @@ def evidence(commit, pwa):
     report = load(OUT / 'baseline-check.json')
     require(report['passed'] and report['source_commit'] == baseline.BASE_COMMIT and
             report['manifest_sha256'] == baseline.MANIFEST_SHA and report['public_files_checked'] == 472,
-            'Live 0.35.1 baseline check required')
+            'Live 0.36.0 baseline check required')
     tests = load(OUT / 'frontend-tests.json')
     require(tests['success'] and not tests['numFailedTests'] and not tests['numPendingTests']
             and tests['numPassedTests'] >= 1181, 'Frontend regression failed')
@@ -51,7 +51,7 @@ def evidence(commit, pwa):
     build = web.read_log(OUT / 'build.log')
     require(all(re.search(r'\b' + key + r'\s+' + value + r'\s*$', copy, re.M) for key, value in
                 [('tests','153'), ('pass','153'), ('fail','0'), ('skipped','0')]), 'Copy tests incomplete')
-    require('PASS: 7048 editable UI texts; no unregistered display candidates.' in build and
+    require('PASS: 7052 editable UI texts; no unregistered display candidates.' in build and
             'precache' in build and 'dist/sw.js' in build, 'Missing build or copy checks')
     installer = web.read_log(OUT / 'installer-linux.log')
     require('Ran 13 tests' in installer and installer.strip().endswith('OK'), 'Linux installer regression incomplete')
@@ -62,7 +62,7 @@ def evidence(commit, pwa):
     require(browser['passed'] and browser['viewports']==[320,375,390,844,1440] and not browser['externalRequests'] and not browser['errors'] and browser['navigation'] and browser['attention'] and browser['buildId']==preview['buildId'],'Browser regression')
     require(pwa == load(OUT / 'build-inventory.json'), 'Build changed since validation')
     return {'passed': True, 'source_commit': commit, 'pwa_sha256': pwa, 'baseline': report,
-            'frontend_passed': tests['numPassedTests'], 'copy_tests': 153, 'copy_coverage': 7048,
+            'frontend_passed': tests['numPassedTests'], 'copy_tests': 153, 'copy_coverage': 7052,
             'linux_installer_tests': 13, 'browser': browser,
             'limits': ['Disposable installer files with Docker, systemd, identity and public HTTP doubles.',
                        'Desktop browser automation only. Physical phone and owner VNC results are separate.']}
@@ -128,8 +128,8 @@ def main():
     assets = {ARCHIVE:packed, 'install.sh':bootstrap(sha(packed)), 'validation.json':files['validation.json'],
               'verification.json':files['verification.json'], 'test-build.json':(PREVIEW/'test-build.json').read_bytes()}
     assets['SHA256SUMS'] = ''.join(sha(data)+'  '+name+'\n' for name,data in assets.items()).encode()
-    commands = ['curl -4fL --proto \'=https\' --proto-redir \'=https\' https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/'+TAG+'/install.sh -o /root/ky0360.sh',
-                "echo '"+sha(assets['install.sh'])+"  /root/ky0360.sh' | sha256sum -c - && bash /root/ky0360.sh"]
+    commands = ['curl -4fL --proto \'=https\' --proto-redir \'=https\' https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/'+TAG+'/install.sh -o /root/ky0361.sh',
+                "echo '"+sha(assets['install.sh'])+"  /root/ky0361.sh' | sha256sum -c - && bash /root/ky0361.sh"]
     require(max(map(len,commands)) <= 400, 'VNC limit exceeded')
     for name, data in assets.items():
         (OUT/name).write_bytes(data)

@@ -1,4 +1,4 @@
-"""Read-only check that the exact published 0.35.1 baseline is still live."""
+"""Read-only check that the exact published 0.36.0 baseline is still live."""
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
@@ -8,9 +8,9 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / ".local-test/companion-release"
-BASE_COMMIT = "e6235df624099221ebb862ca7a602314cf8f93df"
-MANIFEST_SHA = "4781ca87314f3bd03cc0ccedda07fda102de808d69b861bb29d0590fd5377fb5"
-RELEASE = "https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/v0.35.1/"
+BASE_COMMIT = "2cf4f99761b51362fb0c21eaff46e59820e86dbe"
+MANIFEST_SHA = "02f1a641435d4ca367d2eaa54741db976df10b45421fb9480f4b8b44d42fbd1e"
+RELEASE = "https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/v0.36.0/"
 
 
 def get(url):
@@ -22,7 +22,7 @@ def get(url):
     return result.stdout
 
 
-def main(version_name="0.35.1"):
+def main(version_name="0.36.0"):
     raw = get(RELEASE + "validation.json")
     if hashlib.sha256(raw).hexdigest() != MANIFEST_SHA:
         raise ValueError(f"Published {version_name} manifest hash differs")

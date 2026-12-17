@@ -1,4 +1,4 @@
-"""PWA 0.36.0, using the receipt and backup rules of the installed 0.35.1 recovery."""
+"""PWA 0.36.1, using the receipt and backup rules of the installed 0.36.0 recovery."""
 import hashlib
 import importlib.util
 import json
@@ -15,27 +15,27 @@ recovery = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(recovery)
 web = recovery.load('companion_web', HERE, 'upgrade-sms-auto.py')
 compact, common, locks = web.compact, web.common, web.locks
-VERSION = compact.VERSION = compact.history.PWA_VERSION = '0.36.0'
-compact.BASELINE_VERSION = '0.35.1'
-compact.BASELINE_COMMIT = 'e6235df624099221ebb862ca7a602314cf8f93df'
+VERSION = compact.VERSION = compact.history.PWA_VERSION = '0.36.1'
+compact.BASELINE_VERSION = '0.36.0'
+compact.BASELINE_COMMIT = '2cf4f99761b51362fb0c21eaff46e59820e86dbe'
 web.API_CONTRACT = '0.19.0'
-web.BASELINE_MANIFEST = '4781ca87314f3bd03cc0ccedda07fda102de808d69b861bb29d0590fd5377fb5'
-compact.PREVIOUS_STATE = Path('/var/lib/khaneyar/releases/meals-0.35.1')
-compact.STAGE_SUFFIX = 'attention0360'
-common.STATE = Path('/var/lib/khaneyar/releases/attention-0.36.0')
-common.BACKUPS = Path('/var/backups/khaneyar/attention-0.36.0')
+web.BASELINE_MANIFEST = '02f1a641435d4ca367d2eaa54741db976df10b45421fb9480f4b8b44d42fbd1e'
+compact.PREVIOUS_STATE = Path('/var/lib/khaneyar/releases/attention-0.36.0')
+compact.STAGE_SUFFIX = 'login0361'
+common.STATE = Path('/var/lib/khaneyar/releases/login-update-0.36.1')
+common.BACKUPS = Path('/var/backups/khaneyar/login-update-0.36.1')
 
 
 class Installer(recovery.corrected_installer(web)):
     def preflight(self):
-        self.check = 'completed PWA 0.35.1 receipt'
+        self.check = 'completed PWA 0.36.0 receipt'
         receipt = compact.PREVIOUS_STATE / 'journal.json'
         locks.no_links(receipt)
         prior = json.loads(receipt.read_bytes())
         if (prior.get('phase') != 'completed' or prior.get('private_backup_verified') is not True
                 or prior.get('database_migration_executed') is not False
                 or prior.get('new_pwa') != self.manifest['baseline_pwa_sha256']):
-            raise ValueError('Verified 0.35.1 PWA backup required')
+            raise ValueError('Verified 0.36.0 PWA backup required')
         super().preflight()
 
     def probe(self):
@@ -58,7 +58,7 @@ class Installer(recovery.corrected_installer(web)):
     def apply(self):
         # Enter the shared lifecycle directly so only this release reports completion.
         compact.Installer.apply(self)
-        print('ATTENTION UPGRADE COMPLETE: KhanehYar PWA 0.36.0 / API 0.19.0 / schema 0047 / management 0.4.4', flush=True)
+        print('LOGIN UPDATE COMPLETE: KhanehYar PWA 0.36.1 / API 0.19.0 / schema 0047 / management 0.4.4', flush=True)
         print('Protected backup/log: ' + str(self.backup), flush=True)
 
 
