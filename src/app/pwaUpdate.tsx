@@ -13,6 +13,7 @@ import {
   useContext,
   useEffect,
   useState,
+  useRef,
   type ReactNode,
 } from "react";
 import { APP_VERSION } from "@/shared/config/version";
@@ -30,12 +31,20 @@ export interface PwaUpdateState {
 /* اپ نیتیو معمولاً ریلود نمی‌شود و فقط از پس‌زمینه برمی‌گردد؛ ولی هر
    بازگشت هم نباید یک درخواست شبکه بزند */
 const RESUME_CHECK_GAP_MS = 60_000;
+/* اگر پیام فعال‌سازی بی‌پاسخ بماند، دکمه برای تلاش دوباره آزاد می‌شود؛
+   اما بارگیری فقط پس از کنترل واقعی نسخه تازه انجام می‌شود. */
+const APPLY_TIMEOUT_MS = 10_000;
 
 export function usePwaUpdate(): PwaUpdateState {
   const [updateReady, setUpdateReady] = useState(false);
+  const applying = useRef(false);
+  const initialController = useRef<ServiceWorker | null>(null);
 
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
+    if (initialController.current === null) {
+      initialController.current = navigator.serviceWorker.controller;
+    }
 
     let cancelled = false;
     let registration: ServiceWorkerRegistration | undefined;
@@ -111,20 +120,80 @@ export function usePwaUpdate(): PwaUpdateState {
   }, []);
 
   const applyUpdate = useCallback(() => {
+    if (applying.current) return;
+    applying.current = true;
     void (async () => {
       const reg = await navigator.serviceWorker.getRegistration();
-      const waiting = reg?.waiting;
-      if (waiting) {
-        try { rememberReleaseUpdate(APP_VERSION, window.localStorage); } catch { /* Storage may be disabled. */ }
-        waiting.postMessage({ type: "SKIP_WAITING" });
-        waiting.addEventListener("statechange", () => {
-          if (waiting.state === "activated") location.reload();
-        });
-        /* اگر رویداد نیامد، ریلود تضمینی */
-        setTimeout(() => location.reload(), 1500);
-      } else {
+      const controller = navigator.serviceWorker.controller;
+      if (!reg || !controller) {
+        applying.current = false;
+        setUpdateReady(false);
+        return;
+      }
+
+      const waiting = reg.waiting;
+      if (!waiting) {
+        applying.current = false;
+        const previous = initialController.current;
+        if (previous && controller !== previous) {
+          /* فعال‌سازی پس از پایان مهلت انجام شد؛ اکنون یک بار بارگیری کن. */
+          location.reload();
+        } else {
+          setUpdateReady(false);
+        }
+        return;
+      }
+      /* نگه‌داشتن مقادیر غیرتهی برای closureهای hoistشده */
+      const targetReg: ServiceWorkerRegistration = reg;
+      const targetWorker: ServiceWorker = waiting;
+      try { rememberReleaseUpdate(APP_VERSION, window.localStorage); } catch { /* Storage may be disabled. */ }
+
+      let settled = false;
+      let reloaded = false;
+      let timer: number | undefined;
+
+      function cleanup() {
+        navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+        targetWorker.removeEventListener("statechange", onStateChange);
+        if (timer !== undefined) window.clearTimeout(timer);
+      }
+      function reloadOnceControlled() {
+        if (reloaded || settled) return;
+        const current = navigator.serviceWorker.controller;
+        if (!current || current === controller) return;
+        reloaded = true;
+        cleanup();
         location.reload();
       }
+      function onControllerChange() {
+        reloadOnceControlled();
+      }
+      function onStateChange() {
+        if (targetWorker.state === "redundant") {
+          if (reloaded) return;
+          settled = true;
+          cleanup();
+          applying.current = false;
+          setUpdateReady(Boolean(targetReg.waiting) && Boolean(navigator.serviceWorker.controller));
+          return;
+        }
+        reloadOnceControlled();
+      }
+
+      navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
+      targetWorker.addEventListener("statechange", onStateChange);
+
+      /* هرگز روی تایمر بارگیری نکن: فقط وقتی نسخه تازه واقعاً کنترل این تب را
+         گرفت. اگر فعال‌سازی بی‌پاسخ ماند، دکمه برای تلاش دوباره آزاد می‌شود. */
+      timer = window.setTimeout(() => {
+        if (reloaded) return;
+        settled = true;
+        cleanup();
+        applying.current = false;
+      }, APPLY_TIMEOUT_MS);
+
+      targetWorker.postMessage({ type: "SKIP_WAITING" });
+      onStateChange();
     })();
   }, []);
 

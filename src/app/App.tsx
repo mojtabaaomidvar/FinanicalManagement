@@ -299,7 +299,7 @@ function AppBody() {
     );
   }
 
-  const showPageBack = phase !== "ready" || Boolean(devOverride) || (install.visible && !inviteToken);
+  const showPageBack = (phase !== "ready" && phase !== "auth") || Boolean(devOverride) || (install.visible && !inviteToken);
 
   return (
     <>
