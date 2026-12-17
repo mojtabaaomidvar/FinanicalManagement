@@ -687,7 +687,7 @@ function MainShell({
        </>; })()}
        </ModuleTheme>
        </PageActivityContext.Provider>)}
-      <FloatingNavigation tone={moduleToneForRoute(route)} activeGroup={activeGroup} onHome={() => nav("hub")}
+      <FloatingNavigation tone={moduleToneForRoute(route)} route={route} activeGroup={activeGroup} onHome={() => nav("hub")}
         companion={{ module: route, open: assistant.open, thinking: assistant.busy || assistant.actionBusy,
           responding: Boolean(assistant.result), suggestionAvailable: Boolean(assistant.suggestions.feed?.suggestions.length),
           error: Boolean(assistant.error), critical: form.open || form.busy || pendingSms.open, keyboardOpen: keyboard }}

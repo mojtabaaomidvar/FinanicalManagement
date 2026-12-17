@@ -92,7 +92,11 @@ export default defineConfig(({ mode }) => {
         ],
       },
       // The custom worker retains shell-only caching and runs the encrypted outbox.
-      injectManifest: { globPatterns: ["**/*.{js,css,html,png,svg,woff2}"] },
+      injectManifest: {
+        globPatterns: ["**/*.{js,css,html,png,svg,woff2}"],
+        // The copy-workbench build instruments every editable text and is larger than the shipped bundle.
+        ...(mode === "copy-workbench" ? { maximumFileSizeToCacheInBytes: 4 * 1024 * 1024 } : {}),
+      },
     }),
     supportBrandingPlugin(),
   ],

@@ -1,29 +1,25 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { HOME_GROUPS } from "@/domain/home/homePreferences.rules";
 import type { HomeGroupId } from "@/domain/home/homePreferences.types";
+import type { Route } from "@/app/router";
 import "./FloatingNavigation.css";
 import { useBackGuard } from "@/shared/lib/useBackGuard";
 import type { ModuleTone } from "@/shared/ui/ModuleTheme";
 import { CompanionLauncher, type CompanionHostState } from "@/features/companion/ui/CompanionLauncher";
+import { addActionsForRoute, type AddAction, type QuickAddKind } from "./addActions";
 
-export type QuickAddKind = "expense" | "income" | "transfer" | "shopping" | "task" | "activity" | "meal";
+export type { QuickAddKind } from "./addActions";
 
-const QUICK_ITEMS: { kind: QuickAddKind; icon: string; label: string; tone: ModuleTone }[] = [
-  { kind: "shopping", icon: "i-cart", label: "قلم خرید", tone: "lime" },
-  { kind: "task", icon: "i-check", label: "کار خانه", tone: "emerald" },
-  { kind: "activity", icon: "i-calendar", label: "رویداد خانوادگی", tone: "rose" },
-  { kind: "meal", icon: "i-food", label: "وعدهٔ غذایی", tone: "copper" },
-];
-
-const tabs: { id: HomeGroupId | "hub"; label: string; icon: string }[] = [
+const sideTabs: { id: HomeGroupId; label: string; icon: string }[] = [
   { id: "money", label: "مالی", icon: "i-wallet" },
   { id: "daily", label: "روزمره", icon: "i-check" },
-  { id: "hub", label: "خانه", icon: "i-home" },
   { id: "belongings", label: "وسایل", icon: "i-briefcase" },
   { id: "family", label: "خانواده", icon: "i-users" },
 ];
+const homeTab = { id: "hub" as const, label: "خانه", icon: "i-home" };
 
-export function FloatingNavigation({ activeGroup, onHome, onGroup, hidden, onAssistant, onQuickAdd, companion, tone = "teal" }: {
+export function FloatingNavigation({ route, activeGroup, onHome, onGroup, hidden, onAssistant, onQuickAdd, companion, tone = "teal" }: {
+  route: Route;
   activeGroup?: HomeGroupId;
   onHome: () => void; onGroup: (id: HomeGroupId) => void; hidden: boolean;
   onAssistant: () => void;
@@ -34,11 +30,11 @@ export function FloatingNavigation({ activeGroup, onHome, onGroup, hidden, onAss
   const accessRef = useRef<HTMLDivElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [financeOpen, setFinanceOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const actions = addActionsForRoute(route, activeGroup);
   useBackGuard(menuOpen, () => closeMenu(true));
-  useBackGuard(menuOpen && financeOpen, () => setFinanceOpen(false));
   useEffect(() => { if (hidden) closeMenu(); }, [hidden]);
+  useEffect(() => { closeMenu(); }, [route, activeGroup]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -54,7 +50,7 @@ export function FloatingNavigation({ activeGroup, onHome, onGroup, hidden, onAss
   useEffect(() => {
     if (!menuOpen) return;
     accessRef.current?.querySelector<HTMLButtonElement>(".quick-add-menu button")?.focus();
-  }, [menuOpen, financeOpen]);
+  }, [menuOpen]);
 
   useEffect(() => {
     const onScroll = (event?: Event) => {
@@ -86,7 +82,6 @@ export function FloatingNavigation({ activeGroup, onHome, onGroup, hidden, onAss
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      if (financeOpen) { setFinanceOpen(false); return; }
       closeMenu(true);
       return;
     }
@@ -101,62 +96,54 @@ export function FloatingNavigation({ activeGroup, onHome, onGroup, hidden, onAss
     buttons[next]?.focus();
   }
 
+  function renderSideTab({ id, icon, label }: (typeof sideTabs)[number]) {
+    const current = activeGroup === id;
+    const title = HOME_GROUPS.find(group => group.id === id)?.title ?? label;
+    return <button key={id} type="button" data-nav-group={id} aria-label={title} title={title}
+      aria-current={current ? companion.module === "sections" ? "page" : "location" : undefined}
+      onClick={() => onGroup(id)}>
+      <svg aria-hidden="true"><use href={`#${icon}`} /></svg><span>{label}</span>
+    </button>;
+  }
+
+  const homeCurrent = companion.module === "hub";
+  const homeTitle = homeTab.label;
+
   return <div className="floating-access" data-module-tone={tone} hidden={hidden}>
     <div className="floating-access-controls">
     <nav className="floating-navigation" aria-label="دسترسی سریع">
-      <span className="navigation-spotlight" aria-hidden="true" />
-      {tabs.map(({ id, icon, label }) => {
-        const current = id === "hub" ? companion.module === "hub" : activeGroup === id;
-        const title = HOME_GROUPS.find(group => group.id === id)?.title ?? label;
-        return <button key={id} type="button" data-nav-group={id} aria-label={title} title={title}
-          aria-current={current ? id === "hub" || companion.module === "sections" ? "page" : "location" : undefined}
-          onClick={() => id === "hub" ? onHome() : onGroup(id)}>
-          <svg aria-hidden="true"><use href={`#${icon}`} /></svg><span>{label}</span>
-        </button>;
-      })}
+      <div className="navigation-wing">
+        {sideTabs.slice(0, 2).map(renderSideTab)}
+      </div>
+      <button type="button" className="navigation-home" data-nav-group={homeTab.id}
+        aria-label={homeTitle} title={homeTitle} aria-current={homeCurrent ? "page" : undefined}
+        onClick={onHome}>
+        <svg aria-hidden="true"><use href={`#${homeTab.icon}`} /></svg><span>{homeTab.label}</span>
+      </button>
+      <div className="navigation-wing">
+        {sideTabs.slice(2).map(renderSideTab)}
+      </div>
     </nav>
     <CompanionLauncher host={companion} hidden={hidden} onOpenAssistant={onAssistant} />
-    <div ref={accessRef} className="floating-quick-zone">
+    {actions.length ? <div ref={accessRef} className="floating-quick-zone">
     <button ref={addButtonRef} type="button" className={`floating-quick-add${collapsed ? " is-collapsed" : ""}`}
       aria-label="افزودن سریع" aria-haspopup="true" aria-expanded={menuOpen}
       aria-controls="quick-add-menu" onClick={() => {
         if (menuOpen) closeMenu(true);
-        else { setFinanceOpen(false); setMenuOpen(true); }
+        else setMenuOpen(true);
       }}>
       <svg aria-hidden="true"><use href="#i-plus" /></svg><span aria-hidden="true">افزودن</span>
     </button>
     <div id="quick-add-menu" className={`quick-add-menu${menuOpen ? " is-open" : ""}`} role="group"
       aria-hidden={!menuOpen} ref={element => { if (element) element.inert = !menuOpen; }}
-      onTransitionEnd={event => { if (event.target === event.currentTarget && event.propertyName === "opacity" && !menuOpen) setFinanceOpen(false); }}
-      aria-label={financeOpen ? "نوع تراکنش مالی" : "گزینه‌های افزودن سریع"} onKeyDown={handleMenuKeyDown}>
-      {financeOpen ? <>
-        <button type="button" className="quick-add-back" onClick={() => setFinanceOpen(false)}>
-          <svg aria-hidden="true"><use href="#i-arrow-r" /></svg><span>بازگشت به افزودن</span>
-        </button>
-        <p className="quick-add-heading">تراکنش مالی</p>
-        <button type="button" className="quick-add-item" data-module-tone="sky" onClick={() => runQuickAdd("expense")}>
-          <svg aria-hidden="true"><use href="#i-bill" /></svg><span>هزینه</span>
-        </button>
-        <button type="button" className="quick-add-item" data-module-tone="sky" onClick={() => runQuickAdd("income")}>
-          <svg aria-hidden="true"><use href="#i-arrow-l" /></svg><span>درآمد</span>
-        </button>
-        <button type="button" className="quick-add-item" data-module-tone="sky" onClick={() => runQuickAdd("transfer")}>
-          <svg aria-hidden="true"><use href="#i-repeat" /></svg><span>انتقال</span>
-        </button>
-      </> : <>
-        <button type="button" className="quick-add-item" data-module-tone="sky" aria-haspopup="true" aria-expanded={financeOpen}
-          onClick={() => setFinanceOpen(true)}>
-          <svg aria-hidden="true"><use href="#i-wallet" /></svg><span>تراکنش مالی</span>
-          <svg className="quick-add-arrow" aria-hidden="true"><use href="#i-arrow-l" /></svg>
-        </button>
-        {QUICK_ITEMS.map(item => <button key={item.kind} type="button" className="quick-add-item" data-module-tone={item.tone}
-          onClick={() => runQuickAdd(item.kind)}>
-          <svg aria-hidden="true"><use href={`#${item.icon}`} /></svg><span>{item.label}</span>
-          <svg className="quick-add-arrow" aria-hidden="true"><use href="#i-arrow-l" /></svg>
-        </button>)}
-      </>}
+      aria-label="گزینه‌های افزودن سریع" onKeyDown={handleMenuKeyDown}>
+      {actions.map((action: AddAction) => <button key={action.kind} type="button" className="quick-add-item" data-module-tone={action.tone}
+        onClick={() => runQuickAdd(action.kind)}>
+        <svg aria-hidden="true"><use href={`#${action.icon}`} /></svg><span>{action.label}</span>
+        <svg className="quick-add-arrow" aria-hidden="true"><use href="#i-arrow-l" /></svg>
+      </button>)}
     </div>
-    </div>
+    </div> : null}
     </div>
   </div>;
 }
