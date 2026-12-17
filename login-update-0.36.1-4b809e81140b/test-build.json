@@ -1,0 +1,14 @@
+{
+  "feature": "KY-039",
+  "version": "0.36.1",
+  "sourceCommit": "4b809e81140b415478f2cd6bce2128c3041ac79f",
+  "buildId": "KY039-dev-cafaefba9456",
+  "sourceHash": "cafaefba94564cd5a73ddb26fb37a4008e0d0bcdfcafcbf55b022c40a025cb6b",
+  "htmlBytes": 7943125,
+  "htmlSha256": "7968d7fa906d9f92c6053d3f5355dd297c3355d47738df5b42d649ad0435c060",
+  "webPreviewUrl": "https://mojtabaaomidvar.github.io/FinanicalManagement/login-update-0.36.1-4b809e81140b/",
+  "sharedAssetsUrl": "https://mojtabaaomidvar.github.io/FinanicalManagement/companion/v1.0-rc1/",
+  "data": "Disposable in-memory fixtures",
+  "network": "Same-origin companion and meal library files only",
+  "productionInstallation": false
+}
