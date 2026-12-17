@@ -66,7 +66,7 @@ class CompanionReleaseTests(sms.SmsReleaseTests):
         extract = script.split("<<'EXTRACT'\n", 1)[1].split('\nEXTRACT\n', 1)[0]
         target = self.root / 'retained'
         self.assertIn('/opt/khaneyar-management/releases/login-update-0.36.1', extract)
-        extract = extract.replace('/opt/khaneyar-management/releases/login-update-0.36.1', str(target))
+        extract = extract.replace('/opt/khaneyar-management/releases/login-update-0.36.1', target.as_posix())
         archive = self.root / 'check.tgz'
         def run(name):
             with tarfile.open(archive, 'w:gz') as tar:
