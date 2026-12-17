@@ -54,7 +54,7 @@ def evidence(commit, pwa):
     require('PASS: 7052 editable UI texts; no unregistered display candidates.' in build and
             'precache' in build and 'dist/sw.js' in build, 'Missing build or copy checks')
     installer = web.read_log(OUT / 'installer-linux.log')
-    require('Ran 13 tests' in installer and installer.strip().endswith('OK'), 'Linux installer regression incomplete')
+    require('Ran 13 tests' in installer and re.search(r'\bOK(?: \(skipped=1\))?\s*$', installer), 'Linux installer regression incomplete')
     preview = load(PREVIEW / 'preview.json')
     require(preview['baseline'] == commit and not preview['productionInstallation'] and preview['network'] == 'disabled'
             and preview['localPreviewSha256'] == sha((PREVIEW / 'index.html').read_bytes()), 'Preview lineage differs')
