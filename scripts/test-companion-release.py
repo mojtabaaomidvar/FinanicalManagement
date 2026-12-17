@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -61,7 +62,7 @@ class CompanionReleaseTests(sms.SmsReleaseTests):
         self.assertIn('/v0.36.1/login-update-0.36.1.tgz', script)
         self.assertIn('"$release/upgrade-companion.py"', script)
         self.assertIn('a' * 64, script)
-        subprocess.run(['bash', '-n'], input=script.encode(), check=True)
+        subprocess.run([shutil.which('bash') or 'bash', '-n'], input=script.encode(), check=True)
         extract = script.split("<<'EXTRACT'\n", 1)[1].split('\nEXTRACT\n', 1)[0]
         target = self.root / 'retained'
         self.assertIn('/opt/khaneyar-management/releases/login-update-0.36.1', extract)
