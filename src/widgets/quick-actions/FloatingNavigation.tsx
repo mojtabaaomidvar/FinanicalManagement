@@ -1,31 +1,33 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { HOME_GROUPS } from "@/domain/home/homePreferences.rules";
+import { GROUP_THEMES, ROUTE_THEMES, sectionThemeVars, type SectionTheme } from "@/shared/ui/sectionThemes";
 import type { HomeGroupId } from "@/domain/home/homePreferences.types";
 import type { Route } from "@/app/router";
 import "./FloatingNavigation.css";
 import { useBackGuard } from "@/shared/lib/useBackGuard";
-import type { ModuleTone } from "@/shared/ui/ModuleTheme";
 import { CompanionLauncher, type CompanionHostState } from "@/features/companion/ui/CompanionLauncher";
 import { addActionsForRoute, type AddAction, type QuickAddKind } from "./addActions";
 
 export type { QuickAddKind } from "./addActions";
 
-const sideTabs: { id: HomeGroupId; label: string; icon: string }[] = [
-  { id: "money", label: "مالی", icon: "i-wallet" },
-  { id: "daily", label: "روزمره", icon: "i-check" },
-  { id: "belongings", label: "وسایل", icon: "i-briefcase" },
-  { id: "family", label: "خانواده", icon: "i-users" },
-];
-const homeTab = { id: "hub" as const, label: "خانه", icon: "i-home" };
+const sideTabs: { id: HomeGroupId; label: string; icon: string; fullTitle: string }[] = (
+  ["money", "daily", "belongings", "family"] as const
+).map((id) => ({
+  id,
+  label: GROUP_THEMES[id].title,
+  fullTitle: GROUP_THEMES[id].title,
+  icon: GROUP_THEMES[id].icon,
+}));
+const homeTab = { id: "hub" as const, label: ROUTE_THEMES.hub.title, icon: ROUTE_THEMES.hub.icon };
 
-export function FloatingNavigation({ route, activeGroup, onHome, onGroup, hidden, onAssistant, onQuickAdd, companion, tone = "teal" }: {
+export function FloatingNavigation({ route, activeGroup, onHome, onGroup, hidden, onAssistant, onQuickAdd, companion, theme, themeId }: {
   route: Route;
   activeGroup?: HomeGroupId;
   onHome: () => void; onGroup: (id: HomeGroupId) => void; hidden: boolean;
   onAssistant: () => void;
   companion: CompanionHostState;
   onQuickAdd: (kind: QuickAddKind) => void;
-  tone?: ModuleTone;
+  theme: SectionTheme;
+  themeId: string;
 }) {
   const accessRef = useRef<HTMLDivElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
@@ -96,9 +98,9 @@ export function FloatingNavigation({ route, activeGroup, onHome, onGroup, hidden
     buttons[next]?.focus();
   }
 
-  function renderSideTab({ id, icon, label }: (typeof sideTabs)[number]) {
+  function renderSideTab({ id, icon, label, fullTitle }: (typeof sideTabs)[number]) {
     const current = activeGroup === id;
-    const title = HOME_GROUPS.find(group => group.id === id)?.title ?? label;
+    const title = fullTitle;
     return <button key={id} type="button" data-nav-group={id} aria-label={title} title={title}
       aria-current={current ? companion.module === "sections" ? "page" : "location" : undefined}
       onClick={() => onGroup(id)}>
@@ -109,7 +111,7 @@ export function FloatingNavigation({ route, activeGroup, onHome, onGroup, hidden
   const homeCurrent = companion.module === "hub";
   const homeTitle = homeTab.label;
 
-  return <div className="floating-access" data-module-tone={tone} hidden={hidden}>
+  return <div className="floating-access" data-module-tone={theme.tone} data-section-theme={themeId} style={sectionThemeVars(theme)} hidden={hidden}>
     <div className="floating-access-controls">
     <nav className="floating-navigation" aria-label="دسترسی سریع">
       <div className="navigation-wing">

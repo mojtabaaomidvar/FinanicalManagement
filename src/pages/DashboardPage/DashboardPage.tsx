@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 /* صفحه خانه — سلام و اعلان، جستجو، پنل خلاصه ماه،
    هزینه‌های ماه، آخرین تراکنش‌ها و نوارهای هفته/اعضا/بودجه
 
@@ -38,8 +39,8 @@ export function DashboardPage({
     <AppPage className="page active">
       <header className="app-header">
         <div className="header-title">
-          <h1>{member ? `سلام، ${member.name}` : "خانه یار"}</h1>
-          <p>{headerDate}</p>
+          <h1>{ROUTE_THEMES.dashboard.title}</h1>
+          <p>{headerDate} · {member ? `سلام، ${member.name}` : "خانه یار"}</p>
         </div>
         <div className="header-actions">
           {/* افزودن تراکنش — جانشین FAB پیشین پس از بازنشستگی تب‌بار */}

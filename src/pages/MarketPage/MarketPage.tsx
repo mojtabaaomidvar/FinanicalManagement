@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 /* صفحه بازار — شبکه‌ی چهار کاشی (بورس، طلا، ارز، رمزارز) + زیرصفحه‌ی هر دسته.
 
    چیدمان: صفحه‌ی اصلی فقط چهار کاشی است؛ لمس هر کاشی زیرصفحه‌ی کامل همان
@@ -290,7 +291,7 @@ export function MarketPage() {
       <AppPage className="page active">
         <header className="app-header">
           <div className="header-title">
-            <h1>ارز و بورس</h1>
+            <h1>{ROUTE_THEMES.market.title}</h1>
             <p>
               {data
                 ? `به‌روزرسانی ${toFa(data.bourse?.time ?? data.gold[0]?.time ?? "")}${

@@ -20,7 +20,7 @@ const results = { startedAt: previousRun?.startedAt ?? new Date().toISOString(),
   checks: previousRun?.checks ?? [], failures: [], pageErrors: previousRun?.pageErrors ?? [],
   unknownEndpoints: previousRun?.unknownEndpoints ?? [], blockedRequests: previousRun?.blockedRequests ?? [],
   screenshots: previousRun?.screenshots ?? [], ...(previousRun ? { retriedChecks: [...retryNames], retriedAt: new Date().toISOString() } : {}) };
-const headings = { hub: /خانه.*نمونه/, dashboard: /^سلام،/, transactions: 'تراکنش‌ها', reports: 'گزارش‌ها',
+const headings = { hub: 'خانه', dashboard: 'خرج و درآمد', transactions: 'تراکنش‌ها', reports: 'گزارش‌ها',
   support: 'نمای کلی', sections: 'بخش‌های خانه', notifications: 'اعلان‌ها', sms: 'پیامک‌های بانکی',
   accounts: 'کیف پول‌ها', budgets: 'بودجه‌بندی', bills: 'قبوض و شارژ', calendar: 'تقویم و مناسبت‌ها',
   shopping: 'لیست خرید', inventory: 'انبار خانه', tasks: 'کارهای خانه', documents: 'اسناد خانه',

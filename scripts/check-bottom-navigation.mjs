@@ -236,6 +236,108 @@ try {
     assert.equal(await page.locator('.floating-quick-add').count(), 0);
   });
 
+  await check('Home is a structured empty placeholder ready for section summary widgets', async () => {
+    const page = await session('hub', 390);
+    const home = await page.evaluate(() => {
+      const visit = document.querySelector('.page-visit[data-route="hub"]:not([hidden])');
+      return {
+        placeholder: Boolean(visit.querySelector('[data-home-placeholder]')),
+        slots: [...visit.querySelectorAll('[data-home-widget-slot]')].map(node => node.getAttribute('data-home-widget-slot')),
+        slotTitles: [...visit.querySelectorAll('[data-home-widget-slot] b')].map(node => node.textContent),
+        legacyOverview: Boolean(visit.querySelector('.hub-overview')),
+        backButton: Boolean(visit.querySelector('.shared-page-back')),
+        theme: visit.getAttribute('data-section-theme'),
+        watermark: visit.querySelector('.section-header-watermark svg use')?.getAttribute('href'),
+      };
+    });
+    assert.equal(home.placeholder, true);
+    assert.deepEqual(home.slots, ['money', 'daily', 'belongings', 'family']);
+    assert.deepEqual(home.slotTitles, ['مالی', 'روزمره', 'وسایل', 'خانواده']);
+    assert.equal(home.legacyOverview, false, 'old dashboard content is not shown on Home');
+    assert.equal(home.backButton, false, 'Home has no top back button');
+    assert.equal(home.theme, 'hub');
+    assert.equal(home.watermark, '#i-home');
+    await capture(page, 'home-placeholder-390');
+  });
+
+  await check('section pages use their own title, theme, watermark and no top back button', async () => {
+    const page = await session('inventory', 390);
+    const read = route => page.evaluate(route => {
+      const visit = document.querySelector(`.page-visit[data-route="${route}"]:not([hidden])`);
+      const header = visit.querySelector('.shared-page-header');
+      const watermark = visit.querySelector('.section-header-watermark');
+      const style = getComputedStyle(header);
+      return {
+        title: visit.querySelector('.shared-page-header h1')?.textContent?.trim(),
+        backButton: Boolean(visit.querySelector('.shared-page-back')),
+        theme: visit.getAttribute('data-section-theme'),
+        tone: visit.getAttribute('data-module-tone'),
+        watermarkHref: watermark?.querySelector('svg use')?.getAttribute('href'),
+        watermarkOpacity: watermark ? Number(getComputedStyle(watermark).opacity) : null,
+        watermarkSize: watermark?.getBoundingClientRect().width ?? 0,
+        headerBackground: style.backgroundImage,
+        headerFilter: style.backdropFilter || style.webkitBackdropFilter,
+        pageBackground: getComputedStyle(visit).backgroundImage,
+      };
+    }, route);
+    const inventory = await read('inventory');
+    assert.equal(inventory.title, 'انبار خانه');
+    assert.equal(inventory.backButton, false);
+    assert.equal(inventory.theme, 'inventory');
+    assert.equal(inventory.tone, 'amber');
+    assert.equal(inventory.watermarkHref, '#i-grid4');
+    assert.ok(inventory.watermarkOpacity > 0.05 && inventory.watermarkOpacity <= 0.15, 'watermark is very faint');
+    assert.ok(inventory.watermarkSize >= 84, 'watermark is large');
+    assert.match(inventory.headerBackground, /linear-gradient/);
+    assert.match(inventory.headerFilter, /blur\(18px\)/);
+    assert.match(inventory.pageBackground, /radial-gradient/);
+    await capture(page, 'inventory-theme-390');
+
+    await navigate(page, 'dashboard');
+    const finance = await read('dashboard');
+    assert.equal(finance.title, 'خرج و درآمد');
+    assert.equal(finance.backButton, false);
+    assert.equal(finance.theme, 'dashboard');
+    assert.equal(finance.tone, 'emerald');
+    assert.equal(finance.watermarkHref, '#i-swap');
+    assert.match(finance.headerBackground, /linear-gradient/);
+
+    await navigate(page, 'sections');
+    await press(page.locator('.floating-navigation button[data-nav-group="money"]'));
+    await page.waitForFunction(() => document.querySelector('.page-visit[data-route="sections"]:not([hidden])')?.getAttribute('data-section-theme') === 'sections:money');
+    const money = await read('sections');
+    assert.equal(money.title, 'مالی');
+    assert.equal(money.backButton, false);
+    assert.equal(money.theme, 'sections:money');
+    assert.equal(money.tone, 'emerald');
+    assert.equal(money.watermarkHref, '#i-wallet');
+    await capture(page, 'sections-money-390');
+  });
+
+  await check('nested settings pages keep their back behavior', async () => {
+    const page = await session('settings', 390);
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('copy-workbench:settings', { detail: { section: 'profile' } })));
+    const visibleTitle = `(() => {
+      const visit = document.querySelector('.page-visit[data-route="settings"]:not([hidden])');
+      return [...visit.querySelectorAll('.shared-page-header h1')].find(node => node.getClientRects().length > 0)?.textContent?.trim();
+    })()`;
+    await page.waitForFunction(`(${visibleTitle}) === 'پروفایل'`);
+    const nested = await page.evaluate(`(() => {
+      const visit = document.querySelector('.page-visit[data-route="settings"]:not([hidden])');
+      const visibleHeaders = [...visit.querySelectorAll('.shared-page-header')].filter(node => node.getClientRects().length > 0);
+      return {
+        title: ${visibleTitle},
+        back: visibleHeaders.some(header => Boolean(header.querySelector('.shared-page-back'))),
+        theme: visit.getAttribute('data-section-theme'),
+      };
+    })()`);
+    assert.equal(nested.title, 'پروفایل');
+    assert.equal(nested.back, true);
+    assert.equal(nested.theme, 'settings');
+    await press(page.locator('.page-visit[data-route="settings"]:not([hidden]) .shared-page-back:visible'));
+    await page.waitForFunction(`(${visibleTitle}) === 'تنظیمات'`);
+  });
+
   await check('safe-area bottom spacing, active side indicator and responsive widths', async () => {
     for (const width of [320, 390, 1440]) {
       const page = await session('transactions', width);

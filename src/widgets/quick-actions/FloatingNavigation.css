@@ -1,5 +1,5 @@
 /* ناوبری پایین: دو تکهٔ شیشه‌ای کناری و دکمهٔ خانهٔ سبز برجسته در مرکز. */
-.floating-access { --navigation-active-text: color-mix(in srgb, var(--module-accent) 20%, var(--text)); position: fixed; inset-block-end: var(--navigation-bottom); inset-inline: 0; padding-inline: max(var(--sp-4), env(safe-area-inset-left), env(safe-area-inset-right)); z-index: 45; pointer-events: none; }
+.floating-access { --navigation-active: var(--module-soft); --navigation-active-text: color-mix(in srgb, var(--module-accent) 20%, var(--text)); position: fixed; inset-block-end: var(--navigation-bottom); inset-inline: 0; padding-inline: max(var(--sp-4), env(safe-area-inset-left), env(safe-area-inset-right)); z-index: 45; pointer-events: none; }
 .application-shell .floating-access { position: absolute; }
 .floating-access-controls { position: relative; display: flex; align-items: center; gap: var(--navigation-assistant-gap); inline-size: min(100%, var(--navigation-max)); margin-inline: auto; pointer-events: none; }
 .floating-access[hidden] { display: none; }

@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
 import { useToast } from "@/app/providers/ToastProvider";
@@ -419,7 +420,7 @@ export function MealsPage({ quickAddId, onQuickAddConsumed }: QuickAddPageProps)
   const visibleDays = weekView ? days : [days[dayIndex]];
 
   return <PictureStore key={scope} enabled={available && !accessDenied}><AppPage className="page active meals-page" aria-busy={loading || busy}>
-    <header className="app-header"><div className="header-title"><h1>برنامهٔ غذایی</h1><p>برای سفرهٔ خانواده</p></div></header>
+    <header className="app-header"><div className="header-title"><h1>{ROUTE_THEMES.meals.title}</h1><p>برای سفرهٔ خانواده</p></div></header>
     <div className="content meals-content">
       <div className="meal-kitchen-hero"><img className="meal-kitchen-photo" src={kitchenPhoto} alt="" /><div className="meal-hero-copy"><p className="meal-eyebrow">آشپزخانهٔ خانواده</p>
         <h2>امروز چی بخوریم؟</h2><p>از صبحانه تا شام، غذای هر روز را با هم انتخاب کنیم.</p>

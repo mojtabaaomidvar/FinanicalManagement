@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { useActivitiesModel } from "@/features/activities/model/useActivitiesModel";
 import { activityStatusLabel, type ActivityFilter } from "@/features/activities/model/activityPresentation";
 import type { ActivityStatus } from "@/domain/activity/activity.types";
@@ -28,7 +29,7 @@ export function ActivitiesPage({ initialActivityId, onChanged, onInitialActivity
   }, onQuickAddConsumed);
   const selectedParticipants = detailItem ? model.participants.filter((member) => detailItem.participantIds.includes(member.id)) : [];
   return <AppPage className="page active activities-page" aria-busy={model.loading || busy || model.detailLoading}>
-    <header className="app-header"><div className="header-title"><h1>تفریح و برنامه‌های خانوادگی</h1><p>برنامه‌های مشترک، شرکت‌کنندگان و یادآورها</p></div></header>
+    <header className="app-header"><div className="header-title"><h1>{ROUTE_THEMES.activities.title}</h1><p>برنامه‌های مشترک، شرکت‌کنندگان و یادآورها</p></div></header>
     <div className="content">
       {!model.available ? <Card><p className="modal-sub" role="status">مشاهده و مدیریت برنامه‌های خانوادگی به اتصال اینترنت و ورود معتبر نیاز دارد.</p></Card> : <>
         <Card><div className="activities-summary"><div><p className="activities-count">{toFa(model.items.length)} برنامهٔ خانوادگی</p>

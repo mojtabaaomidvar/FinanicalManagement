@@ -1,5 +1,6 @@
 import type { HomeRequest } from "@/domain/home/attention";
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
 import { useToast } from "@/app/providers/ToastProvider";
@@ -240,7 +241,7 @@ export function TasksPage({ quickAddId, onQuickAddConsumed, target, consumed }: 
     <AppPage className="page active" aria-busy={busy || loading}>
       <header className="app-header">
         <div className="header-title">
-          <h1>کارهای خانه</h1>
+          <h1>{ROUTE_THEMES.tasks.title}</h1>
           <p>کارهای مشترک، مسئول هر کار و موعد انجام</p>
         </div>
       </header>

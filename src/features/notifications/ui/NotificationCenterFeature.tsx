@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { CurrencyUnit } from "@/shared/ui/CurrencyUnit";
 import { recurringTemplate } from "@/domain/transaction/recurring.rules";
 /* §۷ — مرکزِ اعلان (زنگ + فهرست).
@@ -276,7 +277,7 @@ export function NotificationCenterFeature({
     finally { refreshingRef.current = false; setRefreshing(false); }
   }
   return <AppPage className="page active notifications-page" pullToRefresh={{ enabled: m.canRefresh && !loading, onRefresh: refreshAll }}>
-    <header className="app-header"><div className="header-title"><h1>اعلان‌ها</h1>
+    <header className="app-header"><div className="header-title"><h1>{ROUTE_THEMES.notifications.title}</h1>
       </div>
     </header>
     <div className="notifications-content">

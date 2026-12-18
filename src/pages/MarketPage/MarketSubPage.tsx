@@ -1,4 +1,4 @@
-import { AppPage } from "@/shared/ui/AppPage";
+import { AppPage, PageNavigationContext } from "@/shared/ui/AppPage";
 /* پوسته‌ی زیرصفحه‌ی بازار — هدر با دکمه‌ی بازگشت + انیمیشن ورود.
 
    چرا کپی SettingsSubPage است و از آن import نمی‌شود: هر دو در لایه‌ی pages
@@ -21,6 +21,7 @@ export function MarketSubPage({
   children: ReactNode;
 }) {
   return (
+    <PageNavigationContext.Provider value={{ back: onBack, canBack: true }}>
     <AppPage className="page active">
       <header className="app-header">
         <div className="market-sub-head">
@@ -41,5 +42,6 @@ export function MarketSubPage({
       </header>
       <div className="content page-anim">{children}</div>
     </AppPage>
+    </PageNavigationContext.Provider>
   );
 }

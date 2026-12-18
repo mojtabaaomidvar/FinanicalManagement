@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
 import { useToast } from "@/app/providers/ToastProvider";
@@ -270,7 +271,7 @@ export function DocumentsPage({ onChanged }: { onChanged?: () => Promise<void> |
   return (
     <AppPage className="page active documents-page" aria-busy={busy || loading}>
       <header className="app-header"><div className="header-title">
-        <h1>اسناد خانه</h1><p>مدارک خصوصی شما و اسناد مشترک خانواده</p>
+        <h1>{ROUTE_THEMES.documents.title}</h1><p>مدارک خصوصی شما و اسناد مشترک خانواده</p>
       </div></header>
       <div className="content">
         {!available ? <Card><p className="modal-sub" role="status">مشاهده و مدیریت اسناد به اتصال اینترنت و ورود معتبر نیاز دارد.</p></Card> : <>

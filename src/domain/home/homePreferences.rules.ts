@@ -2,13 +2,12 @@ import type { HomeGroupId, HomePreferences } from "./homePreferences.types";
 
 export const HOME_GROUPS: ReadonlyArray<{
   id: HomeGroupId;
-  title: string;
   modules: readonly string[];
 }> = [
-  { id: "money", title: "مالی خانه", modules: ["finance", "transactions", "accounts", "budgets", "bills", "market", "reports", "sms"] },
-  { id: "daily", title: "کارهای روزمرهٔ خانه", modules: ["chores", "shopping", "inventory", "meals"] },
-  { id: "belongings", title: "وسایل و مدارک", modules: ["equipment", "vehicles", "docs"] },
-  { id: "family", title: "خانواده و برنامه‌ها", modules: ["calendar", "activities", "children", "pets", "goals"] },
+  { id: "money", modules: ["finance", "transactions", "accounts", "budgets", "bills", "market", "reports", "sms"] },
+  { id: "daily", modules: ["chores", "shopping", "inventory", "meals"] },
+  { id: "belongings", modules: ["equipment", "vehicles", "docs"] },
+  { id: "family", modules: ["calendar", "activities", "children", "pets", "goals"] },
 ];
 
 export const HOME_MODULE_IDS: readonly string[] = HOME_GROUPS.flatMap((group) => group.modules);

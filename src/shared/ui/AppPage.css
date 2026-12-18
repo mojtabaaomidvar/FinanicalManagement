@@ -7,6 +7,11 @@ body:has(.application-shell) { overflow: hidden; }
   overflow: hidden;
 }
 .page-visit { height: 100%; min-height: 0; }
+.page-visit[data-section-theme] {
+  background:
+    radial-gradient(120% 70% at 85% -10%, color-mix(in srgb, var(--section-accent-soft, transparent) 72%, transparent), transparent 72%),
+    var(--bg);
+}
 .page-visit[hidden] { display: none !important; }
 .settings-pages, .settings-visit { height: 100%; min-height: 0; }
 .settings-visit[hidden] { display: none !important; }
@@ -20,6 +25,8 @@ body:has(.application-shell) { overflow: hidden; }
 }
 .shared-app-page > .shared-page-header {
   position: relative;
+  isolation: isolate;
+  overflow: hidden;
   top: auto;
   flex: none;
   width: 100%;
@@ -29,13 +36,40 @@ body:has(.application-shell) { overflow: hidden; }
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  background: var(--header-blur);
-  border-bottom: 0;
-  backdrop-filter: blur(var(--glass-blur-soft)) saturate(var(--glass-saturation));
-  -webkit-backdrop-filter: blur(var(--glass-blur-soft)) saturate(var(--glass-saturation));
+  background: var(--section-header-gradient, none), var(--header-blur);
+  border-bottom: 1px solid color-mix(in srgb, var(--section-accent, var(--border)) 14%, transparent);
+  backdrop-filter: blur(var(--glass-blur-floating)) saturate(var(--glass-saturation));
+  -webkit-backdrop-filter: blur(var(--glass-blur-floating)) saturate(var(--glass-saturation));
 }
-.shared-page-header > :not(.shared-page-back) { min-width: 0; }
+.shared-page-header > :not(.section-header-watermark) { position: relative; z-index: 1; }
+.shared-page-header > :not(.shared-page-back):not(.section-header-watermark) { min-width: 0; }
 .shared-page-header .header-title, .shared-page-header .hub-id { flex: 1; }
+.shared-page-header .header-title h1, .shared-page-header .hub-id h1 {
+  font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  font-weight: 800;
+  line-height: 1.35;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.section-header-watermark {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: max(var(--page-gutter), env(safe-area-inset-right));
+  transform: translateY(-50%);
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  inline-size: clamp(84px, 20vw, 132px);
+  block-size: clamp(84px, 20vw, 132px);
+  color: var(--section-accent, var(--accent));
+  opacity: .12;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.section-header-watermark svg { inline-size: 100%; block-size: 100%; }
 .shared-page-header .settings-inline-back, .shared-page-header .page-inline-back { display: none; }
 .shared-page-back { flex: none; width: calc(var(--sp-6) + var(--sp-5)); height: calc(var(--sp-6) + var(--sp-5)); }
 .shared-page-back svg { width: var(--sp-6); height: var(--sp-6); }
@@ -72,6 +106,9 @@ body:has(.application-shell) :is(.modal-overlay, .dp-overlay) {
 body:has(.application-shell) .modal-sheet { min-block-size: 0; max-height: 100%; max-block-size: 100%; }
 body:has(.application-shell) .dp-box { max-height: calc(var(--app-viewport-height, 100dvh) - env(safe-area-inset-top) - var(--sp-4)); overflow-y: auto; }
 body:has(.modal-overlay, .dp-overlay, dialog[open]) .application-shell .page-scroll { overflow-y: hidden; }
-@supports not (backdrop-filter: blur(1px)) {
-  .shared-app-page > .shared-page-header { background: var(--bg); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .shared-app-page > .shared-page-header { background: var(--section-header-gradient, none), var(--bg); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .shared-app-page > .shared-page-header { background: var(--section-header-gradient, none), var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }

@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { PageActivityContext, usePageActivity } from "@/shared/lib/pageActivity";
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
 import { CurrencyUnit } from "@/shared/ui/CurrencyUnit";
@@ -556,7 +557,7 @@ export function SettingsPage({
     <AppPage className="page active">
       <header className="app-header set-hero">
         <div className="header-title">
-          <h1>تنظیمات</h1>
+          <h1>{ROUTE_THEMES.settings.title}</h1>
         </div>
       </header>
 

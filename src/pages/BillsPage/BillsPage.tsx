@@ -1,6 +1,7 @@
 import { useQuickAddRequest } from "@/shared/lib/useQuickAddRequest";
 import type { HomeRequest } from "@/domain/home/attention";
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { addMoney } from "@/shared/lib/money";
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
 import { CurrencyUnit, InputCurrencyUnit } from "@/shared/ui";
@@ -430,7 +431,7 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
     <AppPage className="page active bill-page">
       <header className="app-header">
         <div className="header-title">
-          <h1>قبوض و شارژ</h1>
+          <h1>{ROUTE_THEMES.bills.title}</h1>
           <p>برق، آب، گاز، اینترنت و شارژ ساختمان</p>
         </div>
       </header>

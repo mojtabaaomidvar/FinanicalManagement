@@ -1,6 +1,7 @@
 import { useQuickAddRequest } from "@/shared/lib/useQuickAddRequest";
 import type { HomeRequest } from "@/domain/home/attention";
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
 import { useToast } from "@/app/providers/ToastProvider";
@@ -176,7 +177,7 @@ export function InventoryPage({ target, consumed }: HomeRequest<"inventory">) {
       onAdjust={() => openAdjustment(item)} onSend={() => sendToList(item)} onDelete={() => void remove(item)} />)}</div>;
   }
   return <AppPage className="page active inventory-page">
-    <header className="app-header"><div className="header-title"><h1>انبار خانه</h1><p>موجودی، مصرف و خرید دوباره</p></div></header>
+    <header className="app-header"><div className="header-title"><h1>{ROUTE_THEMES.inventory.title}</h1><p>موجودی، مصرف و خرید دوباره</p></div></header>
     <div className="content">
       <ShoppingSyncStatus />
       <Card>

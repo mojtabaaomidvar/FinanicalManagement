@@ -1,6 +1,7 @@
 import { useQuickAddRequest } from "@/shared/lib/useQuickAddRequest";
 import type { HomeRequest } from "@/domain/home/attention";
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { absMoney, compareMoney, legacyBudgetInteger, legacyIntegerMoney, subtractMoney } from "@/shared/lib/money";
 import { CurrencyUnit, InputCurrencyUnit } from "@/shared/ui";
 /* صفحه بودجه‌بندی — بودجه ماهانه هر دسته هزینه + مصرف ماه جاری
@@ -377,7 +378,7 @@ export function BudgetsPage({ target, consumed }: HomeRequest<"budget">) {
     <AppPage className="page active budgets-page">
       <header className="app-header budgets-header">
         <div className="header-title">
-          <h1>بودجه‌بندی</h1>
+          <h1>{ROUTE_THEMES.budgets.title}</h1>
           <p>بودجهٔ ماهانهٔ خانواده</p>
         </div>
         {canManage ? <button type="button" className="btn-primary budget-add-button"

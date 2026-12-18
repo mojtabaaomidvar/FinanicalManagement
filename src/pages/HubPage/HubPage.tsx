@@ -1,7 +1,7 @@
 import { AppPage } from "@/shared/ui/AppPage";
 import { CurrencyUnit } from "@/shared/ui/CurrencyUnit";
 import type { ReactNode } from "react";
-/* خانه: بیلبورد → دسترسی شخصی → موعدهای واقعی؛ بخش‌ها در صفحهٔ جدا.
+/* خانه: جای‌نگهدار ساخت‌یافته برای خلاصه‌های آینده؛ بخش‌ها در صفحهٔ جدا.
    دادهٔ آنلاین از snapshot مجاز همان نشست می‌آید؛ دادهٔ آفلاین محدود است. */
 
 import { useMemo, useState } from "react";
@@ -12,58 +12,116 @@ import { formatAmount, formatSignedAmount } from "@/shared/lib/format";
 import { toDisplay } from "@/shared/lib/currency";
 import { txsInJalaliMonth } from "@/domain/transaction/transaction.rules";
 import { monthTotals } from "@/domain/report/report.rules";
-import { monthCategorySpend } from "@/domain/budget/budget.rules";
 import { findDollar, shownPrice } from "@/domain/market/market.rules";
 import { totalPending } from "@/domain/shopping/shopping.rules";
 import { useMarket } from "@/features/market";
 import { cmp, isoToJalali, jalaliToIso } from "@/shared/lib/jalali";
-import { deriveHomeOverview } from "@/domain/home/homeOverview.rules";
-import type { HomeTarget } from "@/domain/home/attention";
-import type { BankSms } from "@/domain/sms/sms.types";
-import { buildCategoryResolver } from "@/domain/category/resolve";
-import { budgetAlerts, purchaseNeeds } from "@/domain/home/attention";
 import type { NotificationsModel } from "@/features/notifications/model/useNotificationsModel";
 import { useOnline } from "@/shared/lib/useOnline";
 import type { Route } from "@/app/router";
 import { SOON_MODULES, type HubModule } from "./modules";
-import { HomeOverview } from "./HomeOverview";
-import { HomeBillboard } from "./HomeBillboard";
-import { IconUpdate } from "@/features/install-prompt/ui/IconUpdate";
-import type { TxType } from "@/domain/transaction/transaction.types";
 import { HomeModules } from "./HomeModules";
 import type { useHomePreferences } from "./useHomePreferences";
 import type { HomeGroupId } from "@/domain/home/homePreferences.types";
 import { useHomeToday } from "./useHomeToday";
-import { WeeklySuggestions } from "@/features/meals/ui/WeeklySuggestions";
+import { HOME_GROUPS } from "@/domain/home/homePreferences.rules";
+import { GROUP_THEMES, sectionThemeForRoute } from "@/shared/ui/sectionThemes";
 import "./HubPage.css";
 import { addMoney } from "@/shared/lib/money";
 import { useWalletBalances } from "@/features/accounts/model/useWalletBalances";
-import { summarizeWalletBalances } from "@/features/accounts/model/walletBalanceSummary";
 
 export function HubPage({
   group, homePreferences, notificationCount,
   onNav,
-  onAddTransaction,
   summary,
-  onOpenItem, sms,
-  onRetry,
   view = "dashboard",
 }: {
   onNav: (r: Route) => void;
-  onAddTransaction: (type: TxType) => void;
   summary: Pick<NotificationsModel, "documents" | "equipment" | "vehicles" | "goals" | "activities" | "onlineSummaryState" | "retrySource">;
-  sms: { list: BankSms[]; loading: boolean; loadError: string | null; load: () => Promise<void> };
-  onOpenItem: (ref: HomeTarget) => void;
-  onRetry: () => void;
   view?: "dashboard" | "sections";
   group?: HomeGroupId;
   homePreferences: ReturnType<typeof useHomePreferences>;
   notificationCount: number;
 }) {
+  const { member, family, members } = useApp();
+  const sectionTheme = sectionThemeForRoute("sections", group);
+  const sectionCount = group ? homePreferences.preferences.groupModules[group]?.length ?? 0 : 0;
+  const title = sectionTheme.title;
+  const subtitle = view === "sections"
+    ? group ? `${toFa(sectionCount)} بخش` : "همهٔ بخش‌های خانه"
+    : `${family?.name ? `${family.name} · ` : ""}${members.length ? `${toFa(members.length)} عضو` : "خانه‌ی شما"}${member ? ` · ${member.name}` : ""}`;
+  const initial = (member?.name ?? "؟").trim().charAt(0);
+
+  return (
+    <AppPage showBack={false} className={`page active hub-page${view === "sections" ? " home-sections-page" : ""}`}>
+      <header className="hub-head">
+        <div className="hub-id">
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+        </div>
+        <div className="hub-head-actions">
+          <button type="button" className="hub-bell" onClick={() => onNav("notifications")}
+            aria-label={notificationCount ? `اعلان‌ها، ${toFa(notificationCount)} خوانده‌نشده` : "اعلان‌ها"}>
+            <Icon name="i-bell" size={22} />
+            {notificationCount > 0 && <span className="hub-bell-dot">{toFa(notificationCount)}</span>}
+          </button>
+          <button
+            type="button"
+            className="hub-avatar"
+            aria-label="پروفایل و تنظیمات"
+            title="پروفایل و تنظیمات"
+            onClick={() => onNav("settings")}
+          >
+            <ProfileAvatar key={`${member?.id}:${member?.avatarUrl ?? ""}`} url={member?.avatarUrl} initial={initial} />
+          </button>
+        </div>
+      </header>
+
+      {view === "dashboard"
+        ? <HomePlaceholder onNav={onNav} />
+        : <SectionsView group={group} homePreferences={homePreferences} onNav={onNav} summary={summary} />}
+    </AppPage>
+  );
+}
+
+/* خانه فعلاً خالی است ولی ساختارش آماده است: جای هر ویجت خلاصهٔ بخش
+   از الان مشخص است و بعداً فقط محتوای همان شکاف‌ها پر می‌شود. */
+function HomePlaceholder({ onNav }: { onNav: (r: Route) => void }) {
+  return <div className="home-placeholder" data-home-placeholder>
+    <section className="home-placeholder-intro" aria-labelledby="home-placeholder-title">
+      <span className="home-placeholder-icon" aria-hidden="true"><Icon name="i-home" size={30} /></span>
+      <h2 id="home-placeholder-title">خانه‌یار</h2>
+      <p>این‌جا جای خلاصهٔ بخش‌های خانه است؛ به‌زودی کارت‌های مالی، روزمره، وسایل و خانواده این‌جا نمایش داده می‌شوند.</p>
+      <button type="button" className="home-placeholder-link" onClick={() => onNav("sections")}>
+        دیدن بخش‌های خانه
+        <Icon name="i-arrow-l" size={16} />
+      </button>
+    </section>
+    <section className="home-widget-slots" data-home-widget-slots aria-labelledby="home-widget-slots-title">
+      <h2 id="home-widget-slots-title" className="home-widget-slots-title">جای خلاصه‌های هر بخش</h2>
+      <div className="home-widget-slot-grid">
+        {HOME_GROUPS.map(({ id }) => {
+          const theme = GROUP_THEMES[id];
+          return <div key={id} className={`home-widget-slot tone-${theme.tone}`} data-home-widget-slot={id}>
+            <span className="hub-tile-ic" aria-hidden="true"><Icon name={theme.icon} size={18} /></span>
+            <b>{theme.title}</b>
+            <span className="home-widget-slot-note">به‌زودی</span>
+          </div>;
+        })}
+      </div>
+    </section>
+  </div>;
+}
+
+function SectionsView({ group, homePreferences, onNav, summary }: {
+  group?: HomeGroupId;
+  homePreferences: ReturnType<typeof useHomePreferences>;
+  onNav: (r: Route) => void;
+  summary: Pick<NotificationsModel, "documents" | "equipment" | "vehicles" | "goals" | "activities" | "onlineSummaryState" | "retrySource">;
+}) {
   const {
     member,
     family,
-    members,
     txs,
     accounts,
     budgets,
@@ -75,35 +133,13 @@ export function HubPage({
     tasks,
     shoppingSync,
     offlineSession,
-    homeDataStatus, homeSources = {}, retryHomeSource, customCategories,
     disabledFeatures = [],
   } = useApp();
   const online = useOnline();
   const restricted = !online || shoppingSync.offline || offlineSession;
   const walletBalances = useWalletBalances(accounts, !restricted);
-  const personalWallets = accounts.filter(account => account.familyId === family?.id && account.memberId === member?.id && account.kind === "wallet");
-  const personalWalletBalance = summarizeWalletBalances(personalWallets.map(account => account.id), walletBalances.rows);
-  const { todayIso, todayJ } = useHomeToday();
-  const ready = (source: keyof typeof homeSources) => !restricted && homeSources[source] === "ready";
-  const local = (source: "tasks" | "shopping" | "inventory") => restricted || ready(source);
-  const resolve = useMemo(() => buildCategoryResolver(customCategories), [customCategories]);
-  const overviewData = {
-    bills: ready("bills") ? bills : [],
-    events: ready("calendar") ? events : [],
-    txs: ready("transactions") ? txs.filter(tx => tx.familyId === family?.id) : [],
-    tasks: local("tasks") ? tasks : [],
-    equipment: restricted ? [] : summary.equipment,
-    vehicles: restricted ? [] : summary.vehicles,
-    goals: restricted ? [] : summary.goals.filter((row) => row.ownerId === member?.id),
-    activities: restricted ? [] : summary.activities,
-    memberId: member?.id,
-    role: member?.role ?? "member",
-    todayJ,
-  };
-  const overview = deriveHomeOverview(overviewData);
+  const { todayJ } = useHomeToday();
   const summaryLoading = !restricted && Boolean(summary.onlineSummaryState?.loading);
-  const incomplete = homeDataStatus.incomplete || (!restricted && Boolean(summary.onlineSummaryState?.failedSources.length));
-  const loading = homeDataStatus.loading || summaryLoading;
 
   /* قیمت لحظه‌ای دلار برای زیرنویس کاشی بازار — با صفحه‌ی بازار کش مشترک دارد */
   const market = useMarket();
@@ -115,7 +151,6 @@ export function HubPage({
     const [jy, jm] = now;
     const monthTxs = txsInJalaliMonth(txs, jy, jm);
     const totals = monthTotals(monthTxs);
-    const spend = monthCategorySpend(txs, jy, jm);
     const unpaid = bills.filter((b) => b.state === "unpaid");
     /* نزدیک‌ترین رویداد معتبر؛ برنامهٔ انجام‌شده یا لغوشده در خلاصه نمی‌آید. */
     const nextEv = events.filter((e) => (e.kind !== "activity" || e.activityStatus === "planned")
@@ -130,10 +165,8 @@ export function HubPage({
       : 0;
 
     return {
-      spend, monthCount: monthTxs.length,
+      monthCount: monthTxs.length,
       monthExpense: totals.expense,
-      budget: { limit: budgets.reduce((sum, budget) => sum + budget.amount, 0),
-        spent: addMoney(...budgets.map(budget => spend.get(budget.category) ?? "0")) },
       unpaidBills: unpaid.length,
       unpaidTotal: addMoney(...unpaid.map(bill => bill.amount)),
       nextEvent: nextEv?.title ?? null,
@@ -143,7 +176,7 @@ export function HubPage({
       shoppingLists: shoppingLists.length,
       stockCount: inventory.length,
     };
-  }, [txs, accounts, budgets, bills, events, shoppingLists, inventory, todayIso, member?.id]);
+  }, [txs, accounts, budgets, bills, events, shoppingLists, inventory, todayJ, member?.id]);
 
   const money = (n: string | number) => <>{formatSignedAmount(toDisplay(n, cur))} <CurrencyUnit /></>;
 
@@ -194,7 +227,7 @@ export function HubPage({
     docs: summary.documents.length ? `${toFa(summary.documents.length)} سند در دسترس` : "ثبت و مدیریت اسناد خانه",
     equipment: summary.equipment.length ? `${toFa(summary.equipment.length)} وسیلهٔ ثبت‌شده` : "ثبت وسیله و موعد سرویس",
     vehicles: summary.vehicles.length ? `${toFa(summary.vehicles.length)} خودروی ثبت‌شده` : "ثبت خودرو و موعد سرویس",
-    goals: overviewData.goals.length ? `${toFa(overviewData.goals.filter((row) => row.status === "active").length)} هدف و آرزوی فعال من` : "هدف‌ها و آرزوهای شخصی من",
+    goals: summary.goals.length ? `${toFa(summary.goals.filter((row) => row.ownerId === member?.id && row.status === "active").length)} هدف و آرزوی فعال من` : "هدف‌ها و آرزوهای شخصی من",
     activities: summary.activities.length ? `${toFa(summary.activities.filter((row) => row.status === "planned").length)} برنامهٔ پیش رو` : "ثبت برنامهٔ خانوادگی",
   };
   const subtitle = (module: HubModule): ReactNode => {
@@ -209,75 +242,23 @@ export function HubPage({
     return liveSub[module.id] ?? module.sub;
   };
 
-  const initial = (member?.name ?? "؟").trim().charAt(0);
+  return <>
+    <HomeModules key={`${family?.id}:${member?.id}`} group={group} preferences={homePreferences.preferences}
+      onChange={homePreferences.changePreferences} disabled={!homePreferences.ready}
+      subtitle={subtitle} onNav={onNav}
+      saving={homePreferences.saving} pending={homePreferences.pending} conflict={homePreferences.conflict}
+      error={homePreferences.error} restricted={restricted} onRetry={homePreferences.retry} />
 
-  return (
-    <AppPage showBack={view === "sections"} className={`page active hub-page${view === "sections" ? " home-sections-page" : ""}`}>
-      <header className="hub-head">
-        <div className="hub-id">
-          <h1>{view === "sections" ? "بخش‌های خانه" : family?.name ?? "خانه‌ی من"}</h1>
-          <p>
-            {members.length ? `${toFa(members.length)} عضو` : "خانه‌ی شما"}
-            {member ? ` · ${member.name}` : ""}
-          </p>
-        </div>
-        <div className="hub-head-actions">
-          <button type="button" className="hub-bell" onClick={() => onNav("notifications")}
-            aria-label={notificationCount ? `اعلان‌ها، ${toFa(notificationCount)} خوانده‌نشده` : "اعلان‌ها"}>
-            <Icon name="i-bell" size={22} />
-            {notificationCount > 0 && <span className="hub-bell-dot">{toFa(notificationCount)}</span>}
-          </button>
-          <button
-            type="button"
-            className="hub-avatar"
-            aria-label="پروفایل و تنظیمات"
-            title="پروفایل و تنظیمات"
-            onClick={() => onNav("settings")}
-          >
-            <ProfileAvatar key={`${member?.id}:${member?.avatarUrl ?? ""}`} url={member?.avatarUrl} initial={initial} />
-          </button>
-        </div>
-      </header>
-
-      {view === "dashboard" ? <HomeBillboard wallets={{ count: personalWallets.length, ...personalWalletBalance }} budget={stats.budget}
-        dues={{ overdue: overview.overdue.length, today: overview.today.length, upcoming: overview.upcoming.length }}
-        currency={cur} loading={loading} incomplete={incomplete}
-        financialLoading={homeDataStatus.loading} financialIncomplete={homeDataStatus.incomplete} offline={restricted}
-        disabledFeatures={disabledFeatures}
-        onTransaction={onAddTransaction} onAccounts={() => onNav("accounts")} onBudgets={() => onNav("budgets")}
-        onRetry={() => { walletBalances.refresh(); onRetry(); }} onDues={() => {
-          const title = document.getElementById("home-overview-title");
-          title?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-          title?.focus({ preventScroll: true });
-        }} /> : null}
-
-      {view === "dashboard" && <IconUpdate />}
-      {view === "dashboard" && !restricted && <WeeklySuggestions today={todayIso} open={() => onNav("meals")} />}
-      <HomeModules key={`${family?.id}:${member?.id}`} group={group} preferences={homePreferences.preferences}
-        onChange={homePreferences.changePreferences} disabled={!homePreferences.ready}
-        view={view} subtitle={subtitle} onNav={onNav}
-        saving={homePreferences.saving} pending={homePreferences.pending} conflict={homePreferences.conflict}
-        error={homePreferences.error} restricted={restricted} onRetry={homePreferences.retry}>
-      <HomeOverview key={`${family?.id}:${member?.id}`} overview={overview} data={overviewData} todayIso={todayIso} loading={loading}
-        incomplete={incomplete} offline={restricted} onOpen={onOpenItem} onRetry={onRetry}
-        summary={summary} sources={homeSources} retrySource={retryHomeSource} resolve={resolve}
-        sms={sms} familyId={family?.id}
-        alerts={ready("transactions") && ready("budgets") ? budgetAlerts(budgets.filter(b => b.familyId === family?.id), stats.spend) : []}
-        needs={purchaseNeeds(local("shopping") ? shoppingLists : [], local("inventory") && local("shopping") ? inventory : [])} />
-
-      </HomeModules>
-
-      {view === "sections" && SOON_MODULES.length ? <><h2 className="hub-section">
-        به‌زودی
-        <span className="hub-section-note">در حال ساخت</span>
-      </h2>
-      <div className="hub-grid">
-        {SOON_MODULES.map((m) => (
-          <Tile key={m.id} m={m} soon />
-        ))}
-      </div></> : null}
-    </AppPage>
-  );
+    {SOON_MODULES.length ? <><h2 className="hub-section">
+      به‌زودی
+      <span className="hub-section-note">در حال ساخت</span>
+    </h2>
+    <div className="hub-grid">
+      {SOON_MODULES.map((m) => (
+        <Tile key={m.id} m={m} soon />
+      ))}
+    </div></> : null}
+  </>;
 }
 
 function ProfileAvatar({ url, initial }: { url?: string | null; initial: string }) {
@@ -289,14 +270,10 @@ function ProfileAvatar({ url, initial }: { url?: string | null; initial: string 
 
 function Tile({
   m,
-  sub,
   soon,
-  onNav,
 }: {
   m: HubModule;
-  sub?: string;
   soon?: boolean;
-  onNav?: (r: Route) => void;
 }) {
   if (soon || !m.route) {
     return (
@@ -311,22 +288,5 @@ function Tile({
       </div>
     );
   }
-
-  const route = m.route;
-  return (
-    <button
-      type="button"
-      className={`hub-tile tone-${m.tone}`}
-      data-home-module={m.id}
-      onClick={() => onNav?.(route)}
-    >
-      <div className="hub-tile-top">
-        <b className="hub-tile-title">{m.title}</b>
-        {m.icon ? <span className="hub-tile-ic" aria-hidden="true">
-          <Icon name={m.icon} size={22} />
-        </span> : null}
-      </div>
-      {sub ? <span className="hub-tile-sub">{sub}</span> : null}
-    </button>
-  );
+  return null;
 }

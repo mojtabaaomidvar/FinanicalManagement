@@ -1,5 +1,6 @@
 import type { HomeRequest } from "@/domain/home/attention";
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
 import { CurrencyUnit, InputCurrencyUnit } from "@/shared/ui";
 /* §۱.۸ — صفحهٔ لیست خرید.
@@ -371,7 +372,7 @@ export function ShoppingPage({ quickAddId, onQuickAddConsumed, target, consumed 
     <AppPage className="page active">
       <header className="app-header">
         <div className="header-title">
-          <h1>لیست خرید</h1>
+          <h1>{ROUTE_THEMES.shopping.title}</h1>
           <p>چه چیزی باید بخریم</p>
         </div>
       </header>

@@ -1,4 +1,4 @@
-import { AppPage } from "@/shared/ui/AppPage";
+import { AppPage, PageNavigationContext } from "@/shared/ui/AppPage";
 /* پوسته زیرصفحه تنظیمات — هدر با دکمه بازگشت + انیمیشن ورود */
 
 import type { ReactNode } from "react";
@@ -13,6 +13,7 @@ export function SettingsSubPage({
   children: ReactNode;
 }) {
   return (
+    <PageNavigationContext.Provider value={{ back: onBack, canBack: true }}>
     <AppPage className="page active">
       <header className="app-header">
         <div
@@ -35,5 +36,6 @@ export function SettingsSubPage({
       </header>
       <div className="content page-anim">{children}</div>
     </AppPage>
+    </PageNavigationContext.Provider>
   );
 }

@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { useGoalsModel } from "@/features/goals/model/useGoalsModel";
 import { goalKindLabel, goalStatusLabel, type GoalKindFilter, type GoalStatusFilter } from "@/features/goals/model/goalPresentation";
 import type { GoalKind, GoalStatus } from "@/domain/goal/goal.types";
@@ -22,7 +23,7 @@ export function GoalsPage({ initialGoalId, onChanged, onInitialGoalConsumed }: {
   const model = useGoalsModel(initialGoalId, onChanged, onInitialGoalConsumed);
   const { detailItem, activeDialog, form, busy } = model;
   return <AppPage className="page active goals-page" aria-busy={model.loading || busy || model.detailLoading}>
-    <header className="app-header"><div className="header-title"><h1>اهداف و آرزوها</h1><p>هدف‌ها و آرزوهای شخصی شما</p></div></header>
+    <header className="app-header"><div className="header-title"><h1>{ROUTE_THEMES.goals.title}</h1><p>هدف‌ها و آرزوهای شخصی شما</p></div></header>
     <div className="content">
       <FamilySavingsFeature />
       {!model.available ? <Card><p className="modal-sub" role="status">مشاهده و مدیریت اهداف و آرزوها به اتصال اینترنت و ورود معتبر نیاز دارد.</p></Card> : <>

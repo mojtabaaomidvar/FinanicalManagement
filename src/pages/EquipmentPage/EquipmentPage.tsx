@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
 import { useToast } from "@/app/providers/ToastProvider";
@@ -289,7 +290,7 @@ export function EquipmentPage({ initialEquipmentId, onInitialEquipmentConsumed, 
   const linkedTask = detailItem ? tasks.find((row) => row.id === detailItem.serviceTaskId) : undefined;
 
   return <AppPage className="page active equipment-page" aria-busy={loading || busy}>
-    <header className="app-header"><div className="header-title"><h1>وسایل خانه</h1><p>گارانتی، موعد سرویس و سابقهٔ نگهداری</p></div></header>
+    <header className="app-header"><div className="header-title"><h1>{ROUTE_THEMES.equipment.title}</h1><p>گارانتی، موعد سرویس و سابقهٔ نگهداری</p></div></header>
     <div className="content">
       {!available ? <Card><p className="modal-sub" role="status">مشاهده و مدیریت وسایل خانه به اتصال اینترنت و ورود معتبر نیاز دارد.</p></Card> : <>
         <Card><div className="equipment-summary"><div><p className="equipment-count">{toFa(items.length)} وسیله در خانه</p>

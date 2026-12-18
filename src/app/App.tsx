@@ -9,7 +9,8 @@ import type { QuickAddKind } from "@/widgets/quick-actions/FloatingNavigation";
 import { PageActivityContext } from "@/shared/lib/pageActivity";
 import { PageNavigationContext } from "@/shared/ui/AppPage";
 import { ModuleTheme, ModuleToneContext } from "@/shared/ui/ModuleTheme";
-import { ACTIVE_MODULES, moduleToneForRoute } from "@/pages/HubPage/modules";
+import { sectionThemeForRoute, sectionThemeId } from "@/shared/ui/sectionThemes";
+import { ACTIVE_MODULES } from "@/pages/HubPage/modules";
 import { useHomePreferences } from "@/pages/HubPage/useHomePreferences";
 import { homeModuleGroup } from "@/domain/home/homePreferences.rules";
 import type { HomeGroupId } from "@/domain/home/homePreferences.types";
@@ -287,7 +288,7 @@ function AppBody() {
         setRoute={setRoute}
         replaceRoute={navigation.replace}
         onBack={navigation.back}
-        canBack={route !== "hub"}
+        canBack={route === "settings"}
         bumpRefresh={bumpRefresh}
         refreshKey={refreshKey}
         currentMemberId={member?.id ?? ""}
@@ -559,11 +560,18 @@ function MainShell({
     nav("transactions");
   }, [nav, bumpFilterSignal]);
 
+  const navThemeGroup = route === "sections" ? sectionGroup : undefined;
+  const navTheme = sectionThemeForRoute(route, navThemeGroup);
+  const navThemeId = sectionThemeId(route, navThemeGroup);
   return (
     <PageNavigationContext.Provider value={{ back: onBack, canBack }}>
     <div className={`application-shell${keyboard ? " keyboard-open" : ""}`} data-navigation-hidden={route === "settings" || undefined}>
-      {accessibleVisits.map(pageRoute => <PageActivityContext.Provider key={pageRoute} value={pageRoute === route}>
-      <ModuleTheme tone={moduleToneForRoute(pageRoute)} className="page-visit" data-route={pageRoute} hidden={pageRoute !== route} {...(pageRoute !== route ? { inert: "" } : {})}>
+      {accessibleVisits.map(pageRoute => {
+        const pageGroup = pageRoute === "sections" ? sectionGroup : undefined;
+        const pageTheme = sectionThemeForRoute(pageRoute, pageGroup);
+        const pageThemeId = sectionThemeId(pageRoute, pageGroup);
+        return <PageActivityContext.Provider key={pageRoute} value={pageRoute === route}>
+      <ModuleTheme tone={pageTheme.tone} sectionTheme={pageTheme} sectionId={pageThemeId} className="page-visit" data-route={pageRoute} hidden={pageRoute !== route} {...(pageRoute !== route ? { inert: "" } : {})}>
       {(() => { const route = pageRoute; return <>
         {route === "hub" || route === "sections" ? (
           <HubPage
@@ -572,13 +580,7 @@ function MainShell({
             homePreferences={homePreferences} notificationCount={notif.count}
             view={route === "sections" ? "sections" : "dashboard"}
             onNav={nav}
-            onAddTransaction={type => {
-              form.openNew(); form.setType(type);
-            }}
-            sms={pendingSms}
             summary={notif}
-            onOpenItem={openRecord}
-            onRetry={() => { void Promise.allSettled([bumpRefresh(), notif.reload()]); }}
           />
         ) : null}
         {route === "dashboard" ? (
@@ -686,8 +688,9 @@ function MainShell({
       }} /> : null}
        </>; })()}
        </ModuleTheme>
-       </PageActivityContext.Provider>)}
-      <FloatingNavigation tone={moduleToneForRoute(route)} route={route} activeGroup={activeGroup} onHome={() => nav("hub")}
+       </PageActivityContext.Provider>;
+      })}
+      <FloatingNavigation theme={navTheme} themeId={navThemeId} route={route} activeGroup={activeGroup} onHome={() => nav("hub")}
         companion={{ module: route, open: assistant.open, thinking: assistant.busy || assistant.actionBusy,
           responding: Boolean(assistant.result), suggestionAvailable: Boolean(assistant.suggestions.feed?.suggestions.length),
           error: Boolean(assistant.error), critical: form.open || form.busy || pendingSms.open, keyboardOpen: keyboard }}
@@ -698,7 +701,7 @@ function MainShell({
       <ModuleToneContext.Provider value="teal"><HouseholdAssistant model={assistant} offline={restricted} lists={shoppingLists} members={members}
         onChanged={async () => { await bumpRefresh(); await notif.reload(); }}
         onShopping={() => { assistant.close(); nav("shopping"); }} /></ModuleToneContext.Provider>
-      <ModuleToneContext.Provider value={moduleToneForRoute("transactions")}>
+      <ModuleToneContext.Provider value={sectionThemeForRoute("transactions").tone}>
        <TransactionFormFeature form={form} onSaved={async () => { if (!restricted) await pendingSms.load(); }} />
        </ModuleToneContext.Provider>
       <BackgroundChanges />

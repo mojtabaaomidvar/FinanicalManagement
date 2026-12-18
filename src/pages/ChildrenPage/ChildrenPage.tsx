@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { useChildrenModel } from "@/features/children/model/useChildrenModel";
 import { childAgeLabel, childStatusLabel } from "@/features/children/model/childPresentation";
 import { formatLong, isoToJalali } from "@/shared/lib/jalali";
@@ -16,7 +17,7 @@ export function ChildrenPage({ onChanged, navigate }: {
   const { detailValue, activeDialog, form, busy } = model;
   const visit = (page: "tasks" | "activities" | "calendar") => navigate(page);
   return <AppPage className="page active children-page" aria-busy={model.loading || model.detailLoading || busy}>
-    <header className="app-header"><div className="header-title"><h1>فرزندان و برنامه‌های آن‌ها</h1><p>مشخصات، کارهای محول‌شده و برنامه‌های خانوادگی</p></div></header>
+    <header className="app-header"><div className="header-title"><h1>{ROUTE_THEMES.children.title}</h1><p>مشخصات، کارهای محول‌شده و برنامه‌های خانوادگی</p></div></header>
     <div className="content">
       {!model.available ? <Card><p className="modal-sub" role="status">مشاهده و مدیریت فرزندان به اتصال اینترنت و ورود معتبر نیاز دارد.</p></Card> : <>
         <Card><div className="children-summary"><div><p className="children-count">{toFa(model.children.length)} فرزند</p><p className="form-note">مشخصات فرزندان با مدیر خانواده ثبت و ویرایش می‌شود.</p></div><Icon name="i-users" size={30} /></div>

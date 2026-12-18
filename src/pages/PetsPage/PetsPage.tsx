@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { usePetsModel } from "@/features/pets/model/usePetsModel";
 import { formatLong, isoToJalali } from "@/shared/lib/jalali";
 import { toFa } from "@/shared/lib/digits";
@@ -15,7 +16,7 @@ export function PetsPage({ onChanged, onOpenTasks }: {
   const assigneeName = (id: string | null) => id ? model.assignees.find((row) => row.id === id)?.name ?? "مسئول تعیین‌شده" : "بدون مسئول";
   const visitTasks = () => onOpenTasks?.();
   return <AppPage className="page active pets-page" aria-busy={model.loading || model.detailLoading || busy}>
-    <header className="app-header"><div className="header-title"><h1>حیوانات خانگی و مراقبت</h1><p>مشخصات حیوانات و کارهای مراقبتی خانواده</p></div></header>
+    <header className="app-header"><div className="header-title"><h1>{ROUTE_THEMES.pets.title}</h1><p>مشخصات حیوانات و کارهای مراقبتی خانواده</p></div></header>
     <div className="content">
       {!model.available ? <Card><p className="modal-sub" role="status">مشاهده و مدیریت حیوانات خانگی به اتصال اینترنت و ورود معتبر نیاز دارد.</p></Card> : <>
         <Card><div className="pets-summary"><div><p className="pets-count">{toFa(model.pets.length)} حیوان خانگی</p><p className="form-note">مدیر خانواده مشخصات و کارهای مراقبتی را ثبت می‌کند.</p></div><Icon name="i-heart" size={30} /></div>

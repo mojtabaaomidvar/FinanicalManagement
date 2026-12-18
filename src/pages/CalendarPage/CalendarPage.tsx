@@ -1,6 +1,7 @@
 import { useQuickAddRequest } from "@/shared/lib/useQuickAddRequest";
 import type { HomeRequest } from "@/domain/home/attention";
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 /* §۱.۱۰ — صفحهٔ تقویم و مناسبت‌ها.
 
    دادهٔ این ماژول از قبل وجود داشت (`family_events` + مسیرها + هم‌گام‌سازیِ
@@ -255,7 +256,7 @@ export function CalendarPage({ target, consumed, onOpenItem, initialDate, onInit
     <AppPage className="page active household-calendar" aria-busy={loading}>
       <header className="app-header">
         <div className="header-title">
-          <h1>تقویم و مناسبت‌ها</h1>
+          <h1>{ROUTE_THEMES.calendar.title}</h1>
           <p>مناسبت‌ها، کارها، قبوض و موعدهای سرویس</p>
         </div>
       </header>

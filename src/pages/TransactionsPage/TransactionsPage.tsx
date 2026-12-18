@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 /* صفحه تراکنش‌ها */
 
 import { useEffect } from "react";
@@ -32,7 +33,7 @@ export function TransactionsPage({
     <AppPage className="page active">
       <header className="app-header">
         <div className="header-title">
-          <h1>تراکنش‌ها</h1>
+          <h1>{ROUTE_THEMES.transactions.title}</h1>
           <p>مدیریت درآمد، هزینه و انتقال‌ها</p>
         </div>
         <div className="header-actions">

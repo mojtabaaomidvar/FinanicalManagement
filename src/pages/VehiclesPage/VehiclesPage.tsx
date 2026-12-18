@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { CurrencyUnit } from "@/shared/ui/CurrencyUnit";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
@@ -313,7 +314,7 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
   const linkedTask = detailItem ? tasks.find((row) => row.id === detailItem.serviceTaskId) : undefined;
 
   return <AppPage className="page active vehicle-page" aria-busy={loading || busy}>
-    <header className="app-header"><div className="header-title"><h1>خودرو و نگهداری</h1><p>مدارک، کیلومتر و هزینهٔ سرویس</p></div></header>
+    <header className="app-header"><div className="header-title"><h1>{ROUTE_THEMES.vehicles.title}</h1><p>مدارک، کیلومتر و هزینهٔ سرویس</p></div></header>
     <div className="content">
       {!available ? <Card><p className="modal-sub" role="status">مشاهده و مدیریت خودرو و نگهداری به اتصال اینترنت و ورود معتبر نیاز دارد.</p></Card> : <>
         <Card><div className="vehicle-summary"><div><p className="vehicle-count">{toFa(items.length)} خودروی خانواده</p>

@@ -1,5 +1,6 @@
 import { Children, cloneElement, createContext, isValidElement, useContext, useEffect, useLayoutEffect, useRef, type HTMLAttributes, type ReactElement } from "react";
 import { usePageActivity } from "@/shared/lib/pageActivity";
+import { SectionThemeContext } from "./ModuleTheme";
 import "./AppPage.css";
 
 export const PageNavigationContext = createContext<{ back: () => void; canBack: boolean } | null>(null);
@@ -16,6 +17,7 @@ export type PullToRefreshOptions = {
 export function AppPage({ children, className = "", pullToRefresh, showBack = true, ...props }: HTMLAttributes<HTMLElement> & { pullToRefresh?: PullToRefreshOptions; showBack?: boolean }) {
   const active = usePageActivity();
   const navigation = useContext(PageNavigationContext);
+  const sectionTheme = useContext(SectionThemeContext);
   const scroll = useRef<HTMLDivElement>(null);
   const pullSurface = useRef<HTMLDivElement>(null);
   const cancelPull = useRef<(() => void) | null>(null);
@@ -222,8 +224,11 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
     aria-label="بازگشت به صفحهٔ قبل" onClick={navigation.back}>
     <svg aria-hidden="true"><use href="#i-arrow-r" /></svg>
   </button> : null;
+  const watermark = sectionTheme ? <span key="section-watermark" className="section-header-watermark" aria-hidden="true">
+    <svg><use href={`#${sectionTheme.icon}`} /></svg>
+  </span> : null;
   return <section {...props} className={`${className} shared-app-page`}>
-    {header ? cloneElement(header, { className: `${header.props.className ?? ""} shared-page-header` }, backButton, header.props.children) : null}
+    {header ? cloneElement(header, { className: `${header.props.className ?? ""} shared-page-header` }, backButton, header.props.children, watermark) : null}
     <div ref={scroll} className="page-scroll" onScroll={event => {
       if (active) position.current = event.currentTarget.scrollTop;
     }}>{hasPullToRefresh ? <div ref={pullSurface} className="page-pull-surface">{elements.filter(child => child !== header)}</div> : elements.filter(child => child !== header)}</div>

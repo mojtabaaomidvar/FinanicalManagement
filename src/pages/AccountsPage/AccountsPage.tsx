@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 /* صفحه حساب‌ها — دارایی کل + نمودار روند + لیست حساب‌ها/کیف‌پول‌ها
    لیست و فرم از features/accounts می‌آید؛ همان کامپوننت در تنظیمات هم
    رندر می‌شود، پس نمایش دو محل هرگز از هم جدا نمی‌افتد. */
@@ -109,7 +110,7 @@ function AccountsOverview({ m, onOpenTransactions }: { m: AccountsModel; onOpenT
     <AppPage className="page active accounts-page">
       <header className="app-header accounts-page-header">
         <div className="header-title">
-          <h1>کیف پول‌ها</h1>
+          <h1>{ROUTE_THEMES.accounts.title}</h1>
           <p>{m.canViewFamilyWallets ? "حساب‌های بانکی و کیف‌پول‌های خانواده" : "حساب‌های بانکی و کیف‌پول‌های من"}</p>
         </div>
         <AccountAddButton m={m} />
