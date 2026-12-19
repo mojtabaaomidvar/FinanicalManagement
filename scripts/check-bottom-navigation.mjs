@@ -142,6 +142,8 @@ try {
     for (const filter of layout.wingFilters) assert.equal(filter, 'none', 'wings have no separate blur');
     for (const shadow of layout.wingShadows) assert.equal(shadow, 'none', 'wings have no separate shadow');
     for (const border of layout.wingBorders) assert.match(border, /none 0px/, 'wings have no separate border');
+    assert.ok(layout.nav.height <= 68, 'navigation bar is shorter than the previous 80px: ' + layout.nav.height);
+    assert.ok(layout.home.height >= 56 && layout.home.height <= 60, 'Home stays readable without inflating the bar: ' + layout.home.height);
     assert.ok(parseFloat(layout.navRadius) >= 40, 'bar is pill-shaped: ' + layout.navRadius);
     assert.match(layout.navFilter, /blur\(18px\)/);
     assert.match(layout.navBackground, /rgba\(/);
@@ -343,6 +345,24 @@ try {
     assert.notEqual(inventory.pageBackground, finance.pageBackground, 'each section has its own visible background theme');
     assert.equal(finance.groupCounts, 0);
     assert.equal(finance.pinControls, 0);
+
+    const spacing = await page.evaluate(() => {
+      const read = route => {
+        const visit = document.querySelector(`.page-visit[data-route="${route}"]:not([hidden])`);
+        const header = visit.querySelector('.shared-page-header').getBoundingClientRect();
+        const scroll = visit.querySelector('.page-scroll');
+        const content = scroll.querySelector('.content');
+        const first = content?.firstElementChild?.getBoundingClientRect();
+        return {
+          paddingTop: content ? parseFloat(getComputedStyle(content).paddingTop) : 0,
+          scrollPaddingTop: parseFloat(getComputedStyle(scroll).paddingTop) || 0,
+          firstGap: first ? first.top - header.bottom : null,
+        };
+      };
+      return { dashboard: read('dashboard') };
+    });
+    assert.ok(spacing.dashboard.paddingTop >= 20, 'section content has breathing room below the top header: ' + spacing.dashboard.paddingTop);
+    assert.ok(spacing.dashboard.firstGap >= 18, 'first section content is not stuck to the header: ' + spacing.dashboard.firstGap);
 
     const darkBackground = await page.evaluate(() => {
       document.documentElement.dataset.theme = 'dark';

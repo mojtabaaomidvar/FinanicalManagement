@@ -266,7 +266,7 @@ export function TasksPage({ quickAddId, onQuickAddConsumed, target, consumed }: 
             </button>
           ))}
         </div>
-        {loading ? <p className="form-note" role="status">در حال دریافت کارها…</p> : null}
+        {loading ? <p className="sr-only" role="status">در حال دریافت کارها…</p> : null}
         {loadError ? (
           <Card>
             <p className="modal-sub" role="alert">{loadError}</p>

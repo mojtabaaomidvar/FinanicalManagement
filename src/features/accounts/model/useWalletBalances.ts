@@ -16,11 +16,17 @@ export function useWalletBalances(accounts: Account[], enabled = true) {
   const accountIds = useMemo(() => accounts.map(account => account.id), [scopeKey]);
   const [reload, setReload] = useState(0);
   const [snapshot, setSnapshot] = useState<{ scopeKey: string; rows: Map<string, WalletBalanceState> } | null>(null);
+  const snapshotRef = useRef(snapshot);
+  snapshotRef.current = snapshot;
   const generation = useRef(0);
   useEffect(() => {
     const ticket = ++generation.current;
     if (!active || !enabled || !useCases || !family || !member) return;
-    const rows = new Map<string, WalletBalanceState>(accountIds.map(id => [id, { status: "loading" }]));
+    const previous = snapshotRef.current?.scopeKey === scopeKey ? snapshotRef.current.rows : undefined;
+    const rows = new Map<string, WalletBalanceState>(accountIds.map(id => {
+      const prior = previous?.get(id);
+      return [id, prior?.status === "ready" ? prior : { status: "loading" }];
+    }));
     setSnapshot({ scopeKey, rows });
     for (const accountId of accountIds) {
       void useCases.walletCorrections.balance({ familyId: family.id, memberId: member.id, accountId }).then(

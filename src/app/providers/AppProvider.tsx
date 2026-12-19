@@ -154,7 +154,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const homeRestricted = offlineSession || shoppingSync.offline
     || (typeof navigator !== "undefined" && navigator.onLine === false);
   const [sourceState, setSourceState] = useState<{ scope: string; status: HomeStatus }>();
-  const sourceFailure = sourceState?.scope === homeScope && Object.values(sourceState.status).some(status => status === "error" || status === "loading");
+  /* Only failed sources mark data incomplete. A silent background refresh
+     briefly marks sources as loading; counting that as incomplete flashed the
+     calendar warning banner and shifted the page on every silent refresh. */
+  const sourceFailure = sourceState?.scope === homeScope && Object.values(sourceState.status).some(status => status === "error");
   const homeDataStatus = useMemo(() => phase !== "ready"
     ? { loading: false, incomplete: false }
     : homeRestricted ? { loading: false, incomplete: true }

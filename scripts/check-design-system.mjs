@@ -401,7 +401,7 @@ try {
           return { nav: box('.floating-access'), quick: box('.floating-quick-zone'), lastBottom: last.bottom,
             targets: [...document.querySelectorAll('.floating-navigation button, .floating-assistant, .floating-quick-add')].map(node => { const b = node.getBoundingClientRect(); return { w: b.width, h: b.height }; }) };
         });
-        assert.equal(measured.nav.height, 64);
+        assert.equal(measured.nav.height, 68);
         assert.ok(measured.nav.x >= 0 && measured.nav.x + measured.nav.width <= width + 1);
         assert.ok(measured.lastBottom <= measured.quick.top - 8, 'last transaction is above all floating controls');
         assert.ok(measured.targets.every(t => t.w >= 44 && t.h >= 44));
@@ -418,7 +418,7 @@ try {
       await page.locator('.floating-navigation button').nth(1).click();
       await page.locator('.page-visit[data-route="sections"]:not([hidden])').waitFor();
       await navigate(page, 'transactions');
-      assert.equal(await page.locator('.floating-navigation [aria-current="location"]').innerText(), 'بخش‌ها');
+      assert.equal(await page.locator('.floating-navigation [aria-current="location"]').innerText(), 'مالی');
       await page.evaluate(() => history.back());
       await page.locator('.page-visit[data-route="sections"]:not([hidden])').waitFor();
       await navigate(page, 'sms');

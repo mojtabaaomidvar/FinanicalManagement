@@ -518,6 +518,17 @@
 }
 .wallet-amount.is-negative { color: var(--danger); }
 .accounts-feature .wallet-balance { max-width: 100%; min-width: 0; }
+.accounts-feature .wallet-balance-status,
+.wallet-balance-status {
+  flex-flow: row nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-1);
+  min-block-size: var(--sp-8);
+  white-space: normal;
+}
+.wallet-balance-status .wallet-balance-message { min-width: 0; overflow-wrap: anywhere; text-align: end; line-height: 1.4; }
+.wallet-balance-status .field-error { margin: 0; }
 .accounts-feature .hold-value { min-width: 0; max-width: 66%; }
 .accounts-page .wealth-top {
   display: grid;

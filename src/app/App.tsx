@@ -20,6 +20,8 @@ import { useTheme } from "./providers/useTheme";
 import { MAIN_ROUTES, type Route } from "./router";
 import { recordUsageOpen } from "@/features/support/trackUsage";
 import { PwaUpdateProvider, usePwaUpdateState } from "./pwaUpdate.tsx";
+import { UpdateAvailableDialog } from "./UpdateAvailableDialog";
+import { useUpdatePrompt } from "./useUpdatePrompt";
 import {
   AuthFeature,
   InviteAcceptFeature,
@@ -127,6 +129,9 @@ function AppBody() {
   useEffect(() => { setTxSearch(""); setFilterSignal(0); }, [member?.familyId, member?.id]);
   const { show } = useToast();
   const { updateReady, applyUpdate } = usePwaUpdateState();
+  /* پنجرهٔ به‌روزرسانی در هر بار باز شدن برنامه دوباره نمایش داده می‌شود؛
+     رد کردن کاربر فقط در همین نشست نگه داشته می‌شود. */
+  const updatePrompt = useUpdatePrompt(updateReady);
   /* «خانه‌یار را به صفحه‌ی اصلی اضافه کن» — فقط گوشی، فقط مرورگر.
      همیشه صدا زده می‌شود (قاعده‌ی هوک‌ها)؛ خودش تصمیم می‌گیرد که
      visible باشد یا نه. */
@@ -156,18 +161,6 @@ function AppBody() {
       .finally(() => { if (current) setInitialReadFinished(true); });
     return () => { current = false; };
   }, [phase, refreshData]);
-
-  /* نسخه جدید + کاربر لاگین‌شده → نوتیفیکیشن با دکمه به‌روزرسانی (یک‌بار) */
-  const notifiedUpdate = useRef(false);
-  useEffect(() => {
-    if (updateReady && phase === "ready" && !notifiedUpdate.current) {
-      notifiedUpdate.current = true;
-      show("نسخه جدید خانه یار منتشر شده است", {
-        label: "به‌روزرسانی",
-        onClick: applyUpdate,
-      });
-    }
-  }, [updateReady, phase, applyUpdate, show]);
 
   useEffect(() => {
     if (phase !== "ready" || updateReady) return;
@@ -324,6 +317,11 @@ function AppBody() {
           «رمزم غلط است» برداشت می‌کند. خودش وقتی چیزی برای گفتن نداشته
           باشد null برمی‌گردد. */}
       <OfflineBar onOpenReleaseHistory={() => setReleaseHistoryOpen(true)} />
+      <UpdateAvailableDialog
+        open={updatePrompt.open}
+        onDismiss={updatePrompt.dismiss}
+        onUpdate={() => { updatePrompt.dismiss(); applyUpdate(); }}
+      />
       <ReleaseHistoryDialog open={releaseHistoryOpen} close={() => setReleaseHistoryOpen(false)} />
       <ReleaseHistoryDialog open={releaseUpdateOpen} close={() => setReleaseUpdateOpen(false)} currentReleaseOnly />
       {import.meta.env.DEV ? (

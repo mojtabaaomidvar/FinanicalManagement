@@ -430,7 +430,7 @@ export async function createWorkbench({ root = defaultRoot, port = 5701, build, 
         if (!app) throw new WorkbenchError('BUILD_ENV', 'ساخت برنامه آماده نیست.', 500);
         const bridge = `<script>window.__COPY_PREVIEW__=${jsonScript({ session: id, scenario: session.scenario, route: session.route, routeInfo: session.routeInfo, routeMeta: session.routeInfo, credentials: session.credentials, allowedIconIds: visualCatalog?.icons.map(icon => icon.id) ?? [] })};</script><script src="/__copy/ui/preview-bridge.js"></script><script type="module">await window.__COPY_PREVIEW_READY__;await import(${jsonScript(app[1])});</script>`;
         const html = source.replace(app[0], bridge).replace(/<script[^>]*src="\/registerSW\.js"[^>]*><\/script>/g, '');
-        response.writeHead(200, { 'Content-Type': mime['.html'], 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; worker-src 'none'; base-uri 'none'" });
+        response.writeHead(200, { 'Content-Type': mime['.html'], 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:; font-src 'self'; worker-src 'none'; base-uri 'none'" });
         return response.end(html);
       }
       if (ready && request.method === 'GET') {

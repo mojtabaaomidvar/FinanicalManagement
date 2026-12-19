@@ -69,6 +69,9 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   const login = page.locator('.auth-switch');
   const banner = page.locator('.update-banner button');
+  const updateDialog = page.getByRole('dialog', { name: 'نسخهٔ جدید موجود است', exact: true });
+  const updateNow = updateDialog.getByRole('button', { name: 'به‌روزرسانی', exact: true });
+  const updateLater = updateDialog.getByRole('button', { name: 'فعلاً نه', exact: true });
   const marker = () => page.locator('meta[name="fixture-build"]').getAttribute('content');
   await page.goto(origin);
   await login.waitFor();
@@ -76,6 +79,7 @@ try {
   await page.reload();
   await login.waitFor();
   assert.equal(await banner.count(), 0);
+  assert.equal(await updateDialog.count(), 0);
   const arrows = await page.locator('.mobile-page-back').count();
   console.log('Login back buttons:', arrows);
   await page.screenshot({ path: resolve(output, 'login.png'), animations: 'disabled' });
@@ -88,43 +92,58 @@ try {
   await login.waitFor();
   for (generation of [2, 3]) {
     await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
-    await banner.waitFor();
+    await updateDialog.waitFor();
+    assert.equal(await updateNow.count(), 1);
+    assert.equal(await updateLater.count(), 1);
+    if (generation === 2) {
+      // Declining hides the dialog for this session, but the next app open asks again.
+      await updateLater.click();
+      await updateDialog.waitFor({ state: 'hidden' });
+      await banner.waitFor();
+      await page.reload();
+      await login.waitFor();
+      await updateDialog.waitFor();
+      await page.waitForTimeout(250);
+    }
     const visits = [];
-    const record = frame => { if (frame === page.mainFrame()) visits.push(frame.url()); };
-    page.on('framenavigated', record);
-    await Promise.all([page.waitForEvent('load'), banner.click()]);
+    const record = () => { visits.push(page.url()); };
+    page.on('load', record);
+    await Promise.all([page.waitForEvent('load'), updateNow.click()]);
     await login.waitFor();
     await page.waitForFunction(async () => !(await navigator.serviceWorker.getRegistration())?.installing);
     const actual = await marker();
-    console.log({ expected: generation, actual, navigations: visits.length, repeatPrompt: await banner.count() });
+    console.log({ expected: generation, actual, navigations: visits.length, visits, repeatPrompt: await updateDialog.count(), banner: await banner.count() });
     assert.equal(actual, String(generation));
+    assert.equal(await updateDialog.count(), 0);
     assert.equal(await banner.count(), 0);
     assert.equal(visits.length, 1);
-    page.off('framenavigated', record);
+    page.off('load', record);
   }
   // If activation fails, the page must not reload on a timer and the update
   // must remain retryable.
   generation = 4;
   await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
-  await banner.waitFor();
+  await updateDialog.waitFor();
   const retryVisits = [];
-  const recordRetry = frame => { if (frame === page.mainFrame()) retryVisits.push(frame.url()); };
-  page.on('framenavigated', recordRetry);
-  await banner.click();
+  const recordRetry = () => { retryVisits.push(page.url()); };
+  page.on('load', recordRetry);
+  await updateNow.click();
   await page.waitForTimeout(2500);
-  console.log('Failed activation:', { marker: await marker(), navigations: retryVisits.length, prompt: await banner.count() });
+  console.log('Failed activation:', { marker: await marker(), navigations: retryVisits.length, dialog: await updateDialog.count(), prompt: await banner.count() });
   assert.equal(await marker(), '3');
   assert.equal(retryVisits.length, 0);
+  assert.equal(await updateDialog.count(), 0);
   assert.equal(await banner.count(), 1);
   await page.waitForTimeout(8000);
   await Promise.all([page.waitForEvent('load'), banner.click()]);
   await login.waitFor();
   await page.waitForFunction(async () => !(await navigator.serviceWorker.getRegistration())?.installing);
-  console.log('Retried activation:', { marker: await marker(), navigations: retryVisits.length, repeatPrompt: await banner.count() });
+  console.log('Retried activation:', { marker: await marker(), navigations: retryVisits.length, repeatPrompt: await updateDialog.count() });
   assert.equal(await marker(), '4');
   assert.equal(retryVisits.length, 1);
+  assert.equal(await updateDialog.count(), 0);
   assert.equal(await banner.count(), 0);
-  page.off('framenavigated', recordRetry);
+  page.off('load', recordRetry);
   assert.equal(arrows, 0);
   assert.deepEqual(errors, []);
 } finally {

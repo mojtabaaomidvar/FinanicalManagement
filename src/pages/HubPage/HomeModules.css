@@ -32,7 +32,7 @@
 .home-module-top b { font-size: var(--fs-3); font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
 .home-module-top .hub-tile-ic { inline-size: var(--sp-6); block-size: var(--sp-6); flex-shrink: 0; }
 .home-module-top .hub-tile-ic svg { inline-size: var(--sp-5); block-size: var(--sp-5); }
-.home-module-sub { display: block; font-size: var(--fs-2); color: var(--text-2); line-height: 1.85; overflow-wrap: anywhere; }
+.home-module-sub { display: block; font-size: var(--fs-2); color: var(--text-2); line-height: 1.85; overflow-wrap: anywhere; min-block-size: calc(var(--fs-2) * 1.85 * 2); }
 .home-empty-group { grid-column: 1/-1; margin: 0; padding: var(--sp-4); border: 1px dashed var(--border-strong); border-radius: var(--r-card); color: var(--text-2); font-size: var(--fs-2); line-height: 1.85; }
 @media (max-width: 360px) { .home-module-top .hub-tile-ic { display: none; } }
 

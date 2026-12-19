@@ -9,13 +9,14 @@ body:has(.application-shell) { overflow: hidden; }
 .page-visit { height: 100%; min-height: 0; }
 /* تم هر بخش در پس‌زمینهٔ همان بخش: لایه‌های رنگی از توکن‌های تأکیدی، در روشن و تیره. */
 .page-visit[data-section-theme] {
-  background:
-    radial-gradient(115% 68% at 92% -6%, color-mix(in srgb, var(--section-accent, var(--accent)) 20%, transparent) 0%, transparent 68%),
-    radial-gradient(90% 62% at 4% 104%, color-mix(in srgb, var(--section-accent, var(--accent)) 14%, transparent) 0%, transparent 70%),
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(120% 72% at 92% -8%, color-mix(in srgb, var(--section-accent, var(--accent)) 30%, transparent) 0%, transparent 64%),
+    radial-gradient(95% 66% at 2% 102%, color-mix(in srgb, var(--section-accent, var(--accent)) 20%, transparent) 0%, transparent 68%),
     linear-gradient(180deg,
-      color-mix(in srgb, var(--section-accent-soft, var(--accent-soft)) 68%, var(--bg)) 0%,
-      color-mix(in srgb, var(--section-accent-soft, var(--accent-soft)) 38%, var(--bg)) 38%,
-      color-mix(in srgb, var(--section-accent-soft, var(--accent-soft)) 16%, var(--bg)) 100%);
+      color-mix(in srgb, var(--section-accent-soft, var(--accent-soft)) 82%, var(--bg)) 0%,
+      color-mix(in srgb, var(--section-accent-soft, var(--accent-soft)) 54%, var(--bg)) 42%,
+      color-mix(in srgb, var(--section-accent-soft, var(--accent-soft)) 30%, var(--bg)) 100%);
 }
 .page-visit[hidden] { display: none !important; }
 .settings-pages, .settings-visit { height: 100%; min-height: 0; }
@@ -94,9 +95,9 @@ body:has(.application-shell) { overflow: hidden; }
   .page-pull-surface { transition: none; }
 }
 .application-shell .shared-app-page { inline-size: 100%; max-inline-size: none; margin: 0; }
-.shared-app-page .content { inline-size: 100%; max-inline-size: var(--content-max); padding: var(--sp-3) var(--page-gutter) var(--sp-6); gap: var(--sp-5); }
+.shared-app-page .content { inline-size: 100%; max-inline-size: var(--content-max); padding: var(--sp-5) var(--page-gutter) var(--sp-6); gap: var(--sp-5); }
 .shared-app-page.hub-page { padding-inline: 0; }
-.shared-app-page.hub-page > .page-scroll { padding-inline: max(var(--page-gutter), calc((100% - var(--content-max)) / 2 + var(--page-gutter))); }
+.shared-app-page.hub-page > .page-scroll { padding-block-start: var(--sp-4); padding-inline: max(var(--page-gutter), calc((100% - var(--content-max)) / 2 + var(--page-gutter))); }
 .application-shell .page-anim { animation: none; }
 .application-shell.keyboard-open .floating-access { display: none; }
 .application-shell.keyboard-open .page-scroll { padding-block-end: calc(var(--sp-4) + env(safe-area-inset-bottom)); }

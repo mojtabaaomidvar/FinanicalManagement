@@ -1,6 +1,6 @@
 /* نمودارهای Canvas — حلقه‌ای، ستونی، خطی (React، پشتیبانی Retina) */
 
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { addMoney, compareMoney, legacyIntegerMoney, moneyRatio } from "@/shared/lib/money";
 import { toFa } from "@/shared/lib/digits";
 import "./charts.css";
@@ -46,12 +46,12 @@ export function themeColors(): ThemeColors {
   };
 }
 
+const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 function setup(canvas: HTMLCanvasElement, w: number, h: number) {
   const dpr = window.devicePixelRatio || 1;
-  canvas.width = w * dpr;
-  canvas.height = h * dpr;
-  canvas.style.width = w + "px";
-  canvas.style.height = h + "px";
+  canvas.width = Math.max(1, Math.round(w * dpr));
+  canvas.height = Math.max(1, Math.round(h * dpr));
   const ctx = canvas.getContext("2d");
   if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return ctx;
@@ -71,7 +71,7 @@ export function useChartColors(): ThemeColors {
 /* Only the drawing viewport changes; values and all exact-money ratios stay intact. */
 function useChartWidth(ref: RefObject<HTMLCanvasElement>, requested: number) {
   const [width, setWidth] = useState(requested);
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     const parent = ref.current?.parentElement;
     if (!parent) return;
     const update = () => {
@@ -116,7 +116,7 @@ export function DonutChart({
   const ref = useRef<HTMLCanvasElement>(null);
   const descriptionId = useId();
 
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
     const ctx = setup(canvas, size, size);
@@ -155,7 +155,8 @@ export function DonutChart({
   }, [data, size]);
 
   return <>
-    <canvas ref={ref} role="img" aria-label={ariaLabel} aria-describedby={descriptionId} />
+    <canvas ref={ref} role="img" aria-label={ariaLabel} aria-describedby={descriptionId}
+      style={{ display: "block", width: `min(100%, ${size}px)`, maxWidth: "100%", height: "auto", aspectRatio: "1 / 1" }} />
     <ChartDescription id={descriptionId} unitLabel={unitLabel}>
       {data.length ? <ul>{data.map((slice, index) => <li key={index}>
         {slice.label}: {toFa(exactValue(slice.value))}
@@ -186,7 +187,7 @@ export function BarChart({
   const width = useChartWidth(ref, requestedWidth);
   const C = useChartColors();
 
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
     const ctx = setup(canvas, width, height);
@@ -243,7 +244,8 @@ export function BarChart({
   }, [data, width, height, C.grid, C.income, C.text3]);
 
   return <>
-    <canvas ref={ref} role="img" aria-label={ariaLabel} aria-describedby={descriptionId} />
+    <canvas ref={ref} role="img" aria-label={ariaLabel} aria-describedby={descriptionId}
+      style={{ display: "block", width: "100%", height }} />
     <ChartDescription id={descriptionId} unitLabel={unitLabel}>
       {data.length ? <ul>{data.map((item, index) => <li key={index}>
         {item.fullLabel ?? item.label}: {toFa(exactValue(item.value))}
@@ -276,7 +278,7 @@ export function LineChart({
   const width = useChartWidth(ref, requestedWidth);
   const C = useChartColors();
 
-  useEffect(() => {
+  useBrowserLayoutEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
     const ctx = setup(canvas, width, height);
@@ -357,7 +359,8 @@ export function LineChart({
   }, [labels, series, width, height, C.grid, C.expense, C.text3]);
 
   return <>
-    <canvas ref={ref} role="img" aria-label={ariaLabel} aria-describedby={descriptionId} />
+    <canvas ref={ref} role="img" aria-label={ariaLabel} aria-describedby={descriptionId}
+      style={{ display: "block", width: "100%", height }} />
     <ChartDescription id={descriptionId} unitLabel={unitLabel}>
       {labels.length && series.length ? <ul>{labels.map((label, index) => <li key={index}>
         {label}

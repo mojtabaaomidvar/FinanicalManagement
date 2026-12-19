@@ -2,7 +2,7 @@
 .application-shell .home-panel { border: 0; border-radius: var(--r-hero); overflow: hidden; background: var(--surface-soft); box-shadow: var(--shadow-2); }
 .application-shell .hp-top { padding: var(--sp-6); border: 0; background: radial-gradient(ellipse at 0% 0%, var(--ambient-mint), transparent 70%), var(--card-soft); }
 .application-shell .hp-label { font-size: var(--fs-2); color: var(--text-2); }
-.application-shell .hp-balance { font-size: var(--fs-display); font-weight: 700; letter-spacing: 0; line-height: var(--line-heading); }
+.application-shell .hp-balance { font-size: var(--fs-display); font-weight: 700; letter-spacing: 0; line-height: var(--line-heading); min-block-size: calc(var(--fs-display) * var(--line-heading)); }
 .application-shell .hp-ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); padding: var(--sp-4); border: 0; }
 .application-shell .hp-metric { min-inline-size: 0; padding: var(--sp-3) var(--sp-1); border: 0; border-radius: var(--r-md); background: var(--surface-elevated); }
 .application-shell .hp-metric + .hp-metric { border: 0; }

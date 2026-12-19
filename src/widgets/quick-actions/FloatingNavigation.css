@@ -5,7 +5,7 @@
 .floating-access[hidden] { display: none; }
 
 /* یک نوار شیشه‌ای پیوسته: لبه، بلور، سایه و زمینه فقط روی کل نوار است، نه تکه‌های کناری. */
-.floating-navigation { --navigation-home-size: 64px; --navigation-home-lift: 12px; position: relative; z-index: 1; isolation: isolate; flex: 1; min-inline-size: 0; block-size: var(--navigation-height); display: flex; align-items: center; justify-content: center; gap: var(--sp-1); padding: var(--sp-1); border: 1px solid var(--navigation-glass-line); border-radius: var(--r-navigation); background: var(--navigation-glass-sheen), var(--navigation-bg); box-shadow: var(--navigation-glass-shadow); -webkit-backdrop-filter: var(--navigation-glass-filter); backdrop-filter: var(--navigation-glass-filter); pointer-events: auto; }
+.floating-navigation { --navigation-home-size: 58px; --navigation-home-lift: 10px; position: relative; z-index: 1; isolation: isolate; flex: 1; min-inline-size: 0; block-size: var(--navigation-height); display: flex; align-items: center; justify-content: center; gap: var(--sp-1); padding: var(--sp-1); border: 1px solid var(--navigation-glass-line); border-radius: var(--r-navigation); background: var(--navigation-glass-sheen), var(--navigation-bg); box-shadow: var(--navigation-glass-shadow); -webkit-backdrop-filter: var(--navigation-glass-filter); backdrop-filter: var(--navigation-glass-filter); pointer-events: auto; }
 
 /* گروه‌های کناری شفاف‌اند تا نوار یک‌پارچه دیده شود؛ ترتیب منطقی RTL حفظ می‌شود. */
 .navigation-wing { flex: 1 1 0; min-inline-size: 0; block-size: 100%; display: flex; align-items: center; gap: var(--sp-1); padding: 0; border: 0; background: transparent; box-shadow: none; pointer-events: auto; }
@@ -36,7 +36,7 @@
   .navigation-home:hover { filter: brightness(1.04); }
 }
 @media (max-width: 360px) {
-  .floating-navigation { --navigation-home-size: 58px; --navigation-home-lift: 12px; gap: var(--sp-1); padding: 3px; }
+  .floating-navigation { --navigation-home-size: 54px; --navigation-home-lift: 10px; gap: var(--sp-1); padding: 3px; }
   .navigation-wing button { font-size: var(--fs-1); padding-inline: 0; }
 }
 

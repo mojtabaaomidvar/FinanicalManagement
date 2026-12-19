@@ -256,9 +256,9 @@
   --page-gutter: var(--sp-4);
   --content-max: 1200px;
   --content-reading: 800px;
-  --navigation-content-height: 80px;
+  --navigation-content-height: 68px;
   --navigation-height: var(--navigation-content-height);
-  --navigation-icon-size: calc(var(--sp-6) + var(--sp-1));
+  --navigation-icon-size: calc(var(--sp-6) + 2px);
   --navigation-max: 520px;
   --navigation-assistant-width: 64px;
   --navigation-assistant-gap: var(--sp-3);
