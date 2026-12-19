@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -49,6 +50,18 @@ class Installer(home.Installer):
     baseline_pwa_version = BASELINE_VERSION
     release_label = "Sections, navigation and maintenance"
     staging_suffix = ".sections0370"
+
+    def protected(self):
+        return {
+            "identity": self.snapshot_identity(self.state_dir),
+            "config": common.digest(common.CONFIG),
+            "environment": common.digest(common.DEPLOY / ".env"),
+            "override": common.digest(common.DEPLOY / "docker-compose.release.json"),
+            "runtime": common.digest(common.DEPLOY / "management/runtime.json"),
+            "nginx": common.digest(NGINX),
+            "management_source": common.tree(common.BASE / "source", cache=True),
+            "management_web": common.tree(common.BASE / "web"),
+        }
 
     def container(self, mode, *, running=False, database=None, image=False):
         if running and mode not in {"source", "database"}:
@@ -108,9 +121,21 @@ class Installer(home.Installer):
         if previous_path.is_symlink() or not previous_path.is_file():
             raise ValueError("Completed 0.36.1 installation journal is required")
         previous = json.loads(previous_path.read_text(encoding="utf-8"))
-        if ((previous.get("phase"), previous.get("manifest_sha256"), previous.get("new_pwa")) != (
-                "completed", BASELINE_MANIFEST_SHA256, m["baseline_pwa_sha256"])):
+        if ((previous.get("phase"), previous.get("manifest_sha256"), previous.get("new_pwa"),
+             previous.get("private_backup_verified"), previous.get("database_migration_executed")) != (
+                "completed", BASELINE_MANIFEST_SHA256, m["baseline_pwa_sha256"], True, False)):
             raise ValueError("Completed 0.36.1 installation journal differs")
+        previous_protected = previous.get("protected")
+        if (not isinstance(previous_protected, dict)
+                or previous_protected.get("config") != common.digest(common.CONFIG)
+                or previous_protected.get("environment") != common.digest(common.DEPLOY / ".env")
+                or previous_protected.get("override") != common.digest(common.DEPLOY / "docker-compose.release.json")
+                or previous_protected.get("runtime") != common.digest(runtime)
+                or previous_protected.get("nginx") != common.digest(NGINX)
+                or previous_protected.get("identity") != self.snapshot_identity(self.state_dir)
+                or previous_protected.get("management_source") != common.tree(common.BASE / "source", cache=True)
+                or previous_protected.get("management_web") != current_web):
+            raise ValueError("Installed protected state differs from completed 0.36.1 journal")
 
         common.STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
         journal_path = common.STATE / "journal.json"
@@ -155,8 +180,11 @@ class Installer(home.Installer):
                       config_sha256=common.digest(common.CONFIG), pwa_sha256=m["pwa_sha256"],
                       management_source_sha256=m["management_source_sha256"],
                       management_web_sha256=current_web,
+                      old_pwa=m["baseline_pwa_sha256"], new_pwa=m["pwa_sha256"],
+                      old_web=current_web, new_web=m["web_sha256"],
                       runtime_sha256=common.digest(runtime),
-                      nginx_sha256=common.digest(NGINX), phase="preflight")
+                      nginx_sha256=common.digest(NGINX), phase="preflight",
+                      private_backup_verified=False, database_migration_executed=False)
         self.log = (self.backup / "install.log").open("ab", buffering=0)
 
     def prepare_compose(self):
@@ -255,7 +283,7 @@ class Installer(home.Installer):
         if self.container("database") != REVISION:
             raise ValueError("Live schema changed during backup verification")
         print("3/5 Backup restored and verified; schema 0047 unchanged, no migration executed.", flush=True)
-        self.save(phase="backed-up")
+        self.save(private_backup_verified=True, database_migration_executed=False, phase="backed-up")
 
     def swap(self):
         common.verify_tree(common.PWA, self.manifest["baseline_pwa_sha256"])
@@ -274,6 +302,10 @@ class Installer(home.Installer):
         common.verify_tree(common.BASE / "web", self.journal["web_with_retained_sha256"])
 
     def unchanged_management(self):
+        if self.journal.get("protected") is not None:
+            if self.protected() != self.journal["protected"]:
+                raise ValueError("Protected management or configuration state changed")
+            return
         common.verify_tree(common.BASE / "source", self.journal["management_source_sha256"], cache=True)
         common.verify_tree(common.BASE / "web", self.journal["web_with_retained_sha256"])
         if common.digest(common.DEPLOY / "management/runtime.json") != self.journal["runtime_sha256"]:
@@ -372,7 +404,7 @@ class Installer(home.Installer):
                 self.backup_and_migrate()
                 self.check = "PWA and management web staging and activation"
                 self.swap()
-                self.save(activated=True, phase="activated")
+                self.save(activated=True, phase="activated", protected=self.protected())
             else:
                 if (common.digest(common.DEPLOY / ".env") != self.journal["env_after_sha256"] or
                         common.digest(common.DEPLOY / "docker-compose.release.json") != self.journal["compose_after_sha256"]):
@@ -422,22 +454,66 @@ class Installer(home.Installer):
                 self.log.close()
 
 
-def main():
+def _checked_directory(path, *, sticky_lock=False):
+    if any(item.is_symlink() for item in (path, *path.parents)):
+        raise ValueError("Linked lock parent")
+    info = path.stat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0:
+        raise ValueError("Lock parent must be a root-owned directory")
+    if info.st_mode & 0o022 and not (sticky_lock and info.st_mode & stat.S_ISVTX):
+        raise ValueError("Lock parent is writable without sticky protection")
+
+
+def _release_lock_path(root=Path("/")):
+    alias, canonical = root / "var/lock", root / "run/lock"
+    if alias.is_symlink():
+        if alias.readlink() != canonical:
+            raise ValueError("Only the exact standard /var/lock -> /run/lock alias is supported")
+        _checked_directory(canonical, sticky_lock=True)
+        for parent in (alias.parent, canonical.parent):
+            _checked_directory(parent)
+        directory = canonical
+    else:
+        _checked_directory(alias, sticky_lock=True)
+        directory = alias
+    return directory / "khaneyar-release.lock"
+
+
+@contextlib.contextmanager
+def acquire_locks(root=Path("/")):
     import fcntl
 
+    paths = (_release_lock_path(root), root / "opt/khaneyar-management/.web-upgrade.lock",
+             root / "var/backups/khaneyar/management/.operation.lock")
+    with contextlib.ExitStack() as stack:
+        for path in paths:
+            if any(item.is_symlink() for item in (path, *path.parents)):
+                raise ValueError("Linked installation lock path")
+            for parent in path.parents:
+                _checked_directory(parent, sticky_lock=parent in (root / "run/lock", root / "var/lock"))
+                if parent == root:
+                    break
+            descriptor = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+            stream = stack.enter_context(os.fdopen(descriptor, "r+b"))
+            info = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_nlink != 1
+                    or info.st_mode & 0o022):
+                raise ValueError("Unexpected lock file type, ownership, permissions or hard link")
+            fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            current = path.stat(follow_symlinks=False)
+            if (info.st_dev, info.st_ino) != (current.st_dev, current.st_ino):
+                raise ValueError("Lock identity changed while acquiring")
+        yield
+
+
+def main():
     if os.geteuid() != 0 or len(sys.argv) != 2:
         raise SystemExit("Run as root: python3 upgrade-sections.py EXTRACTED_BUNDLE")
     os.umask(0o077)
     for tool in ("docker", "systemctl"):
         if not shutil.which(tool):
             raise ValueError("Required installation tool missing: " + tool)
-    with contextlib.ExitStack() as stack:
-        for path in (Path("/var/lock/khaneyar-release.lock"), common.BASE / ".web-upgrade.lock",
-                     Path("/var/backups/khaneyar/management/.operation.lock")):
-            if any(item.is_symlink() for item in (path, *path.parents)):
-                raise ValueError("Linked installation lock path")
-            stream = stack.enter_context(path.open("a"))
-            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with acquire_locks():
         Installer(Path(sys.argv[1]).resolve(strict=True)).apply()
 
 
