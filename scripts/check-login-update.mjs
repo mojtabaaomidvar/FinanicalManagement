@@ -1,13 +1,14 @@
 // Run against a built web app on a fresh loopback origin. No production API calls.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
 
 const root = resolve(process.argv[2] ?? 'dist');
 const output = resolve('.local-test/ky039');
 await mkdir(output, { recursive: true });
+const report = { passed: false, checks: [], errors: [], screenshots: [] };
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 let generation = 1;
 const server = createServer(async (request, response) => {
@@ -53,6 +54,7 @@ const server = createServer(async (request, response) => {
 await new Promise(done => server.listen(0, '127.0.0.1', done));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ channel: 'msedge' });
+const errors = [];
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
   await context.route('**/*', route => {
@@ -65,7 +67,6 @@ try {
     localStorage.setItem('khaneyar.a2hs.installed', '1');
   });
   const page = await context.newPage();
-  const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const login = page.locator('.auth-switch');
   const banner = page.locator('.update-banner button');
@@ -82,7 +83,9 @@ try {
   assert.equal(await updateDialog.count(), 0);
   const arrows = await page.locator('.mobile-page-back').count();
   console.log('Login back buttons:', arrows);
-  await page.screenshot({ path: resolve(output, 'login.png'), animations: 'disabled' });
+  const loginShot = resolve(output, 'login.png');
+  await page.screenshot({ path: loginShot, animations: 'disabled' });
+  report.screenshots.push(loginShot);
   // Internal auth flows keep their own back control without the global arrow.
   await page.locator('.auth-forgot').click();
   await page.locator('.back-btn').waitFor();
@@ -90,6 +93,7 @@ try {
   assert.equal(await page.locator('.back-btn').count(), 1);
   await page.locator('.back-btn').click();
   await login.waitFor();
+  report.checks.push('login and internal auth back control');
   for (generation of [2, 3]) {
     await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
     await updateDialog.waitFor();
@@ -118,6 +122,7 @@ try {
     assert.equal(await banner.count(), 0);
     assert.equal(visits.length, 1);
     page.off('load', record);
+    report.checks.push(`update dialog generation ${generation}${generation === 2 ? ' decline then re-prompt on reload' : ' apply update'}`);
   }
   // If activation fails, the page must not reload on a timer and the update
   // must remain retryable.
@@ -146,7 +151,11 @@ try {
   page.off('load', recordRetry);
   assert.equal(arrows, 0);
   assert.deepEqual(errors, []);
+  report.checks.push('failed activation stays retryable without timed reload');
+  report.passed = true;
 } finally {
+  report.errors = errors;
+  await writeFile(resolve(output, 'result.json'), JSON.stringify(report, null, 2) + '\n');
   await browser.close();
   await new Promise(done => server.close(done));
 }

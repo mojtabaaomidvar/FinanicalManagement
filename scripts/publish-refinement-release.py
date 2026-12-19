@@ -1,4 +1,4 @@
-"""Publish the checked PWA-only 0.37.1 refinement release; installation is reported separately."""
+"""Publish the checked PWA-only 0.38.0 refinement release; installation is reported separately."""
 from __future__ import annotations
 
 import importlib.util
@@ -76,15 +76,19 @@ def main():
             + str(verification["copy_coverage"]) + " editable UI texts, "
             + str(verification["bottom_navigation"]["checks"]) + " bottom-navigation browser checks, "
             + str(verification["design_system_home"]["checks"]) + " Home design-system checks, "
+            + str(verification["design_system_navigation"]["checks"]) + " navigation design-system checks, "
+            + str(verification["update_dialog"]["checks"]) + " update-dialog checks, "
+            + "6 layout-stability sections with zero shifts, "
             + str(verification["preview"]["checks"]) + " offline preview checks."
         )
         body = (
-            "PWA-only KhanehYar 0.37.1 refinement release on the verified 0.37.0 baseline: KY-131 unified bottom "
-            "navigation with the slightly lifted Home button, and KY-132 removal of repeated section titles, counts "
-            "and pin controls plus section-themed page backgrounds. API source contract 0.20.0, management web "
-            "0.4.5, management source, accounts, TOTP, settings and database schema 0047_meal_images are unchanged; "
-            "no database migration is executed.\n\n"
-            "The installer verifies the completed 0.37.0 journal, protected state, baseline PWA/API/schema and "
+            "PWA-only KhanehYar 0.38.0 refinement release on the verified 0.37.1 baseline: KY-133 smaller bottom "
+            "navigation, more top spacing for section content and stronger section-themed page backgrounds; KY-134 "
+            "update-available dialog shown on every app open with update or later choice; and layout-stability fixes "
+            "across dashboard, reports, accounts, calendar, tasks and sections. API source contract 0.20.0, "
+            "management web 0.4.5, management source, accounts, TOTP, settings and database schema 0047_meal_images "
+            "are unchanged; no database migration is executed.\n\n"
+            "The installer verifies the completed 0.37.1 journal, protected state, baseline PWA/API/schema and "
             "management web, saves protected backups and verifies the database restore in a temporary database, "
             "stages and atomically swaps only the PWA, supports resume, and checks local/public PWA/API/management "
             "versions, hashes, health and public config. Publication is not installation.\n\n"
@@ -94,7 +98,7 @@ def main():
         )
         code, release = github.request("POST", api + "/releases", payload={
             "tag_name": TAG, "target_commitish": commit,
-            "name": "KhanehYar 0.37.1 | Navigation and section refinement",
+            "name": "KhanehYar 0.38.0 | Navigation, update dialog and stability",
             "draft": True, "prerelease": False, "make_latest": "true", "body": body,
         })
         if code != 201:

@@ -33,10 +33,14 @@ try {
         translate: getComputedStyle(home).translate,
         lift: navRect.top + navRect.height / 2 - (homeRect.top + homeRect.height / 2),
         protrudes: homeRect.top < navRect.top,
+        navHeight: navRect.height,
+        homeHeight: homeRect.height,
       };
     });
     assert.match(home.translate, /-1[0-9](px)?/, 'Home uses the small upward lift');
     assert.ok(home.lift >= 8 && home.lift <= 14 && home.protrudes, 'Home sits slightly above the bar');
+    assert.ok(home.navHeight <= 68, 'Navigation bar is compact: ' + home.navHeight);
+    assert.ok(home.homeHeight >= 56 && home.homeHeight <= 60, 'Home stays readable: ' + home.homeHeight);
     const themes = new Set();
     for (const route of ['hub', 'sections', 'transactions', 'inventory', 'settings']) {
       await page.evaluate(route => window.dispatchEvent(new CustomEvent('copy-workbench:navigate', { detail: { route } })), route);
@@ -58,6 +62,12 @@ try {
     });
     assert.match(inventory.background, /linear-gradient/, 'Section page carries a themed background wash');
     assert.ok((inventory.background.match(/gradient/g) || []).length >= 3, 'Section background layers several themed gradients');
+    const pageSpacing = await page.evaluate(() => {
+      const visit = document.querySelector('.page-visit[data-route="inventory"]:not([hidden])');
+      const content = visit.querySelector('.page-scroll .content');
+      return { paddingTop: content ? parseFloat(getComputedStyle(content).paddingTop) : 0 };
+    });
+    assert.ok(pageSpacing.paddingTop >= 20, 'Section content keeps breathing room under the header: ' + JSON.stringify(pageSpacing));
     assert.equal(inventory.counts, 0, 'Section pages have no section counts');
     assert.equal(inventory.pins, 0, 'Section pages have no pin controls');
     const mainShot = resolve(output, `pwa-test-${width}.png`);

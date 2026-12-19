@@ -1,4 +1,4 @@
-"""Install PWA 0.37.1 from the verified completed 0.37.0 release; keep API 0.20.0, management 0.4.5 and schema 0047."""
+"""Install PWA 0.38.0 from the verified completed 0.37.1 release; keep API 0.20.0, management 0.4.5 and schema 0047."""
 from __future__ import annotations
 
 import contextlib
@@ -22,15 +22,15 @@ spec = importlib.util.spec_from_file_location("refinement_install_common", HERE 
 common = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(common)
 
-VERSION = "0.37.1"
+VERSION = "0.38.0"
 API_CONTRACT = "0.20.0"
 MANAGEMENT_VERSION = "0.4.5"
-BASELINE_VERSION = "0.37.0"
-BASELINE_COMMIT = "a367ae0ee3211c357a157816ba1130d54a4e45fb"
-BASELINE_MANIFEST_SHA256 = "4cd2051683ffdef8277cb3197548c1e78742de3ccdb16e03adb9604c6fea587b"
+BASELINE_VERSION = "0.37.1"
+BASELINE_COMMIT = "31c931df928a657c5de5931e01cda9a95775b59c"
+BASELINE_MANIFEST_SHA256 = "3c4676442bf5a29874ef56c3ea1bbe15ea6bacb6bd41806f992dcc9136cf939c"
 REVISION = "0047_meal_images"
 IDENTITY_STATE = Path("/var/lib/khaneyar-management")
-PREVIOUS_STATE = Path("/var/lib/khaneyar/releases/sections-0.37.0")
+PREVIOUS_STATE = Path("/var/lib/khaneyar/releases/refinement-0.37.1")
 NGINX = Path("/etc/nginx/sites-available/khaneyar.conf")
 
 common.STATE = Path("/var/lib/khaneyar/releases/refinement-" + VERSION)
@@ -41,8 +41,8 @@ class Installer(common.Installer):
     software_version = VERSION
     baseline_revision = REVISION
     baseline_pwa_version = BASELINE_VERSION
-    release_label = "Navigation and section refinement"
-    staging_suffix = ".refinement0371"
+    release_label = "Navigation refinement and update dialog"
+    staging_suffix = ".refinement0380"
 
     def protected(self):
         return {
@@ -106,29 +106,29 @@ class Installer(common.Installer):
         if runtime.is_symlink() or not runtime.is_file() or runtime.stat().st_size > 4096:
             raise ValueError("Existing management runtime settings are missing or linked")
 
-        self.check = "installed management source and completed 0.37.0 baseline"
+        self.check = "installed management source and completed 0.37.1 baseline"
         common.verify_tree(common.BASE / "source", m["management_source_sha256"], cache=True)
         current_web = common.tree(common.BASE / "web")
         previous_path = PREVIOUS_STATE / "journal.json"
         if previous_path.is_symlink() or not previous_path.is_file():
-            raise ValueError("Completed 0.37.0 installation journal is required")
+            raise ValueError("Completed 0.37.1 installation journal is required")
         previous = json.loads(previous_path.read_text(encoding="utf-8"))
         if ((previous.get("phase"), previous.get("manifest_sha256"), previous.get("new_pwa"),
              previous.get("private_backup_verified"), previous.get("database_migration_executed"),
              previous.get("activated")) != (
                 "completed", BASELINE_MANIFEST_SHA256, m["baseline_pwa_sha256"], True, False, True)):
-            raise ValueError("Completed 0.37.0 installation journal differs")
+            raise ValueError("Completed 0.37.1 installation journal differs")
         previous_protected = previous.get("protected")
         if (not isinstance(previous_protected, dict)
                 or not isinstance(previous_protected.get("identity"), str)
                 or not previous_protected.get("identity")
                 or not isinstance(previous_protected.get("runtime"), str)
                 or not previous_protected.get("runtime")):
-            raise ValueError("Completed 0.37.0 journal is missing protected state")
+            raise ValueError("Completed 0.37.1 journal is missing protected state")
         current_protected = self.protected()
         if any(previous_protected.get(key) != current_protected.get(key)
                for key in ("config", "environment", "override", "nginx", "management_source", "management_web")):
-            raise ValueError("Installed protected state differs from completed 0.37.0 journal")
+            raise ValueError("Installed protected state differs from completed 0.37.1 journal")
 
         common.STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
         journal_path = common.STATE / "journal.json"
@@ -153,10 +153,10 @@ class Installer(common.Installer):
             if (any(current_web.get(name) != digest for name, digest in m["baseline_web_sha256"].items())
                     or any(not name.startswith("assets/") for name in current_web.keys() - m["baseline_web_sha256"].keys())):
                 raise ValueError("Installed management web differs from the 0.4.5 baseline")
-            self.check = "installed PWA 0.37.0, API source 0.20.0 and database revision 0047"
+            self.check = "installed PWA 0.37.1, API source 0.20.0 and database revision 0047"
             common.verify_tree(common.PWA, m["baseline_pwa_sha256"])
             if json.loads((common.PWA / "version.json").read_text(encoding="utf-8")).get("version") != BASELINE_VERSION:
-                raise ValueError("Installed PWA version differs from 0.37.0")
+                raise ValueError("Installed PWA version differs from 0.37.1")
             if self.container("source", running=True) != "NEW":
                 raise ValueError("Installed API source differs from the exact 0.20.0 baseline")
             if self.container("database", running=True) != REVISION:

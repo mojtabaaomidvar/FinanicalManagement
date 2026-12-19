@@ -8,10 +8,10 @@ const root = resolve('.');
 const output = join(root, '.local-test/refinement-release/preview');
 const version = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
 const managementVersion = JSON.parse(await readFile(join(root, 'management-version.json'), 'utf8')).version;
-if (version !== '0.37.1' || managementVersion !== '0.4.5') throw new Error('Unexpected refinement release versions');
+if (version !== '0.38.0' || managementVersion !== '0.4.5') throw new Error('Unexpected refinement release versions');
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 await mkdir(output, { recursive: true });
-const packageId = 'khaneyar-ky131-ky132-release-test';
+const packageId = 'khaneyar-ky133-ky134-release-test';
 await mkdir('.local-test/copy-workbench/portable-packages', { recursive: true });
 await writeFile(join('.local-test/copy-workbench/portable-packages', packageId + '.json'), JSON.stringify({ entries: [] }));
 const preview = await buildPortablePreview(root, { packageId, entries: [] }, { catalog: { entries: [] } });
@@ -24,7 +24,7 @@ for (const file of [...new Set(files)].sort()) {
   tree.update(file + '\0').update(await readFile(join(root, file))).update('\0');
 }
 const sourceHash = tree.digest('hex');
-const buildId = 'KY131-v' + version + '-' + commit.slice(0, 12);
+const buildId = 'KY133-v' + version + '-' + commit.slice(0, 12);
 const script = value => '<script>' + value.replace(/<\/script/gi, '<\\/script') + '</script>';
 const scenarios = [
   ['index.html', 'full-owner', 'hub'],
@@ -32,10 +32,10 @@ const scenarios = [
   ['assistant-disabled.html', 'assistant-disabled', 'hub'],
 ];
 const metadata = {
-  feature: 'KY-131/KY-132', version, managementVersion, apiSourceContract: '0.20.0',
+  feature: 'KY-133/KY-134', version, managementVersion, apiSourceContract: '0.20.0',
   databaseRevision: '0047_meal_images', sourceCommit: commit, buildId, sourceHash,
   createdAt: new Date().toISOString(),
-  webPreviewUrl: 'https://mojtabaaomidvar.github.io/FinanicalManagement/sections-0.37.1-' + commit.slice(0, 12) + '/',
+  webPreviewUrl: 'https://mojtabaaomidvar.github.io/FinanicalManagement/refinement-0.38.0-' + commit.slice(0, 12) + '/',
   data: 'Disposable in-memory fixtures; external connections blocked; changes reset on reload; no production access.',
   network: 'disabled', productionInstallation: false, files: {},
 };
@@ -45,7 +45,7 @@ for (const [name, scenarioId, route] of scenarios) {
   if (!scenario || !routeInfo) throw new Error('Missing preview scenario or route: ' + scenarioId);
   const settings = { portable: true, packageId, session: packageId, buildId, scenario, route, routeInfo };
   const meta = `<meta name="khaneyar-test-build" content="${buildId}"><meta name="khaneyar-test-source" content="${sourceHash}"><meta name="khaneyar-release-version" content="${version}">`;
-  const html = preview.html.replace(/<title>[\s\S]*?<\/title>/i, '<title>خانه‌یار — نسخهٔ آزمایشی ۰.۳۷.۱</title>')
+  const html = preview.html.replace(/<title>[\s\S]*?<\/title>/i, '<title>خانه‌یار — نسخهٔ آزمایشی ۰.۳۸.۰</title>')
     .replace('</head>', () => meta + '<style>' + preview.appCSS.replace(/<\/style/gi, '<\\/style') + '</style></head>')
     .replace('</body>', () => script('window.__COPY_PREVIEW__=' + JSON.stringify(settings).replaceAll('<', '\\u003c') + ';')
       + script(preview.fixturesJS) + script(preview.adapterJS) + script(preview.bridgeJS)

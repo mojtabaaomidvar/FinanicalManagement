@@ -1,4 +1,4 @@
-"""Create the pinned PWA-only 0.37.1 refinement release from verified 0.37.0."""
+"""Create the pinned PWA-only 0.38.0 refinement release from verified 0.37.1."""
 from __future__ import annotations
 
 import gzip
@@ -15,9 +15,9 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / ".local-test/refinement-release"
 PREVIEW = OUT / "preview"
-VERSION, TAG, ARCHIVE = "0.37.1", "v0.37.1", "refinement-0.37.1.tgz"
-BASELINE_COMMIT = "a367ae0ee3211c357a157816ba1130d54a4e45fb"
-BASELINE_MANIFEST_SHA = "4cd2051683ffdef8277cb3197548c1e78742de3ccdb16e03adb9604c6fea587b"
+VERSION, TAG, ARCHIVE = "0.38.0", "v0.38.0", "refinement-0.38.0.tgz"
+BASELINE_COMMIT = "31c931df928a657c5de5931e01cda9a95775b59c"
+BASELINE_MANIFEST_SHA = "3c4676442bf5a29874ef56c3ea1bbe15ea6bacb6bd41806f992d9136cf939c"
 MANAGEMENT_VERSION = "0.4.5"
 API_CONTRACT = "0.20.0"
 REVISION = "0047_meal_images"
@@ -48,8 +48,8 @@ def require(ok, error):
 def bootstrap(checksum):
     history.TAG, history.ARCHIVE = TAG, ARCHIVE
     value = history.bootstrap(checksum).decode()
-    value = value.replace("history-0.15.1", "refinement-0.37.1").replace("upgrade-history.py", "upgrade-refinement.py")
-    for marker in (ARCHIVE, "/opt/khaneyar-management/releases/refinement-0.37.1", "upgrade-refinement.py", TAG):
+    value = value.replace("history-0.15.1", "refinement-0.38.0").replace("upgrade-history.py", "upgrade-refinement.py")
+    for marker in (ARCHIVE, "/opt/khaneyar-management/releases/refinement-0.38.0", "upgrade-refinement.py", TAG):
         require(marker in value, "Bootstrap template changed: " + marker)
     return value.encode()
 
@@ -57,7 +57,7 @@ def bootstrap(checksum):
 def evidence(commit, pwa):
     tests = load(OUT / "frontend-tests.json")
     require(tests.get("success") is True and not tests.get("numFailedTests")
-            and tests.get("numPassedTests", 0) >= 1200, "Frontend regression failed")
+            and tests.get("numPassedTests", 0) >= 1204, "Frontend regression failed")
     copy_tests = web.read_log(OUT / "copy-tests.log")
     require(all(re.search(r"\b" + key + r"\s+" + value + r"\s*$", copy_tests, re.M) for key, value in
                 [("tests", "153"), ("pass", "153"), ("fail", "0"), ("skipped", "0")]), "Copy tests incomplete")
@@ -73,10 +73,20 @@ def evidence(commit, pwa):
     require(home.get("phase") == "home" and len(home.get("checks", [])) >= 4
             and not home.get("errors") and not home.get("consoleErrors")
             and not home.get("externalRequests"), "Design-system Home regression failed")
+    navigation = load(OUT / "design-system-navigation.json")
+    require(navigation.get("phase") == "navigation" and len(navigation.get("checks", [])) >= 10
+            and not navigation.get("errors") and not navigation.get("consoleErrors")
+            and not navigation.get("externalRequests"), "Design-system navigation regression failed")
+    layout = load(OUT / "layout-stability.json")
+    require(layout.get("passed") is True and not layout.get("shifts")
+            and not layout.get("errors"), "Layout stability regression failed")
+    update = load(OUT / "login-update.json")
+    require(update.get("passed") is True and len(update.get("checks", [])) >= 4
+            and not update.get("errors"), "Update dialog regression failed")
     preview = load(PREVIEW / "test-build.json")
     browser = load(PREVIEW / "test-browser-result.json")
     require(preview.get("sourceCommit") == commit and preview.get("version") == VERSION
-            and preview.get("feature") == "KY-131/KY-132"
+            and preview.get("feature") == "KY-133/KY-134"
             and preview.get("managementVersion") == MANAGEMENT_VERSION
             and preview.get("apiSourceContract") == API_CONTRACT
             and preview.get("databaseRevision") == REVISION, "Preview lineage differs")
@@ -100,6 +110,12 @@ def evidence(commit, pwa):
             "checks": len(home["checks"]), "screenshots": len(home["screenshots"]),
             "errors": 0, "console_errors": 0, "external_requests": 0,
         },
+        "design_system_navigation": {
+            "checks": len(navigation["checks"]), "screenshots": len(navigation["screenshots"]),
+            "errors": 0, "console_errors": 0, "external_requests": 0,
+        },
+        "layout_stability": {"sections": 6, "shifts": 0, "errors": 0},
+        "update_dialog": {"checks": len(update["checks"]), "errors": 0},
         "preview": {
             "buildId": preview["buildId"], "sourceHash": preview["sourceHash"],
             "webPreviewUrl": preview["webPreviewUrl"],
@@ -129,8 +145,8 @@ def main():
     require((previous.get("tag"), previous.get("software_version"), previous.get("source_commit"),
              previous.get("api_source_contract"), previous.get("management_version"),
              previous.get("database_revision")) == (
-             "v0.37.0", "0.37.0", BASELINE_COMMIT, API_CONTRACT, MANAGEMENT_VERSION, REVISION),
-            "Unexpected 0.37.0 baseline contract")
+             "v0.37.1", "0.37.1", BASELINE_COMMIT, API_CONTRACT, MANAGEMENT_VERSION, REVISION),
+            "Unexpected 0.37.1 baseline contract")
     old, new = json.loads(git("show", BASELINE_COMMIT + ":package-lock.json")), load(ROOT / "package-lock.json")
     for row in (old, new):
         row.pop("version")
@@ -151,7 +167,7 @@ def main():
     pwa = {name[4:]: sha(data) for name, data in files.items() if name.startswith("pwa/")}
     verification = evidence(commit, pwa)
     files["verification.json"] = encoded(verification)
-    files["release-notes.md"] = (ROOT / "docs/deployment-refinement-0.37.1.md").read_bytes()
+    files["release-notes.md"] = (ROOT / "docs/deployment-refinement-0.38.0.md").read_bytes()
 
     hashes = {name: sha(data) for name, data in files.items()}
     manifest = {
@@ -200,8 +216,8 @@ def main():
     assets["SHA256SUMS"] = "".join(sha(data) + "  " + name + "\n" for name, data in assets.items()).encode()
     commands = [
         "curl -4fL --proto '=https' --proto-redir '=https' https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/"
-        + TAG + "/install.sh -o /root/ky0371.sh",
-        "echo '" + sha(assets["install.sh"]) + "  /root/ky0371.sh' | sha256sum -c - && bash /root/ky0371.sh",
+        + TAG + "/install.sh -o /root/ky0380.sh",
+        "echo '" + sha(assets["install.sh"]) + "  /root/ky0380.sh' | sha256sum -c - && bash /root/ky0380.sh",
     ]
     require(max(map(len, commands)) <= 400, "VNC command limit exceeded")
     for name, data in assets.items():
