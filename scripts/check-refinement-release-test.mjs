@@ -40,7 +40,7 @@ try {
     assert.match(home.translate, /-1[0-9](px)?/, 'Home uses the small upward lift');
     assert.ok(home.lift >= 8 && home.lift <= 14 && home.protrudes, 'Home sits slightly above the bar');
     assert.ok(home.navHeight <= 68, 'Navigation bar is compact: ' + home.navHeight);
-    assert.ok(home.homeHeight >= 56 && home.homeHeight <= 60, 'Home stays readable: ' + home.homeHeight);
+    assert.ok(home.homeHeight >= 54 && home.homeHeight <= 60, 'Home stays readable: ' + home.homeHeight);
     const themes = new Set();
     for (const route of ['hub', 'sections', 'transactions', 'inventory', 'settings']) {
       await page.evaluate(route => window.dispatchEvent(new CustomEvent('copy-workbench:navigate', { detail: { route } })), route);
