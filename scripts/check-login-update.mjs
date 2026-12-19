@@ -59,6 +59,17 @@ try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
+    // The production bundle points API calls at the public API origin. Intercept
+    // them locally so this check never touches production and works with either
+    // a relative-URL or a VITE_API_URL build.
+    if (url.pathname.startsWith('/api/')) {
+      const authConfig = url.pathname.endsWith('/auth/config');
+      return route.fulfill({
+        status: authConfig ? 200 : 401,
+        headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', Vary: 'Origin' },
+        body: JSON.stringify(authConfig ? { password_reset_enabled: true } : { error: 'UNAUTHORIZED' }),
+      });
+    }
     if (url.origin === origin || ['data:', 'blob:'].includes(url.protocol)) return route.continue();
     return route.abort();
   });

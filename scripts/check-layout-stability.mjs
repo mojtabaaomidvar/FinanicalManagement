@@ -42,6 +42,10 @@ try {
   await page.waitForFunction(() => window.__COPY_PREVIEW_OBSERVED__ === true, undefined, { timeout: 30000 });
   await page.locator('.page-visit[data-route="hub"]:not([hidden])').waitFor();
   await page.evaluate(() => document.fonts.ready);
+  // Measure navigation stability after the initial boot read and its startup
+  // invalidation refresh have finished; those loading updates are not route shifts.
+  await page.waitForFunction(() => !document.querySelector('.courtyard-loader'), undefined, { timeout: 30000 });
+  await page.waitForFunction(() => !document.querySelector('.page-visit:not([hidden]) .loading-block .spinner'), undefined, { timeout: 30000 });
   await page.waitForTimeout(1200);
   await page.evaluate(() => {
     window.__stability = { route: 'hub', shifts: [] };

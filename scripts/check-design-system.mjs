@@ -406,6 +406,7 @@ try {
         assert.ok(measured.lastBottom <= measured.quick.top - 8, 'last transaction is above all floating controls');
         assert.ok(measured.targets.every(t => t.w >= 44 && t.h >= 44));
         await page.evaluate(() => document.documentElement.style.setProperty('--safe-bottom', '34px'));
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         const inset = await page.locator('.floating-access').boundingBox();
         assert.equal(Math.round(844 - inset.y - inset.height), 34);
         await capture(page, `navigation-safe-${width}`);
