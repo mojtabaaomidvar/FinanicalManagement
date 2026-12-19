@@ -32,6 +32,18 @@ def read_flags() -> dict[str, bool | str]:
     return flags
 
 
+def public_flags() -> dict[str, bool]:
+    """Unauthenticated view of host-owned switches; fail closed when runtime is broken."""
+    try:
+        flags = read_flags()
+    except (OSError, ValueError, TypeError):
+        return {"maintenance": True, "assistant_enabled": False}
+    return {
+        "maintenance": flags.get("maintenance", False) is True,
+        "assistant_enabled": flags.get("assistant_enabled", True) is not False,
+    }
+
+
 class ManagedRuntimeMiddleware:
     def __init__(self, app):
         self.app = app

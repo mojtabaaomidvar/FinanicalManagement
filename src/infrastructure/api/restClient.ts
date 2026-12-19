@@ -33,6 +33,9 @@ const REST_ERROR_MAP: {
 }[] = [
   { re: /^FEATURE_DISABLED$/, code: "FEATURE_DISABLED", msg: "این بخش موقتاً توسط مدیر سامانه غیرفعال شده است؛ اطلاعات قبلی حفظ می‌شود." },
   { re: /^FEATURE_READ_ONLY$/, code: "FEATURE_READ_ONLY", msg: "این بخش موقتاً فقط‌خواندنی است؛ تغییر شما هنوز روی سرور اعمال نشده است." },
+  { re: /^MAINTENANCE$/, code: "MAINTENANCE", msg: "خانه‌یار در حال نگهداری است؛ کمی بعد دوباره تلاش کنید." },
+  { re: /^ASSISTANT_DISABLED$/, code: "ASSISTANT_DISABLED", msg: "دستیار موقتاً غیرفعال است؛ ثبت دستی در دسترس است." },
+  { re: /^RUNTIME_UNAVAILABLE$/, code: "RUNTIME_UNAVAILABLE", msg: "وضعیت سرویس موقتاً در دسترس نیست؛ کمی بعد دوباره تلاش کنید." },
   { re: /^(SYNC_CONFLICT|OFFLINE_CONFLICT|OPERATION_REUSED|OPERATION_CONFLICT|WALLET_CONFLICT|MEAL_SLOT_OCCUPIED|MEAL_REVIEW_REQUIRED|DISH_IN_USE)$/, code: "CONFLICT", msg: "این مورد تغییر کرده است؛ نسخهٔ سرور را بررسی کنید.", keepServerMsg: true },
   // نشست: UNAUTHORIZED/INVALID_TOKEN هم به SESSION_EXPIRED نگاشته می‌شوند تا ورود دوباره راه بیفتد
   {
@@ -262,6 +265,15 @@ function mapError(code: string, message: string, status: number): AppError {
   return new AppError("SERVER", `خطا در ارتباط با سرور (${status})`);
 }
 
+function notifyRuntimeError(code: AppErrorCode): void {
+  if (typeof window === "undefined") return;
+  if (code === "MAINTENANCE" || code === "RUNTIME_UNAVAILABLE") {
+    window.dispatchEvent(new Event("khaneyar:maintenance"));
+  } else if (code === "ASSISTANT_DISABLED") {
+    window.dispatchEvent(new Event("khaneyar:assistant-disabled"));
+  }
+}
+
 async function parseResponse<T>(res: Response): Promise<T> {
   const text = await res.text();
   let data: unknown = null;
@@ -279,6 +291,7 @@ async function parseResponse<T>(res: Response): Promise<T> {
     const error = mapError(code, message, res.status);
     error.status = res.status;
     error.serverCode = code;
+    notifyRuntimeError(error.code);
     throw error;
   }
   // ۲۰۴/بدنهٔ خالی → null (سازگار با مصرف‌کننده‌های void)

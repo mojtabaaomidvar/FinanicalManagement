@@ -21,6 +21,9 @@ export type AppErrorCode =
   | "FORBIDDEN"
   | "FEATURE_DISABLED"
   | "FEATURE_READ_ONLY"
+  | "MAINTENANCE"
+  | "ASSISTANT_DISABLED"
+  | "RUNTIME_UNAVAILABLE"
   | "CATEGORY_IN_USE"
   | "CANNOT_REMOVE_OWNER"
   | "NOT_CONFIGURED"
@@ -40,4 +43,18 @@ export class AppError extends Error {
 
 export function isAppError(e: unknown): e is AppError {
   return e instanceof AppError;
+}
+
+/** خطاهای وضعیت سرویس که نباید نشست ذخیره‌شده را پاک کنند. */
+export function isMaintenanceError(e: unknown): boolean {
+  return isAppError(e) && (
+    e.code === "MAINTENANCE" ||
+    e.code === "RUNTIME_UNAVAILABLE" ||
+    e.serverCode === "MAINTENANCE" ||
+    e.serverCode === "RUNTIME_UNAVAILABLE"
+  );
+}
+
+export function isAssistantDisabledError(e: unknown): boolean {
+  return isAppError(e) && (e.code === "ASSISTANT_DISABLED" || e.serverCode === "ASSISTANT_DISABLED");
 }

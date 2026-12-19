@@ -49,10 +49,16 @@ export class SupabaseAuthRepository implements AuthRepository {
     const r = await this.client.get<{
       otp_enabled?: boolean;
       password_reset_enabled?: boolean;
+      maintenance?: boolean;
+      assistant_enabled?: boolean;
     }>("/auth/config");
     return {
       otpEnabled: !!r?.otp_enabled,
       passwordResetEnabled: !!r?.password_reset_enabled,
+      /* فقط مقدار صریح true حالت تعمیرات را فعال می‌کند؛ پاسخ قدیمی/ناقص
+         کاربر را پشت صفحهٔ تعمیرات نگه نمی‌دارد. */
+      maintenance: r?.maintenance === true,
+      assistantEnabled: r?.assistant_enabled !== false,
     };
   }
 

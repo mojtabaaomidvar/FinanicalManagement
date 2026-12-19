@@ -446,15 +446,42 @@ def test_config_flag_and_request_gate_share_one_source(
     assert refused.json()["error"] == "SMS_NOT_CONFIGURED"
 
 
-def test_config_exposes_nothing_beyond_two_flags(client: Any) -> None:
-    """پیکربندیِ عمومی بی‌نشست خوانده می‌شود، پس دقیقاً دو پرچم دارد و بس.
+def test_config_exposes_nothing_beyond_declared_public_flags(client: Any) -> None:
+    """پیکربندیِ عمومی بی‌نشست خوانده می‌شود، پس فقط پرچم‌های اعلام‌شده را دارد.
 
     هر کلیدِ تازه‌ای اینجا بی‌احراز هویت بیرون می‌رود؛ این تست آن را یک تصمیمِ
-    آگاهانه می‌کند نه یک اتفاق.
+    آگاهانه می‌کند نه یک اتفاق. `maintenance` و `assistant_enabled` وضعیتِ
+    سرویس را برای صفحهٔ تعمیرات و پنهان‌کردن دستیار پیش از ورود اعلام می‌کنند.
     """
     res = client.get(f"{AUTH}/config")
     assert res.status_code == 200, res.text
-    assert set(res.json()) == {"otp_enabled", "password_reset_enabled"}
+    assert set(res.json()) == {
+        "otp_enabled",
+        "password_reset_enabled",
+        "maintenance",
+        "assistant_enabled",
+    }
+
+
+def test_config_reflects_managed_runtime_switches(
+    client: Any, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    path = tmp_path / "runtime.json"
+    monkeypatch.setenv("KHANEYAR_RUNTIME_FILE", str(path))
+    path.write_text(json.dumps({"maintenance": True, "assistant_enabled": False}))
+    data = client.get(f"{AUTH}/config").json()
+    assert data["maintenance"] is True
+    assert data["assistant_enabled"] is False
+    path.write_text(json.dumps({"maintenance": False, "assistant_enabled": True}))
+    data = client.get(f"{AUTH}/config").json()
+    assert data["maintenance"] is False
+    assert data["assistant_enabled"] is True
+    path.write_text("{broken")
+    data = client.get(f"{AUTH}/config").json()
+    assert data["maintenance"] is True
+    assert data["assistant_enabled"] is False
 
 
 # ── خنثی‌بودنِ درگاه بی‌کلید ─────────────────────────────────────

@@ -483,6 +483,12 @@ test('auth and invite exceptional responses match existing REST contracts', () =
   assert.equal(request(create('auth-invalid'), '/auth/login', 'POST').body.error, 'INVALID_CREDENTIALS');
   assert.equal(request(create('auth-suspended'), '/auth/login', 'POST').body.error, 'MEMBERSHIP_INACTIVE');
   assert.equal(request(create('auth-otp'), '/auth/config').body.otp_enabled, true);
+  assert.deepEqual(request(create(), '/auth/config').body, { otp_enabled: false, password_reset_enabled: true, maintenance: false, assistant_enabled: true });
+  assert.equal(request(create('maintenance'), '/auth/config').body.maintenance, true);
+  assert.equal(request(create('assistant-disabled'), '/auth/config').body.assistant_enabled, false);
+  assert.equal(request(create('assistant-disabled'), '/assistant/capabilities').body.error, 'ASSISTANT_DISABLED');
+  assert.equal(request(create('assistant-disabled'), '/assistant/suggestions').status, 503);
+  assert.equal(request(create('assistant-disabled'), '/accounts').status, 200);
   assert.equal(request(create('auth-pre-registered'), '/auth/pre-registered', 'POST').body.pre_registered, true);
   assert.equal(request(create('invite-expired'), '/auth/invite/sample').status, 404);
   assert.equal(request(create('invite-expired'), '/auth/accept-invite', 'POST').status, 404);

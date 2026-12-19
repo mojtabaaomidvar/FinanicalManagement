@@ -19,7 +19,7 @@ const sideTabs: { id: HomeGroupId; label: string; icon: string; fullTitle: strin
 }));
 const homeTab = { id: "hub" as const, label: ROUTE_THEMES.hub.title, icon: ROUTE_THEMES.hub.icon };
 
-export function FloatingNavigation({ route, activeGroup, onHome, onGroup, hidden, onAssistant, onQuickAdd, companion, theme, themeId }: {
+export function FloatingNavigation({ route, activeGroup, onHome, onGroup, hidden, onAssistant, onQuickAdd, companion, theme, themeId, assistantEnabled = true }: {
   route: Route;
   activeGroup?: HomeGroupId;
   onHome: () => void; onGroup: (id: HomeGroupId) => void; hidden: boolean;
@@ -28,6 +28,7 @@ export function FloatingNavigation({ route, activeGroup, onHome, onGroup, hidden
   onQuickAdd: (kind: QuickAddKind) => void;
   theme: SectionTheme;
   themeId: string;
+  assistantEnabled?: boolean;
 }) {
   const accessRef = useRef<HTMLDivElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
@@ -126,7 +127,7 @@ export function FloatingNavigation({ route, activeGroup, onHome, onGroup, hidden
         {sideTabs.slice(2).map(renderSideTab)}
       </div>
     </nav>
-    <CompanionLauncher host={companion} hidden={hidden} onOpenAssistant={onAssistant} />
+    {assistantEnabled ? <CompanionLauncher host={companion} hidden={hidden} onOpenAssistant={onAssistant} /> : null}
     {actions.length ? <div ref={accessRef} className="floating-quick-zone">
     <button ref={addButtonRef} type="button" className={`floating-quick-add${collapsed ? " is-collapsed" : ""}`}
       aria-label="افزودن سریع" aria-haspopup="true" aria-expanded={menuOpen}

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.errors import AppError
+from app.core.managed_runtime import public_flags
 from app.core.security import hash_password
 from app.models.family import Family, Member
 from app.schemas.auth import (
@@ -37,9 +38,12 @@ _UNKNOWN_IP = "unknown"
 
 # ── پیکربندی عمومی ───────────────────────────────────────────
 def public_config(db: Session) -> PublicConfig:
+    runtime = public_flags()
     return PublicConfig(
         otp_enabled=otp_service.is_otp_enabled(db),
         password_reset_enabled=password_reset.is_available(),
+        maintenance=runtime["maintenance"],
+        assistant_enabled=runtime["assistant_enabled"],
     )
 
 

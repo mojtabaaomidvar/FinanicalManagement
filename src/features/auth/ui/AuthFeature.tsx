@@ -9,6 +9,7 @@ import { MEMBER_RELATIONS } from "@/domain/family/family.types";
 import { toFa } from "@/shared/lib/digits";
 import { usePwaUpdateState } from "@/app/pwaUpdate.tsx";
 import { OwnSupportCode } from "@/pages/SettingsPage/OwnSupportCode";
+import { isMaintenanceError } from "@/shared/lib/appError";
 
 export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
   const { useCases, onAuthenticated, refreshData } = useApp();
@@ -20,9 +21,15 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
   const isRegister = m.mode === "register";
 
   async function finish() {
-    const restored = await useCases!.restoreSession.execute();
-    if (restored) onAuthenticated(restored);
-    await refreshData();
+    try {
+      const restored = await useCases!.restoreSession.execute();
+      if (restored) onAuthenticated(restored);
+      await refreshData();
+    } catch (error) {
+      /* تعمیرات درست پس از ورود: نشست ذخیره‌شده دست‌نخورده می‌ماند و
+         دروازهٔ تعمیرات از رویداد سراسری نمایش داده می‌شود. */
+      if (!isMaintenanceError(error)) throw error;
+    }
   }
 
   /* ── §۲.۶ پایانِ مسیرِ «پیوستن با کد»: در انتظارِ تأییدِ مدیر ──

@@ -68,6 +68,8 @@ import { MarketPage } from "@/pages/MarketPage";
 import { SettingsPage, type SettingsSection } from "@/pages/SettingsPage";
 import { OfflineBar } from "@/shared/ui";
 import { CourtyardLoader } from "@/shared/ui/CourtyardLoader";
+import { MaintenancePage } from "@/features/maintenance/ui/MaintenancePage";
+import { isMaintenanceError } from "@/shared/lib/appError";
 import { useToast } from "./providers/ToastProvider";
 import { DevPanel, type DevOverride } from "./dev/DevPanel";
 import { useOnline } from "@/shared/lib/useOnline";
@@ -91,7 +93,7 @@ function AppBody() {
   const keyboard = useMobileViewport();
   const [releaseHistoryOpen, setReleaseHistoryOpen] = useState(false);
   const [releaseUpdateOpen, setReleaseUpdateOpen] = useState(false);
-  const { phase, useCases, member, refreshData, homeDataStatus } = useApp();
+  const { phase, useCases, member, refreshData, homeDataStatus, maintenance, refreshPublicConfig } = useApp();
   const [initialReadFinished, setInitialReadFinished] = useState(false);
   const navigation = useNavigation(member ? `${member.familyId}:${member.id}` : "anonymous");
   const { route, navigate: setRoute } = navigation;
@@ -150,7 +152,7 @@ function AppBody() {
     }
     let current = true;
     void refreshData().then(() => setRefreshKey((k) => k + 1))
-      .catch((error) => show((error as Error).message))
+      .catch((error) => { if (!isMaintenanceError(error)) show((error as Error).message); })
       .finally(() => { if (current) setInitialReadFinished(true); });
     return () => { current = false; };
   }, [phase, refreshData]);
@@ -192,6 +194,12 @@ function AppBody() {
      صفحه‌هایی که عادتاً سخت در دسترس‌اند (قیف آغازین، فرم ثبت‌نام،
      پذیرش دعوت) یک‌کلیکه دیده شوند. */
   function content() {
+    /* حالت تعمیرات پیش از هر چیز دیگری دیده می‌شود: نه قیف آغازین، نه نصب،
+       نه ورود و نه حتی دورزدن‌های پنل توسعه. نشست کاربر دست‌نخورده می‌ماند. */
+    if (maintenance) {
+      return <MaintenancePage onRetry={refreshPublicConfig} />;
+    }
+
     if ((import.meta.env.DEV || import.meta.env.MODE === "copy-workbench") && devOverride) {
       if (devOverride === "intro") {
         return (
@@ -300,12 +308,12 @@ function AppBody() {
     );
   }
 
-  const showPageBack = (phase !== "ready" && phase !== "auth") || Boolean(devOverride) || (install.visible && !inviteToken);
+  const showPageBack = !maintenance && ((phase !== "ready" && phase !== "auth") || Boolean(devOverride) || (install.visible && !inviteToken));
 
   return (
     <>
       <div className={showPageBack ? "app-with-mobile-back" : undefined}>{content()}</div>
-      <CourtyardLoader loading={!devOverride && (!install.visible || Boolean(inviteToken)) &&
+      <CourtyardLoader loading={!maintenance && !devOverride && (!install.visible || Boolean(inviteToken)) &&
         (phase === "boot" || (phase === "ready" && !initialReadFinished && homeDataStatus.loading))} />
       {showPageBack ? <button type="button" className="mobile-page-back" aria-label="بازگشت به صفحهٔ قبل"
         onClick={() => { if (!requestBack()) { if (phase === "ready" && route !== "hub") setRoute("hub"); else if (history.length > 1) history.back(); } }}>
@@ -369,7 +377,7 @@ function MainShell({
   bumpFilterSignal: () => void;
 }) {
   const { useCases, members, family, member, txs, shoppingLists,
-    cur, subcategories, shoppingSync, offlineSession, refreshTasks } = useApp();
+    cur, subcategories, shoppingSync, offlineSession, refreshTasks, assistantEnabled } = useApp();
   const online = useOnline();
   const restricted = !online || shoppingSync.offline || offlineSession;
   const [visited, setVisited] = useState<Route[]>([route]);
@@ -415,7 +423,7 @@ function MainShell({
     cur,
     subcategories,
   );
-  const assistant = useHouseholdAssistant(useCases!, family?.id ?? "", currentMemberId, restricted);
+  const assistant = useHouseholdAssistant(useCases!, family?.id ?? "", currentMemberId, restricted, assistantEnabled);
 
   /* §۷ — اعلان‌ها. این‌جا زندگی می‌کند نه در HubPage، چون به `form` نیاز
      دارد (لمسِ سررسید فرمِ تراکنش را باز می‌کند) و به ناوبریِ زیرصفحهٔ
@@ -691,6 +699,7 @@ function MainShell({
        </PageActivityContext.Provider>;
       })}
       <FloatingNavigation theme={navTheme} themeId={navThemeId} route={route} activeGroup={activeGroup} onHome={() => nav("hub")}
+        assistantEnabled={assistantEnabled}
         companion={{ module: route, open: assistant.open, thinking: assistant.busy || assistant.actionBusy,
           responding: Boolean(assistant.result), suggestionAvailable: Boolean(assistant.suggestions.feed?.suggestions.length),
           error: Boolean(assistant.error), critical: form.open || form.busy || pendingSms.open, keyboardOpen: keyboard }}
@@ -698,9 +707,9 @@ function MainShell({
         onGroup={id => { nav("sections"); setSectionGroup(id); }}
         hidden={route === "settings" || form.open || pendingSms.open || assistant.open}
         onAssistant={() => { if (!form.open && !form.busy && !pendingSms.open) assistant.show(route); }} />
-      <ModuleToneContext.Provider value="teal"><HouseholdAssistant model={assistant} offline={restricted} lists={shoppingLists} members={members}
+      {assistantEnabled ? <ModuleToneContext.Provider value="teal"><HouseholdAssistant model={assistant} offline={restricted} lists={shoppingLists} members={members}
         onChanged={async () => { await bumpRefresh(); await notif.reload(); }}
-        onShopping={() => { assistant.close(); nav("shopping"); }} /></ModuleToneContext.Provider>
+        onShopping={() => { assistant.close(); nav("shopping"); }} /></ModuleToneContext.Provider> : null}
       <ModuleToneContext.Provider value={sectionThemeForRoute("transactions").tone}>
        <TransactionFormFeature form={form} onSaved={async () => { if (!restricted) await pendingSms.load(); }} />
        </ModuleToneContext.Provider>

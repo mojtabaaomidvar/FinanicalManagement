@@ -18,7 +18,7 @@ import type {
 } from "@/domain/auth/auth.types";
 import type { StoredSession } from "@/domain/auth/auth.types";
 import type { OfflineScope } from "@/domain/shopping/offline.types";
-import { isAppError } from "@/shared/lib/appError";
+import { isAppError, isMaintenanceError } from "@/shared/lib/appError";
 
 export class GetPublicConfigUseCase {
   constructor(private readonly auth: AuthRepository) {}
@@ -156,6 +156,9 @@ export class RestoreSessionUseCase {
           members: [],
         };
       }
+      /* تعمیرات یا در دسترس‌نبودن موقت سرویس، نشست را باطل نمی‌کند؛
+         کاربر پس از پایان تعمیرات بدون ورود دوباره برمی‌گردد. */
+      if (isMaintenanceError(error)) throw error;
       /* §۸.۵ عمداً این‌جا اجرا *نمی‌شود*، هرچند این مسیر هم نشست را پاک
          می‌کند. دلیل: این catch بینِ «توکن باطل شده» و «شبکه قطع بود»
          تفکیک نمی‌کند، و این کد در لحظهٔ بالا‌آمدنِ نرم‌افزار اجرا می‌شود.

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RestClient } from "./restClient";
 import { isFeatureDisabled } from "@/shared/lib/featureAccess";
+import { isAssistantDisabledError, isMaintenanceError } from "@/shared/lib/appError";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -22,6 +23,27 @@ describe("managed feature error contract", () => {
     const error = await new RestClient({ getToken: async () => "token" }).get("/accounts").catch(error => error);
     expect(isFeatureDisabled(error)).toBe(false);
     expect(isFeatureDisabled({ serverCode: "FEATURE_DISABLED", status: 503 })).toBe(false);
+  });
+});
+
+describe("maintenance and assistant runtime errors", () => {
+  it.each([
+    ["MAINTENANCE", "khaneyar:maintenance"],
+    ["RUNTIME_UNAVAILABLE", "khaneyar:maintenance"],
+    ["ASSISTANT_DISABLED", "khaneyar:assistant-disabled"],
+  ])("maps %s to a controlled message and notifies the app", async (code, eventName) => {
+    const target = new EventTarget();
+    vi.stubGlobal("window", target);
+    const listener = vi.fn();
+    target.addEventListener(eventName, listener);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: code, message: "private-fixture-text" }), { status: 503 })));
+    const error = await new RestClient({ getToken: async () => "token" }).get("/accounts").catch(error => error);
+    expect(error).toMatchObject({ code, serverCode: code, status: 503 });
+    if (!(error instanceof Error)) throw new Error("Expected a transport error");
+    expect(error.message).not.toContain("private-fixture-text");
+    expect(isMaintenanceError(error)).toBe(code === "MAINTENANCE" || code === "RUNTIME_UNAVAILABLE");
+    expect(isAssistantDisabledError(error)).toBe(code === "ASSISTANT_DISABLED");
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });
 

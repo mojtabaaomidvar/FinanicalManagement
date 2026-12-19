@@ -292,6 +292,28 @@ async function scenarioChecks(metadata) {
     await sheet.waitFor({ state: 'hidden', timeout: 5000 });
     assert.equal(await frame.locator('.sms-inbox-row').count(), 0);
   });
+  if (selected('maintenance')) await check('scenario:maintenance', async () => {
+    await openPreview('maintenance', 'hub');
+    await frame.locator('.maintenance-page').waitFor();
+    await frame.getByRole('heading', { name: 'خانه‌یار کمی استراحت می‌کند', exact: true }).waitFor();
+    assert.equal(await frame.locator('.auth-track').count(), 0);
+    assert.equal(await frame.locator('.courtyard-loader').count(), 0);
+    await screenshot('scenario-maintenance');
+    await frame.getByRole('button', { name: 'بررسی دوباره', exact: true }).click();
+    await frame.getByText('هنوز در حال تعمیرات هستیم؛ کمی بعد دوباره بررسی می‌کنیم.', { exact: true }).waitFor();
+  });
+  if (selected('assistant-disabled')) await check('scenario:assistant-disabled', async () => {
+    await openPreview('assistant-disabled', 'hub');
+    await frame.locator('.home-placeholder').waitFor({ timeout: 8000 });
+    await frame.getByRole('heading', { name: 'خانه', exact: true, level: 1 }).waitFor();
+    assert.equal(await frame.locator('.floating-assistant').count(), 0);
+    assert.equal(await frame.locator('.companion-launcher').count(), 0);
+    await frame.locator('[data-nav-group="money"]').click();
+    await frame.getByRole('heading', { name: 'مالی', exact: true, level: 1 }).waitFor();
+    await frame.getByRole('button', { name: 'افزودن سریع', exact: true }).waitFor();
+    assert.equal(await frame.locator('.floating-assistant').count(), 0);
+    await screenshot('scenario-assistant-disabled');
+  });
 }
 
 async function guestChecks() {
@@ -441,7 +463,7 @@ try {
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.locator('#preview-route option').first().waitFor({ state: 'attached' });
   const metadata = await page.evaluate(async () => (await fetch('/__copy/scenarios')).json());
-  assert.equal(metadata.routes.length, 40); assert.equal(metadata.scenarios.length, 24);
+  assert.equal(metadata.routes.length, 40); assert.equal(metadata.scenarios.length, 30);
   results.availableRoutes = metadata.routes.map(value => value.id); results.availableScenarios = metadata.scenarios.map(value => value.id);
   // Do not interrupt the studio's initial preview bootstrap with another reset.
   await page.waitForFunction(() => (window.__previewCheckEvents ?? []).some(event => ['copy-preview-ready', 'copy-preview-error'].includes(event.type)), null, { timeout: 28000 });

@@ -91,6 +91,10 @@
       await poll(() => document.querySelector('.support-shell'));
       installObservation(); send({ type: 'copy-preview-ready', mode, route: routeId }); return;
     }
+    if (mode === 'maintenance') {
+      await poll(() => document.querySelector('.maintenance-page'));
+      installObservation(); send({ type: 'copy-preview-ready', mode, route: routeId }); return;
+    }
     const guest = config.guest === true || ['auth', 'intro', 'invite', 'install', 'a2hs'].includes(mode)
       || config.scenario?.id?.startsWith('auth-') || ['auth', 'invite'].includes(routeId) || mode.startsWith('auth-') || mode.startsWith('invite-');
     if (guest) {

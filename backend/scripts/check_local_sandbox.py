@@ -72,6 +72,8 @@ def check() -> None:
         try:
             config = request("GET", "/auth/config")
             require(config["otp_enabled"] is False, "Sandbox unexpectedly requires OTP.")
+            require(config["maintenance"] is False, "Sandbox unexpectedly in maintenance.")
+            require(config["assistant_enabled"] is True, "Sandbox assistant unexpectedly disabled.")
             # Development can reset via a logged code without sending an SMS.
             require(config["password_reset_enabled"] == password_reset.is_available(),
                     "Unexpected password reset configuration.")

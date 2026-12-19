@@ -1,0 +1,292 @@
+/* صفحهٔ تعمیرات خانه‌یار — هویت KY-032، شیشهٔ زمردی و آرام. */
+
+.maintenance-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-5);
+  padding:
+    calc(var(--sp-7) + env(safe-area-inset-top))
+    max(var(--sp-4), env(safe-area-inset-right))
+    calc(var(--sp-7) + env(safe-area-inset-bottom))
+    max(var(--sp-4), env(safe-area-inset-left));
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--palette-teal-4) 24%, transparent), transparent 52%),
+    radial-gradient(circle at 88% 92%, color-mix(in srgb, var(--palette-emerald-5) 30%, transparent), transparent 54%),
+    var(--bg);
+}
+
+.maintenance-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.maintenance-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(8px);
+  opacity: 0.55;
+}
+.maintenance-orb-one {
+  width: 220px;
+  height: 220px;
+  top: -70px;
+  inset-inline-start: -50px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--palette-teal-4) 55%, transparent), transparent 70%);
+}
+.maintenance-orb-two {
+  width: 280px;
+  height: 280px;
+  bottom: -110px;
+  inset-inline-end: -70px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--palette-emerald-5) 55%, transparent), transparent 70%);
+}
+.maintenance-orb-three {
+  width: 140px;
+  height: 140px;
+  top: 38%;
+  inset-inline-end: 12%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--palette-gold-4) 36%, transparent), transparent 70%);
+  opacity: 0.4;
+}
+
+.maintenance-card {
+  width: min(100%, 480px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-5);
+  padding: var(--sp-7) var(--sp-5) var(--sp-6);
+  border-radius: var(--r-hero);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 70%, transparent);
+  background: var(--surface-elevated);
+  background: color-mix(in srgb, var(--surface-base) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(18px) saturate(135%);
+  box-shadow:
+    var(--shadow-navigation),
+    inset 0 1px 0 rgb(255 255 255 / 55%);
+  text-align: center;
+}
+
+.maintenance-mark {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--r-xl);
+  background: linear-gradient(145deg, #34d399 0%, #10b981 52%, #047857 100%);
+  box-shadow:
+    0 16px 36px rgb(16 185 129 / 32%),
+    inset 0 1px 0 rgb(255 255 255 / 45%);
+}
+.maintenance-mark svg {
+  width: 58px;
+  height: 58px;
+  direction: ltr;
+  overflow: visible;
+}
+
+.maintenance-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.maintenance-eyebrow {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--accent-strong);
+}
+
+.maintenance-card h1 {
+  font-size: clamp(21px, 5.6vw, 25px);
+  font-weight: 800;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.maintenance-lead {
+  font-size: 14px;
+  line-height: 1.95;
+  color: var(--text-2);
+}
+
+.maintenance-points {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--accent-soft) 62%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  text-align: start;
+}
+.maintenance-points li {
+  position: relative;
+  padding-inline-start: 22px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--text);
+}
+.maintenance-points li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 2px;
+  top: 0.62em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.maintenance-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.maintenance-retry {
+  min-height: 48px;
+  width: 100%;
+  padding: 12px var(--sp-5);
+  border: 0;
+  border-radius: var(--r-md);
+  background: linear-gradient(145deg, #34d399 0%, #10b981 52%, #047857 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgb(16 185 129 / 28%);
+  transition: transform 160ms ease-out, box-shadow 160ms ease-out, filter 160ms ease-out;
+}
+.maintenance-retry:hover:not(:disabled) {
+  filter: brightness(1.04);
+  box-shadow: 0 12px 28px rgb(16 185 129 / 34%);
+}
+.maintenance-retry:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.maintenance-retry:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent-strong) 70%, white);
+  outline-offset: 3px;
+}
+.maintenance-retry:disabled {
+  cursor: progress;
+  opacity: 0.78;
+}
+
+.maintenance-footnote {
+  min-height: 1.7em;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text-3);
+}
+
+.maintenance-signature {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+  text-align: center;
+}
+
+@media (max-width: 360px) {
+  .maintenance-card {
+    padding: var(--sp-6) var(--sp-4) var(--sp-5);
+  }
+  .maintenance-mark {
+    width: 84px;
+    height: 84px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .maintenance-card {
+    animation: maintenance-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .maintenance-mark {
+    animation: maintenance-breathe 5.5s ease-in-out infinite;
+  }
+  .maintenance-orb-one,
+  .maintenance-orb-two {
+    animation: maintenance-drift 14s ease-in-out infinite alternate;
+  }
+  .maintenance-orb-two {
+    animation-duration: 18s;
+    animation-direction: alternate-reverse;
+  }
+}
+
+@keyframes maintenance-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes maintenance-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+    box-shadow:
+      0 16px 36px rgb(16 185 129 / 30%),
+      inset 0 1px 0 rgb(255 255 255 / 45%);
+  }
+  50% {
+    transform: translateY(-4px);
+    box-shadow:
+      0 20px 42px rgb(16 185 129 / 36%),
+      inset 0 1px 0 rgb(255 255 255 / 45%);
+  }
+}
+
+@keyframes maintenance-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(18px, 14px, 0) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .maintenance-card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface-base);
+  }
+  .maintenance-orb {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .maintenance-card,
+  .maintenance-points,
+  .maintenance-retry {
+    border: 1px solid CanvasText;
+  }
+  .maintenance-retry {
+    background: ButtonFace;
+    color: ButtonText;
+    box-shadow: none;
+  }
+}

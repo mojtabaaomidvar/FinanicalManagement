@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -9,6 +10,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { isMaintenanceError } from "@/shared/lib/appError";
 import { getContainer } from "@/infrastructure/repositories/container";
 import { createUseCases, type UseCases } from "@/application/useCases";
 import type { ShoppingOfflineEngine } from "@/infrastructure/offline/shoppingOffline";
@@ -60,6 +62,11 @@ function syncStatus(state: ShoppingOfflineState): ShoppingSyncStatus {
 
 interface AppState {
   phase: Phase;
+  /** حالت تعمیرات سراسری از پاسخ عمومی سرور؛ صفحهٔ تعمیرات را پیش از ورود و در میانهٔ نشست نشان می‌دهد. */
+  maintenance: boolean;
+  /** دستیار هوشمند توسط مدیر سامانه فعال است؟ */
+  assistantEnabled: boolean;
+  refreshPublicConfig: () => Promise<void>;
   member: Member | null;
   family: Family | null;
   members: Member[];
@@ -112,6 +119,11 @@ const AppContext = createContext<AppState | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const { show } = useToast();
   const [phase, setPhase] = useState<Phase>("boot");
+  const [maintenance, setMaintenance] = useState(false);
+  const [assistantEnabled, setAssistantEnabled] = useState(true);
+  const [configReady, setConfigReady] = useState(false);
+  const maintenanceRef = useRef(false);
+  maintenanceRef.current = maintenance;
   const [member, setMember] = useState<Member | null>(null);
   const [family, setFamily] = useState<Family | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -188,7 +200,48 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => { mounted.current = false; dataGeneration.current += 1; };
   }, []);
 
-  /* راه‌اندازی: container + بازیابی نشست */
+  const restoreStoredSession = useCallback(async (): Promise<"restored" | "empty" | "maintenance" | "error" | "stale"> => {
+    if (!useCases || !offlineEngine) return "stale";
+    try {
+      const restored = await useCases.restoreSession.execute();
+      if (!mounted.current) return "stale";
+      if (!restored) return "empty";
+      setOfflineSession(Boolean(restored.offline));
+      if (!restored.offline) {
+        await offlineEngine.initialize({ familyId: restored.family.id, memberId: restored.member.id,
+          familyName: restored.family.name, validatedAt: new Date().toISOString() });
+        if (!mounted.current) return "stale";
+      }
+      setMember(restored.member);
+      setFamily(restored.family);
+      setMembers(restored.members);
+      setPhase("ready");
+      return "restored";
+    } catch (error) {
+      if (!mounted.current) return "stale";
+      if (isMaintenanceError(error)) {
+        setMaintenance(true);
+        return "maintenance";
+      }
+      return "error";
+    }
+  }, [useCases, offlineEngine]);
+
+  const refreshPublicConfig = useCallback(async () => {
+    if (!useCases) return;
+    try {
+      const config = await useCases.getPublicConfig.execute();
+      if (!mounted.current) return;
+      setAssistantEnabled(config.assistantEnabled);
+      setMaintenance(config.maintenance);
+    } catch {
+      /* پیکربندی در دسترس نیست؛ وضعیت فعلی حفظ می‌شود و سرور همچنان مرزهای خودش را اعمال می‌کند. */
+    }
+  }, [useCases]);
+
+  /* راه‌اندازی: container + خواندن پیکربندی عمومی پیش از بازیابی نشست.
+     اگر سرور در حالت تعمیرات باشد، نشست دست‌نخورده می‌ماند و پس از پایان
+     تعمیرات بدون ورود دوباره بازیابی می‌شود. */
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -198,27 +251,108 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setUseCases(uc);
       setOfflineEngine(c.shoppingOffline);
 
-      const restored = await uc.restoreSession.execute();
-      if (cancelled) return;
-      if (restored) {
-        setOfflineSession(Boolean(restored.offline));
-        if (!restored.offline) {
-          await c.shoppingOffline.initialize({ familyId: restored.family.id, memberId: restored.member.id,
-            familyName: restored.family.name, validatedAt: new Date().toISOString() });
-          if (cancelled) return;
-        }
-        setMember(restored.member);
-        setFamily(restored.family);
-        setMembers(restored.members);
-        setPhase("ready");
-      } else {
-        setPhase("auth");
+      let config: { maintenance: boolean; assistantEnabled: boolean } | null = null;
+      try {
+        config = await uc.getPublicConfig.execute();
+      } catch {
+        /* خطای خواندن پیکربندی نباید کاربر را پشت صفحهٔ تعمیرات نگه دارد؛
+           اگر واقعاً تعمیرات فعال باشد، پاسخ‌های بعدی سرور همان را اعلام می‌کنند. */
       }
+      if (cancelled) return;
+      if (config) {
+        setAssistantEnabled(config.assistantEnabled);
+        setMaintenance(config.maintenance);
+      }
+      setConfigReady(true);
     })();
     return () => {
       cancelled = true;
     };
   }, []);
+
+  /* بازیابی نشست پس از آماده‌شدن پیکربندی؛ اگر تعمیرات فعال باشد آغاز نمی‌شود. */
+  const restoreAttempt = useRef(0);
+  useEffect(() => {
+    if (!configReady || maintenance || phase !== "boot" || !useCases || !offlineEngine) return;
+    const attempt = ++restoreAttempt.current;
+    let active = true;
+    void restoreStoredSession().then(result => {
+      if (!active || attempt !== restoreAttempt.current) return;
+      if (result === "empty" || result === "error") setPhase("auth");
+    });
+    return () => { active = false; };
+  }, [configReady, maintenance, phase, useCases, offlineEngine, restoreStoredSession]);
+
+  /* شنیدن اعلان‌های سراسری سرویس: تعمیرات یا غیرفعال‌شدن دستیار در میانهٔ استفاده. */
+  useEffect(() => {
+    const onMaintenance = () => setMaintenance(true);
+    const onAssistantDisabled = () => setAssistantEnabled(false);
+    window.addEventListener("khaneyar:maintenance", onMaintenance);
+    window.addEventListener("khaneyar:assistant-disabled", onAssistantDisabled);
+    return () => {
+      window.removeEventListener("khaneyar:maintenance", onMaintenance);
+      window.removeEventListener("khaneyar:assistant-disabled", onAssistantDisabled);
+    };
+  }, []);
+
+  /* در حالت تعمیرات، پیکربندی عمومی به‌صورت دوره‌ای و با بازگشت اتصال/فعال‌شدن
+     دوباره خوانده می‌شود تا برنامه خودکار و بدون ورود دوباره برگردد. */
+  useEffect(() => {
+    if (!maintenance || !useCases) return;
+    let active = true;
+    const check = async () => {
+      if (!active || navigator.onLine === false) return;
+      try {
+        const config = await useCases.getPublicConfig.execute();
+        if (!active) return;
+        setAssistantEnabled(config.assistantEnabled);
+        if (!config.maintenance) setMaintenance(false);
+      } catch {
+        /* همچنان در انتظار پایان تعمیرات می‌مانیم. */
+      }
+    };
+    const timer = window.setInterval(() => { void check(); }, 15000);
+    const onVisible = () => { if (document.visibilityState === "visible") void check(); };
+    window.addEventListener("online", check);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("online", check);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [maintenance, useCases]);
+
+  /* پیکربندی عمومی در حالت عادی هم با بازگشت به برنامه تازه می‌شود تا تعمیرات
+     یا تغییر دستیار پیش از نخستین خطای درخواست دیده شود. */
+  useEffect(() => {
+    if (maintenance || !useCases) return;
+    let active = true, last = 0;
+    const sync = async () => {
+      if (!active || navigator.onLine === false) return;
+      const now = Date.now();
+      if (now - last < 30000) return;
+      last = now;
+      try {
+        const config = await useCases.getPublicConfig.execute();
+        if (!active) return;
+        setAssistantEnabled(config.assistantEnabled);
+        if (config.maintenance) setMaintenance(true);
+      } catch {
+        /* سیگنال بعدی دوباره تلاش می‌کند. */
+      }
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") void sync(); };
+    window.addEventListener("online", sync);
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      active = false;
+      window.removeEventListener("online", sync);
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [maintenance, useCases]);
 
   useEffect(() => {
     if (!offlineEngine || phase !== "ready") return;
@@ -327,6 +461,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const refreshData = useMemo(
     () => async (options?: { silent?: boolean }) => {
       if (!useCases) return;
+      if (maintenanceRef.current) return;
       const actor = identity.current;
       const request = ++dataGeneration.current;
       const requestScope = `${actor.phase}:${actor.memberId ?? ""}:${actor.familyId ?? ""}`;
@@ -396,6 +531,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
             .map(([key, value]) => [key, value === "loading" ? "error" : value])) });
           setBillDataStatus("error"); setBudgetDataStatus("error");
         }
+        /* تعمیرات نشست را باطل نمی‌کند؛ صفحهٔ تعمیرات نمایش داده می‌شود و پس از
+           پایان آن داده‌ها بدون ورود دوباره تازه می‌شوند. */
+        if (isMaintenanceError(error)) {
+          setMaintenance(true);
+          return;
+        }
         throw error;
       } finally {
         if (stillCurrent()) setHomeSnapshot({ scope: requestScope, loading: false, incomplete, errors: [...errors], disabledFeatures });
@@ -403,6 +544,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [useCases, offlineEngine],
   );
+
+  /* پایان تعمیرات: نشست‌دارها داده‌ها را تازه می‌کنند و اگر کاربر درست پیش از
+     تعمیرات وارد شده بود، نشست ذخیره‌شده بدون ورود دوباره بازیابی می‌شود. */
+  const previousMaintenance = useRef(maintenance);
+  const recoveryNeeded = useRef(false);
+  useEffect(() => {
+    const wasMaintenance = previousMaintenance.current;
+    previousMaintenance.current = maintenance;
+    if (maintenance) {
+      if (phase === "auth" || phase === "ready") recoveryNeeded.current = true;
+      return;
+    }
+    if (!wasMaintenance || !recoveryNeeded.current) return;
+    recoveryNeeded.current = false;
+    if (phase === "ready") {
+      void refreshData().catch(() => undefined);
+    } else if (phase === "auth" && useCases && offlineEngine) {
+      const attempt = ++restoreAttempt.current;
+      void restoreStoredSession().then(result => {
+        if (attempt !== restoreAttempt.current) return;
+        if (result === "empty" || result === "error") setPhase("auth");
+      });
+    }
+  }, [maintenance, phase, useCases, offlineEngine, refreshData, restoreStoredSession]);
 
   useEffect(() => {
     const disconnect = () => { dataGeneration.current += 1; setSourceState(undefined); setHomeSnapshot(null); };
@@ -468,6 +633,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppState>(
     () => ({
       phase,
+      maintenance,
+      assistantEnabled,
+      refreshPublicConfig,
       member,
       family,
       members,
@@ -536,6 +704,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }),
     [
       phase,
+      maintenance,
+      assistantEnabled,
+      refreshPublicConfig,
       member,
       family,
       members,

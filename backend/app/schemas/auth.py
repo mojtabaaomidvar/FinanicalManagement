@@ -123,6 +123,8 @@ class PublicConfig(BaseModel):
 
     otp_enabled: bool
     password_reset_enabled: bool
+    maintenance: bool = False
+    assistant_enabled: bool = True
 
 
 class OkResult(BaseModel):

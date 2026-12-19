@@ -9,14 +9,14 @@ import { useAssistantSuggestions } from "./useAssistantSuggestions";
 
 const emptySession = (): ContextSession => ({ result: null, pending: null, receipts: {} });
 
-export function useHouseholdAssistant(useCases: UseCases, familyId: string, memberId: string, offline: boolean) {
+export function useHouseholdAssistant(useCases: UseCases, familyId: string, memberId: string, offline: boolean, enabled = true) {
   const key = assistantDraftKey(familyId, memberId);
   // An identity change closes the sheet in the same render. Waiting for the
   // reset effect could briefly show old state and start a new-member feed read.
   const [openedFor, setOpenedFor] = useState<string | null>(null);
-  const open = openedFor === key;
+  const open = enabled && openedFor === key;
   const setOpen = (value: boolean) => setOpenedFor(value ? key : null);
-  const suggestions = useAssistantSuggestions(useCases, key, open, offline);
+  const suggestions = useAssistantSuggestions(useCases, key, open, offline, enabled);
   const [contextRoute, setContextRoute] = useState("hub");
   const openRef = useRef(open);
   openRef.current = open;
@@ -36,11 +36,12 @@ export function useHouseholdAssistant(useCases: UseCases, familyId: string, memb
   const actionLock = useRef(false), sessionRef = useRef(session);
   const reviewFor = useRef<string | null>(null);
   sessionRef.current = session;
-  const latest = useRef({ key, offline, useCases });
-  if (latest.current.key !== key || latest.current.useCases !== useCases || latest.current.offline !== offline) {
+  const latest = useRef({ key, offline, useCases, enabled });
+  if (latest.current.key !== key || latest.current.useCases !== useCases || latest.current.offline !== offline
+    || latest.current.enabled !== enabled) {
     generation.current++; capabilityGeneration.current++;
   }
-  latest.current = { key, offline, useCases };
+  latest.current = { key, offline, useCases, enabled };
   const mounted = useRef(true);
   useEffect(() => () => { mounted.current = false; generation.current++; capabilityGeneration.current++; }, []);
   useEffect(() => {
@@ -52,9 +53,15 @@ export function useHouseholdAssistant(useCases: UseCases, familyId: string, memb
   useEffect(() => {
     mounted.current = true;
     const requestKey = key;
+    generation.current++;
+    if (!enabled) {
+      setRestoring(false); setText(""); setContextRoute("hub"); setSession(emptySession()); setReview(null); reviewFor.current = null;
+      setActionBusy(false); setOutcomes({}); setOpen(false); setBusy(false); setError(null); setStorageError(false);
+      setCapabilities(null); setChecking(false);
+      return;
+    }
     setRestoring(true);
     setText(""); setContextRoute("hub"); setSession(emptySession()); setReview(null); reviewFor.current = null; setActionBusy(false); setOutcomes({}); setOpen(false); setBusy(false); setError(null); setStorageError(false);
-    generation.current++;
     void useCases.assistantDraft.read(key).then(async draft => {
       if (!mounted.current || latest.current.key !== requestKey || latest.current.useCases !== useCases) return;
       if (draft && typeof draft.text === "string" && ["auto", "finance", "shopping", "tasks"].includes(draft.scope)) {
@@ -66,10 +73,10 @@ export function useHouseholdAssistant(useCases: UseCases, familyId: string, memb
       }
     }).catch(() => { if (mounted.current && latest.current.key === requestKey) setStorageError(true); })
       .finally(() => { if (isCurrent(requestKey)) setRestoring(false); });
-  }, [key, useCases]);
+  }, [key, useCases, enabled]);
 
   async function checkCapabilities() {
-    if (latest.current.offline) return;
+    if (!latest.current.enabled || latest.current.offline) return;
     const request = ++capabilityGeneration.current;
     setChecking(true); setCapabilities(null);
     try {
@@ -86,9 +93,10 @@ export function useHouseholdAssistant(useCases: UseCases, familyId: string, memb
   useEffect(() => {
     generation.current++;
     capabilityGeneration.current++;
+    if (!enabled) { setChecking(false); setCapabilities(null); return; }
     if (!offline) void checkCapabilities();
     else { setChecking(false); setCapabilities(null); }
-  }, [offline, key, useCases]);
+  }, [offline, key, useCases, enabled]);
 
   const isCurrent = (requestKey: string, request?: number) => mounted.current && latest.current.key === requestKey && latest.current.useCases === useCases
     && (request === undefined || generation.current === request);
@@ -98,19 +106,19 @@ export function useHouseholdAssistant(useCases: UseCases, familyId: string, memb
     await useCases.assistantDraft.write(requestKey, { text: "", scope: "auto", session: persisted });
   }
   function change(next: string) {
-    if (actionLock.current || sessionRef.current.pending) return;
+    if (!latest.current.enabled || actionLock.current || sessionRef.current.pending) return;
     edits.current++; generation.current++;
     setText(next); setError(null); setSession(emptySession()); setReview(null); reviewFor.current = null; setOutcomes({});
   }
   function chooseSuggestion(next: string, route = contextRoute) {
     // A starter is only an in-memory edit. Never replace a draft or an uncertain
     // operation, persist it, request a report, or enqueue anything on reconnect.
-    if (restoring || pending.current || actionLock.current || sessionRef.current.pending || text.trim()) return false;
+    if (!latest.current.enabled || restoring || pending.current || actionLock.current || sessionRef.current.pending || text.trim()) return false;
     change(next); setContextRoute(route); openRef.current = true; setOpen(true);
     return true;
   }
   async function analyze() {
-    if (restoring || pending.current || actionLock.current || sessionRef.current.pending || offline || capabilities?.status !== "ready") return;
+    if (!latest.current.enabled || restoring || pending.current || actionLock.current || sessionRef.current.pending || offline || capabilities?.status !== "ready") return;
     if (!text.trim()) { setError("بنویس چه کاری برای خانه داری."); return; }
     if (text.length > 8000) { setError("متن را کوتاه‌تر کن؛ حداکثر ۸۰۰۰ نویسه در هر نوبت."); return; }
     pending.current = true; setBusy(true); setError(null); setSession(emptySession()); setReview(null); setOutcomes({});
@@ -135,7 +143,7 @@ export function useHouseholdAssistant(useCases: UseCases, familyId: string, memb
   }
   async function prepare(actionId: string, fields: PrepareActionFields) {
     const current = sessionRef.current;
-    if (actionLock.current || current.pending || offline || !current.result || current.receipts[actionId]) return;
+    if (!latest.current.enabled || actionLock.current || current.pending || offline || !current.result || current.receipts[actionId]) return;
     const candidate = current.result.actions.find(action => action.id === actionId);
     if (!candidate) return;
     actionLock.current = true; setActionBusy(true); setReview(null); setError(null);
@@ -155,7 +163,7 @@ export function useHouseholdAssistant(useCases: UseCases, familyId: string, memb
   async function execute(actionId: string, resume = false) {
     const current = sessionRef.current;
     const confirmedReview = resume ? current.pending?.review : review;
-    if (actionLock.current || current.pending && !resume || offline || !confirmedReview || current.receipts[actionId]) return;
+    if (!latest.current.enabled || actionLock.current || current.pending && !resume || offline || !confirmedReview || current.receipts[actionId]) return;
     if (resume ? current.pending?.action_id !== actionId : reviewFor.current !== actionId
       || !current.result?.actions.some(action => action.id === actionId && action.kind === confirmedReview.kind)) return;
     actionLock.current = true; setActionBusy(true); setError(null);
@@ -208,7 +216,7 @@ export function useHouseholdAssistant(useCases: UseCases, familyId: string, memb
   }
   async function recover() {
     const current = sessionRef.current, operation = current.pending;
-    if (actionLock.current || !operation || offline) return;
+    if (!latest.current.enabled || actionLock.current || !operation || offline) return;
     actionLock.current = true; setActionBusy(true); setError(null);
     const requestKey = key, request = generation.current;
     try {
@@ -242,13 +250,13 @@ export function useHouseholdAssistant(useCases: UseCases, familyId: string, memb
     const next = { ...emptySession(), pending: sessionRef.current.pending };
     sessionRef.current = next; setSession(next);
     // An in-flight confirmed write owns its durable recovery record until it settles.
-    if (!actionLock.current && !restoring) void store(next).catch(() => { if (mounted.current) setStorageError(true); });
+    if (latest.current.enabled && !actionLock.current && !restoring) void store(next).catch(() => { if (mounted.current) setStorageError(true); });
   }
   return { open, contextRoute, text, capabilities, checking, restoring, busy, error, storageError, result: session.result, outcomes, suggestions,
     actionBusy, review, receipts: session.receipts, pendingAction: session.pending,
     change, chooseSuggestion, analyze, prepare, execute, recover, cancelReview: () => { reviewFor.current = null; setReview(null); },
     resume: () => session.pending ? execute(session.pending.action_id, true) : Promise.resolve(undefined),
     checkCapabilities, mark, close: () => { openRef.current = false; resetConversation(); setOpen(false); },
-    show: (route = "hub") => { resetConversation(); setContextRoute(route); openRef.current = true; setOpen(true); } };
+    show: (route = "hub") => { if (!latest.current.enabled) return; resetConversation(); setContextRoute(route); openRef.current = true; setOpen(true); } };
 }
 export type HouseholdAssistantModel = ReturnType<typeof useHouseholdAssistant>;

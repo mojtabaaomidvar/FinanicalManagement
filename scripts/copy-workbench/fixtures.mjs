@@ -71,6 +71,8 @@ export const SCENARIOS = [
   { id: 'invite-pending', label: 'درخواست عضویت ثبت‌شده', role: 'member', mode: 'invite-pending', route: 'invite', description: 'پس از ارسال فرم دعوت، پیام انتظار برای تأیید مدیر.' },
   { id: 'intro', label: 'معرفی آغاز برنامه', role: 'owner', mode: 'intro', description: 'همهٔ مرحله‌های معرفی و پرسش‌های آغازین.' },
   { id: 'install', label: 'راهنمای نصب روی گوشی', role: 'owner', mode: 'install', description: 'راهنمای افزودن برنامه به صفحهٔ اصلی در نمایش موبایل.' },
+  { id: 'maintenance', label: 'صفحهٔ تعمیرات', role: 'owner', mode: 'maintenance', route: 'hub', description: 'صفحهٔ تعمیرات پیش از ورود، بدون نمایش فرم ورود.' },
+  { id: 'assistant-disabled', label: 'دستیار غیرفعال', role: 'owner', mode: 'assistant-disabled', route: 'hub', description: 'رابط دستیار پنهان است و سایر بخش‌ها فعال می‌مانند.' },
 ];
 
 const baseRoutes = [
@@ -500,6 +502,8 @@ export function handlePreviewRequest(session, request) {
   const query = request.query instanceof URLSearchParams ? request.query : new URLSearchParams(request.query || url.search);
   const method = String(request.method || 'GET').toUpperCase(), body = request.body && typeof request.body === 'object' ? request.body : {};
   const data = session.data, mode = session.scenario.mode;
+  if (mode === 'assistant-disabled' && /^\/assistant(?:\/|$)/.test(path))
+    return error('ASSISTANT_DISABLED', 'دستیار موقتاً غیرفعال است؛ ثبت دستی در دسترس است.', 503);
   if (path === '/household/mutations' && method === 'POST')
     return resourceFixture(session, body, request => handlePreviewRequest(session, request), response, error);
   const savingsResponse = savingsEndpointFixture(session, path, method, body, query, response, error);
@@ -695,7 +699,8 @@ export function handlePreviewRequest(session, request) {
       return error('VEHICLE_FORBIDDEN', 'مدیریت خودرو و سابقهٔ سرویس برای این حساب مجاز نیست.', 403);
     }
   }
-  if (path === '/auth/config') return response({ otp_enabled: mode === 'otp', password_reset_enabled: true });
+  if (path === '/auth/config') return response({ otp_enabled: mode === 'otp', password_reset_enabled: true,
+    maintenance: mode === 'maintenance', assistant_enabled: mode !== 'assistant-disabled' });
   if (path === '/transactions/transfer-fee' && method === 'GET') {
     const fee = previewTransferFee(query.get('method'), query.get('amount_rial'), Number(query.get('payment_count') ?? 1));
     return fee == null ? error('INVALID_TRANSFER_FEE', 'نوع انتقال را انتخاب کنید.', 422) : response({ fee_rial: fee });

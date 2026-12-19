@@ -44,6 +44,18 @@ export const actionDescriptions: Record<OperationKind, string> = {
 export const flagLabels: Record<string, string> = {
   maintenance: "حالت تعمیرات", registration_enabled: "ثبت‌نام و پیوستن حساب تازه", assistant_enabled: "دستیار هوشمند", otp_enabled: "کد پیامکی ورود",
 };
+export const flagDescriptions: Record<string, string> = {
+  maintenance: "با فعال‌کردن، همهٔ کاربران پیش از ورود و در میانهٔ کار صفحهٔ تعمیرات را می‌بینند؛ نشست‌ها پاک نمی‌شوند و پس از غیرفعال‌کردن، برنامه خودکار برمی‌گردد.",
+  registration_enabled: "اجازهٔ ساخت خانوادهٔ تازه و پیوستن به خانواده با کد دعوت را کنترل می‌کند.",
+  assistant_enabled: "با غیرفعال‌کردن، دکمه و پنجرهٔ دستیار در برنامه پنهان می‌شود و درخواست‌های دستیار پاسخ «دستیار موقتاً غیرفعال است» می‌گیرند؛ سایر بخش‌ها و ثبت دستی بدون تغییر کار می‌کنند.",
+  otp_enabled: "ورود دومرحله‌ای با کد پیامکی را فعال می‌کند و به درگاه پیامکِ تنظیم‌شده نیاز دارد.",
+};
+export const flagImpacts: Record<string, string> = {
+  maintenance: "کاربران به‌جای ورود یا ادامهٔ کار، صفحهٔ تعمیرات را می‌بینند. نشست‌ها حفظ می‌شوند و با غیرفعال‌کردن، برنامه بدون ورود دوباره برمی‌گردد.",
+  registration_enabled: "ساخت خانوادهٔ تازه و پیوستن با کد دعوت مسدود یا باز می‌شود.",
+  assistant_enabled: "رابط دستیار پنهان و درخواست‌های دستیار مسدود می‌شوند؛ سایر بخش‌های برنامه فعال می‌مانند.",
+  otp_enabled: "ورود با کد پیامکی برای کاربران فعال یا غیرفعال می‌شود.",
+};
 export const environmentLabels: Record<string, string> = {
   SMS_PROVIDER: "درگاه پیامک", SMS_API_KEY: "کلید درگاه پیامک", SMS_SENDER: "فرستندهٔ پیامک", SMS_TEMPLATE: "قالب کد پیامکی",
   DEEPSEEK_API_KEY: "کلید سرویس هوش مصنوعی", AI_SMS_MODEL: "مدل دستیار", AI_SMS_GATEWAY_URL: "نشانی درگاه دستیار", AI_SMS_GATEWAY_TOKEN: "کلید اتصال درگاه دستیار",

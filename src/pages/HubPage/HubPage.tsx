@@ -44,7 +44,7 @@ export function HubPage({
   notificationCount: number;
 }) {
   const { member, family, members } = useApp();
-  const sectionTheme = sectionThemeForRoute("sections", group);
+  const sectionTheme = sectionThemeForRoute(view === "sections" ? "sections" : "hub", group);
   const sectionCount = group ? homePreferences.preferences.groupModules[group]?.length ?? 0 : 0;
   const title = sectionTheme.title;
   const subtitle = view === "sections"

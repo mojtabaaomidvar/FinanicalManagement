@@ -243,6 +243,36 @@ try {
   assert.equal(await page.getByLabel('ثبت‌نام و پیوستن حساب تازه', { exact: true }).isChecked(), false);
   results.checks.push('Runtime settings preview, confirmation and persisted result');
 
+  const assistantSwitch = page.getByLabel('دستیار هوشمند', { exact: true });
+  await assistantSwitch.scrollIntoViewIfNeeded();
+  assert.equal(await assistantSwitch.isChecked(), true);
+  assert.ok(await page.getByText(/رابط و درخواست‌های دستیار را یک‌جا خاموش می‌کند/).count());
+  await assistantSwitch.uncheck();
+  await page.getByRole('button', { name: 'بررسی و ذخیرهٔ تغییرها', exact: true }).click();
+  const assistantDialog = page.getByRole('dialog'); await assistantDialog.waitFor();
+  await assistantDialog.getByText('اثر تغییرهای انتخاب‌شده', { exact: true }).waitFor();
+  await assistantDialog.getByText(/رابط دستیار پنهان و درخواست‌های دستیار مسدود می‌شوند/).waitFor();
+  await screenshot('assistant-confirm-360');
+  await confirm();
+  await page.getByLabel('دستیار هوشمند', { exact: true }).waitFor();
+  assert.equal(await page.getByLabel('دستیار هوشمند', { exact: true }).isChecked(), false);
+  assert.equal((await (await ownerContext.request.get(origin + '/management/api/state/settings')).json()).flags.assistant_enabled, false);
+  await page.getByLabel('دستیار هوشمند', { exact: true }).check();
+  await page.getByRole('button', { name: 'بررسی و ذخیرهٔ تغییرها', exact: true }).click(); await confirm();
+  await page.getByLabel('دستیار هوشمند', { exact: true }).waitFor();
+  assert.equal((await (await ownerContext.request.get(origin + '/management/api/state/settings')).json()).flags.assistant_enabled, true);
+  const maintenanceSwitch = page.getByLabel('حالت تعمیرات', { exact: true });
+  await maintenanceSwitch.scrollIntoViewIfNeeded();
+  await maintenanceSwitch.check();
+  await page.getByRole('button', { name: 'بررسی و ذخیرهٔ تغییرها', exact: true }).click();
+  const maintenanceDialog = page.getByRole('dialog'); await maintenanceDialog.waitFor();
+  await maintenanceDialog.getByText(/کاربران به‌جای ورود یا ادامهٔ کار، صفحهٔ تعمیرات را می‌بینند/).waitFor();
+  await screenshot('maintenance-confirm-360');
+  await maintenanceDialog.getByRole('button', { name: 'انصراف', exact: true }).click();
+  await maintenanceDialog.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'لغو تغییرهای ذخیره‌نشده', exact: true }).click();
+  results.checks.push('Maintenance and assistant switches with descriptions, impact confirmation and persisted state');
+
   await page.getByLabel('کارهای خانه', { exact: true }).selectOption('read_only');
   await page.getByLabel('روش اتصال هوش مصنوعی', { exact: true }).selectOption('direct');
   await page.getByLabel('سقف روزانهٔ کل فراخوانی‌ها', { exact: true }).fill('20');
@@ -373,6 +403,7 @@ try {
   await viewerPage.getByRole('navigation').getByRole('button', { name: 'تنظیمات برنامه', exact: true }).click();
   await viewerPage.getByLabel('کارهای خانه', { exact: true }).waitFor();
   assert.equal(await viewerPage.getByLabel('کارهای خانه', { exact: true }).isDisabled(), true);
+  assert.equal(await viewerPage.getByLabel('دستیار هوشمند', { exact: true }).isDisabled(), true);
   assert.equal(await viewerPage.getByLabel('سقف روزانهٔ هر خانواده', { exact: true }).isDisabled(), true);
   const viewerAnalytics = await viewerContext.request.get(origin + '/management/api/state/analytics?days=7');
   assert.equal(viewerAnalytics.status(), 200);

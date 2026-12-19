@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { managementApi as api, type Account, type Audit, type Backup, type Credential, type Job, type Operation,
   type Overview, type Plan, type Release, type Role, type Service, type Session, type Settings, type User } from "./api";
-import { actionDescriptions, actionLabels, auditLabels, environmentLabels, flagLabels, ownerOperations,
+import { actionDescriptions, actionLabels, auditLabels, environmentLabels, flagDescriptions, flagImpacts, flagLabels, ownerOperations,
   featureLabels, pageLabels, roleLabels, secretKeys, sensitiveOperations, serviceLabels, stateLabels, type Page } from "./labels";
 import mark from "../../../public/khaneyar-mark.png";
 import { ProductAnalytics } from "./ProductAnalytics";
@@ -122,7 +122,10 @@ function SettingsForm({ data, ...props }: Props & { data: Settings }) {
   const [dirty, setDirty] = useState<Set<string>>(new Set());
   const update = (key: string, value: string | boolean) => { setValues(previous => ({ ...previous, [key]: value })); setDirty(previous => new Set(previous).add(key)); };
   return <form onSubmit={event => { event.preventDefault(); props.act({ kind: "settings.update", values: Object.fromEntries([...dirty].map(key => [key, values[key]])) }); }}>
-    <Section title="دسترسی و وضعیت برنامه">{!data.runtime_supported && <p className="mg-error" role="status">کنترل تعمیرات، ثبت‌نام و دستیار پس از نصب نسخهٔ سازگار برنامه و فعال‌کردن اتصال مدیریت در دسترس است.</p>}<div className="mg-switches">{Object.entries(flagLabels).map(([key, label]) => <label key={key}><span>{label}</span><input type="checkbox" checked={Boolean(values[key])} onChange={event => update(key, event.target.checked)} disabled={props.role === "viewer" || (!data.runtime_supported && key !== "otp_enabled")} /></label>)}</div><p className="mg-muted">حالت تعمیرات، دسترسی کاربران به برنامه را موقتاً متوقف می‌کند. فعال‌کردن کد ورود به درگاه پیامکِ تنظیم‌شده نیاز دارد.</p></Section>
+    <Section title="دسترسی و وضعیت برنامه">{!data.runtime_supported && <p className="mg-error" role="status">کنترل تعمیرات، ثبت‌نام و دستیار پس از نصب نسخهٔ سازگار برنامه و فعال‌کردن اتصال مدیریت در دسترس است.</p>}<div className="mg-switches">{Object.entries(flagLabels).map(([key, label]) => <div className={`mg-switch-row ${key === "maintenance" || key === "assistant_enabled" ? "is-featured" : ""}`} key={key}>
+      <div className="mg-switch-copy"><label htmlFor={`mg-flag-${key}`}>{label}</label><p id={`mg-flag-${key}-hint`} className="mg-hint">{flagDescriptions[key]}</p></div>
+      <div className="mg-switch-control"><span className={`mg-switch-state ${values[key] ? "is-on" : ""}`} aria-hidden="true">{values[key] ? "فعال" : "غیرفعال"}</span><input id={`mg-flag-${key}`} type="checkbox" role="switch" aria-describedby={`mg-flag-${key}-hint`} checked={Boolean(values[key])} onChange={event => update(key, event.target.checked)} disabled={props.role === "viewer" || (!data.runtime_supported && key !== "otp_enabled")} /></div>
+    </div>)}</div><p className="mg-muted">«حالت تعمیرات» کل برنامه را موقتاً به صفحهٔ تعمیرات می‌برد. «دستیار هوشمند» رابط و درخواست‌های دستیار را یک‌جا خاموش می‌کند؛ سیاست «دستیار» در پیکربندی امکانات فقط دسترسی همان بخش را محدود می‌کند و «توقف اتصال هوش مصنوعی» در بخش پیامک و دستیار، اتصال مدل را قطع می‌کند. فعال‌کردن کد ورود به درگاه پیامکِ تنظیم‌شده نیاز دارد.</p></Section>
     <FeatureSettings {...{ data, values, update }} readOnly={props.role === "viewer"} />
     {props.role !== "viewer" && <ConfigurationImport {...{ data, values, update }} disabled={props.busy} />}
     <ConnectionSettings {...{ data, values, update }} readOnly={props.role === "viewer"} />
@@ -229,6 +232,18 @@ function HistoryPage({ refresh, role }: Props) {
   return <><State {...jobs}><Section title="درخواست‌ها و نتیجه‌ها">{jobs.data?.items.length ? <ul className="mg-records">{jobs.data.items.map(job => <li key={job.id}><div><h3>{actionLabels[job.operation.kind]}</h3><p>{date(job.created)} · <bdi dir="ltr">{job.actor}</bdi></p>{job.operation.target && <code dir="ltr">{job.operation.target}</code>}{job.result?.message && <p className="mg-error">{job.result.message}</p>}{job.result?.safety_backup && <p>پشتیبان پیش از تغییر: <bdi dir="ltr">{job.result.safety_backup}</bdi></p>}<span className="mg-hint"><bdi dir="ltr">{job.id}</bdi></span></div><Badge state={job.status} /></li>)}</ul> : <Empty>هنوز عملیاتی از این پنل ثبت نشده است.</Empty>}</Section></State>{role === "owner" && <State {...audit}><Section title="سابقهٔ دسترسی و تغییرها">{audit.data?.items.length ? <div className="mg-table-wrap"><table><thead><tr><th>زمان</th><th>مدیر</th><th>رخداد</th></tr></thead><tbody>{audit.data.items.map(item => <tr key={item.id}><td>{date(item.created)}</td><td><bdi dir="ltr">{item.actor}</bdi></td><td>{auditLabels[item.event] ?? <bdi dir="ltr">{item.event}</bdi>}</td></tr>)}</tbody></table></div> : <Empty>رخدادی ثبت نشده است.</Empty>}</Section></State>}</>;
 }
 
+function ConfirmImpacts({ values }: { values: Record<string, string | boolean> }) {
+  const rows = Object.entries(values).filter(([key]) => flagImpacts[key]);
+  if (!rows.length) return null;
+  return <div className="mg-confirm-impacts" role="note">
+    <strong>اثر تغییرهای انتخاب‌شده</strong>
+    <ul>{rows.map(([key, value]) => <li key={key}>
+      <b>{flagLabels[key] ?? key} · {typeof value === "boolean" ? value ? "فعال" : "غیرفعال" : <bdi dir="ltr">{value}</bdi>}</b>
+      <span>{flagImpacts[key]}</span>
+    </li>)}</ul>
+  </div>;
+}
+
 function ConfirmDialog({ plan, download, session, close, done }: { plan: Plan | null; download: string | null; session: Session; close: () => void; done: (job?: Job) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [password, setPassword] = useState("");
@@ -257,6 +272,7 @@ function ConfirmDialog({ plan, download, session, close, done }: { plan: Plan | 
     <h2 id="mg-confirm-title">{operation ? actionLabels[operation.kind] : "دریافت پشتیبان"}</h2>
     <p>{operation ? actionDescriptions[operation.kind] : "این فایل شامل اطلاعات برنامه و کلیدهای بازیابی است؛ آن را در محل خصوصی نگه دارید."}</p>
     {session.mode === "demo" && <p className="mg-demo-note">محیط آزمایشی است؛ این عملیات روی سرور واقعی اجرا نمی‌شود.</p>}
+    {operation?.kind === "settings.update" && operation.values && <ConfirmImpacts values={operation.values} />}
     {(operation?.target || download) && <code dir="ltr">{operation?.target || download}</code>}
     {operation?.values && <dl className="mg-confirm-values">{Object.entries(operation.values).map(([key, value]) => <div key={key}>
       <dt>{flagLabels[key] ?? environmentLabels[key] ?? featureLabels[key.replace(/^feature_/, "")] ?? (key === "enabled" ? "پشتیبان روزانه" : key)}</dt>
