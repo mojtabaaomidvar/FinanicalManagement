@@ -78,7 +78,7 @@ export function HubPage({
       </header>
 
       {view === "dashboard"
-        ? <HomePlaceholder onNav={onNav} />
+        ? <HomePlaceholder />
         : <SectionsView group={group} homePreferences={homePreferences} onNav={onNav} summary={summary} />}
     </AppPage>
   );
@@ -86,16 +86,12 @@ export function HubPage({
 
 /* خانه فعلاً خالی است ولی ساختارش آماده است: جای هر ویجت خلاصهٔ بخش
    از الان مشخص است و بعداً فقط محتوای همان شکاف‌ها پر می‌شود. */
-function HomePlaceholder({ onNav }: { onNav: (r: Route) => void }) {
+function HomePlaceholder() {
   return <div className="home-placeholder" data-home-placeholder>
     <section className="home-placeholder-intro" aria-labelledby="home-placeholder-title">
       <span className="home-placeholder-icon" aria-hidden="true"><Icon name="i-home" size={30} /></span>
       <h2 id="home-placeholder-title">خانه‌یار</h2>
       <p>این‌جا جای خلاصهٔ بخش‌های خانه است؛ به‌زودی کارت‌های مالی، روزمره، وسایل و خانواده این‌جا نمایش داده می‌شوند.</p>
-      <button type="button" className="home-placeholder-link" onClick={() => onNav("sections")}>
-        دیدن بخش‌های خانه
-        <Icon name="i-arrow-l" size={16} />
-      </button>
     </section>
     <section className="home-widget-slots" data-home-widget-slots aria-labelledby="home-widget-slots-title">
       <h2 id="home-widget-slots-title" className="home-widget-slots-title">جای خلاصه‌های هر بخش</h2>

@@ -97,7 +97,7 @@ async function check(name, run) {
 }
 
 try {
-  await check('three RTL pieces: two glass wings around a raised perfect-circle Home button', async () => {
+  await check('one-piece glass bar with embedded circular Home and no separate wings', async () => {
     const page = await session('hub', 390);
     const layout = await page.evaluate(() => {
       const rect = node => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height, centerY: r.top + r.height / 2, centerX: r.left + r.width / 2 }; };
@@ -105,20 +105,29 @@ try {
       const wings = [...nav.querySelectorAll('.navigation-wing')];
       const home = nav.querySelector('.navigation-home');
       const buttons = [...nav.querySelectorAll('button[data-nav-group]')];
+      const navStyle = getComputedStyle(nav);
+      const wingStyles = wings.map(node => getComputedStyle(node));
       const homeStyle = getComputedStyle(home);
-      const wingStyle = getComputedStyle(wings[0]);
-      const activeHomeStyle = getComputedStyle(home);
       return {
-        dir: getComputedStyle(nav).direction,
-        wings: wings.map(rect), home: rect(home), homeRadius: homeStyle.borderRadius,
+        dir: navStyle.direction,
+        nav: rect(nav), wings: wings.map(rect), home: rect(home),
+        navRadius: navStyle.borderRadius,
+        navBackground: navStyle.backgroundColor,
+        navImage: navStyle.backgroundImage,
+        navFilter: navStyle.backdropFilter || navStyle.webkitBackdropFilter,
+        navBorder: navStyle.borderTopStyle + ' ' + navStyle.borderTopWidth + ' ' + navStyle.borderTopColor,
+        navShadow: navStyle.boxShadow,
+        wingBackgrounds: wingStyles.map(style => style.backgroundColor),
+        wingFilters: wingStyles.map(style => style.backdropFilter || style.webkitBackdropFilter),
+        wingShadows: wingStyles.map(style => style.boxShadow),
+        wingBorders: wingStyles.map(style => style.borderTopStyle + ' ' + style.borderTopWidth),
+        homeRadius: homeStyle.borderRadius,
         homeBackground: homeStyle.backgroundImage,
-        homeShadow: activeHomeStyle.boxShadow,
+        homeShadow: homeStyle.boxShadow,
+        homeTransform: homeStyle.transform,
         homeCurrent: home.getAttribute('aria-current'),
         homeBefore: getComputedStyle(home, '::before').content,
         homeAfter: getComputedStyle(home, '::after').content,
-        wingBackground: wingStyle.backgroundColor, wingFilter: wingStyle.backdropFilter || wingStyle.webkitBackdropFilter,
-        wingBorder: wingStyle.borderTopStyle + ' ' + wingStyle.borderTopWidth + ' ' + wingStyle.borderTopColor,
-        wingShadow: wingStyle.boxShadow,
         order: buttons.map(node => node.dataset.navGroup),
         labels: buttons.map(node => node.getAttribute('aria-label')),
         sizes: buttons.map(node => rect(node)),
@@ -128,25 +137,34 @@ try {
     assert.equal(layout.dir, 'rtl');
     assert.deepEqual(layout.order, ['money', 'daily', 'hub', 'belongings', 'family']);
     assert.equal(layout.wings.length, 2);
+    for (const background of layout.wingBackgrounds) assert.match(background, /rgba\(0, 0, 0, 0\)|transparent/, 'wings are transparent layout groups');
+    for (const filter of layout.wingFilters) assert.equal(filter, 'none', 'wings have no separate blur');
+    for (const shadow of layout.wingShadows) assert.equal(shadow, 'none', 'wings have no separate shadow');
+    for (const border of layout.wingBorders) assert.match(border, /none 0px/, 'wings have no separate border');
+    assert.ok(parseFloat(layout.navRadius) >= 40, 'bar is pill-shaped: ' + layout.navRadius);
+    assert.match(layout.navFilter, /blur\(18px\)/);
+    assert.match(layout.navBackground, /rgba\(/);
+    assert.match(layout.navBorder, /solid 1px/);
+    assert.notEqual(layout.navShadow, 'none');
     assert.ok(layout.wings[0].left > layout.home.right, 'first RTL wing is on the right of Home');
     assert.ok(layout.wings[1].right < layout.home.left, 'second RTL wing is on the left of Home');
     assert.ok(Math.abs(layout.wings[0].width - layout.wings[1].width) < 1, 'wings share equal width');
     assert.ok(Math.abs(layout.home.width - layout.home.height) < 0.5, 'Home is a perfect circle');
-    assert.ok(layout.home.centerX > layout.wings[1].right && layout.home.centerX < layout.wings[0].left, 'Home sits in the center');
+    assert.ok(Math.abs(layout.home.centerX - layout.nav.centerX) < 1, 'Home sits in the center of the bar');
+    assert.ok(Math.abs(layout.home.centerY - layout.nav.centerY) < 1, 'Home is vertically centered inside the bar');
+    assert.ok(layout.home.top >= layout.nav.top && layout.home.bottom <= layout.nav.bottom, 'Home stays fully inside the bar');
+    assert.ok(layout.home.left >= layout.nav.left && layout.home.right <= layout.nav.right, 'Home stays horizontally inside the bar');
+    assert.equal(layout.homeTransform, 'none', 'Home is not lifted out of the bar');
     assert.equal(layout.homeRadius, '50%');
-    assert.ok(layout.home.centerY < layout.wings[0].centerY - 4, 'Home is raised above the bar');
     assert.match(layout.homeBackground, /rgb\(52, 211, 153\)/);
     assert.match(layout.homeBackground, /rgb\(16, 185, 129\)/);
     assert.match(layout.homeBackground, /rgb\(4, 120, 87\)/);
     assert.match(layout.homeShadow, /inset/);
+    assert.match(layout.homeShadow, /0px 0px 0px 4px/, 'Home has a soft glass socket ring');
     assert.match(layout.homeShadow, /rgba?\(52, 211, 153/);
     assert.notEqual(layout.homeBefore, 'none');
     assert.notEqual(layout.homeAfter, 'none');
     assert.equal(layout.homeCurrent, 'page');
-    assert.match(layout.wingFilter, /blur\(18px\)/);
-    assert.match(layout.wingBackground, /rgba\(/);
-    assert.match(layout.wingBorder, /solid 1px/);
-    assert.notEqual(layout.wingShadow, 'none');
     assert.equal(layout.navLabel, 'دسترسی سریع');
     assert.equal(layout.labels[2], 'خانه');
     for (const label of layout.labels) assert.ok(label && label.length > 0);
@@ -245,6 +263,9 @@ try {
         slots: [...visit.querySelectorAll('[data-home-widget-slot]')].map(node => node.getAttribute('data-home-widget-slot')),
         slotTitles: [...visit.querySelectorAll('[data-home-widget-slot] b')].map(node => node.textContent),
         legacyOverview: Boolean(visit.querySelector('.hub-overview')),
+        viewSectionsLink: Boolean(visit.querySelector('.home-placeholder-link')),
+        placeholderControls: visit.querySelectorAll('[data-home-placeholder] button, [data-home-placeholder] a').length,
+        hasViewSectionsText: visit.textContent.includes('دیدن بخش‌های خانه'),
         backButton: Boolean(visit.querySelector('.shared-page-back')),
         theme: visit.getAttribute('data-section-theme'),
         watermark: visit.querySelector('.section-header-watermark svg use')?.getAttribute('href'),
@@ -254,6 +275,9 @@ try {
     assert.deepEqual(home.slots, ['money', 'daily', 'belongings', 'family']);
     assert.deepEqual(home.slotTitles, ['مالی', 'روزمره', 'وسایل', 'خانواده']);
     assert.equal(home.legacyOverview, false, 'old dashboard content is not shown on Home');
+    assert.equal(home.viewSectionsLink, false, 'the View home sections link is removed');
+    assert.equal(home.placeholderControls, 0, 'Home placeholder has no navigation buttons or links');
+    assert.equal(home.hasViewSectionsText, false, 'the View home sections label is gone');
     assert.equal(home.backButton, false, 'Home has no top back button');
     assert.equal(home.theme, 'hub');
     assert.equal(home.watermark, '#i-home');
@@ -346,6 +370,7 @@ try {
         const scroller = document.querySelector('.page-visit:not([hidden]) .page-scroll');
         const active = document.querySelector('.navigation-wing button[aria-current]');
         const activeStyle = getComputedStyle(active);
+        const nav = getComputedStyle(document.querySelector('.floating-navigation'));
         return {
           accessBottom: getComputedStyle(access).bottom,
           paddingBottom: parseFloat(getComputedStyle(scroller).paddingBottom),
@@ -353,8 +378,10 @@ try {
           activeBackground: activeStyle.backgroundColor,
           activeColor: activeStyle.color,
           activeUnderline: getComputedStyle(active, '::after').content,
+          activeDecoration: activeStyle.textDecorationLine,
           activeCurrent: active.getAttribute('aria-current'),
           navHeight: document.querySelector('.floating-navigation').getBoundingClientRect().height,
+          navFilter: nav.backdropFilter || nav.webkitBackdropFilter,
         };
       });
       assert.ok(parseFloat(geometry.accessBottom) >= 12, 'navigation respects bottom offset/safe area');
@@ -364,7 +391,9 @@ try {
       assert.match(geometry.activeBackground, /^(rgba?\(|color\(srgb)/);
       assert.notEqual(geometry.activeBackground, 'rgba(0, 0, 0, 0)');
       assert.ok(!geometry.activeBackground.includes('/ 0)'), 'active background is visible');
-      assert.notEqual(geometry.activeUnderline, 'none');
+      assert.equal(geometry.activeUnderline, 'none', 'active side tab has no underline');
+      assert.equal(geometry.activeDecoration, 'none', 'active side tab has no text decoration');
+      assert.match(geometry.navFilter, /blur\(18px\)/, 'single bar keeps glass blur');
       if (width === 320) await capture(page, 'transactions-320');
       await page.context().close();
     }
@@ -380,8 +409,7 @@ try {
     assert.equal(reduced.wingTransition, '0s');
     const pressed = await forcedActive(page, '.navigation-home', () =>
       page.locator('.navigation-home').evaluate(node => getComputedStyle(node).transform));
-    const matrix = pressed.match(/matrix\(([^)]+)\)/);
-    assert.ok(matrix && Math.abs(Number(matrix[1].split(',')[0]) - 1) < 0.01, 'reduced motion press does not scale: ' + pressed);
+    assert.equal(pressed, 'none', 'reduced motion press does not scale: ' + pressed);
     const menuPage = await session('transactions', 390, { reducedMotion: 'reduce' });
     const menuReduced = await menuPage.evaluate(() => ({
       addTransition: getComputedStyle(document.querySelector('.floating-quick-add')).transitionDuration,
@@ -392,10 +420,10 @@ try {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
     assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches), true);
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('.navigation-wing')).backdropFilter === 'none', undefined, { timeout: 5000 });
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.floating-navigation')).backdropFilter === 'none', undefined, { timeout: 5000 });
     const fallback = await page.evaluate(() => {
-      const wing = getComputedStyle(document.querySelector('.navigation-wing'));
-      return { filter: wing.backdropFilter || wing.webkitBackdropFilter, background: wing.backgroundColor };
+      const nav = getComputedStyle(document.querySelector('.floating-navigation'));
+      return { filter: nav.backdropFilter || nav.webkitBackdropFilter, background: nav.backgroundColor };
     });
     assert.equal(fallback.filter, 'none');
     assert.match(fallback.background, /^rgb\(/);
@@ -405,11 +433,12 @@ try {
     const page = await session('hub', 390);
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
     const dark = await page.evaluate(() => {
-      const wing = getComputedStyle(document.querySelector('.navigation-wing'));
+      const nav = getComputedStyle(document.querySelector('.floating-navigation'));
       const home = getComputedStyle(document.querySelector('.navigation-home'));
-      return { wingBackground: wing.backgroundColor, homeBackground: home.backgroundImage, homeColor: home.color };
+      return { navBackground: nav.backgroundColor, navFilter: nav.backdropFilter || nav.webkitBackdropFilter, homeBackground: home.backgroundImage, homeColor: home.color };
     });
-    assert.match(dark.wingBackground, /rgba\(/);
+    assert.match(dark.navBackground, /rgba\(/);
+    assert.match(dark.navFilter, /blur\(18px\)/);
     assert.match(dark.homeBackground, /rgb\(16, 185, 129\)/);
     assert.equal(dark.homeColor, 'rgb(255, 255, 255)');
     await capture(page, 'home-dark-390');

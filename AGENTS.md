@@ -2,6 +2,10 @@
 
 Keep the existing React/TypeScript, Persian RTL UI and FastAPI architecture. Preserve unrelated workspace changes and manual sandbox data.
 
+## Efficient work skill (owner request, KY-131)
+
+Load `.claude/skills/khaneyar-efficient-work/SKILL.md` at the start of every project task and follow it: one scoped stage, targeted reads and tests, concise logs, batched independent tool calls, early release preflight, reusable release scripts and lightweight subagents. It complements the feature bank, the primary design skill and KY-024; it never weakens their evidence or delivery requirements.
+
 ## Primary design skill (owner decision, KY-034)
 
 For UI/UX design, redesign, visual review, typography, layout, accessibility and interaction work, load `ui-ux-pro-max` first and use it as the primary design workflow. It is installed globally at `C:/Users/383/.agents/skills/ui-ux-pro-max/SKILL.md`; if unavailable on another machine, report the missing skill and follow `docs/design-workflow.md` without silently substituting a different primary designer.

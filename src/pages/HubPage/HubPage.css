@@ -151,23 +151,6 @@
 }
 .home-placeholder-intro h2 { margin: 0; font-size: var(--fs-6); font-weight: 800; line-height: 1.4; }
 .home-placeholder-intro p { max-inline-size: 46ch; margin: 0; color: var(--text-2); font-size: var(--fs-3); line-height: var(--line-body); }
-.home-placeholder-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-block-size: var(--sp-8);
-  margin-block-start: var(--sp-2);
-  padding: var(--sp-2) var(--sp-4);
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--section-accent, var(--accent));
-  color: var(--module-on-accent);
-  font: inherit;
-  font-size: var(--fs-3);
-  font-weight: 700;
-  cursor: pointer;
-}
-.home-placeholder-link:active { opacity: .8; }
 .home-widget-slots-title { margin: 0 0 var(--sp-3); font-size: var(--fs-4); font-weight: 700; line-height: 1.5; }
 .home-widget-slot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
 .home-widget-slot {
