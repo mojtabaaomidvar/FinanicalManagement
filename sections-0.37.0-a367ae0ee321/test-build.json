@@ -1,0 +1,35 @@
+{
+  "feature": "KY-040/KY-041/KY-042",
+  "version": "0.37.0",
+  "managementVersion": "0.4.5",
+  "apiSourceContract": "0.20.0",
+  "databaseRevision": "0047_meal_images",
+  "sourceCommit": "a367ae0ee3211c357a157816ba1130d54a4e45fb",
+  "buildId": "KY040-v0.37.0-a367ae0ee321",
+  "sourceHash": "44fa1b1f7e25401893afa9a76f90bf61d88fec4e081707910eaba0faa2385889",
+  "createdAt": "2026-12-19T05:52:36.830Z",
+  "webPreviewUrl": "https://mojtabaaomidvar.github.io/FinanicalManagement/sections-0.37.0-a367ae0ee321/",
+  "data": "Disposable in-memory fixtures; external connections blocked; changes reset on reload; no production access.",
+  "network": "disabled",
+  "productionInstallation": false,
+  "files": {
+    "index.html": {
+      "scenario": "full-owner",
+      "route": "hub",
+      "bytes": 6975449,
+      "sha256": "59a34444e16df356e31caf194c4e6d8213d2cb731a1e04dd6cbad4b0477a953f"
+    },
+    "maintenance.html": {
+      "scenario": "maintenance",
+      "route": "hub",
+      "bytes": 6975422,
+      "sha256": "aab1f84b71bfd24459f28500c3a30004bb81f3eab14488b755cc9d304027a7a4"
+    },
+    "assistant-disabled.html": {
+      "scenario": "assistant-disabled",
+      "route": "hub",
+      "bytes": 6975446,
+      "sha256": "3679b4703b037ec3618ade3e80ab4c92c4fae1989ea62ac70a25dfb56d67a01e"
+    }
+  }
+}
