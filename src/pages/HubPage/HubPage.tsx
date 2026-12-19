@@ -45,10 +45,9 @@ export function HubPage({
 }) {
   const { member, family, members } = useApp();
   const sectionTheme = sectionThemeForRoute(view === "sections" ? "sections" : "hub", group);
-  const sectionCount = group ? homePreferences.preferences.groupModules[group]?.length ?? 0 : 0;
   const title = sectionTheme.title;
   const subtitle = view === "sections"
-    ? group ? `${toFa(sectionCount)} بخش` : "همهٔ بخش‌های خانه"
+    ? group ? null : "همهٔ بخش‌های خانه"
     : `${family?.name ? `${family.name} · ` : ""}${members.length ? `${toFa(members.length)} عضو` : "خانه‌ی شما"}${member ? ` · ${member.name}` : ""}`;
   const initial = (member?.name ?? "؟").trim().charAt(0);
 
@@ -57,7 +56,7 @@ export function HubPage({
       <header className="hub-head">
         <div className="hub-id">
           <h1>{title}</h1>
-          <p>{subtitle}</p>
+          {subtitle ? <p>{subtitle}</p> : null}
         </div>
         <div className="hub-head-actions">
           <button type="button" className="hub-bell" onClick={() => onNav("notifications")}
@@ -240,7 +239,6 @@ function SectionsView({ group, homePreferences, onNav, summary }: {
 
   return <>
     <HomeModules key={`${family?.id}:${member?.id}`} group={group} preferences={homePreferences.preferences}
-      onChange={homePreferences.changePreferences} disabled={!homePreferences.ready}
       subtitle={subtitle} onNav={onNav}
       saving={homePreferences.saving} pending={homePreferences.pending} conflict={homePreferences.conflict}
       error={homePreferences.error} restricted={restricted} onRetry={homePreferences.retry} />

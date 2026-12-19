@@ -1,11 +1,11 @@
-/* ناوبری پایین: یک نوار شیشه‌ای یک‌پارچه با دکمهٔ خانهٔ دایره‌ای حل‌شده در مرکز آن. */
+/* ناوبری پایین: یک نوار شیشه‌ای یک‌پارچه با دکمهٔ خانهٔ دایره‌ای که کمی بالاتر از نوار می‌نشیند. */
 .floating-access { --navigation-active: var(--module-soft); --navigation-active-text: color-mix(in srgb, var(--module-accent) 20%, var(--text)); position: fixed; inset-block-end: var(--navigation-bottom); inset-inline: 0; padding-inline: max(var(--sp-4), env(safe-area-inset-left), env(safe-area-inset-right)); z-index: 45; pointer-events: none; }
 .application-shell .floating-access { position: absolute; }
 .floating-access-controls { position: relative; display: flex; align-items: center; gap: var(--navigation-assistant-gap); inline-size: min(100%, var(--navigation-max)); margin-inline: auto; pointer-events: none; }
 .floating-access[hidden] { display: none; }
 
 /* یک نوار شیشه‌ای پیوسته: لبه، بلور، سایه و زمینه فقط روی کل نوار است، نه تکه‌های کناری. */
-.floating-navigation { --navigation-home-size: 64px; position: relative; z-index: 1; isolation: isolate; flex: 1; min-inline-size: 0; block-size: var(--navigation-height); display: flex; align-items: center; justify-content: center; gap: var(--sp-1); padding: var(--sp-1); border: 1px solid var(--navigation-glass-line); border-radius: var(--r-navigation); background: var(--navigation-glass-sheen), var(--navigation-bg); box-shadow: var(--navigation-glass-shadow); -webkit-backdrop-filter: var(--navigation-glass-filter); backdrop-filter: var(--navigation-glass-filter); pointer-events: auto; }
+.floating-navigation { --navigation-home-size: 64px; --navigation-home-lift: 12px; position: relative; z-index: 1; isolation: isolate; flex: 1; min-inline-size: 0; block-size: var(--navigation-height); display: flex; align-items: center; justify-content: center; gap: var(--sp-1); padding: var(--sp-1); border: 1px solid var(--navigation-glass-line); border-radius: var(--r-navigation); background: var(--navigation-glass-sheen), var(--navigation-bg); box-shadow: var(--navigation-glass-shadow); -webkit-backdrop-filter: var(--navigation-glass-filter); backdrop-filter: var(--navigation-glass-filter); pointer-events: auto; }
 
 /* گروه‌های کناری شفاف‌اند تا نوار یک‌پارچه دیده شود؛ ترتیب منطقی RTL حفظ می‌شود. */
 .navigation-wing { flex: 1 1 0; min-inline-size: 0; block-size: 100%; display: flex; align-items: center; gap: var(--sp-1); padding: 0; border: 0; background: transparent; box-shadow: none; pointer-events: auto; }
@@ -23,8 +23,8 @@
   .navigation-wing button:not([aria-current]):hover { background: color-mix(in srgb, var(--navigation-muted) 8%, transparent); }
 }
 
-/* دکمهٔ خانهٔ مرکزی: دایرهٔ کامل و کاملاً درون نوار، با هالهٔ شیشه‌ای که آن را به نوار پیوند می‌دهد. */
-.navigation-home { position: relative; flex: 0 0 auto; inline-size: var(--navigation-home-size); block-size: var(--navigation-home-size); aspect-ratio: 1; display: grid; justify-items: center; align-content: center; gap: 1px; margin-inline: var(--sp-1); padding: 0; border: 1px solid rgb(255 255 255 / 42%); border-radius: 50%; background-color: #10B981; background-image: linear-gradient(160deg, #34D399 0%, #10B981 52%, #047857 100%); color: #fff; font: inherit; font-size: var(--fs-1); font-weight: 700; line-height: 1.2; box-shadow: 0 0 0 4px rgb(255 255 255 / 16%), inset 0 2px 2px rgb(255 255 255 / 58%), inset 0 -6px 10px rgb(4 120 87 / 48%), 0 4px 12px rgb(16 185 129 / 34%), 0 0 18px rgb(52 211 153 / 30%); transition: transform var(--duration-button) var(--ease-standard), box-shadow var(--duration-button) var(--ease-standard), filter var(--duration-button) var(--ease-standard); cursor: pointer; pointer-events: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+/* دکمهٔ خانهٔ مرکزی: دایرهٔ کامل که کمی بالاتر از نوار جدا می‌ایستد و با حلقه و هالهٔ نرم به آن متصل می‌ماند. */
+.navigation-home { position: relative; z-index: 2; flex: 0 0 auto; inline-size: var(--navigation-home-size); block-size: var(--navigation-home-size); aspect-ratio: 1; display: grid; justify-items: center; align-content: center; gap: 1px; margin-inline: var(--sp-1); padding: 0; border: 1px solid rgb(255 255 255 / 42%); border-radius: 50%; background-color: #10B981; background-image: linear-gradient(160deg, #34D399 0%, #10B981 52%, #047857 100%); color: #fff; font: inherit; font-size: var(--fs-1); font-weight: 700; line-height: 1.2; box-shadow: 0 0 0 4px rgb(255 255 255 / 16%), inset 0 2px 2px rgb(255 255 255 / 58%), inset 0 -6px 10px rgb(4 120 87 / 48%), 0 8px 18px rgb(4 120 87 / 38%), 0 4px 12px rgb(16 185 129 / 34%), 0 0 18px rgb(52 211 153 / 30%); translate: 0 calc(-1 * var(--navigation-home-lift)); transition: transform var(--duration-button) var(--ease-standard), box-shadow var(--duration-button) var(--ease-standard), filter var(--duration-button) var(--ease-standard); cursor: pointer; pointer-events: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .navigation-home::before { content: ""; position: absolute; inset: 5px 12px auto; block-size: 36%; border-radius: 50%; background: radial-gradient(ellipse at 50% 18%, rgb(255 255 255 / 82%), rgb(255 255 255 / 0) 72%); pointer-events: none; }
 .navigation-home::after { content: ""; position: absolute; inset: auto 14px 8px; block-size: 20%; border-radius: 50%; background: radial-gradient(ellipse at 50% 100%, rgb(6 95 70 / 45%), rgb(6 95 70 / 0) 72%); pointer-events: none; }
 .navigation-home > svg, .navigation-home > span { position: relative; z-index: 1; }
@@ -36,7 +36,7 @@
   .navigation-home:hover { filter: brightness(1.04); }
 }
 @media (max-width: 360px) {
-  .floating-navigation { --navigation-home-size: 58px; gap: var(--sp-1); padding: 3px; }
+  .floating-navigation { --navigation-home-size: 58px; --navigation-home-lift: 12px; gap: var(--sp-1); padding: 3px; }
   .navigation-wing button { font-size: var(--fs-1); padding-inline: 0; }
 }
 

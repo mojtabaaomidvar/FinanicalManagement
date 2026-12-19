@@ -125,6 +125,7 @@ try {
         homeBackground: homeStyle.backgroundImage,
         homeShadow: homeStyle.boxShadow,
         homeTransform: homeStyle.transform,
+        homeTranslate: homeStyle.translate,
         homeCurrent: home.getAttribute('aria-current'),
         homeBefore: getComputedStyle(home, '::before').content,
         homeAfter: getComputedStyle(home, '::after').content,
@@ -151,10 +152,13 @@ try {
     assert.ok(Math.abs(layout.wings[0].width - layout.wings[1].width) < 1, 'wings share equal width');
     assert.ok(Math.abs(layout.home.width - layout.home.height) < 0.5, 'Home is a perfect circle');
     assert.ok(Math.abs(layout.home.centerX - layout.nav.centerX) < 1, 'Home sits in the center of the bar');
-    assert.ok(Math.abs(layout.home.centerY - layout.nav.centerY) < 1, 'Home is vertically centered inside the bar');
-    assert.ok(layout.home.top >= layout.nav.top && layout.home.bottom <= layout.nav.bottom, 'Home stays fully inside the bar');
+    const homeLift = layout.nav.centerY - layout.home.centerY;
+    assert.ok(homeLift >= 8 && homeLift <= 14, 'Home sits slightly above the bar center: ' + homeLift);
+    assert.ok(layout.home.top < layout.nav.top, 'Home protrudes slightly above the bar');
+    assert.ok(layout.home.bottom < layout.nav.bottom && layout.home.bottom > layout.nav.top, 'Home stays partially embedded in the bar');
     assert.ok(layout.home.left >= layout.nav.left && layout.home.right <= layout.nav.right, 'Home stays horizontally inside the bar');
-    assert.equal(layout.homeTransform, 'none', 'Home is not lifted out of the bar');
+    assert.equal(layout.homeTransform, 'none', 'Home lift is separate from press scaling');
+    assert.match(layout.homeTranslate, /-1[0-9](px)?/, 'Home uses a small upward translate: ' + layout.homeTranslate);
     assert.equal(layout.homeRadius, '50%');
     assert.match(layout.homeBackground, /rgb\(52, 211, 153\)/);
     assert.match(layout.homeBackground, /rgb\(16, 185, 129\)/);
@@ -293,6 +297,7 @@ try {
       const style = getComputedStyle(header);
       return {
         title: visit.querySelector('.shared-page-header h1')?.textContent?.trim(),
+        headerSubtitle: visit.querySelector('.hub-id p')?.textContent?.trim() ?? null,
         backButton: Boolean(visit.querySelector('.shared-page-back')),
         theme: visit.getAttribute('data-section-theme'),
         tone: visit.getAttribute('data-module-tone'),
@@ -302,10 +307,14 @@ try {
         headerBackground: style.backgroundImage,
         headerFilter: style.backdropFilter || style.webkitBackdropFilter,
         pageBackground: getComputedStyle(visit).backgroundImage,
+        groupHeadings: [...visit.querySelectorAll('.home-group-head h2')].map(node => node.textContent.trim()),
+        groupCounts: visit.querySelectorAll('.home-group-count').length,
+        pinControls: visit.querySelectorAll('.home-pin-button, [data-pin-module]').length,
       };
     }, route);
     const inventory = await read('inventory');
     assert.equal(inventory.title, 'انبار خانه');
+    assert.equal(inventory.headerSubtitle, null, 'section pages have no count subtitle');
     assert.equal(inventory.backButton, false);
     assert.equal(inventory.theme, 'inventory');
     assert.equal(inventory.tone, 'amber');
@@ -315,26 +324,56 @@ try {
     assert.match(inventory.headerBackground, /linear-gradient/);
     assert.match(inventory.headerFilter, /blur\(18px\)/);
     assert.match(inventory.pageBackground, /radial-gradient/);
+    assert.match(inventory.pageBackground, /linear-gradient/, 'section background carries a themed wash');
+    assert.ok((inventory.pageBackground.match(/gradient/g) || []).length >= 3, 'section background layers several themed gradients');
+    assert.equal(inventory.groupCounts, 0, 'section pages do not show section counts');
+    assert.equal(inventory.pinControls, 0, 'section pages have no pin buttons');
     await capture(page, 'inventory-theme-390');
 
     await navigate(page, 'dashboard');
     const finance = await read('dashboard');
     assert.equal(finance.title, 'خرج و درآمد');
+    assert.equal(finance.headerSubtitle, null, 'section pages have no count subtitle');
     assert.equal(finance.backButton, false);
     assert.equal(finance.theme, 'dashboard');
     assert.equal(finance.tone, 'emerald');
     assert.equal(finance.watermarkHref, '#i-swap');
     assert.match(finance.headerBackground, /linear-gradient/);
+    assert.match(finance.pageBackground, /linear-gradient/);
+    assert.notEqual(inventory.pageBackground, finance.pageBackground, 'each section has its own visible background theme');
+    assert.equal(finance.groupCounts, 0);
+    assert.equal(finance.pinControls, 0);
+
+    const darkBackground = await page.evaluate(() => {
+      document.documentElement.dataset.theme = 'dark';
+      const visit = document.querySelector('.page-visit[data-route="dashboard"]:not([hidden])');
+      return getComputedStyle(visit).backgroundImage;
+    });
+    assert.notEqual(darkBackground, finance.pageBackground, 'dark theme uses its own section background colors');
+    assert.ok((darkBackground.match(/gradient/g) || []).length >= 3);
+    await page.evaluate(() => { delete document.documentElement.dataset.theme; });
 
     await navigate(page, 'sections');
+    const overview = await read('sections');
+    assert.equal(overview.title, 'بخش‌های خانه');
+    assert.equal(overview.headerSubtitle, 'همهٔ بخش‌های خانه');
+    assert.equal(overview.groupHeadings.length, 4, 'all-sections overview keeps group headings');
+    assert.equal(overview.groupCounts, 0, 'all-sections overview has no section counts');
+    assert.equal(overview.pinControls, 0, 'all-sections overview has no pin buttons');
     await press(page.locator('.floating-navigation button[data-nav-group="money"]'));
     await page.waitForFunction(() => document.querySelector('.page-visit[data-route="sections"]:not([hidden])')?.getAttribute('data-section-theme') === 'sections:money');
     const money = await read('sections');
     assert.equal(money.title, 'مالی');
+    assert.equal(money.headerSubtitle, null, 'selected group has no count subtitle');
     assert.equal(money.backButton, false);
     assert.equal(money.theme, 'sections:money');
     assert.equal(money.tone, 'emerald');
     assert.equal(money.watermarkHref, '#i-wallet');
+    assert.deepEqual(money.groupHeadings, [], 'selected group does not repeat its title below the header');
+    assert.equal(money.groupCounts, 0, 'selected group has no section count');
+    assert.equal(money.pinControls, 0, 'selected group has no pin buttons');
+    assert.match(money.pageBackground, /linear-gradient/);
+    assert.notEqual(money.pageBackground, inventory.pageBackground, 'group theme colors its own page background');
     await capture(page, 'sections-money-390');
   });
 

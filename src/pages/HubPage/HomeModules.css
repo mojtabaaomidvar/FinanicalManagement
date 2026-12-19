@@ -1,4 +1,4 @@
-/* دسترسی‌های خانه: فاصله و تایپ مشترک، با حفظ همهٔ پین‌ها و ترتیب شخصی. */
+/* دسترسی‌های خانه: فاصله و تایپ مشترک، با حفظ ترتیب شخصی. */
 .home-modules { font-kerning: normal; letter-spacing: 0; }
 .home-modules button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
 .home-modules button:disabled { opacity: .45; cursor: default; }
@@ -14,9 +14,6 @@
 .home-shortcut-main b { font-size: var(--fs-2); font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
 .home-shortcut .hub-tile-ic { inline-size: var(--sp-7); block-size: var(--sp-7); }
 .home-shortcut .hub-tile-ic svg { inline-size: var(--sp-5); block-size: var(--sp-5); }
-.home-modules .home-pin-button { display: grid; place-items: center; position: absolute; inset-block-start: 0; inset-inline-end: 0; inline-size: var(--sp-8); block-size: var(--sp-8); padding: 0; border-radius: var(--r-btn); color: var(--text-2); }
-.home-pin-button:hover { background: var(--card-2); }
-.home-modules .home-pin-button[aria-pressed="true"] { color: var(--accent-strong); }
 .home-quick-empty { display: flex; align-items: center; gap: var(--sp-3); margin: 0; padding: var(--sp-4); border: 1px dashed var(--border-strong); border-radius: var(--r-card); color: var(--text-2); font-size: var(--fs-2); line-height: 1.85; }
 .home-quick-empty svg { flex-shrink: 0; color: var(--accent-strong); }
 .home-preferences-status { font-size: var(--fs-2); line-height: 1.85; color: var(--text-2); }
@@ -28,11 +25,10 @@
 .home-group-head { display: flex; align-items: center; gap: var(--sp-2); margin-block: var(--sp-1) var(--sp-3); }
 .home-group-head > .hub-tile-ic { inline-size: var(--sp-7); block-size: var(--sp-7); }
 .home-group-head h2 { flex: 1; font-size: var(--fs-4); font-weight: 700; line-height: 1.45; margin: 0; }
-.home-group-count { font-size: var(--fs-2); color: var(--text-2); white-space: nowrap; }
 .home-group-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
 .home-module-tile { position: relative; min-inline-size: 0; overflow: hidden; border: 0; border-radius: var(--r-card); background: var(--surface-soft); box-shadow: var(--shadow-1); }
 .home-modules .home-module-main { display: flex; flex-direction: column; gap: var(--sp-2); inline-size: 100%; block-size: 100%; min-block-size: var(--sp-10); padding: var(--sp-3); text-align: start; }
-.home-module-top { display: flex; align-items: flex-start; gap: var(--sp-2); padding-inline-end: var(--sp-7); min-block-size: var(--sp-7); }
+.home-module-top { display: flex; align-items: flex-start; gap: var(--sp-2); min-block-size: var(--sp-7); }
 .home-module-top b { font-size: var(--fs-3); font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
 .home-module-top .hub-tile-ic { inline-size: var(--sp-6); block-size: var(--sp-6); flex-shrink: 0; }
 .home-module-top .hub-tile-ic svg { inline-size: var(--sp-5); block-size: var(--sp-5); }
