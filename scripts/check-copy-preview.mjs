@@ -31,9 +31,9 @@ const headings = { hub: 'خانه', dashboard: 'خرج و درآمد', transacti
   'settings/joinRequests': 'درخواست‌های عضویت', 'settings/events': 'رویدادهای مهم',
   'settings/accounts': 'کارت‌ها و حساب‌ها', 'settings/scheduled': 'تراکنش‌های تکرارشونده',
   'settings/categories': 'دسته‌ها', 'settings/labels': 'برچسب‌ها', 'settings/export': 'خروجی داده‌ها',
-  'settings/sms': 'تشخیص تراکنش از پیامک', 'settings/notifications': 'اعلان‌ها', 'settings/about': 'درباره' };
-const loadedText = { hub: 'نمونه: کار عقب‌افتاده', accounts: 'نمونه', transactions: 'نمونه',
-  bills: 'نمونه: قبض عقب‌افتادهٔ برق', shopping: 'نمونه: خرید این هفته', inventory: 'نمونه', tasks: 'نمونه: کار عقب‌افتاده',
+  'settings/sms': 'تشخیص تراکنش از پیامک', 'settings/notifications': 'اعلان‌ها', 'settings/about': 'درباره ما' };
+const loadedText = { hub: 'این‌جا جای خلاصهٔ بخش‌های خانه است', accounts: 'نمونه: حساب روزمره', transactions: 'نمونه: خرید مواد غذایی',
+  bills: 'نمونه: قبض عقب‌افتادهٔ برق', shopping: 'نمونه: خرید این هفته', inventory: 'نمونه: برنج', tasks: 'نمونه: کار عقب‌افتاده',
   documents: 'نمونه: سند مشترک با اعتبار نزدیک', equipment: 'نمونه: ماشین لباس‌شویی', vehicles: 'نمونه: خودروی خانواده',
   goals: 'نمونه: هدف نزدیک', activities: 'نمونه: برنامهٔ امروز خانواده', children: 'فرزند نمونه', pets: 'نمونه: گربهٔ خانه' };
 let browser, context, page, frame, activeCheck = 'initialization';
