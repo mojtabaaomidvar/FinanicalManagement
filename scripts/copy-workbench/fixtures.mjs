@@ -822,7 +822,7 @@ export function handlePreviewRequest(session, request) {
       const raw = item.raw_text?.trim(), parsed = raw && parseSms(raw);
       if (!parsed || data.sms.some(sms => ownSms(sms) && sms.raw_text === raw)) continue;
       const day = parsed.date;
-      const row = newRow(session, { raw_text: raw, bank: parsed.bank, type: parsed.type, amount: parsed.amount,
+      const row = newRow(session, { raw_text: raw, bank: parsed.bank, type: parsed.type === 'transfer' ? null : parsed.type, amount: parsed.amount,
         balance: parsed.balance, date: day ? `${day.gy}-${String(day.gm).padStart(2, '0')}-${String(day.gd).padStart(2, '0')}` : null,
         time: parsed.time, received_at: item.received_at ?? null, parser_version: 'deterministic-v2',
         member_id: data.actor.id, status: 'pending', account_id: null, sender: item.sender ?? null, transaction_id: null });
@@ -845,7 +845,8 @@ export function handlePreviewRequest(session, request) {
       if (!tx || data.sms.some(row => row.transaction_id === tx.id)) return error('SMS_HISTORY_REVIEW', 'سابقه را بررسی کنید.', 409);
     } else {
       const values = body.transaction;
-      if (!values?.date || !values.account_id || !['income', 'expense'].includes(values.type)) return error('INVALID_TX', 'اطلاعات تراکنش معتبر نیست.', 422);
+       if (!values?.date || !values.account_id || !['income', 'expense', 'transfer'].includes(values.type)
+         || values.type === 'transfer' && (!values.to_account_id || values.to_account_id === values.account_id)) return error('INVALID_TX', 'اطلاعات تراکنش معتبر نیست.', 422);
       const invalid = checkPreviewPayment(session, { ...values, require_available_balance: true });
       if (invalid) return invalid;
       tx = normalizeCreate(session, 'transactions', values);

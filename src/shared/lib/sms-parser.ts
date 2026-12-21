@@ -4,7 +4,7 @@
 import { toJalali, toGregorian } from "./jalali";
 import { toEn } from "./digits";
 
-export type SmsTxType = "income" | "expense";
+export type SmsTxType = "income" | "expense" | "transfer";
 
 export interface SmsDate {
   gy: number;
@@ -71,10 +71,8 @@ const EXPENSE_WORDS = [
   "برداشت شد",
   "پرداخت",
   "خرید",
-  "انتقال",
   "پرداخت اینترنتی",
   "خرید اینترنتی",
-  "کارت به کارت",
   "برداشت از",
   "پرداخت قبض",
   "شارژ",
@@ -101,7 +99,16 @@ export function extractAmounts(text: string): { raw: string; value: number }[] {
 }
 
 export function detectType(text: string): SmsTxType | null {
-  const t = text.toLowerCase();
+  const t = normalizeSms(text).toLowerCase();
+  const transfer = /کارت\s*به\s*کارت|انتقال|حواله/;
+  // A separate fee debit is an expense. A fee line on a transfer is metadata.
+  const principal = t.replace(/کارمزد\s*(?:انتقال(?:\s*وجه)?|کارت\s*به\s*کارت|حواله)/g, "کارمزد");
+  if (transfer.test(principal)) {
+    const incoming = /به\s*(?:حساب|کارت|سپرده)\s*شما|واریز|دریافت|ورودی|credited/.test(principal);
+    const outgoing = /از\s*(?:حساب|کارت|سپرده)\s*شما|برداشت|خروجی/.test(principal);
+    if (incoming && outgoing || /ناموفق|لغو|برگشت|رمز/.test(principal)) return null;
+    return incoming ? "income" : "transfer";
+  }
   let income = 0,
     expense = 0;
   for (const w of INCOME_WORDS) if (t.includes(w)) income++;
@@ -183,7 +190,6 @@ export function guessCategory(text: string): string | null {
   const t = text.toLowerCase();
   if (/قبض|برق|آب|گاز|تلفن|شارژ ماهانه/.test(t)) return "bills";
   if (/خرید|پرداخت اینترنتی|درگاه/.test(t)) return "shopping";
-  if (/کارت به کارت|انتقال/.test(t)) return "other-e";
   if (/آموزش|شهریه/.test(t)) return "edu";
   if (/دارو|دکتر|بیمارستان|پزشک/.test(t)) return "health";
   if (/حقوق|salary/.test(t)) return "salary";
@@ -209,7 +215,7 @@ export function parseSms(rawText: string): ParsedSms | null {
     balance,
     date,
     time: extractTime(text),
-    category: guessCategory(text),
+    category: type === "transfer" ? "transfer" : guessCategory(text),
   };
 }
 
@@ -228,8 +234,8 @@ export function splitSmsBlocks(raw: string): string[] {
     if (!line || /^[-_=*ـ]{3,}$/.test(line)) { flush(); continue; }
     const normalized = normalizeSms(line).replace(/^\*+|\*+$/g, "").trim();
     const bankHeader = /^(?:بانک|Bank\b)/i.test(normalized);
-    const amountLine = /(?:مبلغ\s*[:：]?\s*|(?:واریز|برداشت|خرید|پرداخت)\s*[:：]?\s*)[\d,٬]+/.test(normalized);
-    const startsTransaction = /^(?:واریز|برداشت|خرید|پرداخت|انتقال|کارت\s*به\s*کارت|مبلغ)(?=\s|[:：]|$)/.test(normalized);
+    const amountLine = /(?:مبلغ|واریز|برداشت|خرید|پرداخت|انتقال(?:\s*وجه)?|حواله|کارت\s*به\s*کارت)\s*[:：]?\s*[\d,٬]+/.test(normalized);
+    const startsTransaction = /^(?:واریز|برداشت|خرید|پرداخت|انتقال|حواله|کارت\s*به\s*کارت|مبلغ)(?=\s|[:：]|$)/.test(normalized);
     if (lines.length && hasAmount && (bankHeader || amountLine && startsTransaction)) flush();
     lines.push(original);
     hasAmount ||= amountLine;

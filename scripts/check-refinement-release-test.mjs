@@ -54,10 +54,21 @@ try {
     await page.locator('.page-visit[data-route="inventory"]:not([hidden])').waitFor();
     const inventory = await page.evaluate(() => {
       const visit = document.querySelector('.page-visit[data-route="inventory"]:not([hidden])');
+      const header = visit.querySelector('.shared-page-header');
+      const watermark = visit.querySelector('.shared-app-page > .section-body-watermark');
+      const watermarkRect = watermark.getBoundingClientRect();
       return {
         background: getComputedStyle(visit).backgroundImage,
         counts: visit.querySelectorAll('.home-group-count').length,
         pins: visit.querySelectorAll('.home-pin-button, [data-pin-module]').length,
+        watermark: watermark.querySelector('use')?.getAttribute('href'),
+        watermarkOutsideHeader: !header.contains(watermark),
+        watermarkDecorative: watermark.getAttribute('aria-hidden') === 'true'
+          && getComputedStyle(watermark).pointerEvents === 'none',
+        watermarkSize: watermarkRect.width,
+        watermarkOpacity: Number(getComputedStyle(watermark).opacity),
+        watermarkReachable: watermarkRect.right >= 0 && watermarkRect.left < innerWidth
+          && watermarkRect.bottom > header.getBoundingClientRect().bottom,
       };
     });
     assert.match(inventory.background, /linear-gradient/, 'Section page carries a themed background wash');
@@ -70,10 +81,16 @@ try {
     assert.ok(pageSpacing.paddingTop >= 20, 'Section content keeps breathing room under the header: ' + JSON.stringify(pageSpacing));
     assert.equal(inventory.counts, 0, 'Section pages have no section counts');
     assert.equal(inventory.pins, 0, 'Section pages have no pin controls');
+    assert.equal(inventory.watermark, '#i-grid4');
+    assert.equal(inventory.watermarkOutsideHeader, true);
+    assert.equal(inventory.watermarkDecorative, true);
+    assert.ok(inventory.watermarkSize >= 112 && inventory.watermarkOpacity > 0.1, 'Body watermark is visible and sized');
+    assert.equal(inventory.watermarkReachable, true);
     const mainShot = resolve(output, `pwa-test-${width}.png`);
     await page.screenshot({ path: mainShot, animations: 'disabled' });
     result.screenshots.push(mainShot);
     result.checks.push(`PWA preview ${width}: lifted bottom navigation, five groups, section themes, no counts/pins and assistant launcher`);
+    result.checks.push(`PWA preview ${width}: body watermark ${inventory.watermark}, decorative, outside the header, visible below it and unclipped`);
 
     await page.goto(pathToFileURL(resolve(output, 'maintenance.html')).href);
     await page.waitForFunction(() => window.__COPY_PREVIEW_OBSERVED__ === true);

@@ -1,4 +1,4 @@
-"""Publish the checked PWA-only 0.38.0 refinement release; installation is reported separately."""
+"""Publish the checked PWA-only 0.38.1 release; installation is reported separately."""
 from __future__ import annotations
 
 import importlib.util
@@ -82,23 +82,22 @@ def main():
             + str(verification["preview"]["checks"]) + " offline preview checks."
         )
         body = (
-            "PWA-only KhanehYar 0.38.0 refinement release on the verified 0.37.1 baseline: KY-133 smaller bottom "
-            "navigation, more top spacing for section content and stronger section-themed page backgrounds; KY-134 "
-            "update-available dialog shown on every app open with update or later choice; and layout-stability fixes "
-            "across dashboard, reports, accounts, calendar, tasks and sections. API source contract 0.20.0, "
+            "PWA-only KhanehYar 0.38.1 on installed and verified 0.38.0: KY-135 classifies and records outgoing bank "
+            "transfers as transfers with distinct source/destination accounts and separate applicable fees; KY-136 "
+            "moves each section mark into its page-body background. API source contract 0.20.0, "
             "management web 0.4.5, management source, accounts, TOTP, settings and database schema 0047_meal_images "
             "are unchanged; no database migration is executed.\n\n"
-            "The installer verifies the completed 0.37.1 journal, protected state, baseline PWA/API/schema and "
-            "management web, saves protected backups and verifies the database restore in a temporary database, "
+            "The installer verifies the completed 0.38.0 journal, protected state, baseline PWA/API/schema and "
+            "management web, saves protected backups, "
             "stages and atomically swaps only the PWA, supports resume, and checks local/public PWA/API/management "
-            "versions, hashes, health and public config. Publication is not installation.\n\n"
+            "versions, hashes, health and public config. It performs no database migration. Publication is not installation.\n\n"
             "Desktop and real-phone test preview (disposable in-memory fixtures): " + preview["webPreviewUrl"] + "\n"
             "Build: " + preview["buildId"] + " | source commit: " + commit + "\n\n"
             "Verify install.sh against SHA256SUMS before running it. Automated checks: " + summary
         )
         code, release = github.request("POST", api + "/releases", payload={
             "tag_name": TAG, "target_commitish": commit,
-            "name": "KhanehYar 0.38.0 | Navigation, update dialog and stability",
+            "name": "KhanehYar 0.38.1 | Bank SMS transfers and section watermarks",
             "draft": True, "prerelease": False, "make_latest": "true", "body": body,
         })
         if code != 201:

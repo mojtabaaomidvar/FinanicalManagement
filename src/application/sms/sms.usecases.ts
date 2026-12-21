@@ -16,7 +16,7 @@ export class ParseSmsImportUseCase {
         return {
           rawText: block,
           bank: p.bank,
-          type: p.type,
+          type: p.type === "transfer" ? null : p.type,
           amount: p.amount,
           balance: p.balance,
           date: p.date ? jalaliToIso(p.date.jalali) : null,

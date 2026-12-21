@@ -187,9 +187,8 @@ export function TransactionFormFeature({ form: m, onSaved }: {
           {!m.smsBatch ? <p className="tx-simple-hint">بعد از چسباندن متن، اطلاعات پیامک پس از یک ثانیه خودکار آماده می‌شود؛ چند پیامک را با خط خالی یا در خط جدا وارد کنید.</p> : null}
           {m.smsEntryNotice ? <p role="status">{m.smsEntryNotice}</p> : null}
           {m.smsNeedsTypeReview ? <div className="quick-chips" role="group" aria-label="تعیین نوع پیامک">
-            <button type="button" className="btn-secondary" onClick={() => m.chooseSmsType("expense")}>هزینه</button>
-            <button type="button" className="btn-secondary" onClick={() => m.chooseSmsType("income")}>درآمد</button>
-          </div> : null}
+            {TYPE_TABS.map(tab => <button key={tab.value} type="button" className="btn-secondary" onClick={() => m.chooseSmsType(tab.value)}>{tab.label}</button>)}
+          </div> : m.smsType ? <button type="button" className="link-btn" onClick={m.reviewSmsType}>تغییر نوع تراکنش</button> : null}
         </section> : null}
         {m.entryMethod !== "sms" ? <div className="tx-tabs" role="tablist" aria-label="نوع تراکنش">
           {TYPE_TABS.map(tab => <button key={tab.value} type="button" role="tab" aria-selected={m.form.type === tab.value}

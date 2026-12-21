@@ -23,6 +23,7 @@ import { useTransferFeeQuote } from "@/features/transaction-form/model/useTransf
 import { addMoney, compareMoney, multiplyMoney } from "@/shared/lib/money";
 import { useWalletBalances } from "@/features/accounts/model/useWalletBalances";
 import { pendingWalletOptions, WalletAccountStatus } from "@/features/accounts/ui/WalletAccountStatus";
+import { useTransferTargets } from "@/features/transaction-form/model/useTransferTargets";
 
 export function PendingSmsFeature({ model: m }: { model: ReturnType<typeof usePendingSmsModel> }) {
   const { member, members, accounts, txs, subcategories, refreshData, useCases } = useApp();
@@ -30,12 +31,18 @@ export function PendingSmsFeature({ model: m }: { model: ReturnType<typeof usePe
   const amount = parseScheduledAmount(m.amount, m.entryCurrency);
   const walletBalances = useWalletBalances(accounts, m.open);
   const ownCount = accounts.filter(account => account.memberId === member?.id).length;
-  const bankExpense = m.type === "expense" && accounts.find(account => account.id === m.accountId)?.kind === "bank";
-  const quote = useTransferFeeQuote(useCases, `${member?.id}:${m.list[m.idx]?.id}:${m.type}:${m.accountId}`,
-    m.open && !m.savedId && bankExpense && m.paymentMethod === "bank_transfer" ? m.feeMethod : "", amount);
+  const source = accounts.find(account => account.id === m.accountId);
+  const transferTargets = useTransferTargets(useCases, `${member?.familyId}:${member?.id}:${member?.role}`, m.open && m.type === "transfer");
+  const destinations = accounts.filter(account => account.id !== m.accountId && account.familyId === member?.familyId);
+  const privateTargets = transferTargets.items.filter(target => target.familyId === member?.familyId && target.id !== m.accountId && !accounts.some(account => account.id === target.id));
+  const destination = destinations.find(account => account.id === m.toAccountId) ?? privateTargets.find(target => target.id === m.toAccountId);
+  const bankExpense = m.type === "expense" && source?.kind === "bank";
+  const bankTransfer = m.type === "transfer" && source?.kind === "bank" && destination?.kind === "bank";
+  const quote = useTransferFeeQuote(useCases, `${member?.id}:${m.list[m.idx]?.id}:${m.type}:${m.accountId}:${m.toAccountId}`,
+    m.open && !m.savedId && (bankExpense && m.paymentMethod === "bank_transfer" || bankTransfer && m.feeChoice === "yes") ? m.feeMethod : "", amount);
   const choices = transactionAccountChoices(accounts, txs, member?.id ?? "", amount,
-    m.type === "expense" && !m.savedId, showAll || m.type === "income" || !!m.savedId, undefined, walletBalances.currentBalances)
-    .filter(({ account, balance }) => m.savedId || m.type !== "expense" || account.kind !== "bank" || amount === null || compareMoney(balance, addMoney(amount, multiplyMoney(quote.rial, "0.1"))) >= 0);
+    m.type !== "income" && !m.savedId, showAll || m.type === "income" || !!m.savedId, undefined, walletBalances.currentBalances)
+    .filter(({ account, balance }) => m.savedId || m.type === "income" || account.kind !== "bank" || amount === null || compareMoney(balance, addMoney(amount, multiplyMoney(quote.rial, "0.1"))) >= 0);
   useEffect(() => { setShowAll(false); }, [m.list[m.idx]?.id, m.type]);
   useEffect(() => {
     if (!m.savedId && m.accountId && (walletBalances.summary.status === "ready" || walletBalances.rows.get(m.accountId)?.status === "ready") && !choices.some(row => row.account.id === m.accountId)) m.setAccountId("");
@@ -43,7 +50,7 @@ export function PendingSmsFeature({ model: m }: { model: ReturnType<typeof usePe
   const subsOfCategory = subcategories.filter(s => s.category === m.categoryId);
   const suggestion = suggestSmsAccount(m.raw, accounts, members, member?.id ?? "");
   const suggestionAvailable = suggestion.account && transactionAccountChoices(accounts, txs, member?.id ?? "", amount,
-     m.type === "expense", true, undefined, walletBalances.currentBalances).some(row => row.account.id === suggestion.account?.id);
+    m.type !== "income", true, undefined, walletBalances.currentBalances).some(row => row.account.id === suggestion.account?.id);
 
   return (
     <>
@@ -95,10 +102,11 @@ export function PendingSmsFeature({ model: m }: { model: ReturnType<typeof usePe
               <Select
                 aria-label="نوع تراکنش پیامک"
                 value={m.type}
-                onChange={(v) => m.changeType(v as "expense" | "income")}
+                onChange={(v) => m.changeType(v as "expense" | "income" | "transfer")}
                 options={[
                   { value: "expense", label: "هزینه" },
                   { value: "income", label: "درآمد" },
+                  { value: "transfer", label: "انتقال" },
                 ]}
               />
             </Field>
@@ -114,7 +122,7 @@ export function PendingSmsFeature({ model: m }: { model: ReturnType<typeof usePe
               <InputCurrencyUnit value={m.amount} currency={m.entryCurrency} disabled={m.busy || !!m.savedId} onChange={m.setAmountCurrency} />
               </div>
             </Field>
-            <Field label="دسته‌بندی">
+            {m.type !== "transfer" ? <Field label="دسته‌بندی">
               <Select
                 aria-label="دسته‌بندی پیامک"
                 value={m.categoryId}
@@ -124,8 +132,8 @@ export function PendingSmsFeature({ model: m }: { model: ReturnType<typeof usePe
                   label: c.name,
                 }))}
               />
-            </Field>
-            <Field label="لیبل (اختیاری)">
+            </Field> : null}
+            {m.type !== "transfer" ? <Field label="لیبل (اختیاری)">
               <TextInput
                 aria-label="لیبل پیامک"
                 value={m.label}
@@ -147,7 +155,7 @@ export function PendingSmsFeature({ model: m }: { model: ReturnType<typeof usePe
                   ))}
                 </div>
               ) : null}
-            </Field>
+            </Field> : null}
             <Field label="حساب (الزامی)">
               <Select
                 aria-label="حساب پیامک"
@@ -165,13 +173,27 @@ export function PendingSmsFeature({ model: m }: { model: ReturnType<typeof usePe
                   ...pendingWalletOptions(accounts, walletBalances.rows, member?.id ?? ""),
                 ]}
               />
-              {m.type === "expense" && !m.savedId ? <button type="button" className="tx-all-accounts" disabled={m.busy}
+              {m.type !== "income" && !m.savedId ? <button type="button" className="tx-all-accounts" disabled={m.busy}
                 onClick={() => setShowAll(value => !value)}>{showAll ? "نمایش فهرست کوتاه" : "نمایش همهٔ حساب‌های من"}</button> : null}
               {!m.savedId ? <WalletAccountStatus summary={walletBalances.summary} onRetry={walletBalances.refresh} /> : null}
               {!m.savedId && !choices.length && walletBalances.summary.status === "ready" ? <p className="field-error">حساب یا کیف‌پول با موجودی کافی برای این مبلغ ندارید؛ مبلغ یا فهرست کامل حساب‌ها را بررسی کنید.</p> : null}
             </Field>
+            {m.type === "transfer" ? <Field label="حساب مقصد (الزامی)">
+              <Select aria-label="حساب مقصد پیامک" value={m.toAccountId} onChange={m.setToAccountId}
+                options={[{ value: "", label: "حساب مقصد را انتخاب کنید…" },
+                  ...destinations.map(account => ({ value: account.id, label: account.title })),
+                  ...privateTargets.map((target, index) => {
+                    const ownerName = members.find(person => person.id === target.memberId)?.name ?? "عضو خانواده";
+                    const kindLabel = target.kind === "bank" ? "حساب بانکی" : "کیف پول";
+                    return { value: target.id, label: /* @copy-text sms.review.private_destination */ `${ownerName} · ${kindLabel} ${toFa(index + 1)}` };
+                  })]} />
+              {transferTargets.loading ? <p className="section-hint" role="status">در حال دریافت مقصدهای انتقال…</p> : null}
+              {transferTargets.error ? <button type="button" className="link-btn" onClick={transferTargets.retry}>دریافت دوبارهٔ مقصدها</button> : null}
+            </Field> : null}
             {bankExpense && !m.savedId ? <BankPaymentFields mode="expense" choice={m.feeChoice} method={m.feeMethod}
               paymentMethod={m.paymentMethod} onPaymentMethod={m.setPaymentMethod}
+               onChoice={m.setFeeChoice} onMethod={m.setFeeMethod} loading={quote.loading} error={quote.error} /> : null}
+            {bankTransfer && !m.savedId ? <BankPaymentFields mode="transfer" choice={m.feeChoice} method={m.feeMethod}
               onChoice={m.setFeeChoice} onMethod={m.setFeeMethod} loading={quote.loading} error={quote.error} /> : null}
             <Field label="تاریخ انجام تراکنش">
               <JalaliDateInput value={m.date} onChange={m.setDate} aria-label="تاریخ انجام تراکنش" />
@@ -200,7 +222,7 @@ export function PendingSmsFeature({ model: m }: { model: ReturnType<typeof usePe
         <button
           className="btn-primary"
           type="button"
-          disabled={m.busy || (!m.savedId && !choices.some(row => row.account.id === m.accountId))}
+          disabled={m.busy || (!m.savedId && (!choices.some(row => row.account.id === m.accountId) || m.type === "transfer" && (!destination || destination.id === m.accountId)))}
           onClick={() => m.record(refreshData, ownCount)}
         >
           {m.busy ? "در حال رسیدگی…" : m.savedId ? "بازیابی پیوند پیامک" : "ثبت"}

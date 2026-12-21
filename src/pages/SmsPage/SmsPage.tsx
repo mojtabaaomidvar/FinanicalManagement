@@ -8,10 +8,11 @@ import { smsAmountInToman } from "@/domain/sms/sms.rules";
 import { CurrencyUnit } from "@/shared/ui/CurrencyUnit";
 import { formatAmount, formatAccountAmount } from "@/shared/lib/format";
 import { formatLong, isoToJalali } from "@/shared/lib/jalali";
+import { smsEntryType } from "@/domain/transaction/smsEntry";
 import "./SmsPage.css";
 
 export function SmsPage({ model: m, onImported }: {
-  model: ReturnType<typeof usePendingSmsModel>; onImported: () => Promise<void>;
+  model: ReturnType<typeof usePendingSmsModel>; onImported: (rawText?: string) => Promise<void>;
 }) {
   const { member, cur } = useApp();
   return <AppPage className="page active sms-page">
@@ -31,10 +32,11 @@ export function SmsPage({ model: m, onImported }: {
       {!m.loading && !m.loadError && !m.list.length ? <p className="sms-inbox-empty">پیامک ثبت‌نشده‌ای نداری؛ از دکمهٔ بالای صفحه متن پیامک را وارد کن.</p> : null}
       <div className="sms-inbox-list">{m.list.map(sms => {
         const baseAmount = smsAmountInToman(sms.rawText, sms.amount);
+        const type = smsEntryType(sms.rawText);
         return <button key={sms.id} type="button" className="sms-inbox-row" disabled={m.busy || m.loading}
           data-sms-id={sms.id} onClick={() => void m.load({ review: true, smsId: sms.id })}>
           <span className="sms-inbox-icon" aria-hidden="true"><Icon name="i-sms" size={20} /></span>
-          <span className="sms-inbox-copy"><b>{sms.bank ?? "بانک نامشخص"}<span> · </span>{sms.type === "income" ? "واریز" : sms.type === "expense" ? "برداشت" : "نیازمند بررسی"}</b>
+          <span className="sms-inbox-copy"><b>{sms.bank ?? "بانک نامشخص"}<span> · </span>{type === "income" ? "واریز" : type === "transfer" ? "انتقال" : type === "expense" ? "برداشت" : "نیازمند بررسی"}</b>
             <span>{baseAmount === null ? sms.amount === null ? "مبلغ نامشخص" : formatAmount(sms.amount) : formatAccountAmount(baseAmount, cur)}
               <span> </span>{baseAmount === null ? "واحد نامشخص" : <CurrencyUnit />}<span> · </span>
               {sms.date ? formatLong(isoToJalali(sms.date)) : "بدون تاریخ"}<span> · </span>{member?.name}</span></span>

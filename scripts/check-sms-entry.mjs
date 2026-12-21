@@ -48,6 +48,43 @@ async function saved(page, kind, note) {
   assert.equal(rows.length, 1); assert.equal(rows[0].type, kind); assert.equal(rows[0].amount, '100.5');
   assert.match(await row.innerText(), /۱۰۱/);
 }
+async function saveTransfer(page, note, targetId, bankToBank = false) {
+  const source = sheet(page).getByLabel('حساب مبدأ', { exact: true });
+  const target = sheet(page).getByLabel('حساب مقصد', { exact: true });
+  const accounts = await page.evaluate(async () => (await fetch('/api/v1/accounts')).json());
+  const bank = accounts.find(item => item.kind === 'bank').id;
+  const destination = targetId ?? accounts.find(item => item.kind === 'wallet')?.id;
+  await source.selectOption(bank);
+  await target.selectOption(destination);
+  if (bankToBank) {
+    await sheet(page).getByRole('button', { name: 'بله', exact: true }).click();
+    await sheet(page).getByLabel('نوع انتقال بانکی', { exact: true }).selectOption('card_to_card');
+  }
+  await sheet(page).locator('details').evaluate(element => { element.open = true; });
+  await sheet(page).getByLabel('توضیح تراکنش', { exact: true }).fill(note);
+  const raw = await sheet(page).getByLabel('متن پیامک بانکی', { exact: true }).inputValue();
+  await submit(page).click(); await sheet(page).waitFor({ state: 'hidden' });
+  const { rows, linked } = await page.evaluate(async ({ raw, note }) => {
+    const deadline = performance.now() + 10000;
+    for (;;) {
+      const linked = (await (await fetch('/api/v1/sms')).json()).filter(s => s.raw_text === raw);
+      const rows = (await (await fetch('/api/v1/transactions')).json()).filter(tx => tx.note === note);
+      if (linked[0]?.status === 'recorded' && rows.length || performance.now() >= deadline) return { rows, linked };
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+  }, { raw, note });
+  assert.equal(rows.length, 1, JSON.stringify({ rows, linked }));
+  const tx = rows[0];
+  assert.equal(tx.type, 'transfer'); assert.equal(tx.category, 'transfer');
+  assert.equal(tx.account_id, bank); assert.equal(tx.to_account_id, destination);
+  assert.equal(Number(tx.amount), 2000); assert.equal(tx.payment_method, null);
+  assert.equal(linked.length, 1); assert.equal(linked[0].status, 'recorded'); assert.equal(linked[0].transaction_id, tx.id);
+  if (bankToBank) {
+    const fees = (await ledger(page)).filter(item => item.transfer_fee_for_id === tx.id);
+    assert.equal(fees.length, 1); assert.equal(fees[0].type, 'expense'); assert.equal(Number(fees[0].amount), 1100);
+    assert.equal(tx.transfer_fee_method, 'card_to_card');
+  }
+}
 async function layout(page, viewport) {
   await sheet(page).evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => undefined))));
   const footer = await sheet(page).locator('.modal-layout-footer').boundingBox();
@@ -68,7 +105,7 @@ try {
     await page.goto(pathToFileURL(build.path).href, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__COPY_PREVIEW_OBSERVED__ === true);
     await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
-    await page.getByRole('button', { name: 'بخش‌ها', exact: true }).click();
+    await page.locator('.floating-navigation button[data-nav-group="money"]').click();
     await page.locator('[data-open-module="transactions"]').click();
 
     await openEntry(page, 'manual');
@@ -94,8 +131,8 @@ try {
 
     await openEntry(page, 'sms');
     await processSms(page, 'مبلغ 1005 ریال; 1405/09/03-14:37:52');
-    assert.equal(await review(page).getByRole('button').count(), 2);
-    assert.equal(await review(page).getByRole('button', { name: 'انتقال', exact: true }).count(), 0);
+    assert.equal(await review(page).getByRole('button').count(), 3);
+    assert.equal(await review(page).getByRole('button', { name: 'انتقال', exact: true }).count(), 1);
     assert.equal(await submit(page).isDisabled(), true);
     const before = (await ledger(page)).length;
     await sheet(page).locator('form').evaluate(form => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
@@ -105,7 +142,7 @@ try {
     await review(page).getByRole('button', { name: 'درآمد', exact: true }).click();
     assert.equal(await review(page).count(), 0); assert.equal(await submit(page).isEnabled(), true);
     assert.equal(await sheet(page).getByLabel('مبلغ درآمد', { exact: true }).count(), 1);
-    result.checks.push(`${viewport.width}/${theme}: ambiguous SMS requires one of two temporary choices; submit guard prevents writes`);
+    result.checks.push(`${viewport.width}/${theme}: ambiguous SMS requires one of three temporary choices; submit guard prevents writes`);
 
     await sheet(page).getByLabel('متن پیامک بانکی', { exact: true }).fill('برداشت مبلغ 1005 ریال; 1405/09/03-14:37:52');
     assert.equal(await submit(page).isDisabled(), true);
@@ -129,16 +166,36 @@ try {
     const beforeTransfers = (await ledger(page)).length;
     for (const raw of ['انتقال وجه از حساب شما به کارت مقصد؛ مبلغ 20000 ریال', 'کارت به کارت مبلغ 20000 ریال']) {
       await processSms(page, raw);
-      assert.equal(await review(page).getByRole('button').count(), 2);
-      assert.equal(await submit(page).isDisabled(), true);
+      assert.equal(await review(page).count(), 0);
+      assert.equal(await submit(page).innerText(), 'ثبت انتقال');
+      assert.equal(await sheet(page).locator('.tx-simple-category,.tx-simple-tags').count(), 0);
+      const source = sheet(page).getByLabel('حساب مبدأ', { exact: true });
+      await source.selectOption({ index: 1 });
+      const target = sheet(page).getByLabel('حساب مقصد', { exact: true });
+      assert.equal(await target.inputValue(), '');
+      assert.equal(await target.locator(`option[value="${await source.inputValue()}"]`).count(), 0);
       await sheet(page).locator('form').evaluate(form => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
       assert.equal((await ledger(page)).length, beforeTransfers);
     }
+    await saveTransfer(page, `KY135 paste ${viewport.width}`);
+    await openEntry(page, 'sms');
     await processSms(page, 'انتقال به حساب شما؛ مبلغ 20000 ریال');
     assert.equal(await review(page).count(), 0);
     assert.equal(await sheet(page).getByLabel('مبلغ درآمد', { exact: true }).count(), 1);
     await sheet(page).getByRole('button', { name: 'بستن', exact: true }).click();
-    result.checks.push(`${viewport.width}/${theme}: transfer-like text requires review; explicit incoming transfer resolves as income`);
+    result.checks.push(`${viewport.width}/${theme}: outgoing transfer saved with distinct accounts; incoming transfer resolves as income`);
+    const destination = await page.evaluate(async () => {
+      const source = (await (await fetch('/api/v1/accounts')).json()).find(account => account.kind === 'bank');
+      const response = await fetch('/api/v1/accounts', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ member_id: source.member_id, title: 'KY135 destination', kind: 'bank', initial_balance: 100000 }) });
+      if (!response.ok) throw new Error('Failed to create fixture account: ' + response.status);
+      return (await response.json()).id;
+    });
+    assert.ok(destination);
+    await openEntry(page, 'sms');
+    await processSms(page, 'بانک ملی؛ کارت به کارت مبلغ 20000 ریال؛ پیگیری 987123');
+    await saveTransfer(page, `KY135 fee ${viewport.width}`, destination, true);
+    result.checks.push(`${viewport.width}/${theme}: bank-to-bank transfer kept separate from its calculated fee`);
 
     await openEntry(page, 'sms');
     const batchNote = `KY037 ${viewport.width} batch`;
@@ -182,19 +239,29 @@ try {
       return { status: response.status, rows: await response.json() };
     });
     assert.equal(inbox.status, 200); assert.equal(inbox.rows.length, 1);
-    await page.getByRole('button', { name: 'بخش‌ها', exact: true }).click();
-    await page.locator('[data-open-module="sms"]').click();
+    await page.locator('.floating-navigation button[data-nav-group="money"]').click();
+    await active(page).locator('[data-open-module="sms"]').click();
     await active(page).getByRole('button', { name: 'دریافت دوباره پیامک‌ها', exact: true }).click();
     await active(page).locator(`[data-sms-id="${inbox.rows[0].id}"]`).click();
     await review(page).waitFor({ state: 'visible' });
     assert.equal(await tabs(page).count(), 0);
-    assert.equal(await review(page).getByRole('button').count(), 2);
+    assert.equal(await review(page).getByRole('button').count(), 3);
     assert.equal(await submit(page).isDisabled(), true);
     await review(page).getByRole('button', { name: 'درآمد', exact: true }).click();
     assert.equal(await review(page).count(), 0);
     assert.equal(await sheet(page).getByLabel('مبلغ درآمد', { exact: true }).count(), 1);
     await layout(page, viewport);
     result.checks.push(`${viewport.width}/${theme}: unresolved inbox SMS uses the same tabless form and explicit direction choice`);
+    await sheet(page).getByRole('button', { name: 'بستن', exact: true }).click();
+    await active(page).getByRole('button', { name: 'ورود پیامک', exact: true }).click();
+    await sheet(page).locator('#sms-import-text').fill('بانک ملی؛ حواله پایا مبلغ ۲۰۰۰۰ ریال');
+    assert.match(await sheet(page).locator('.sms-preview').innerText(), /انتقال/);
+    await sheet(page).getByRole('button', { name: 'افزودن پیامک‌ها', exact: true }).click();
+    await sheet(page).getByLabel('حساب مقصد', { exact: true }).waitFor();
+    assert.match(await sheet(page).getByLabel('متن پیامک بانکی', { exact: true }).inputValue(), /حواله پایا/);
+    assert.equal(await active(page).locator('.sms-inbox-row').filter({ hasText: 'انتقال' }).count(), 1);
+    await saveTransfer(page, `KY135 inbox ${viewport.width}`);
+    result.checks.push(`${viewport.width}/${theme}: imported transfer linked to one inbox record`);
     await context.close();
   }
   assert.deepEqual(result.errors, []); assert.deepEqual(result.externalRequests, []); result.passed = true;

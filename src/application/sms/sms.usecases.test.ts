@@ -5,6 +5,11 @@ import type { BankSms } from "@/domain/sms/sms.types";
 import type { TransactionInput } from "@/domain/transaction/transaction.types";
 
 describe("SMS import and recording", () => {
+  it("keeps transfers in the batch without sending unsupported SMS types", () => {
+    const rawText = "کارت‌به‌کارت مبلغ ۲۰۰۰۰ ریال";
+    const rows = new ParseSmsImportUseCase().execute(`${rawText}\nحواله مبلغ ۳۰۰۰۰ ریال\nواریز مبلغ ۴۰۰۰۰ ریال`);
+    expect(rows).toMatchObject([{ rawText, type: null, amount: 20000 }, { type: null, amount: 30000 }, { type: "income", amount: 40000 }]);
+  });
   it("excludes unrecognizable messages and preserves original amount units", () => {
     const items = new ParseSmsImportUseCase().execute("سلام\n\nبانک ملی برداشت مبلغ 250000 ریال\n\nموجودی 900000 ریال");
     expect(items).toHaveLength(1);

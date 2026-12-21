@@ -2,8 +2,9 @@
 
 export type SmsStatus = "pending" | "recorded" | "ignored";
 
-/** نوع تراکنش قابل استخراج از پیامک — انتقال از پیامک ساخته نمی‌شود */
-export type SmsTxType = "expense" | "income";
+/** نوعی که از متن پیامک تشخیص داده می‌شود؛ نوع ذخیره‌شدهٔ رکورد پیامک محدودتر است. */
+export type SmsTxType = import("@/shared/lib/sms-parser").SmsTxType;
+export type StoredSmsTxType = Exclude<SmsTxType, "transfer">;
 
 export interface BankSms {
   id: string;
@@ -11,7 +12,7 @@ export interface BankSms {
   memberId: string | null;
   rawText: string;
   bank: string | null;
-  type: SmsTxType | null;
+  type: StoredSmsTxType | null;
   amount: number | null;
   balance: number | null;
   /** "YYYY-MM-DD" میلادی */
@@ -38,7 +39,7 @@ export interface BankSms {
 export interface NewBankSms {
   rawText: string;
   bank: string | null;
-  type: SmsTxType | null;
+  type: StoredSmsTxType | null;
   amount: number | null;
   balance: number | null;
   /** "YYYY-MM-DD" میلادی */
@@ -58,7 +59,7 @@ export interface SmsAssistantProposal {
   candidateIndex: number;
   candidateTotal: number;
   rawText: string;
-  type: SmsTxType;
+  type: StoredSmsTxType;
   amount: number | null;
   amountUnit: "rial" | "toman" | null;
   bank: string | null;

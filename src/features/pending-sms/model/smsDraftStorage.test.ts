@@ -8,6 +8,14 @@ function storage() {
     removeItem: (key: string) => { rows.delete(key); } };
 }
 describe("unfinished SMS drafts", () => {
+  it("restores a transfer destination and rejects malformed destinations", () => {
+    const store = storage(), draft = { type: "transfer" as const, categoryId: "transfer", amount: "۱۰۰۰", currency: "تومان",
+      date: "۱۴۰۵/۰۸/۲۹", accountId: "a", toAccountId: "b", label: "" };
+    rememberPendingDraft(scope, draft, store);
+    expect(readPendingDraft(scope, store)).toEqual(draft);
+    rememberPendingDraft(scope, { ...draft, toAccountId: ["b"] as unknown as string }, store);
+    expect(readPendingDraft(scope, store)).toBeNull();
+  });
   it("restores pasted text without mixing family or member identities", () => {
     const store = storage(), text = "بانک ملی\nبرداشت ۱۰۰۰ ریال";
     expect(rememberImportDraft(scope, text, store)).toBe(true);

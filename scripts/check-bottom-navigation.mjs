@@ -274,7 +274,7 @@ try {
         hasViewSectionsText: visit.textContent.includes('دیدن بخش‌های خانه'),
         backButton: Boolean(visit.querySelector('.shared-page-back')),
         theme: visit.getAttribute('data-section-theme'),
-        watermark: visit.querySelector('.section-header-watermark svg use')?.getAttribute('href'),
+        watermark: visit.querySelector('.section-body-watermark svg use')?.getAttribute('href'),
       };
     });
     assert.equal(home.placeholder, true);
@@ -295,7 +295,7 @@ try {
     const read = route => page.evaluate(route => {
       const visit = document.querySelector(`.page-visit[data-route="${route}"]:not([hidden])`);
       const header = visit.querySelector('.shared-page-header');
-      const watermark = visit.querySelector('.section-header-watermark');
+      const watermark = visit.querySelector('.section-body-watermark');
       const style = getComputedStyle(header);
       return {
         title: visit.querySelector('.shared-page-header h1')?.textContent?.trim(),
@@ -304,6 +304,9 @@ try {
         theme: visit.getAttribute('data-section-theme'),
         tone: visit.getAttribute('data-module-tone'),
         watermarkHref: watermark?.querySelector('svg use')?.getAttribute('href'),
+        watermarkInHeader: Boolean(header.querySelector('.section-body-watermark')),
+        watermarkPointerEvents: watermark ? getComputedStyle(watermark).pointerEvents : null,
+        watermarkAriaHidden: watermark?.getAttribute('aria-hidden'),
         watermarkOpacity: watermark ? Number(getComputedStyle(watermark).opacity) : null,
         watermarkSize: watermark?.getBoundingClientRect().width ?? 0,
         headerBackground: style.backgroundImage,
@@ -321,8 +324,11 @@ try {
     assert.equal(inventory.theme, 'inventory');
     assert.equal(inventory.tone, 'amber');
     assert.equal(inventory.watermarkHref, '#i-grid4');
-    assert.ok(inventory.watermarkOpacity > 0.05 && inventory.watermarkOpacity <= 0.15, 'watermark is very faint');
-    assert.ok(inventory.watermarkSize >= 84, 'watermark is large');
+    assert.ok(inventory.watermarkOpacity > 0.1 && inventory.watermarkOpacity <= 0.25, 'watermark remains visible in the page body');
+    assert.ok(inventory.watermarkSize >= 112, 'watermark is large');
+    assert.equal(inventory.watermarkInHeader, false);
+    assert.equal(inventory.watermarkPointerEvents, 'none');
+    assert.equal(inventory.watermarkAriaHidden, 'true');
     assert.match(inventory.headerBackground, /linear-gradient/);
     assert.match(inventory.headerFilter, /blur\(18px\)/);
     assert.match(inventory.pageBackground, /radial-gradient/);
@@ -395,6 +401,29 @@ try {
     assert.match(money.pageBackground, /linear-gradient/);
     assert.notEqual(money.pageBackground, inventory.pageBackground, 'group theme colors its own page background');
     await capture(page, 'sections-money-390');
+  });
+
+  await check('body icon stays below the header and clear of navigation while scrolling', async () => {
+    for (const width of [375, 1440]) {
+      const page = await session('sections', width, { reducedMotion: 'reduce' });
+      for (const theme of ['light','dark']) {
+        const geometry = await page.evaluate(theme => {
+          document.documentElement.dataset.theme = theme;
+          const visit = document.querySelector('.page-visit:not([hidden])');
+          const icon = visit.querySelector('.shared-app-page > .section-body-watermark');
+          const scroll = visit.querySelector('.page-scroll');
+          const rect = icon.getBoundingClientRect();
+          scroll.scrollTop = scroll.scrollHeight;
+          const stable = icon.getBoundingClientRect().top === rect.top;
+          scroll.scrollTop = 0;
+          return { stable, fits: rect.top >= visit.querySelector('header').getBoundingClientRect().bottom && rect.left >= 0 && rect.right <= innerWidth
+            && rect.bottom <= document.querySelector('.floating-navigation').getBoundingClientRect().top,
+            behind: Number(getComputedStyle(icon).zIndex) < 0, overflow: scroll.scrollWidth > scroll.clientWidth + 1 };
+        }, theme);
+        assert.deepEqual(geometry, { stable: true, fits: true, behind: true, overflow: false });
+        await capture(page, `body-${width}-${theme}`);
+      }
+    }
   });
 
   await check('nested settings pages keep their back behavior', async () => {

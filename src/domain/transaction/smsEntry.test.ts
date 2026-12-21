@@ -7,9 +7,9 @@ describe("bank text as canonical form input", () => {
     expect(smsEntryDraft("", null, "تومان")).toBeNull();
     expect(smsEntryDraft("  \n\t  ", null, "تومان")).toBeNull();
   });
-  it("does not silently turn transfer-like SMS into an expense", () => {
-    expect(smsEntryType("انتقال وجه از حساب شما به کارت مقصد؛ مبلغ 20000 ریال")).toBeNull();
-    expect(smsEntryType("کارت به کارت مبلغ 20000 ریال")).toBeNull();
+  it("detects outgoing bank transfers and keeps incoming transfers as income", () => {
+    expect(smsEntryType("انتقال وجه از حساب شما به کارت مقصد؛ مبلغ 20000 ریال")).toBe("transfer");
+    expect(smsEntryType("کارت به کارت مبلغ 20000 ریال")).toBe("transfer");
     expect(smsEntryType("انتقال به حساب شما؛ مبلغ 20000 ریال")).toBe("income");
   });
   it.each([

@@ -45,7 +45,7 @@ export function smsDraftDefaults(
   currentMemberId: string,
 ): SmsDraftDefaults {
   const parsed = parseSms(sms.rawText || "");
-  const type: SmsTxType = sms.type ?? parsed?.type ?? "expense";
+  const type = parsed?.type ?? sms.type ?? "expense";
 
   let categoryId = parsed?.category ?? null;
   if (!categoryId || !categoriesFor(type).some((c) => c.id === categoryId)) {
@@ -72,12 +72,12 @@ export function smsDraftDefaults(
 /** شرح خوانا برای تراکنش پیامکی — بانک + نوع + مبلغ (بدون متن خام پیامک) */
 export function smsSummary(sms: BankSms): string {
   const parsed = parseSms(sms.rawText || "");
-  const type = sms.type ?? parsed?.type;
+  const type = parsed?.type ?? sms.type;
   const amount = sms.amount ?? parsed?.amount;
   const bank = sms.bank ?? parsed?.bank;
   const parts: string[] = [];
   if (bank) parts.push(bank);
-  if (type) parts.push(type === "income" ? "واریز" : "برداشت");
+  if (type) parts.push(type === "income" ? "واریز" : type === "transfer" ? "انتقال" : "برداشت");
   if (amount) parts.push(formatAmount(amount));
   return parts.length ? parts.join(" — ") : "تراکنش پیامکی";
 }
@@ -87,13 +87,17 @@ export function draftToTransactionInput(d: {
   type: SmsTxType;
   categoryId: string;
   amount: string;
+  accountId?: string;
+  toAccountId?: string;
   memberId: string;
   jalaliDate: [number, number, number];
   note: string;
 }): TransactionInput {
   return {
     type: d.type,
-    category: d.categoryId,
+    category: d.type === "transfer" ? "transfer" : d.categoryId,
+    accountId: d.accountId,
+    toAccountId: d.type === "transfer" ? d.toAccountId : null,
     amount: d.amount,
     memberId: d.memberId,
     date: jalaliToIso(d.jalaliDate),

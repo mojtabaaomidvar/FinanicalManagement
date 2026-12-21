@@ -224,11 +224,11 @@ export function AppPage({ children, className = "", pullToRefresh, showBack = tr
     aria-label="بازگشت به صفحهٔ قبل" onClick={navigation.back}>
     <svg aria-hidden="true"><use href="#i-arrow-r" /></svg>
   </button> : null;
-  const watermark = sectionTheme ? <span key="section-watermark" className="section-header-watermark" aria-hidden="true">
-    <svg><use href={`#${sectionTheme.icon}`} /></svg>
-  </span> : null;
   return <section {...props} className={`${className} shared-app-page`}>
-    {header ? cloneElement(header, { className: `${header.props.className ?? ""} shared-page-header` }, backButton, header.props.children, watermark) : null}
+    {header ? cloneElement(header, { className: `${header.props.className ?? ""} shared-page-header` }, backButton, header.props.children) : null}
+    {sectionTheme ? <span className="section-body-watermark" aria-hidden="true">
+      <svg focusable="false"><use href={`#${sectionTheme.icon}`} /></svg>
+    </span> : null}
     <div ref={scroll} className="page-scroll" onScroll={event => {
       if (active) position.current = event.currentTarget.scrollTop;
     }}>{hasPullToRefresh ? <div ref={pullSurface} className="page-pull-surface">{elements.filter(child => child !== header)}</div> : elements.filter(child => child !== header)}</div>

@@ -30,11 +30,11 @@ export function useSmsImportModel(useCases: UseCases, notify: (m: string) => voi
     [raw],
   );
 
-  async function save(onDone: () => void | Promise<void>) {
+  async function save(onDone: (rawText?: string) => void | Promise<void>) {
     if (saving.current) return;
     if (!raw.trim()) return notify("متنی وارد نشده است");
     const items = useCases.parseSmsImport.execute(raw);
-    if (!items.length) return notify("پیامک واریز یا برداشت با مبلغ معتبر پیدا نشد");
+    if (!items.length) return notify("پیامک واریز، برداشت یا انتقال با مبلغ معتبر پیدا نشد");
     saving.current = true;
     setBusy(true);
     try {
@@ -45,7 +45,7 @@ export function useSmsImportModel(useCases: UseCases, notify: (m: string) => voi
       notify(/* @copy-text sms.import.added */ `${toFa(added)} پیامک برای بررسی اضافه شد`);
       if (items.length < previews.length) notify("پیامک‌های تشخیص‌داده‌نشده اضافه نشدند");
       if (added > 0) {
-        try { await onDone(); }
+        try { await onDone(items.length === 1 ? items[0].rawText : undefined); }
         catch { notify("پیامک‌ها اضافه شدند؛ دریافت فهرست تازه ناموفق بود"); }
       }
     } catch (e) {

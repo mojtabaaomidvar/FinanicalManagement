@@ -12,7 +12,7 @@ export function SmsImportFeature({
   onImported,
   variant = "icon",
 }: {
-  onImported: () => void | Promise<void>;
+  onImported: (rawText?: string) => void | Promise<void>;
   /** icon = دکمه گرد هدر · chip = میان‌بُر متنی (بازنشسته) · row = ردیف داخل شیت تراکنش */
   variant?: "icon" | "chip" | "row";
 }) {
@@ -72,7 +72,7 @@ export function SmsImportFeature({
         title="ورود پیامک بانکی"
       >
         <p className="modal-sub">
-          متن پیامک واریز/برداشت را اینجا بچسبانید (Paste). می‌توانید چند پیامک
+          متن پیامک واریز، برداشت یا انتقال را اینجا بچسبانید. می‌توانید چند پیامک
           را با خط خالی از هم جدا کنید.
         </p>
 
@@ -97,7 +97,7 @@ export function SmsImportFeature({
                 <div className="sms-preview-item" key={i}>
                   <span>{x.p.bank || "بانک ناشناس"}</span>
                   <b className={x.p.type!}>
-                    {x.p.type === "income" ? "واریز" : "برداشت"} ·{" "}
+                    {x.p.type === "income" ? "واریز" : x.p.type === "transfer" ? "انتقال" : "برداشت"} ·{" "}
                     {x.baseAmount == null ? formatAmount(x.p.amount!) : formatAccountAmount(x.baseAmount, cur)}
                     {x.baseAmount == null ? <span className="cur-tag">واحد نامشخص</span> : <CurrencyUnit className="cur-tag" />}
                   </b>

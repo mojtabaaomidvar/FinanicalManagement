@@ -689,8 +689,8 @@ function MainShell({
           nav("activities"); setActivityId(id);
         }}
       /> : null}
-      {route === "sms" ? <SmsPage model={pendingSms} onImported={async () => {
-        await bumpRefresh(); await pendingSms.load({ review: true });
+      {route === "sms" ? <SmsPage model={pendingSms} onImported={async rawText => {
+        await bumpRefresh(); await pendingSms.load({ review: Boolean(rawText), rawText });
       }} /> : null}
        </>; })()}
        </ModuleTheme>

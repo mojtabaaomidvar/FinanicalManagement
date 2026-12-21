@@ -288,16 +288,20 @@ export function useTxFormModel(
     }
     const previous = readPendingDraft(receiptScope);
     openNew(); setEntryMethod("sms"); setBankSms(sms.rawText); setSmsId(sms.id);
-    const draft = smsEntryDraft(sms.rawText, previous?.type ?? smsEntryType(sms.rawText), currency);
-    const type = draft?.type === "income" || draft?.type === "expense" ? draft.type : previous?.type ?? null;
+    const detected = smsEntryType(sms.rawText);
+    const type = detected === "transfer" ? detected : previous?.type ?? detected;
+    const draft = smsEntryDraft(sms.rawText, type, currency);
+    const compatible = previous?.type === type ? previous : null;
     setSmsType(type); setSmsNeedsTypeReview(type === null);
-    if (type === null) setSmsEntryNotice("نوع پیامک مشخص نیست؛ هزینه است یا درآمد؟");
+    if (type === null) setSmsEntryNotice("نوع پیامک مشخص نیست؛ هزینه، درآمد یا انتقال است؟");
     const previousAmount = previous ? parseScheduledAmount(previous.amount, previous.currency) : null;
     writeForm(values => ({ ...values, type: type ?? "expense",
       amount: previousAmount !== null ? formatExpressionValue(toInputAmount(previousAmount, currency)) : draft?.amount ?? "",
       date: previous?.date ?? draft?.date ?? values.date, time: previous?.time ?? draft?.time ?? "",
-      accountId: previous?.accountId ?? sms.accountId ?? "", categoryId: previous?.categoryId ?? draft?.category ?? "",
-      note: previous?.note ?? "", label: previous?.label ?? "", paymentMethod: previous?.paymentMethod ?? "", feeMethod: previous?.feeMethod ?? "", feeChoice: previous?.feeChoice ?? "" }));
+      accountId: previous?.accountId ?? sms.accountId ?? "", toAccountId: type === "transfer" ? compatible?.toAccountId ?? "" : "",
+      categoryId: type === "transfer" ? "transfer" : compatible?.categoryId ?? draft?.category ?? "",
+      note: previous?.note ?? "", label: type === "transfer" ? "" : compatible?.label ?? "",
+      paymentMethod: type === "expense" ? compatible?.paymentMethod ?? "" : "", feeMethod: compatible?.feeMethod ?? "", feeChoice: compatible?.feeChoice ?? "" }));
   }
 
   function openSavings(context: SavingsTxContext, tx?: Transaction) {
@@ -442,7 +446,7 @@ export function useTxFormModel(
     if (savings && !_confirmBalance && !confirmedSavings.current) return notify("هدف یا کیف و مبلغ این تراکنش را تأیید کنید.");
     if (entryMethod === "sms" && !bankSms.trim() && !smsId) return notify("متن پیامک بانکی را وارد کنید یا ثبت دستی را انتخاب کنید.");
     if (entryMethod === "sms" && (!smsType || form.type !== smsType))
-      return notify("منتظر آماده‌شدن اطلاعات پیامک بمانید و در صورت نیاز هزینه یا درآمد را مشخص کنید.");
+      return notify("منتظر آماده‌شدن اطلاعات پیامک بمانید و در صورت نیاز نوع هزینه، درآمد یا انتقال را مشخص کنید.");
     const amount = parseScheduledAmount(form.amount, entryCurrency);
     if (amount === null) return notify("لطفاً مبلغ معتبر وارد کنید");
     const baseAmount = occurrencePending && editing ? editing.amount : amount;
@@ -850,21 +854,22 @@ export function useTxFormModel(
       setSmsEntryNotice("متن پیامک را وارد کنید و اطلاعات تراکنش را بررسی کنید.");
       return;
     }
-    const type = draft.type === "expense" || draft.type === "income" ? draft.type : null;
-    const account = suggestSmsAccount(raw, accounts, members, currentMemberId).account;
+    const type = draft.type;
+    // A transfer may mention only the recipient's card. Never use that as the source.
+    const account = type === "transfer" ? null : suggestSmsAccount(raw, accounts, members, currentMemberId).account;
     setSmsType(type); setSmsNeedsTypeReview(type === null);
     writeForm(current => {
       const previous = fresh ? defaults() : current;
       const typeChanged = type !== null && type !== previous.type;
-      const accountId = account?.id ?? previous.accountId;
+      const accountId = account?.id ?? (type === "transfer" && !smsId ? "" : previous.accountId);
       return { ...previous, type: type ?? previous.type, amount: draft.amount ?? (chosenType ? previous.amount : ""),
         date: draft.date ?? previous.date, time: draft.time ?? previous.time,
-        categoryId: draft.category ?? (typeChanged ? "" : previous.categoryId),
-        label: typeChanged ? "" : previous.label, accountId, toAccountId: "",
-        ...(typeChanged || accountId !== previous.accountId ? { feeChoice: "" as const, feeMethod: "" as const, paymentMethod: "" as const } : {}),
+        categoryId: type === "transfer" ? "transfer" : draft.category ?? (typeChanged ? "" : previous.categoryId),
+        label: typeChanged || type === "transfer" ? "" : previous.label, accountId, toAccountId: "",
+        ...(typeChanged || type === "transfer" || accountId !== previous.accountId ? { feeChoice: "" as const, feeMethod: "" as const, paymentMethod: "" as const } : {}),
       };
     });
-    setSmsEntryNotice(type === null ? "نوع پیامک مشخص نیست؛ هزینه است یا درآمد؟"
+    setSmsEntryNotice(type === null ? "نوع پیامک مشخص نیست؛ هزینه، درآمد یا انتقال است؟"
       : draft.needsAmountReview ? "مبلغ یا واحد مشخص نیست؛ مبلغ دقیق را در فرم وارد کنید."
         : "اطلاعات در فرم قرار گرفت؛ پیش از ثبت آن‌ها را بررسی کنید.");
   }
@@ -904,7 +909,6 @@ export function useTxFormModel(
       setEntryMethod(method);
       if (method === "sms") {
         setSmsType(null); setSmsNeedsTypeReview(false);
-        if (form.type === "transfer") setType("expense");
       }
     },
     changeBankSms: (value: string, accounts: Account[] = []) => {
@@ -922,7 +926,13 @@ export function useTxFormModel(
       }
     },
     processBankSms,
-    chooseSmsType: (type: SmsTxType) => { if (smsNeedsTypeReview) processBankSms([], type); },
+    reviewSmsType: () => { setSmsNeedsTypeReview(true); setSmsType(null); setSmsEntryNotice("نوع تراکنش را انتخاب کنید."); },
+    chooseSmsType: (type: SmsTxType) => {
+      if (!smsNeedsTypeReview) return;
+      setSmsType(type); setSmsNeedsTypeReview(false);
+      setType(type);
+      setSmsEntryNotice("پیش از ثبت، مبلغ و حساب‌ها را بررسی کنید.");
+    },
     openSms,
     savings,
     savingsUnknown,

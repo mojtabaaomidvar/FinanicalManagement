@@ -1,4 +1,4 @@
-"""Create the pinned PWA-only 0.38.0 refinement release from verified 0.37.1."""
+"""Create the PWA-only 0.38.1 release from verified 0.38.0."""
 from __future__ import annotations
 
 import gzip
@@ -15,9 +15,9 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / ".local-test/refinement-release"
 PREVIEW = OUT / "preview"
-VERSION, TAG, ARCHIVE = "0.38.0", "v0.38.0", "refinement-0.38.0.tgz"
-BASELINE_COMMIT = "31c931df928a657c5de5931e01cda9a95775b59c"
-BASELINE_MANIFEST_SHA = "3c4676442bf5a29874ef56c3ea1bbe15ea6bacb6bd41806f992dcc9136cf939c"
+VERSION, TAG, ARCHIVE = "0.38.1", "v0.38.1", "refinement-0.38.1.tgz"
+BASELINE_COMMIT = "87735558212ea2c1c474213e692ecd2fe7f14db9"
+BASELINE_MANIFEST_SHA = "f3263ce9fe56378be8083c264bde80665a3e67dc664fdff30c1a6d3ad3ce0253"
 MANAGEMENT_VERSION = "0.4.5"
 API_CONTRACT = "0.20.0"
 REVISION = "0047_meal_images"
@@ -48,8 +48,8 @@ def require(ok, error):
 def bootstrap(checksum):
     history.TAG, history.ARCHIVE = TAG, ARCHIVE
     value = history.bootstrap(checksum).decode()
-    value = value.replace("history-0.15.1", "refinement-0.38.0").replace("upgrade-history.py", "upgrade-refinement.py")
-    for marker in (ARCHIVE, "/opt/khaneyar-management/releases/refinement-0.38.0", "upgrade-refinement.py", TAG):
+    value = value.replace("history-0.15.1", "refinement-0.38.1").replace("upgrade-history.py", "upgrade-refinement.py")
+    for marker in (ARCHIVE, "/opt/khaneyar-management/releases/refinement-0.38.1", "upgrade-refinement.py", TAG):
         require(marker in value, "Bootstrap template changed: " + marker)
     return value.encode()
 
@@ -57,7 +57,7 @@ def bootstrap(checksum):
 def evidence(commit, pwa):
     tests = load(OUT / "frontend-tests.json")
     require(tests.get("success") is True and not tests.get("numFailedTests")
-            and tests.get("numPassedTests", 0) >= 1204, "Frontend regression failed")
+            and tests.get("numPassedTests", 0) >= 1219, "Frontend regression failed")
     copy_tests = web.read_log(OUT / "copy-tests.log")
     require(all(re.search(r"\b" + key + r"\s+" + value + r"\s*$", copy_tests, re.M) for key, value in
                 [("tests", "153"), ("pass", "153"), ("fail", "0"), ("skipped", "0")]), "Copy tests incomplete")
@@ -83,10 +83,17 @@ def evidence(commit, pwa):
     update = load(OUT / "login-update.json")
     require(update.get("passed") is True and len(update.get("checks", [])) >= 4
             and not update.get("errors"), "Update dialog regression failed")
+    sms_entry = load(OUT / "sms-entry.json")
+    sms_auto = load(OUT / "sms-auto.json")
+    require(sms_entry.get("passed") is True and len(sms_entry.get("checks", [])) >= 33
+            and not sms_entry.get("errors") and not sms_entry.get("externalRequests")
+            and sms_auto.get("passed") is True and len(sms_auto.get("checks", [])) >= 21
+            and not sms_auto.get("errors") and not sms_auto.get("externalRequests"),
+            "Bank SMS transfer or auto-processing regression failed")
     preview = load(PREVIEW / "test-build.json")
     browser = load(PREVIEW / "test-browser-result.json")
     require(preview.get("sourceCommit") == commit and preview.get("version") == VERSION
-            and preview.get("feature") == "KY-133/KY-134"
+            and preview.get("feature") == "KY-135/KY-136"
             and preview.get("managementVersion") == MANAGEMENT_VERSION
             and preview.get("apiSourceContract") == API_CONTRACT
             and preview.get("databaseRevision") == REVISION, "Preview lineage differs")
@@ -116,6 +123,9 @@ def evidence(commit, pwa):
         },
         "layout_stability": {"sections": 6, "shifts": 0, "errors": 0},
         "update_dialog": {"checks": len(update["checks"]), "errors": 0},
+        "sms_entry": {"checks": len(sms_entry["checks"]), "errors": 0, "external_requests": 0,
+                      "bank_to_bank_fee": any("calculated fee" in row for row in sms_entry["checks"])},
+        "sms_auto_processing": {"checks": len(sms_auto["checks"]), "errors": 0, "external_requests": 0},
         "preview": {
             "buildId": preview["buildId"], "sourceHash": preview["sourceHash"],
             "webPreviewUrl": preview["webPreviewUrl"],
@@ -145,8 +155,8 @@ def main():
     require((previous.get("tag"), previous.get("software_version"), previous.get("source_commit"),
              previous.get("api_source_contract"), previous.get("management_version"),
              previous.get("database_revision")) == (
-             "v0.37.1", "0.37.1", BASELINE_COMMIT, API_CONTRACT, MANAGEMENT_VERSION, REVISION),
-            "Unexpected 0.37.1 baseline contract")
+              "v0.38.0", "0.38.0", BASELINE_COMMIT, API_CONTRACT, MANAGEMENT_VERSION, REVISION),
+             "Unexpected 0.38.0 baseline contract")
     old, new = json.loads(git("show", BASELINE_COMMIT + ":package-lock.json")), load(ROOT / "package-lock.json")
     for row in (old, new):
         row.pop("version")
@@ -167,7 +177,7 @@ def main():
     pwa = {name[4:]: sha(data) for name, data in files.items() if name.startswith("pwa/")}
     verification = evidence(commit, pwa)
     files["verification.json"] = encoded(verification)
-    files["release-notes.md"] = (ROOT / "docs/deployment-refinement-0.38.0.md").read_bytes()
+    files["release-notes.md"] = (ROOT / "docs/deployment-refinement-0.38.1.md").read_bytes()
 
     hashes = {name: sha(data) for name, data in files.items()}
     manifest = {
@@ -216,8 +226,8 @@ def main():
     assets["SHA256SUMS"] = "".join(sha(data) + "  " + name + "\n" for name, data in assets.items()).encode()
     commands = [
         "curl -4fL --proto '=https' --proto-redir '=https' https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/"
-        + TAG + "/install.sh -o /root/ky0380.sh",
-        "echo '" + sha(assets["install.sh"]) + "  /root/ky0380.sh' | sha256sum -c - && bash /root/ky0380.sh",
+        + TAG + "/install.sh -o /root/ky0381.sh",
+        "echo '" + sha(assets["install.sh"]) + "  /root/ky0381.sh' | sha256sum -c - && bash /root/ky0381.sh",
     ]
     require(max(map(len, commands)) <= 400, "VNC command limit exceeded")
     for name, data in assets.items():

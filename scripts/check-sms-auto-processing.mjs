@@ -59,7 +59,7 @@ try {
     await page.goto(pathToFileURL(build.path).href, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__COPY_PREVIEW_OBSERVED__ === true);
     await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
-    await page.getByRole('button', { name: 'بخش‌ها', exact: true }).click();
+    await page.locator('.floating-navigation button[data-nav-group="money"]').click();
     await page.locator('[data-open-module="transactions"]').click();
     await openEntry(page);
     assert.equal(await sheet(page).getByRole('button', { name: 'پردازش و تکمیل فیلدها', exact: true }).count(), 0);

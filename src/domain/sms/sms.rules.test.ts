@@ -24,4 +24,8 @@ describe("SMS numeric units", () => {
     expect(smsDraftDefaults({ ...sms, rawText: "برداشت مبلغ 250000" }, "actor"))
       .toMatchObject({ amount: "0", amountNeedsReview: true });
   });
+  it("prefers raw-text transfer detection over a legacy stored expense type", () => {
+    const sms = { rawText: "کارت به کارت مبلغ ۲۵۰۰۰۰ ریال", amount: 250000, type: "expense", memberId: "actor" } as BankSms;
+    expect(smsDraftDefaults(sms, "actor")).toMatchObject({ type: "transfer", categoryId: "transfer" });
+  });
 });
