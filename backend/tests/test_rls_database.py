@@ -344,6 +344,34 @@ def _populate(client: Any, who: Actor) -> None:
 # ═══════════════════════════════════════════════════════════════════
 #  ۱) هیچ جدولی با family_id از قلم نیفتد
 # ═══════════════════════════════════════════════════════════════════
+# These policies use feature-specific actors and fixtures outside _populate.
+FEATURE_POLICIES = {
+    'assistant_preferences': ['ALL'], 'meal_photos': ['ALL'],
+    'family_savings_goals': ['DELETE', 'INSERT', 'SELECT', 'UPDATE'],
+    'family_savings_operations': ['INSERT', 'SELECT', 'UPDATE'],
+    'family_savings_accounts': ['ALL', 'SELECT'], 'family_savings_members': ['ALL', 'SELECT'],
+    'family_savings_transfer_sides': ['ALL', 'SELECT'], 'family_savings_transfers': ['ALL', 'SELECT'],
+    'family_wallet_access': ['ALL', 'SELECT'],
+}
+
+
+@pytest.mark.parametrize('table', sorted(FEATURE_POLICIES))
+def test_feature_policy_coverage(raw_sql: Any, table: str) -> None:
+    rows = raw_sql.execute(text('SELECT cmd, qual, with_check FROM pg_policies '
+                                "WHERE schemaname='public' AND tablename=:t ORDER BY cmd"), {'t':table}).all()
+    assert [row.cmd for row in rows] == FEATURE_POLICIES[table]
+    for cmd, using, check in rows:
+        if table == 'meal_photos' and cmd == 'ALL' and check is None:
+            # This FOR ALL policy uses PostgreSQL's implicit WITH CHECK (USING).
+            assert all(part.casefold() in using.casefold() for part in PREDICATE_PARTS)
+            check = using
+        for predicate in ([using] if cmd in ('SELECT', 'DELETE') else [check] if cmd == 'INSERT' else [using, check]):
+            assert predicate and (predicate == 'false' or 'app.family_id' in predicate or 'savings_' in predicate)
+    _skip_if_role_bypasses(raw_sql)
+    _set_family(raw_sql, None)
+    assert _count(raw_sql, table) == 0
+
+
 def test_every_family_id_table_is_classified(raw_sql: Any) -> None:
     """تله‌ی اصلیِ این فایل: جدولِ تازه با ستون family_id و بدون پالیسی.
 
@@ -360,7 +388,7 @@ def test_every_family_id_table_is_classified(raw_sql: Any) -> None:
         .scalars()
         .all()
     )
-    known = set(PROTECTED) | set(EXEMPT)
+    known = set(PROTECTED) | set(EXEMPT) | set(FEATURE_POLICIES)
 
     unclassified = sorted(found - known)
     assert not unclassified, (
@@ -375,7 +403,7 @@ def test_every_family_id_table_is_classified(raw_sql: Any) -> None:
 # ═══════════════════════════════════════════════════════════════════
 #  ۲) ساختار: ENABLE + FORCE + پالیسی
 # ═══════════════════════════════════════════════════════════════════
-@pytest.mark.parametrize("table", PROTECTED)
+@pytest.mark.parametrize("table", [*PROTECTED, *FEATURE_POLICIES])
 def test_protected_tables_have_rls_enabled_and_forced(raw_sql: Any, table: str) -> None:
     """FORCE هم لازم است، نه فقط ENABLE.
 

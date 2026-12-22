@@ -15,12 +15,13 @@ describe("release history", () => {
   it("removes future releases and technical data before the PWA build", () => {
     const data = history();
     data.releases[0].technical_notes.push({ id: "internal-sentinel", text: "TECHNICAL_SENTINEL" });
+    const originalNotes = structuredClone(data.releases[0].technical_notes);
     const projected = projectReleaseHistory(data, "pwa", "0.12.0");
     expect(projected.every(item => item.component === "pwa" && !("technical_notes" in item))).toBe(true);
     expect(JSON.stringify(projected)).not.toContain("TECHNICAL_SENTINEL");
     expect(projectReleaseHistory(data, "pwa", "0.11.0").some(item => item.version === "0.12.0")).toBe(false);
     expect(JSON.stringify(projectReleaseHistory(data, "management", "0.3.0"))).toContain("TECHNICAL_SENTINEL");
-    expect(data.releases[0].technical_notes).toHaveLength(4);
+    expect(data.releases[0].technical_notes).toEqual(originalNotes);
   });
   it("limits application history to the installed major while management retains all majors and components", () => {
     const data = history();
