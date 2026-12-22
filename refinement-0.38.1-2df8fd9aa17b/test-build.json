@@ -1,0 +1,35 @@
+{
+  "feature": "KY-135/KY-136",
+  "version": "0.38.1",
+  "managementVersion": "0.4.5",
+  "apiSourceContract": "0.20.0",
+  "databaseRevision": "0047_meal_images",
+  "sourceCommit": "2df8fd9aa17b8a85ce13d12c8e0331e638b50854",
+  "buildId": "KY135-KY136-v0.38.1-2df8fd9aa17b",
+  "sourceHash": "0ceadf852ed8208051d2dbd13fe6cf794322a7175d68b9af607f7203dcc3166d",
+  "createdAt": "2026-12-21T16:02:00.414Z",
+  "webPreviewUrl": "https://mojtabaaomidvar.github.io/FinanicalManagement/refinement-0.38.1-2df8fd9aa17b/",
+  "data": "Disposable in-memory fixtures; external connections blocked; changes reset on reload; no production access.",
+  "network": "disabled",
+  "productionInstallation": false,
+  "files": {
+    "index.html": {
+      "scenario": "full-owner",
+      "route": "hub",
+      "bytes": 6986726,
+      "sha256": "5cafa92cc7e3b1f9c307dbc568d1c4f135cc5cbdf7347611c7cfc1ea730b5f8f"
+    },
+    "maintenance.html": {
+      "scenario": "maintenance",
+      "route": "hub",
+      "bytes": 6986699,
+      "sha256": "b75d3e40b2ca332165b04a7f87746f60822ea3a5d8a5382681e68de2e31c9c84"
+    },
+    "assistant-disabled.html": {
+      "scenario": "assistant-disabled",
+      "route": "hub",
+      "bytes": 6986723,
+      "sha256": "0909a3d2322963bfd3519a98ef7303179a9c2cf44945801e9feb8b31001361a6"
+    }
+  }
+}
