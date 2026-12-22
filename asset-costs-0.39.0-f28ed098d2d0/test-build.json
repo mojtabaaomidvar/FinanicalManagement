@@ -1,0 +1,35 @@
+{
+  "feature": "KY-007",
+  "version": "0.39.0",
+  "managementVersion": "0.4.5",
+  "apiSourceContract": "0.21.0",
+  "databaseRevision": "0048_transaction_allocations",
+  "sourceCommit": "f28ed098d2d0cc381507f13df92f93a7d6d53e79",
+  "buildId": "KY007-v0.39.0-f28ed098d2d0",
+  "sourceHash": "a42d398c71192996c6d917c9cc0286a9ec633c3a8f167d24ce6401de5a6a1485",
+  "createdAt": "2026-12-22T18:54:08.999Z",
+  "webPreviewUrl": "https://mojtabaaomidvar.github.io/FinanicalManagement/asset-costs-0.39.0-f28ed098d2d0/",
+  "data": "Disposable in-memory fixtures; external connections blocked; changes reset on reload; no production access.",
+  "network": "disabled",
+  "productionInstallation": false,
+  "files": {
+    "index.html": {
+      "scenario": "full-owner",
+      "route": "hub",
+      "bytes": 7008510,
+      "sha256": "d2775483c219f3b5ed5307a8a531194d02fa83791f5323457a81604ddb54b8ae"
+    },
+    "maintenance.html": {
+      "scenario": "maintenance",
+      "route": "hub",
+      "bytes": 7008483,
+      "sha256": "999bbc3e40a8a8b2460fe08878fd2e91a1b3d6a22d89f3ee7f12977087b6c212"
+    },
+    "assistant-disabled.html": {
+      "scenario": "assistant-disabled",
+      "route": "hub",
+      "bytes": 7008507,
+      "sha256": "943a06563032c90f629b1e232acac8ef4a4f34cb51459469f8a7024668ff7de2"
+    }
+  }
+}
