@@ -444,7 +444,8 @@ def test_generated_expense_origin_cannot_be_changed_even_after_vehicle_deletion(
     expense = finance(client, home_a)[0]
     expect_status(remove(client, home_a, result["vehicle"]), 204)
     expect_status(edit_expense(client, home_a, expense, **fields), 422)
-    assert finance(client, home_a) == [expense]
+    current_expense = finance(client, home_a)[0]
+    assert current_expense == {**expense, "allocations": [{**expense["allocations"][0], "asset_exists": False}]}
 
 
 def test_generated_expense_member_and_transfer_destination_are_immutable(client, home_a):
@@ -675,7 +676,7 @@ def test_family_deletion_cascades_vehicles_history_and_cost(client, raw_sql, hom
     raw_sql.execute(text("DELETE FROM families WHERE id=:fid"), {"fid": home_a.family_id})
     raw_sql.commit()
     scope(raw_sql, home_a, home_a.member_id)
-    for table in ("vehicles", "maintenance_records", "transactions"):
+    for table in ("vehicles", "maintenance_records", "transactions", "transaction_allocations"):
         assert raw_sql.execute(text(f"SELECT count(*) FROM {table}")).scalar_one() == 0  # noqa: S608
     raw_sql.rollback()
 

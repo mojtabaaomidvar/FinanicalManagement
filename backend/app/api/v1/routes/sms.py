@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_tenant_member
 from app.core.errors import AppError
+from app.db.document_scope import bind_member
 from app.db.session import get_db
 from app.models.family import Member
 from app.schemas.data import (
@@ -47,6 +48,7 @@ from app.schemas.data import (
 )
 from app.services import messaging as messaging_service
 from app.services import sms_settings as settings_service
+from app.services import transactions as tx_service
 from app.services.common import to_uuid
 
 router = APIRouter(tags=["sms"])
@@ -103,7 +105,8 @@ def get_bridge(
 def record_sms(sms_id: str, body: SmsRecord, member: Member = Depends(get_tenant_member),
                db: Session = Depends(get_db)) -> TransactionOut:
     row = messaging_service.record_sms(db, member, to_uuid(sms_id, "NOT_FOUND", "پیامک یافت نشد.", 404), body)
-    return TransactionOut.of(row, [])
+    bind_member(db, member.id)
+    return tx_service.out(db, member.family_id, row, [])
 
 
 @router.post("/sms/bridge", response_model=str, status_code=status.HTTP_201_CREATED)

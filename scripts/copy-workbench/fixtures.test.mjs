@@ -5,6 +5,20 @@ import { SCENARIOS, ROUTES, createPreviewSession, handlePreviewRequest } from '.
 const create = (scenario = 'full-owner', route = 'hub') => createPreviewSession(scenario, route, { now: '2026-11-16T08:00:00.000Z' });
 const request = (session, path, method = 'GET', body) => handlePreviewRequest(session, { path, method, body });
 
+test('cost shares preserve decimals, reject changes without review and survive asset deletion', () => {
+  const session = create(), { actor, vehicles, equipment, today } = session.data;
+  const body = { member_id: actor.id, type: 'expense', amount: '0.3', date: today, category: 'food', repeat: 'none' };
+  const allocations = [{ asset_kind: 'vehicle', asset_id: vehicles[0].id, amount: '0.10' },
+    { asset_kind: 'equipment', asset_id: equipment[0].id, amount: '0.20' }];
+  assert.equal(request(session, '/transactions', 'POST', { ...body, allocations: [allocations[0]] }).status, 422);
+  const tx = request(session, '/transactions', 'POST', { ...body, allocations }).body;
+  assert.deepEqual(tx.allocations.map(item => item.amount), ['0.1', '0.2']);
+  assert.equal(request(session, '/transactions/' + tx.id, 'PATCH', { ...body, amount: '1' }).status, 422);
+  assert.equal(request(session, '/equipment/' + equipment[0].id, 'DELETE').status, 204);
+  const historical = request(session, '/transactions').body.find(row => row.id === tx.id);
+  assert.deepEqual(historical.allocations[1], { ...tx.allocations[1], asset_exists: false });
+});
+
 test('payment fixtures retain online choice, reject tariffs, and cascade only linked fee', () => {
   const session = create(), bank = session.data.accounts.find(row => row.kind === 'bank');
   const fields = { member_id: session.data.actor.id, type: 'expense', amount: 1000, category: 'food',

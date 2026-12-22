@@ -15,6 +15,8 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
+    Index,
     Integer,
     BigInteger,
     Numeric,
@@ -66,6 +68,7 @@ class Transaction(Base):
     )
     type: Mapped[str] = mapped_column(Text, nullable=False)
     source_kind: Mapped[str | None] = mapped_column(Text)
+    allocation_excluded: Mapped[bool | None] = mapped_column(server_default=text("false"))
     payment_method: Mapped[str | None] = mapped_column(Text)
     transfer_fee_method: Mapped[str | None] = mapped_column(Text)
     transfer_fee_rial: Mapped[int | None] = mapped_column(BigInteger)
@@ -101,6 +104,59 @@ class Transaction(Base):
     # سررسیدهای رسیدگی‌شدهٔ تراکنش تکرارشونده (فهرست "YYYY-MM-DD")
     handled_occurrences: Mapped[list] = mapped_column(
         JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+
+
+class TransactionAllocation(Base):
+    """Explicit positive shares of a manual expense across family assets."""
+
+    __tablename__ = "transaction_allocations"
+    __table_args__ = (
+        UniqueConstraint(
+            "transaction_id",
+            "asset_kind",
+            "asset_id",
+            name="uq_transaction_allocations_destination",
+        ),
+        ForeignKeyConstraint(
+            ["transaction_id", "family_id"],
+            ["transactions.id", "transactions.family_id"],
+            ondelete="CASCADE",
+            name="fk_transaction_allocations_transaction_family",
+        ),
+        CheckConstraint(
+            "asset_kind IN ('vehicle','equipment')", name="transaction_allocation_kind"
+        ),
+        CheckConstraint(
+            "char_length(asset_title) BETWEEN 1 AND 120",
+            name="transaction_allocation_title_length",
+        ),
+        CheckConstraint(
+            "amount > 0 AND amount = round(amount, 2)",
+            name="transaction_allocation_amount_valid",
+        ),
+        Index(
+            "ix_transaction_allocations_family_asset",
+            "family_id",
+            "asset_kind",
+            "asset_id",
+        ),
+        Index("ix_transaction_allocations_transaction_id", "transaction_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    family_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("families.id", ondelete="CASCADE"), nullable=False
+    )
+    transaction_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    asset_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    asset_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    asset_title: Mapped[str] = mapped_column(Text, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
 

@@ -22,6 +22,9 @@ export function toTransactionBody(input: TransactionInput) {
   return {
     ...(input.bankSms ? { bank_sms: input.bankSms } : {}),
     ...(input.smsId ? { sms_id: input.smsId } : {}),
+    ...(input.allocations !== undefined ? { allocations: input.allocations.map(share => ({
+      asset_kind: share.assetKind, asset_id: share.assetId, amount: share.amount,
+    })) } : {}),
     ...(input.entryLabel ? { entry_label: input.entryLabel } : {}),
     member_id: input.memberId,
     ...(input.paymentMethod !== undefined ? { payment_method: input.paymentMethod } : {}),

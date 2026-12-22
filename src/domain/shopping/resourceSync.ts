@@ -5,7 +5,7 @@ export type ResourceName = "transactions" | "bills" | "events" | "vehicles" | "p
 export type ResourceRow = Record<string, unknown> & { id: string };
 export interface ResourceDefinition { collection: string | null; fields: readonly string[] }
 export const RESOURCE_DEFINITIONS: Record<ResourceName, ResourceDefinition> = {
-  transactions: { collection: null, fields: ["member_id", "type", "amount", "category", "date", "time", "note", "account_id", "to_account_id", "subcategory_id", "repeat", "repeat_end", "payment_method", "transfer_fee_method"] },
+  transactions: { collection: null, fields: ["member_id", "type", "amount", "category", "date", "time", "note", "account_id", "to_account_id", "subcategory_id", "repeat", "repeat_end", "payment_method", "transfer_fee_method", "allocations"] },
   bills: { collection: null, fields: ["kind", "title", "amount", "due_date", "bill_no", "payment_no", "note"] },
   events: { collection: null, fields: ["title", "date", "note", "member_id", "for_member_id"] },
   vehicles: { collection: "vehicles", fields: ["title", "brand", "model", "plate", "purchase_date", "odometer", "insurance_until", "inspection_until", "document_id", "service_task_id", "service_due_date", "service_due_odometer", "service_reminder_enabled"] },
@@ -38,7 +38,7 @@ export function replaceResourceRows(resource: ResourceName, value: unknown, rows
 }
 
 export function resourceVersion(resource: ResourceName, row: ResourceRow): Record<string, unknown> {
-  return Object.fromEntries([...RESOURCE_DEFINITIONS[resource].fields, "revision"].map(key => [key, row[key] ?? null]));
+  return Object.fromEntries([...RESOURCE_DEFINITIONS[resource].fields, "revision"].map(key => [key, row[key] ?? (key === "allocations" ? [] : null)]));
 }
 
 export function sameResourceVersion(left: Record<string, unknown> | null, right: Record<string, unknown> | null): boolean {
@@ -63,6 +63,11 @@ export function sanitizeResource(resource: ResourceName, value: unknown): unknow
   const rows = resourceRows(resource, value).map(row => {
     const projected = Object.fromEntries(Object.entries(row).filter(([key]) => fields.has(key))) as ResourceRow;
     if (resource === "transactions") {
+      projected.allocation_excluded = row.allocation_excluded === true;
+      projected.allocations = Array.isArray(row.allocations) ? row.allocations.map(share => ({
+        id: share.id, asset_kind: share.asset_kind, asset_id: share.asset_id, asset_title: share.asset_title,
+        asset_exists: share.asset_exists, amount: share.amount,
+      })) : [];
       projected.handled_occurrences = Array.isArray(row.handled_occurrences) ? [...row.handled_occurrences] : [];
       projected.photos = Array.isArray(row.photos) ? row.photos.map(photo => ({ id: photo.id, url: photo.url, caption: photo.caption ?? null })) : [];
       const plan = row.recurring_plan as Record<string, unknown> | null;

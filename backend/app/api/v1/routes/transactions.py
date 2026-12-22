@@ -59,11 +59,7 @@ def list_transactions(
     member: TenantMember,
     db: DbSession,
 ) -> list[TransactionOut]:
-    rows = tx_service.list_for_family(db, member.family_id, member)
-    from app.services.family_savings import hidden_wallets, visible_wallet_ids
-    hidden = hidden_wallets(db)
-    visible = visible_wallet_ids(db)
-    return [TransactionOut.of(tx, photos, hidden_accounts=hidden, family_accounts=visible) for tx, photos in rows]
+    return tx_service.list_outputs(db, member)
 
 
 @router.post("/transactions", response_model=TransactionOut, status_code=status.HTTP_201_CREATED)
@@ -73,7 +69,7 @@ def add_transaction(
     db: DbSession,
 ) -> TransactionOut:
     row = tx_service.create(db, member.family_id, body, actor=member)
-    return TransactionOut.of(row, [])
+    return tx_service.out(db, member.family_id, row, [])
 
 
 @router.patch("/transactions/{tx_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -94,7 +90,12 @@ def update_recurring(
     row = tx_service.update_recurring(
         db, member, to_uuid(tx_id, "NOT_FOUND", "تراکنش یافت نشد.", 404), body
     )
-    return TransactionOut.of(row, tx_service.photos_for_transaction(db, member.family_id, row.id))
+    return tx_service.out(
+        db,
+        member.family_id,
+        row,
+        tx_service.photos_for_transaction(db, member.family_id, row.id),
+    )
 
 
 @router.post("/transactions/{tx_id}/settle", response_model=TransactionOut)
@@ -104,7 +105,12 @@ def settle_recurring(
     row = tx_service.settle_occurrence(
         db, member, to_uuid(tx_id, "NOT_FOUND", "تراکنش یافت نشد.", 404), body
     )
-    return TransactionOut.of(row, tx_service.photos_for_transaction(db, member.family_id, row.id))
+    return tx_service.out(
+        db,
+        member.family_id,
+        row,
+        tx_service.photos_for_transaction(db, member.family_id, row.id),
+    )
 
 
 @router.delete("/transactions/{tx_id}", status_code=status.HTTP_204_NO_CONTENT)

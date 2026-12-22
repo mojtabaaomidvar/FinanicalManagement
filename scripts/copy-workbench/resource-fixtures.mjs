@@ -29,6 +29,7 @@ export function resourceFixture(session, body, canonical, response, error) {
   const rollback = result => { session.data = previous; return result; };
   let values = { ...body.body }, sms;
   if (resource === 'transactions' && body.method === 'POST' && (values.bank_sms || values.sms_id)) {
+    values.allocation_excluded = true;
     if (values.bank_sms) canonical({ path: '/sms', method: 'POST', body: { items: [{ raw_text: values.bank_sms }] } });
     sms = data.sms.find(row => row.id === values.sms_id || values.bank_sms && row.raw_text === values.bank_sms.trim());
     if (!sms || sms.status !== 'pending') return rollback(error('SYNC_CONFLICT', 'این پیامک قبلاً ثبت شده است؛ سابقه را بررسی کنید.', 409));

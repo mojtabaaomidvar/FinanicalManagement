@@ -282,7 +282,15 @@ function collectionResponse(session, key) {
     : data[key];
   if (key === 'vehicles') return response({ vehicles: rows, can_create: !['minor', 'missing-birth'].includes(session.scenario.mode) });
   if (key === 'goals') return response({ goals: rows.filter(item => item.owner_id === data.actor.id), can_create: true });
-  if (key === 'transactions' && data.savings) return response(rows.map(tx => savingsTransactionFixture(session, tx)));
+  if (key === 'transactions') {
+    const adult = !['minor', 'missing-birth'].includes(session.scenario.mode);
+    return response(rows.filter(tx => adult || tx.source_kind !== 'vehicle_service').map(tx => ({
+      ...(data.savings ? savingsTransactionFixture(session, tx) : tx),
+      allocations: adult ? (tx.allocations ?? []).map(share => ({ ...share,
+        asset_exists: (share.asset_kind === 'vehicle' ? data.vehicles : data.equipment).some(asset => asset.id === share.asset_id),
+      })) : [],
+    })));
+  }
   if (key === 'activities') return response({ activities: rows, can_create: true });
   if (key === 'children') return response({ children: rows, can_create: managersOnly(session) });
   if (key === 'pets') return response({ pets: rows, can_create: managersOnly(session) });
@@ -849,7 +857,8 @@ export function handlePreviewRequest(session, request) {
          || values.type === 'transfer' && (!values.to_account_id || values.to_account_id === values.account_id)) return error('INVALID_TX', 'اطلاعات تراکنش معتبر نیست.', 422);
       const invalid = checkPreviewPayment(session, { ...values, require_available_balance: true });
       if (invalid) return invalid;
-      tx = normalizeCreate(session, 'transactions', values);
+      if (values.allocations?.length) return error('ALLOCATION_EXPENSE_ONLY', 'فقط هزینهٔ دستی مجاز است.', 422);
+      tx = normalizeCreate(session, 'transactions', { ...values, allocation_excluded: true });
       data.transactions.push(tx); syncPreviewTransferFee(session, tx);
     }
     sms.transaction_id = tx.id; sms.status = 'recorded';
@@ -959,7 +968,7 @@ export function handlePreviewRequest(session, request) {
     if (record && total > 0) { const invalid = checkPreviewPayment(session, values); if (invalid) return invalid; }
     let transaction = null;
     if (record && total > 0) {
-      transaction = normalizeCreate(session, 'transactions', values); data.transactions.push(transaction);
+      transaction = normalizeCreate(session, 'transactions', { ...values, allocation_excluded: true }); data.transactions.push(transaction);
       syncPreviewTransferFee(session, transaction);
     }
     for (const item of items) {
@@ -994,6 +1003,13 @@ export function handlePreviewRequest(session, request) {
     if (method === 'GET') return response(data.vehicleServices.filter(item => item.vehicle_id === vehicleId));
     const record = newRow(session, { vehicle_id: vehicleId, performed_on: body.performed_on, description: body.description, performed_odometer: body.performed_odometer,
       next_due_date: body.next_due_date ?? null, next_due_odometer: body.next_due_odometer ?? null, cost_amount: body.cost_amount ?? null, cost_status: body.cost_amount ? 'recorded' : 'none', transaction_id: null });
+    if (body.cost_amount) {
+      const amount = walletText(walletCents(body.cost_amount));
+      const expense = normalizeCreate(session, 'transactions', { amount, source_kind: 'vehicle_service', category: 'transport',
+        account_id: body.account_id ?? null, date: record.performed_on, note: record.description,
+        allocations: [{ id: randomUUID(), asset_kind: 'vehicle', asset_id: vehicleId, asset_title: vehicle.title, asset_exists: true, amount }] });
+      data.transactions.push(expense); record.transaction_id = expense.id;
+    }
     data.vehicleServices.push(record); Object.assign(vehicle, { service_due_date: record.next_due_date, service_due_odometer: record.next_due_odometer, odometer: record.performed_odometer, revision: vehicle.revision + 1 });
     return response({ vehicle, record, replayed: false });
   }
@@ -1031,7 +1047,7 @@ export function handlePreviewRequest(session, request) {
     if (path.endsWith('/cancel')) { bill.state = 'cancelled'; return response(bill); }
     if (bill.state === 'cancelled') return error('BILL_CANCELLED', 'قبض لغوشده پرداخت نمی‌شود.', 409);
     if (body.account_id && !data.accounts.some(account => account.id === body.account_id)) return error('NOT_FOUND', 'حساب یافت نشد.', 404);
-    const transaction = normalizeCreate(session, 'transactions', { member_id: data.actor.id, type: 'expense', amount: bill.amount,
+    const transaction = normalizeCreate(session, 'transactions', { member_id: data.actor.id, type: 'expense', amount: bill.amount, allocation_excluded: true,
       category: 'bills', date: body.date || data.today, account_id: body.account_id || null, note: bill.title });
     data.transactions.push(transaction);
     Object.assign(bill, { state: 'paid', paid_at: data.timestamp, paid_by_member_id: data.actor.id, transaction_id: transaction.id });
@@ -1082,6 +1098,7 @@ export function handlePreviewRequest(session, request) {
         subcategory_id: source ? source.subcategory_id : plan && plan.category !== row.category ? null : row.subcategory_id,
         transfer_fee_method: source ? source.transfer_fee_method : row.transfer_fee_method,
         payment_method: source ? source.payment_method : row.payment_method,
+        allocations: source?.allocations,
         require_available_balance: true };
       const invalid = checkPreviewPayment(session, values);
       if (invalid) return invalid;
@@ -1165,7 +1182,8 @@ export function handlePreviewRequest(session, request) {
         if (target.id !== data.actor.id && !(managersOnly(session) && target.relation === 'فرزند' && body.kind === 'bank')) return error('FORBIDDEN', 'فقط برای خودتان حساب بسازید؛ مدیر می‌تواند برای فرزند حساب اضافه کند.', 403);
       }
       if (collection === 'transactions') {
-        const invalid = checkPreviewPayment(session, body);
+        createBody = clone(body);
+        const invalid = checkPreviewPayment(session, createBody);
         if (invalid) return invalid;
       }
       if (collection === 'bills') {
@@ -1307,6 +1325,28 @@ function checkPreviewPayment(session, values, replacing) {
   const { data } = session;
   if (!managersOnly(session) && values.member_id !== data.actor.id) return error('FORBIDDEN', 'نمی‌توانید تراکنش را به عضو دیگری نسبت دهید.', 403);
   if (!validPreviewAmount(values.amount)) return error('INVALID_AMOUNT', 'مبلغ باید بزرگ‌تر از صفر باشد.', 422);
+  if (replacing?.source_kind === 'vehicle_service') {
+    if (values.allocations) return error('SOURCE_IMMUTABLE', 'سهم سرویس قفل است.', 422);
+    values.allocations = replacing.allocations.map(share => ({ ...share, amount: values.amount }));
+  } else if (values.allocations?.length) {
+    if (values.type !== 'expense' || values.allocation_excluded || replacing?.allocation_excluded || (values.repeat ?? 'none') !== 'none')
+      return error('ALLOCATION_EXPENSE_ONLY', 'فقط هزینهٔ دستی مجاز است.', 422);
+    if (['minor', 'missing-birth'].includes(session.scenario.mode)) return error('ALLOCATION_FORBIDDEN', 'دسترسی ندارید.', 403);
+    const shares = new Map();
+    let total = 0n;
+    for (const { asset_kind, asset_id, amount } of values.allocations) {
+      const assets = asset_kind === 'vehicle' ? data.vehicles : asset_kind === 'equipment' ? data.equipment : [];
+      const asset = assets.find(row => row.id === asset_id), key = `${asset_kind}:${asset_id}`;
+      if (!asset) return error('ALLOCATION_ASSET_NOT_FOUND', 'دارایی یافت نشد.', 422);
+      if (shares.has(key) || !validPreviewAmount(amount)) return error('INVALID_ALLOCATION', 'سهم نامعتبر است.', 422);
+      total += walletCents(amount);
+      shares.set(key, { id: randomUUID(), asset_id, asset_kind, asset_title: asset.title, asset_exists: true, amount: walletText(walletCents(amount)) });
+    }
+    if (total !== walletCents(values.amount)) return error('INVALID_ALLOCATION', 'جمع سهم‌ها درست نیست.', 422);
+    values.allocations = [...shares.values()];
+  } else if (!values.allocations && replacing?.allocations?.length && walletCents(values.amount) !== walletCents(replacing.amount)) {
+    return error('ALLOCATION_REVIEW_REQUIRED', 'سهم‌ها را بازبینی کنید.', 422);
+  }
   const account = data.accounts.find(item => item.id === values.account_id);
   if (!values.account_id && values.require_available_balance && data.accounts.some(item => item.member_id === data.actor.id)) return error('ACCOUNT_REQUIRED', 'حساب پرداخت یا دریافت را انتخاب کنید.', 422);
   if (values.account_id && (!account || account.member_id !== (replacing && managersOnly(session) ? replacing.member_id : data.actor.id))) return error('ACCOUNT_FORBIDDEN', 'فقط حساب‌های خودتان قابل انتخاب‌اند.', 403);

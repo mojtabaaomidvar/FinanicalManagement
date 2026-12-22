@@ -515,6 +515,21 @@ function MainShell({
     setQuickRequest(null);
   }, [route, restricted, quickRequest, form.open, form.busy]);
 
+  async function openAssetExpense(id: string) {
+    const captured = financeIdentity.current;
+    const current = () => financeMounted.current && financeIdentity.current === captured && navigator.onLine !== false;
+    if (captured.restricted || !current() || !useCases) return;
+    try {
+      const rows = await useCases.listTransactions.execute();
+      if (!current()) return;
+      const tx = rows.find(row => row.id === id);
+      if (!tx) { show("تراکنش مالی دیگر در دسترس نیست."); return; }
+      nav("transactions"); form.openEdit(tx);
+    } catch (error) {
+      if (current()) show(error instanceof Error ? error.message : "دریافت تراکنش ناموفق بود.");
+    }
+  }
+
   const openRecord = (ref: HomeTarget) => {
     if (restricted && !["tasks", "shopping", "inventory"].includes(ref.kind)) return;
     const go = (destination: Route) => {
@@ -619,26 +634,14 @@ function MainShell({
         {route === "documents" ? <DocumentsPage onChanged={notif.reload} /> : null}
         {route === "meals" ? <MealsPage quickAddId={quickRequest?.kind === "meal" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
         {route === "equipment" ? <EquipmentPage initialEquipmentId={equipmentId}
+          onOpenFinance={openAssetExpense}
           onInitialEquipmentConsumed={() => setEquipmentId(undefined)}
           onOpenDocuments={() => nav("documents")}
-          onOpenTasks={() => nav("tasks")} onChanged={notif.reload} /> : null}
+          onOpenTasks={() => nav("tasks")} onChanged={async () => { await bumpRefresh(); await notif.reload(); }} /> : null}
         {route === "vehicles" ? <VehiclesPage initialVehicleId={vehicleId}
           onInitialVehicleConsumed={() => setVehicleId(undefined)}
           onOpenTasks={() => nav("tasks")} onOpenDocuments={() => nav("documents")}
-          onOpenFinance={async (id) => {
-            const captured = financeIdentity.current;
-            const current = () => financeMounted.current && financeIdentity.current === captured && navigator.onLine !== false;
-            if (captured.restricted || !current() || !useCases) return;
-            try {
-              const rows = await useCases.listTransactions.execute();
-              if (!current()) return;
-              const tx = rows.find((row) => row.id === id);
-              if (!tx) { show("تراکنش مالی دیگر در دسترس نیست."); return; }
-              nav("transactions"); form.openEdit(tx);
-            } catch (error) {
-              if (current()) show(error instanceof Error ? error.message : "دریافت تراکنش ناموفق بود.");
-            }
-          }}
+          onOpenFinance={openAssetExpense}
           onChanged={async () => { await bumpRefresh(); await notif.reload(); }} /> : null}
         {route === "market" ? <MarketPage /> : null}
         {route === "goals" ? <GoalsPage initialGoalId={goalId}

@@ -359,6 +359,7 @@ def test_complete_creates_one_expense_and_closes_items(
     assert txs[0]["category"] == "shopping", txs[0]
     assert txs[0]["type"] == "expense", txs[0]
     assert txs[0]["id"] == trip["transaction_id"], (txs[0], trip)
+    assert txs[0]["allocation_excluded"] and txs[0]["allocations"] == []
 
     # اقلامِ بسته‌شده از لیست رفته‌اند و «پنیر» مانده
     remaining = one_list(client, home_a, lst["id"])["items"]

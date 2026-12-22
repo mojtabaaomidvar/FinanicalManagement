@@ -151,6 +151,10 @@ def set_sms_status(
 
 def record_sms(db: Session, actor: Member, sms_id: uuid.UUID, req: SmsRecord, *, commit: bool = True, transaction_id: uuid.UUID | None = None) -> Transaction:
     from app.db.financial_lock import lock_financial_family
+    if req.transaction is not None and req.transaction.allocations is not None:
+        raise AppError(
+            "ALLOCATION_EXPENSE_ONLY", "تخصیص سهم دارایی فقط برای هزینهٔ دستی مجاز است.", 422
+        )
     lock_financial_family(db, actor.family_id)
     row = db.scalar(select(SmsMessage).where(SmsMessage.id == sms_id, _own_sms(actor)))
     if row is None:
@@ -184,6 +188,11 @@ def record_sms(db: Session, actor: Member, sms_id: uuid.UUID, req: SmsRecord, *,
             raise AppError("SMS_HISTORY_REVIEW", "تراکنش قبلی پیدا نشد؛ سابقه را بررسی کنید.", 409)
         if db.scalar(select(SmsMessage.id).where(SmsMessage.transaction_id == tx_id)):
             raise AppError("SMS_HISTORY_REVIEW", "این تراکنش به پیامک دیگری پیوند دارد؛ سابقه را بررسی کنید.", 409)
+        from app.db.document_scope import bind_member
+        bind_member(db, actor.id)
+        if transactions.has_allocations(db, actor.family_id, transaction.id):
+            raise AppError("SMS_HISTORY_REVIEW", "تراکنش دارای سهم به پیامک پیوند داده نمی‌شود.", 409)
+        transaction.allocation_excluded = True
     else:
         if req.transaction is None or req.transaction.type not in ("expense", "income", "transfer") or req.transaction.repeat != "none":
             raise AppError("INVALID_TYPE", "اطلاعات تراکنش پیامک معتبر نیست.", 422)
@@ -191,7 +200,7 @@ def record_sms(db: Session, actor: Member, sms_id: uuid.UUID, req: SmsRecord, *,
             raise AppError("ACCOUNT_FORBIDDEN", "فقط حساب‌ها و کیف‌پول‌های خودتان قابل انتخاب‌اند.", 403)
         transaction = transactions.create_uncommitted(db, actor.family_id,
             req.transaction.model_copy(update={"require_available_balance": True, "bank_sms": None, "sms_id": None}), actor=actor,
-            transaction_id=transaction_id)
+            transaction_id=transaction_id, allocation_excluded=True)
     row.transaction_id = transaction.id
     row.status = "recorded"
     if commit:
@@ -204,6 +213,10 @@ def record_sms(db: Session, actor: Member, sms_id: uuid.UUID, req: SmsRecord, *,
 
 def record_entry(db: Session, actor: Member, req, *, transaction_id=None) -> Transaction:
     """Explicit pasted text and inbox items are inputs to the canonical transaction service."""
+    if req.allocations is not None:
+        raise AppError(
+            "ALLOCATION_EXPENSE_ONLY", "تخصیص سهم دارایی فقط برای هزینهٔ دستی مجاز است.", 422
+        )
     if req.sms_id:
         sms_id = transactions.to_uuid(req.sms_id, "NOT_FOUND", "پیامک یافت نشد.", 404)
     else:

@@ -12,7 +12,8 @@ import { toDisplay } from "@/shared/lib/currency";
 import { toFa } from "@/shared/lib/digits";
 import type { Transaction } from "@/domain/transaction/transaction.types";
 import { transactionFeeAmount } from "@/domain/transaction/transaction.presentation";
-import { addMoney } from "@/shared/lib/money";
+import { addMoney, formatMoneyInput } from "@/shared/lib/money";
+import { ShareDetails } from "@/features/asset-costs/AssetCosts";
 import type { TxFormModel } from "@/features/transaction-form";
 import { buildCategoryResolver } from "@/domain/category/resolve";
 import {
@@ -397,7 +398,8 @@ export function TxRow({
       <p>{memberName} · {cat.name}{sub}</p>
       {isTransfer ? <p>از حساب «{fromName ?? "حساب"}» به حساب «{toName ?? "حساب"}»</p> : null}
       <p dir="ltr">{subtitle}</p>
-      <p className="tx-detail-amount"><b dir="ltr">{formatAmount(toDisplay(tx.amount, cur))}</b> <CurrencyUnit /></p>
+      <p className="tx-detail-amount"><b dir="ltr">{tx.allocations?.length ? formatMoneyInput(tx.amount, cur) : formatAmount(toDisplay(tx.amount, cur))}</b> <CurrencyUnit /></p>
+      {tx.allocations?.length ? <ShareDetails shares={tx.allocations} /> : null}
       <div className="tx-detail-badges">
           {tx.photos?.length ? (
             <span className="tx-photo-badge" aria-label="تصاویر پیوست">

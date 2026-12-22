@@ -64,6 +64,29 @@ async function setup(resource: ResourceName = "pets", value: unknown = { pets: [
 }
 
 describe("shared local-first repository boundary", () => {
+  it("marks a deleted destination as historical without removing the expense from the cache", async () => {
+    const { client, engine, deliver } = await setup("equipment", [{ id: petId, title: "فر", revision: 1 }]);
+    const share = { id: "one", asset_kind: "equipment", asset_id: petId, asset_title: "فر", asset_exists: true, amount: "2" };
+    await engine.rememberResource("transactions", [{ id: "tx", amount: "2", allocations: [share] }], await engine.scopeTicket());
+    await client.del(`/equipment/${petId}?base_revision=1`);
+    await deliver();
+    expect(await engine.readResource("transactions")).toMatchObject([{ id: "tx", amount: "2", allocations: [{ ...share, asset_exists: false }] }]);
+  });
+  it("retains exact shares and titles through queued edits and delivery", async () => {
+    const { client, engine, deliver, server } = await setup("transactions", []);
+    await engine.rememberResource("vehicles", { vehicles: [{ id: "car", title: "خودرو" }], can_create: true }, await engine.scopeTicket());
+    await engine.rememberResource("equipment", [{ id: "oven", title: "فر" }], await engine.scopeTicket());
+    const repo = new SupabaseTransactionRepository(client);
+    const input = { memberId: actor, type: "expense" as const, category: "food", amount: "10.01", date: "2026-12-08" };
+    const row = await repo.add({ ...input, allocations: [{ assetKind: "vehicle", assetId: "car", amount: "10" },
+      { assetKind: "equipment", assetId: "oven", amount: "0.01" }] });
+    expect(row.allocations).toMatchObject([{ assetTitle: "خودرو", amount: "10" }, { assetTitle: "فر", amount: "0.01" }]);
+    await repo.update(row.id, { ...input, syncVersion: row.syncVersion, note: "ویرایش" });
+    expect((await repo.list())[0].allocations).toEqual(row.allocations);
+    await deliver();
+    expect(server.applied).toBe(2);
+    expect(resourceRows("transactions", server.resources.transactions)[0].allocations).toHaveLength(2);
+  });
   it("commits a visible DTO before returning without awaiting any server delivery", async () => {
     const { client, engine, storage, server } = await setup();
     const fetchMock = vi.fn(() => { throw new Error("Network must not be used"); }); vi.stubGlobal("fetch", fetchMock);

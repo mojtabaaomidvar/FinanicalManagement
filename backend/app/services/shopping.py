@@ -609,6 +609,7 @@ def complete_trip(
                 account_id=req.account_id,
                 note=parent.title,
             ),
+            allocation_excluded=True,
         )
         tx_id = tx.id
 

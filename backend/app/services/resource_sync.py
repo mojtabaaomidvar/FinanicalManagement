@@ -20,7 +20,7 @@ from app.db.rls import bind_family_to_session
 from app.models.family import Member
 from app.models.shopping_sync import ShoppingSyncReceipt
 from app.schemas.resource_sync import ResourceMutation
-from app.schemas.data import BillWrite, EventCreate, EventOut, MemberProfileUpdate, TransactionOut, TransactionWrite
+from app.schemas.data import BillWrite, EventCreate, EventOut, MemberProfileUpdate, TransactionWrite
 from app.schemas.auth import MemberPublic
 from app.schemas.activities import ActivityWrite, ActivityUpdate
 from app.schemas.children import ChildWrite, ChildUpdate
@@ -32,7 +32,7 @@ from app.services import activities, bills, children, equipment, events, family,
 from app.services.shopping import _lock_operation
 
 FIELDS = {
-    "transactions": "member_id type amount category date time note account_id to_account_id subcategory_id repeat repeat_end payment_method transfer_fee_method",
+    "transactions": "member_id type amount category date time note account_id to_account_id subcategory_id repeat repeat_end payment_method transfer_fee_method allocations",
     "bills": "kind title amount due_date bill_no payment_no note",
     "events": "title date note member_id for_member_id",
     "vehicles": "title brand model plate purchase_date odometer insurance_until inspection_until document_id service_task_id service_due_date service_due_odometer service_reminder_enabled",
@@ -62,10 +62,7 @@ def read(db: Session, actor: Member, resource: str):
     if resource == "profiles":
         return [MemberPublic.of(db.get(Member, actor.id)).model_dump(mode="json")]
     if resource == "transactions":
-        from app.services.family_savings import hidden_wallets, visible_wallet_ids
-        hidden, visible = hidden_wallets(db), visible_wallet_ids(db)
-        return _json([TransactionOut.of(row, photos, hidden_accounts=hidden, family_accounts=visible)
-                      for row, photos in transactions.list_for_family(db, actor.family_id, actor)])
+        return _json(transactions.list_outputs(db, actor))
     if resource == "bills":
         return _json(bills.list_for_family(db, actor))
     if resource == "events":
@@ -156,6 +153,9 @@ def mutate(db: Session, actor: Member, req: ResourceMutation):
         _lock_row(db, actor, req)
         row = next((row for row in _rows(req.resource, read(db, actor, req.resource)) if row["id"] == str(req.entity_id)), None)
         expected = {key: row.get(key) for key in [*FIELDS[req.resource].split(), "revision"]} if row else None
+        # A pre-0048 offline edit is safe only if no shares have since been added.
+        if expected and req.resource == "transactions" and not expected["allocations"] and "allocations" not in (req.expected or {}):
+            expected.pop("allocations")
         if expected is None or req.expected != expected:
             raise AppError("SYNC_CONFLICT", "این مورد پس از بازشدن فرم تغییر کرده است؛ تغییر محلی را بررسی کنید.", 409)
     try:
@@ -173,8 +173,11 @@ def mutate(db: Session, actor: Member, req: ResourceMutation):
     except ValidationError:
         db.rollback()
         raise AppError("INVALID_INPUT", "اطلاعات معتبر نیست؛ تغییر محلی را اصلاح کنید.", 422) from None
-    except IntegrityError:
+    except IntegrityError as exc:
         db.rollback()
+        mapped = transactions.map_integrity_error(exc)
+        if mapped is not None:
+            raise mapped from None
         raise AppError("SYNC_CONFLICT", "این تغییر با وضعیت فعلی سازگار نیست؛ دادهٔ محلی حفظ شد.", 409) from None
     return {"operation_id": str(req.operation_id), "entity_id": str(req.entity_id), "resource": req.resource,
             "value": read(db, actor, req.resource), "replayed": False}

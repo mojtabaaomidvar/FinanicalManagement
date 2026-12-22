@@ -2,6 +2,7 @@ import { AppPage } from "@/shared/ui/AppPage";
 import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
+import { AssetCosts } from "@/features/asset-costs/AssetCosts";
 import { useToast } from "@/app/providers/ToastProvider";
 import type { Equipment, EquipmentInput, MaintenanceInput, MaintenanceRecord } from "@/domain/equipment/equipment.types";
 import { equipmentError, maintenanceError, tehranToday } from "@/domain/equipment/equipment.rules";
@@ -39,7 +40,8 @@ const dateValue = (value: string): string | null => {
 };
 const messageOf = (error: unknown) => error instanceof Error ? error.message : "انجام عملیات ناموفق بود. دوباره تلاش کنید.";
 
-export function EquipmentPage({ initialEquipmentId, onInitialEquipmentConsumed, onOpenTasks, onOpenDocuments, onChanged }: {
+export function EquipmentPage({ initialEquipmentId, onInitialEquipmentConsumed, onOpenTasks, onOpenDocuments, onOpenFinance, onChanged }: {
+  onOpenFinance?: (transactionId: string) => void;
   initialEquipmentId?: string;
   onInitialEquipmentConsumed?: () => void;
   onOpenTasks?: () => void;
@@ -322,6 +324,7 @@ export function EquipmentPage({ initialEquipmentId, onInitialEquipmentConsumed, 
         {linkedTask ? <div className="equipment-link"><span>کار مرتبط: {linkedTask.title} · {linkedTask.completed ? "انجام‌شده" : "در انتظار انجام"}</span>
           {onOpenTasks ? <button type="button" className="btn-secondary" onClick={onOpenTasks}>بازکردن کارهای خانه</button> : null}</div> : null}
         {fileError ? <p className="form-error" role="alert">{fileError}</p> : null}
+        <AssetCosts kind="equipment" id={detailItem.id} onOpenFinance={onOpenFinance} />
         <h2 className="equipment-section-title">سابقهٔ سرویس</h2>
         {historyLoading ? <p className="form-note" role="status">در حال دریافت سابقه…</p> : null}
         {historyError ? <><p className="form-error" role="alert">{historyError}</p><button type="button" className="btn-secondary" onClick={() => void loadHistory(detailItem)}>دریافت دوبارهٔ سابقه</button></> : null}
@@ -371,7 +374,7 @@ export function EquipmentPage({ initialEquipmentId, onInitialEquipmentConsumed, 
       </form>
     </Modal>
     <Modal open={activeDialog?.kind === "delete"} onClose={() => { if (!busy) clearForm(); }} title="حذف وسیله" sheetClassName="equipment-sheet">
-      <p className="modal-sub">«{activeDialog?.kind === "delete" ? activeDialog.item.title : ""}» و تمام سابقهٔ سرویس آن حذف می‌شوند. سند و کار مرتبط حفظ می‌شوند.</p>
+      <p className="modal-sub">«{activeDialog?.kind === "delete" ? activeDialog.item.title : ""}» و تمام سابقهٔ سرویس آن حذف می‌شوند. هزینه‌های ثبت‌شده در مالی، سند و کار مرتبط حفظ می‌شوند.</p>
       {formError ? <p className="form-error" role="alert">{formError}</p> : null}
       <button type="button" className="btn-primary equipment-delete" disabled={busy} onClick={() => {
         if (!useCases || activeDialog?.kind !== "delete" || !activeDialog.item.canDelete) return;

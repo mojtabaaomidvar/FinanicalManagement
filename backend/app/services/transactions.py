@@ -17,7 +17,8 @@ from datetime import date as _date, timedelta
 from decimal import Decimal
 from typing import Literal
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete as sa_delete, func, or_, select, text, update as sa_update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert
 
@@ -26,9 +27,19 @@ from app.core.feature_policy import require_feature
 from app.db.financial_lock import lock_financial_family
 from app.models.account import Account
 from app.models.category import CustomCategory, Subcategory
+from app.models.equipment import Equipment
 from app.models.family import Member
-from app.models.transaction import Transaction, TransactionPhoto
-from app.schemas.data import OccurrenceSettle, PhotoCreate, RecurringUpdate, TransactionWrite
+from app.models.transaction import Transaction, TransactionAllocation, TransactionPhoto
+from app.models.vehicle import Vehicle
+from app.schemas.data import (
+    AllocationOut,
+    AllocationWrite,
+    OccurrenceSettle,
+    PhotoCreate,
+    RecurringUpdate,
+    TransactionOut,
+    TransactionWrite,
+)
 from app.services.common import is_admin, to_uuid, to_uuid_opt
 from app.services.member_age import document_age_restricted, today_tehran
 from app.services.transfer_fees import TRANSFER_METHODS, calculate_transfer_fee_rial
@@ -122,6 +133,268 @@ def _require_source_access(actor: Member, row: Transaction) -> None:
         or actor.membership_state != "active"
     ):
         raise AppError("NOT_FOUND", "تراکنش یافت نشد.", 404)
+
+
+def _adult_active(actor: Member) -> bool:
+    return (
+        actor.status == "active"
+        and actor.membership_state == "active"
+        and not document_age_restricted(actor)
+    )
+
+
+def map_integrity_error(exc: IntegrityError) -> AppError | None:
+    diag = getattr(getattr(exc, "orig", None), "diag", None)
+    message = (getattr(diag, "message_primary", None) or "").lower()
+    constraint = getattr(diag, "constraint_name", None) or ""
+    if "vehicle service allocation" in message:
+        return AppError("SOURCE_IMMUTABLE", "تخصیص هزینهٔ سرویس خودرو قفل است.", 422)
+    if "allocation" in message:
+        if "require an expense" in message or "cannot carry allocation" in message:
+            return AppError("ALLOCATION_EXPENSE_ONLY", "تخصیص سهم دارایی فقط برای هزینهٔ دستی مجاز است.", 422)
+        if any(
+            part in message
+            for part in (
+                "must equal",
+                "must match",
+                "must target",
+                "requires exactly one",
+            )
+        ):
+            return AppError(
+                "INVALID_ALLOCATION", "تخصیص هزینه معتبر نیست؛ سهم‌ها و دارایی‌ها را بررسی کنید.", 422
+            )
+        return AppError(
+            "SYNC_CONFLICT", "تخصیص هزینه تغییر کرده است؛ اطلاعات را تازه کنید و دوباره تلاش کنید.", 409
+        )
+    if constraint.startswith("transaction_allocation") or constraint == "uq_transaction_allocations_destination":
+        return AppError("INVALID_ALLOCATION", "تخصیص هزینه معتبر نیست؛ سهم‌ها و دارایی‌ها را بررسی کنید.", 422)
+    return None
+
+
+def _commit(db: Session) -> None:
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        mapped = map_integrity_error(exc)
+        if mapped is not None:
+            raise mapped from None
+        raise
+
+
+def has_allocations(db: Session, family_id: uuid.UUID, tx_id: uuid.UUID) -> bool:
+    return bool(
+        db.execute(
+            text("SELECT public.transaction_has_allocations(:tid, :fid)"),
+            {"tid": tx_id, "fid": family_id},
+        ).scalar_one()
+    )
+
+
+def _legacy_generated(db: Session, family_id: uuid.UUID) -> set[uuid.UUID]:
+    return set(db.scalars(text("""
+        SELECT transaction_id FROM sms_messages WHERE family_id=:fid AND transaction_id IS NOT NULL
+        UNION ALL SELECT transaction_id FROM bills WHERE family_id=:fid AND transaction_id IS NOT NULL
+        UNION ALL SELECT transaction_id FROM shopping_items WHERE family_id=:fid AND transaction_id IS NOT NULL
+    """), {"fid": family_id}))
+
+
+def _normalize_allocations(
+    db: Session,
+    actor: Member | None,
+    family_id: uuid.UUID,
+    entries: list[AllocationWrite],
+    *,
+    tx_type: str,
+    amount: Decimal,
+    source_kind: str | None,
+    repeat: str,
+) -> list[dict]:
+    from app.db.document_scope import bind_member
+
+    if not entries:
+        return []
+    if repeat != "none":
+        raise AppError(
+            "INVALID_ALLOCATION",
+            "برای تراکنش تکرارشونده تخصیص ذخیره نمی‌شود؛ هنگام تسویهٔ هر نوبت ثبت کنید.",
+            422,
+        )
+    if tx_type != "expense" or source_kind is not None:
+        raise AppError(
+            "ALLOCATION_EXPENSE_ONLY", "تخصیص سهم دارایی فقط برای هزینهٔ دستی مجاز است.", 422
+        )
+    if actor is None or not _adult_active(actor):
+        raise AppError(
+            "ALLOCATION_FORBIDDEN",
+            "مدیریت تخصیص هزینه فقط برای عضو بزرگسال و فعال مجاز است.",
+            403,
+        )
+    bind_member(db, actor.id)
+    parsed: list[tuple[str, uuid.UUID, Decimal]] = []
+    seen: set[tuple[str, uuid.UUID]] = set()
+    total = Decimal("0")
+    for entry in entries:
+        kind = (entry.asset_kind or "").strip()
+        if kind not in ("vehicle", "equipment"):
+            raise AppError("INVALID_ALLOCATION", "نوع دارایی تخصیص معتبر نیست.", 422)
+        try:
+            asset_id = uuid.UUID(str(entry.asset_id))
+        except (ValueError, TypeError, AttributeError):
+            raise AppError("INVALID_ALLOCATION", "شناسهٔ دارایی تخصیص معتبر نیست.", 422) from None
+        share = entry.amount
+        if (
+            share is None
+            or not share.is_finite()
+            or share <= 0
+            or share > Decimal("999999999999")
+            or share != share.quantize(Decimal('0.01'))
+        ):
+            raise AppError(
+                "INVALID_ALLOCATION",
+                "سهم هر دارایی باید مبلغی مثبت با حداکثر دو رقم اعشار باشد.",
+                422,
+            )
+        key = (kind, asset_id)
+        if key in seen:
+            raise AppError("INVALID_ALLOCATION", "مقصد تخصیص تکراری است.", 422)
+        seen.add(key)
+        parsed.append((kind, asset_id, share))
+        total += share
+    if total != amount:
+        raise AppError(
+            "INVALID_ALLOCATION", "جمع سهم‌های تخصیص باید دقیقاً برابر مبلغ تراکنش باشد.", 422
+        )
+    titles: dict[tuple[str, uuid.UUID], str] = {}
+    for kind, model in (("vehicle", Vehicle), ("equipment", Equipment)):
+        ids = [asset_id for entry_kind, asset_id, _ in parsed if entry_kind == kind]
+        if not ids:
+            continue
+        rows = list(
+            db.scalars(
+                select(model)
+                .where(model.family_id == family_id, model.id.in_(ids))
+                .order_by(model.id)
+                .with_for_update(read=True)
+            )
+        )
+        if len(rows) != len(set(ids)):
+            raise AppError(
+                "ALLOCATION_ASSET_NOT_FOUND",
+                "دارایی انتخاب‌شده در این خانواده پیدا نشد؛ ممکن است حذف شده باشد.",
+                422,
+            )
+        for asset in rows:
+            titles[(kind, asset.id)] = asset.title
+    return [
+        {
+            "asset_kind": kind,
+            "asset_id": asset_id,
+            "asset_title": titles[(kind, asset_id)],
+            "amount": share,
+        }
+        for kind, asset_id, share in parsed
+    ]
+
+
+def _insert_allocations(db: Session, row: Transaction, prepared: list[dict]) -> None:
+    for item in prepared:
+        db.add(
+            TransactionAllocation(
+                family_id=row.family_id,
+                transaction_id=row.id,
+                **item,
+            )
+        )
+    db.flush()
+
+
+def allocation_outs(
+    db: Session, family_id: uuid.UUID, tx_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[AllocationOut]]:
+    wanted = list(dict.fromkeys(tx_ids))
+    result: dict[uuid.UUID, list[AllocationOut]] = {tx_id: [] for tx_id in wanted}
+    if not wanted:
+        return result
+    rows = list(
+        db.scalars(
+            select(TransactionAllocation)
+            .where(
+                TransactionAllocation.family_id == family_id,
+                TransactionAllocation.transaction_id.in_(wanted),
+            )
+            .order_by(TransactionAllocation.created_at, TransactionAllocation.id)
+        )
+    )
+    if not rows:
+        return result
+    vehicle_ids = {row.asset_id for row in rows if row.asset_kind == "vehicle"}
+    equipment_ids = {row.asset_id for row in rows if row.asset_kind == "equipment"}
+    existing_vehicles = (
+        set(
+            db.scalars(
+                select(Vehicle.id).where(
+                    Vehicle.family_id == family_id, Vehicle.id.in_(vehicle_ids)
+                )
+            )
+        )
+        if vehicle_ids
+        else set()
+    )
+    existing_equipment = (
+        set(
+            db.scalars(
+                select(Equipment.id).where(
+                    Equipment.family_id == family_id, Equipment.id.in_(equipment_ids)
+                )
+            )
+        )
+        if equipment_ids
+        else set()
+    )
+    for row in rows:
+        exists = row.asset_id in (
+            existing_vehicles if row.asset_kind == "vehicle" else existing_equipment
+        )
+        result[row.transaction_id].append(
+            AllocationOut(
+                id=str(row.id),
+                asset_kind=row.asset_kind,
+                asset_id=str(row.asset_id),
+                asset_title=row.asset_title,
+                amount=row.amount,
+                asset_exists=exists,
+            )
+        )
+    return result
+
+
+def list_outputs(db: Session, actor: Member) -> list[TransactionOut]:
+    from app.services.family_savings import hidden_wallets, visible_wallet_ids
+
+    rows = list_for_family(db, actor.family_id, actor)
+    hidden, visible = hidden_wallets(db), visible_wallet_ids(db)
+    shares = allocation_outs(db, actor.family_id, [row.id for row, _ in rows])
+    legacy = _legacy_generated(db, actor.family_id) if any(row.allocation_excluded is None for row, _ in rows) else set()
+    return [TransactionOut.of(row, photos, hidden_accounts=hidden, family_accounts=visible,
+                              allocations=shares[row.id], legacy_excluded=row.id in legacy)
+            for row, photos in rows]
+
+
+def out(
+    db: Session,
+    family_id: uuid.UUID,
+    tx: Transaction,
+    photos: list[TransactionPhoto],
+) -> TransactionOut:
+    allocations = allocation_outs(db, family_id, [tx.id]).get(tx.id, [])
+    return TransactionOut.of(
+        tx,
+        photos,
+        legacy_excluded=tx.allocation_excluded is None and tx.id in _legacy_generated(db, family_id),
+        allocations=allocations,
+    )
 
 
 # ── اعتبارسنجی مشترک افزودن/ویرایش ─────────────────────────
@@ -279,6 +552,7 @@ def create_uncommitted(
     req: TransactionWrite,
     *,
     source_kind: Literal["vehicle_service", "wallet_correction"] | None = None,
+    allocation_excluded: bool = False,
     actor: Member | None = None,
     transaction_id: uuid.UUID | None = None,
 ) -> Transaction:
@@ -299,18 +573,37 @@ def create_uncommitted(
     """
     require_feature("transactions", write=True)
     lock_financial_family(db, family_id)
+    if allocation_excluded and req.allocations:
+        raise AppError("ALLOCATION_EXPENSE_ONLY", "تخصیص سهم دارایی فقط برای هزینهٔ دستی مجاز است.", 422)
     if req.bank_sms or req.sms_id:
         if actor is None:
             raise AppError("FORBIDDEN", "ورود پیامک به هویت دریافت‌کننده نیاز دارد.", 403)
         from app.services.messaging import record_entry
         return record_entry(db, actor, req, transaction_id=transaction_id)
     values = _prepare(db, family_id, req)
+    prepared_allocations = (
+        _normalize_allocations(
+            db,
+            actor,
+            family_id,
+            req.allocations,
+            tx_type=values["type"],
+            amount=values["amount"],
+            source_kind=source_kind,
+            repeat=values["repeat"],
+        )
+        if req.allocations is not None
+        else None
+    )
     if actor is not None:
         _check_payment_account(db, actor, values, req.require_available_balance or values["transfer_fee_method"] is not None)
-    row = Transaction(id=transaction_id or uuid.uuid4(), family_id=family_id, source_kind=source_kind, **values)
+    row = Transaction(id=transaction_id or uuid.uuid4(), family_id=family_id, source_kind=source_kind,
+                      allocation_excluded=allocation_excluded, **values)
     db.add(row)
     db.flush()
     _sync_transfer_fee(db, row)
+    if prepared_allocations:
+        _insert_allocations(db, row, prepared_allocations)
     return row
 
 
@@ -321,9 +614,12 @@ def create_vehicle_service_uncommitted(
     performed_on: _date,
     account_id: uuid.UUID | None,
     description: str,
+    *,
+    vehicle_id: uuid.UUID,
+    vehicle_title: str,
 ) -> Transaction:
     """Finance owns the generated expense's origin; the caller commits its unit of work."""
-    return create_uncommitted(
+    expense = create_uncommitted(
         db,
         actor.family_id,
         TransactionWrite(
@@ -338,13 +634,16 @@ def create_vehicle_service_uncommitted(
         ),
         source_kind="vehicle_service",
     )
+    _insert_allocations(db, expense, [dict(asset_kind="vehicle", asset_id=vehicle_id,
+                                           asset_title=vehicle_title, amount=expense.amount)])
+    return expense
 
 
 def create(
     db: Session, family_id: uuid.UUID, req: TransactionWrite, *, actor: Member | None = None
 ) -> Transaction:
     row = create_uncommitted(db, family_id, req, actor=actor)
-    db.commit()
+    _commit(db)
     db.refresh(row)
     return row
 
@@ -367,6 +666,12 @@ def update_uncommitted(db: Session, actor: Member, tx_id: uuid.UUID, req: Transa
     _require_no_correction_link(db, row)
     if row.source_kind == "transfer_fee":
         raise AppError("SOURCE_IMMUTABLE", "کارمزد همراه پرداخت مدیریت می‌شود؛ پرداخت اصلی را ویرایش یا حذف کنید.", 422)
+    if row.source_kind == "vehicle_service" and req.allocations is not None:
+        raise AppError(
+            "SOURCE_IMMUTABLE",
+            "تخصیص هزینهٔ سرویس خودرو قفل است و از مبلغ هزینه پیروی می‌کند.",
+            422,
+        )
     if "transfer_fee_method" not in req.model_fields_set and req.type in ("expense", "transfer"):
         req = req.model_copy(update={"transfer_fee_method": row.transfer_fee_method})
     if "payment_method" not in req.model_fields_set and req.type == "expense":
@@ -374,6 +679,50 @@ def update_uncommitted(db: Session, actor: Member, tx_id: uuid.UUID, req: Transa
     values = _prepare(db, actor.family_id, req, replacing=row)
     if all(values[key] == getattr(row, key) for key in ("amount", "type", "account_id", "to_account_id", "transfer_fee_method")):
         values["transfer_fee_rial"] = row.transfer_fee_rial
+    prepared_allocations = None
+    if req.allocations is not None:
+        if req.allocations and (row.allocation_excluded or req.bank_sms or req.sms_id
+                                or (row.allocation_excluded is None and row.id in _legacy_generated(db, actor.family_id))):
+            raise AppError("ALLOCATION_EXPENSE_ONLY", "تخصیص سهم دارایی فقط برای هزینهٔ دستی مجاز است.", 422)
+        if req.allocations == [] and not _adult_active(actor):
+            if has_allocations(db, actor.family_id, row.id):
+                raise AppError(
+                    "ALLOCATION_FORBIDDEN",
+                    "مدیریت تخصیص هزینه فقط برای عضو بزرگسال و فعال مجاز است.",
+                    403,
+                )
+        prepared_allocations = _normalize_allocations(
+            db,
+            actor,
+            actor.family_id,
+            req.allocations,
+            tx_type=values["type"],
+            amount=values["amount"],
+            source_kind=row.source_kind,
+            repeat=values["repeat"],
+        )
+    elif row.source_kind != "vehicle_service" and (
+        values["amount"] != row.amount
+        or values["type"] != row.type
+        or (values["repeat"] != row.repeat and values["repeat"] != "none")
+    ) and has_allocations(db, actor.family_id, row.id):
+        if values["amount"] != row.amount:
+            raise AppError(
+                "ALLOCATION_REVIEW_REQUIRED",
+                "مبلغ تراکنش تغییر کرده است؛ سهم‌های تخصیص دارایی‌ها را بازبینی و دوباره ارسال کنید.",
+                422,
+            )
+        if values["type"] != row.type:
+            raise AppError(
+                "ALLOCATION_EXPENSE_ONLY",
+                "تخصیص فقط برای هزینهٔ دستی مجاز است؛ برای تغییر نوع، تخصیص‌ها را صریحاً پاک کنید.",
+                422,
+            )
+        raise AppError(
+            "INVALID_ALLOCATION",
+            "تراکنش تکرارشونده نمی‌تواند تخصیص دارایی داشته باشد؛ تخصیص‌ها را صریحاً پاک کنید.",
+            422,
+        )
     _check_payment_account(db, actor, values, req.require_available_balance or values["transfer_fee_method"] is not None, replacing=row)
     if row.source_kind == "vehicle_service" and (
         any(
@@ -397,15 +746,38 @@ def update_uncommitted(db: Session, actor: Member, tx_id: uuid.UUID, req: Transa
         raise AppError("FORBIDDEN", "نمی‌توانید تراکنش خود را به عضو دیگری نسبت دهید.", 403)
     if (row.repeat, row.repeat_end) != (values["repeat"], values["repeat_end"]):
         row.recurring_revision += 1
+    old_amount = row.amount
     for key, value in values.items():
         setattr(row, key, value)
     _sync_transfer_fee(db, row)
-    db.flush()
+    if row.source_kind == "vehicle_service":
+        db.flush()
+        if row.amount != old_amount:
+            db.execute(
+                sa_update(TransactionAllocation)
+                .where(
+                    TransactionAllocation.family_id == row.family_id,
+                    TransactionAllocation.transaction_id == row.id,
+                )
+                .values(amount=row.amount)
+            )
+        db.flush()
+    else:
+        if prepared_allocations is not None:
+            db.execute(
+                sa_delete(TransactionAllocation).where(
+                    TransactionAllocation.family_id == row.family_id,
+                    TransactionAllocation.transaction_id == row.id,
+                )
+            )
+        db.flush()
+        if prepared_allocations:
+            _insert_allocations(db, row, prepared_allocations)
 
 
 def update(db: Session, actor: Member, tx_id: uuid.UUID, req: TransactionWrite) -> None:
     update_uncommitted(db, actor, tx_id, req)
-    db.commit()
+    _commit(db)
 
 
 def delete_uncommitted(db: Session, actor: Member, tx_id: uuid.UUID) -> None:
@@ -428,6 +800,8 @@ def delete_uncommitted(db: Session, actor: Member, tx_id: uuid.UUID) -> None:
     check_financial_context(db, actor, [row.account_id, row.to_account_id])
     _require_source_access(actor, row)
     _require_no_correction_link(db, row)
+    if not _adult_active(actor) and has_allocations(db, actor.family_id, row.id):
+        raise AppError("ALLOCATION_FORBIDDEN", "حذف هزینهٔ دارای سهم فقط برای بزرگسال فعال مجاز است.", 403)
     if row.source_kind == "transfer_fee":
         raise AppError("SOURCE_IMMUTABLE", "کارمزد همراه پرداخت مدیریت می‌شود؛ پرداخت اصلی را ویرایش یا حذف کنید.", 422)
     if (
@@ -487,7 +861,7 @@ def _require_no_correction_link(db: Session, row: Transaction) -> None:
 def delete(db: Session, actor: Member, tx_id: uuid.UUID) -> None:
     """حذف: مدیر هر تراکنش خانواده؛ عضو فقط تراکنش خودش."""
     delete_uncommitted(db, actor, tx_id)
-    db.commit()
+    _commit(db)
 
 
 def mark_occurrence(db: Session, actor: Member, tx_id: uuid.UUID, due_date: _date | None) -> None:
@@ -683,6 +1057,8 @@ def settle_occurrence(
             "OCCURRENCE_UNAVAILABLE", "این نوبت دیگر قابل تسویه نیست؛ برنامه را تازه کنید.", 409
         )
     source = req.transaction
+    if source and source.allocations and (source.bank_sms or source.sms_id):
+        raise AppError("ALLOCATION_EXPENSE_ONLY", "تخصیص سهم دارایی فقط برای هزینهٔ دستی مجاز است.", 422)
     if source is not None and (
         source.type != row.type
         or source.repeat != "none"
@@ -720,6 +1096,20 @@ def settle_occurrence(
             transfer_fee_method=source.transfer_fee_method if source else row.transfer_fee_method,
         ),
     )
+    prepared_allocations = (
+        _normalize_allocations(
+            db,
+            actor,
+            actor.family_id,
+            source.allocations,
+            tx_type=values["type"],
+            amount=values["amount"],
+            source_kind=None,
+            repeat="none",
+        )
+        if source is not None and source.allocations is not None
+        else None
+    )
     _check_payment_account(db, actor, values, True)
     payment = Transaction(
         family_id=actor.family_id,
@@ -730,8 +1120,10 @@ def settle_occurrence(
     db.add(payment)
     db.flush()
     _sync_transfer_fee(db, payment)
+    if prepared_allocations:
+        _insert_allocations(db, payment, prepared_allocations)
     row.handled_occurrences = [*(row.handled_occurrences or []), req.due_date.isoformat()]
-    db.commit()
+    _commit(db)
     db.refresh(payment)
     return payment
 

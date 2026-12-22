@@ -49,3 +49,12 @@
 .tx-sms-entry { display: grid; gap: var(--sp-2); padding-block: var(--sp-3); border-block-end: 1px solid var(--border); }
 .tx-sms-batch { display: grid; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-btn); background: var(--card-2); }
 .tx-sms-batch p { margin: 0; color: var(--text-3); font-size: var(--fs-2); }
+.tx-shares { display: grid; gap: var(--sp-2); min-inline-size: 0; overflow-wrap: anywhere; }
+.tx-shares p { margin: 0; }
+.tx-share-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); align-items: end; }
+.tx-share-row > p { grid-column: 1 / -1; }
+.tx-share-row label { min-inline-size: 0; grid-template-columns: minmax(0, 1fr); }
+.tx-share-input, .tx-share-total { display: flex; gap: var(--sp-2); align-items: center; }
+.tx-share-total { flex-wrap: wrap; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.tx-share-input input { inline-size: 100%; min-inline-size: 0; padding: var(--sp-2); background: var(--bg); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--r-btn); font: inherit; font-size: var(--fs-4); }
+.tx-shares :is(input, button, select) { min-block-size: 44px; }

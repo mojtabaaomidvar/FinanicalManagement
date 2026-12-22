@@ -5,6 +5,7 @@ import { transactionAccountChoices } from "../model/transactionAccounts";
 import { useTransferFeeQuote } from "../model/useTransferFeeQuote";
 import { useTransferTargets } from "../model/useTransferTargets";
 import { BankPaymentFields } from "./BankPaymentFields";
+import { AssetShares } from "./AssetShares";
 import { TransactionEntryMethodPicker } from "./TransactionEntryMethod";
 import { Modal, Select, TextInput, JalaliDateInput, expressionInputCaret, normalizeExpressionInput } from "@/shared/ui";
 import { categoriesFor, categoryById, CUSTOM_CATEGORY_ICON } from "@/domain/category/category.catalog";
@@ -108,7 +109,7 @@ export function TransactionFormFeature({ form: m, onSaved }: {
   useEffect(() => {
     if (!m.open) { setShowAll(false); setShowAddCat(false); setNewCatName(""); setTagText(""); }
   }, [m.open]);
-  useEffect(() => { setSavingsReviewed(false); }, [m.open, m.form, m.savings]);
+  useEffect(() => { setSavingsReviewed(false); }, [m.open, m.form, m.savings, m.shares.draft]);
   useEffect(() => {
     if (m.receiptError && detailsRef.current) detailsRef.current.open = true;
   }, [m.receiptError]);
@@ -244,12 +245,13 @@ export function TransactionFormFeature({ form: m, onSaved }: {
           </div> : null}
           {m.categoryError !== null ? <p className="field-error" role="status">{m.categoryError}</p> : null}
         </div> : null}
+        <AssetShares key={m.editing?.id ?? "new"} model={m} />
         <details className="tx-simple-details" ref={detailsRef}>
           <summary>جزئیات بیشتر<span>تاریخ، تکرار، توضیح و رسید</span></summary>
           <div className="tx-details-body">
             <label>تاریخ و ساعت{m.serviceExpense ? <span>{m.form.date}</span> : <JalaliDateInput aria-label="تاریخ و ساعت تراکنش"
               value={m.form.date} onChange={m.setDate} time={m.form.time} onTimeChange={m.setTime} />}</label>
-            <label>تکرار<Select aria-label="تکرار تراکنش" value={m.form.repeat} disabled={m.serviceExpense || m.recurringOccurrence || Boolean(m.savings)}
+            <label>تکرار<Select aria-label="تکرار تراکنش" value={m.form.repeat} disabled={m.serviceExpense || m.recurringOccurrence || Boolean(m.savings) || m.shares.rows.length > 0}
               onChange={value => m.setRepeat(value as TxRepeat)} options={TX_REPEATS} /></label>
             {m.form.repeat !== "none" ? <label>پایان تکرار<JalaliDateInput aria-label="تاریخ پایان تکرار" value={m.form.repeatEnd} onChange={m.setRepeatEnd} /></label> : null}
             <label>توضیح<textarea aria-label="توضیح تراکنش" rows={2} maxLength={200} value={m.form.note}
@@ -278,7 +280,7 @@ export function TransactionFormFeature({ form: m, onSaved }: {
       <footer className="tx-simple-footer">
         {m.editing && !m.recurringOccurrence && (m.editing.memberId === member?.id || member?.role === "owner" || member?.role === "admin")
           ? <button type="button" className="icon-btn danger" aria-label="حذف تراکنش" disabled={m.busy || m.savingsUnknown || m.savingsCommitted} onClick={() => void m.remove(afterSave)}><svg><use href="#i-trash" /></svg></button> : null}
-        <button type="submit" className="btn-primary tx-simple-save" disabled={m.busy || m.savingsUnknown || m.entryMethod === "sms" && !m.smsType || Boolean(m.savings && !savingsReviewed && !m.savingsCommitted)} aria-busy={m.busy}>{saveLabel}</button>
+        <button type="submit" className="btn-primary tx-simple-save" disabled={m.busy || m.shares.blocked || m.savingsUnknown || m.entryMethod === "sms" && !m.smsType || Boolean(m.savings && !savingsReviewed && !m.savingsCommitted)} aria-busy={m.busy}>{saveLabel}</button>
       </footer>
     </form>
   </Modal>;

@@ -171,6 +171,10 @@ def _receipt(db, actor, op, *, replay=False):
 
 def _start(db, actor, kind, body, *, target=None, resource=None, gid=None, accounts=()):
     payload = body.model_dump(mode="json", exclude={"operation_id"})
+    # Preserve receipts created before transaction shares were introduced.
+    transaction = payload.get("transaction")
+    if isinstance(transaction, dict) and transaction.get("allocations") is None:
+        transaction.pop("allocations", None)
     fingerprint = hashlib.sha256(json.dumps({"kind": kind, "target": str(target) if target else None,
         "goal": str(gid) if gid and kind in {"member", "account", "link", "unlink"} else None,
         "body": payload}, sort_keys=True, separators=(",", ":")).encode()).hexdigest()

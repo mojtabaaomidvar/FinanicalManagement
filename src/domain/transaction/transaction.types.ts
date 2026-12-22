@@ -22,7 +22,21 @@ export interface TransactionPhoto {
   caption: string | null;
 }
 
+export interface AllocationInput {
+  assetKind: "vehicle" | "equipment";
+  assetId: string;
+  amount: Money;
+}
+
+export interface AssetAllocation extends AllocationInput {
+  id?: string;
+  assetTitle: string;
+  assetExists: boolean;
+}
+
 export interface Transaction {
+  allocations?: AssetAllocation[];
+  allocationExcluded?: boolean;
   syncVersion?: string;
   syncStatus?: "pending";
   recurringPlan?: { amount: Money; category: string; note: string | null; startDate: string | null; revision: number } | null;
@@ -65,6 +79,7 @@ export interface Transaction {
 }
 
 export interface TransactionInput {
+  allocations?: AllocationInput[];
   syncVersion?: string;
   /** Multi-step photo/occurrence flows wait for an authoritative transaction ID. */
   serverConfirmation?: boolean;

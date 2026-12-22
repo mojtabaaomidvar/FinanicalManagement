@@ -79,6 +79,7 @@ PROTECTED: tuple[str, ...] = (
     "sms_senders",
     "subcategories",
     "tasks",
+    "transaction_allocations",
     "transaction_photos",
     "transactions",
     "vehicles",
@@ -200,6 +201,12 @@ def _populate(client: Any, who: Actor) -> None:
         json={"title": "خودروی سنجش RLS", "odometer": 100},
     )
     assert vehicle.status_code == 201, vehicle.text
+    allocated = client.post(f"{API}/transactions", headers=who.h, json={
+        "member_id": who.member_id, "type": "expense", "category": "transport",
+        "date": "2026-11-15", "amount": "100",
+        "allocations": [{"asset_kind": "vehicle", "asset_id": vehicle.json()["id"], "amount": "100"}],
+    })
+    assert allocated.status_code == 201, allocated.text
     goal = client.post(
         f"{API}/goals", headers=who.h,
         json={"title": "هدف خصوصی سنجش RLS", "kind": "goal"},

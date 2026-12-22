@@ -124,7 +124,14 @@ export class LocalFirstClient extends RestClient {
       ...(["vehicles", "pets", "equipment", "activities", "goals", "children"].includes(resource.name) ? { revision: Number(before?.revision ?? 0) + 1 } : {}),
       can_edit: before?.can_edit ?? true, can_delete: before?.can_delete ?? true,
       participant_ids: values.participant_ids ?? before?.participant_ids ?? [],
-      ...(resource.name === "transactions" ? { photos: before?.photos ?? [], handled_occurrences: before?.handled_occurrences ?? [], source_kind: null } : {}),
+      ...(resource.name === "transactions" ? { photos: before?.photos ?? [], handled_occurrences: before?.handled_occurrences ?? [], source_kind: null,
+        allocation_excluded: Boolean(before?.allocation_excluded || values.bank_sms || values.sms_id),
+        allocations: Array.isArray(values.allocations) ? values.allocations.map(share => {
+          const kind = share.asset_kind === "vehicle" ? "vehicles" : "equipment";
+          const asset = resourceRows(kind, state.view.resources?.[kind]).find(row => row.id === share.asset_id);
+          return { ...share, asset_title: asset?.title ?? "", asset_exists: Boolean(asset) };
+        }) : before?.allocations ?? [],
+      } : {}),
       ...(resource.name === "bills" ? { state: before?.state ?? "unpaid", transaction_id: before?.transaction_id ?? null } : {}),
       ...(resource.name === "events" ? { member_id: before?.member_id ?? state.scope.memberId, for_member_id: before?.for_member_id ?? null,
         kind: "event", revision: Number(before?.revision ?? 0) + 1 } : {}),

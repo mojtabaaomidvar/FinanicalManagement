@@ -114,6 +114,19 @@ class RecurringPlanOut(BaseModel):
         return decimal_text(value)
 
 
+class AllocationOut(BaseModel):
+    id: str
+    asset_kind: str
+    asset_id: str
+    asset_title: str
+    amount: Decimal
+    asset_exists: bool
+
+    @field_serializer("amount")
+    def _ser_amount(self, value: Decimal) -> str:
+        return decimal_text(value)
+
+
 class TransactionOut(BaseModel):
     id: str
     family_id: str
@@ -142,6 +155,8 @@ class TransactionOut(BaseModel):
     recurring_plan: RecurringPlanOut | None = None
     recurring_source_id: str | None = None
     recurring_due_date: str | None = None
+    allocations: list[AllocationOut] = Field(default_factory=list)
+    allocation_excluded: bool = False
 
     @field_serializer("amount")
     def _ser_amount(self, v: Decimal) -> str:
@@ -149,7 +164,8 @@ class TransactionOut(BaseModel):
 
     @classmethod
     def of(cls, t: Transaction, photos: list[TransactionPhoto], *, hidden_accounts: set | None = None,
-           family_accounts: set | None = None) -> TransactionOut:
+           family_accounts: set | None = None, allocations: list[AllocationOut] | None = None,
+           legacy_excluded: bool = False) -> TransactionOut:
         hidden = hidden_accounts or set()
         return cls(
             id=_uuid(t.id),
@@ -189,6 +205,8 @@ class TransactionOut(BaseModel):
             else None,
             recurring_source_id=_uuid_opt(t.recurring_source_id),
             recurring_due_date=_isodate(t.recurring_due_date),
+            allocations=allocations or [],
+            allocation_excluded=bool(t.allocation_excluded) or legacy_excluded,
         )
 
 
@@ -415,11 +433,18 @@ class EventOut(BaseModel):
 # ═══════════════════════════════════════════════════════════════
 
 
+class AllocationWrite(BaseModel):
+    asset_kind: str | None = None
+    asset_id: str | None = None
+    amount: Decimal | None = None
+
+
 class TransactionWrite(BaseModel):
     bank_sms: str | None = Field(default=None, min_length=1, max_length=32000)
     sms_id: str | None = None
     entry_label: str | None = Field(default=None, max_length=30)
     payment_method: str | None = None
+    allocations: list[AllocationWrite] | None = None
     """ورودی افزودن/ویرایش تراکنش (هزینه/درآمد/انتقال)."""
 
     member_id: str | None = None

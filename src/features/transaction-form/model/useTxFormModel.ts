@@ -1,6 +1,7 @@
 /* مدل فرم تراکنش — افزودن/ویرایش با اعتبارسنجی */
 
 import { useEffect, useRef, useState } from "react";
+import { useAssetShares } from "./useAssetShares";
 import type { Subcategory } from "@/domain/category/subcategory.types";
 import type {
   Transaction,
@@ -128,6 +129,9 @@ export function useTxFormModel(
   const occurrencePending = occurrence !== null && editing !== null;
   /** ارز ورودی مبلغ — مستقل از ارز اصلی، همان لحظه ثبت */
   const [entryCurrency, setEntryCurrency] = useState<string>(currency);
+  const shares = useAssetShares(useCases, open && (entryMethod === "manual" || Boolean(savings?.wallet)) && !editing?.sourceKind
+    && !editing?.allocationExcluded && !occurrencePending && form.type === "expense" && form.repeat === "none",
+    editing, parseScheduledAmount(form.amount, entryCurrency), entryCurrency);
 
   function setForm(update: Parameters<typeof writeForm>[0]) {
     if (!saving.current && !occurrencePending && !savingsUnknown && !savingsCommitted) {
@@ -161,6 +165,7 @@ export function useTxFormModel(
     reviewedBalance.current = null;
     setBalanceWarning(null);
     setActivity(null); setOpen(false); setEditing(null); setOccurrence(null);
+    shares.reset();
     setPhotos([]); setReceiptError(null); writeForm(defaults());
     setCategoryError(null);
     setOccurrenceError(null);
@@ -198,6 +203,7 @@ export function useTxFormModel(
 
   function openNew(options: { fullscreenOnMobile?: boolean } = {}) {
     if (saving.current) return;
+    shares.reset();
     clearSmsAutoProcess();
     generation.current += 1;
     savedTransaction.current = null;
@@ -232,6 +238,7 @@ export function useTxFormModel(
     generation.current += 1;
     setSavings(null); setSavingsUnknown(false); setSavingsCommitted(false); confirmedSavings.current = null;
     savedTransaction.current = tx;
+    shares.reset();
     setEditing(tx);
     setOccurrence(null);
     setOccurrenceError(null);
@@ -383,6 +390,7 @@ export function useTxFormModel(
       }
       const source = stored ?? recurringTemplate(recurring);
       savedTransaction.current = stored ?? null;
+      shares.reset();
       setEditing(stored ?? null);
       setOccurrence({ recurringId: tx.id, dueDate, familyId: tx.familyId });
       writeForm({
@@ -417,6 +425,7 @@ export function useTxFormModel(
 
   function setType(type: "expense" | "income" | "transfer") {
     if (saving.current || serviceExpense || occurrence) return;
+    if (shares.enabled && shares.rows.length) return notify("برای تغییر نوع تراکنش، ابتدا سهم‌ها را حذف کنید.");
     setForm((f) => ({
       ...f,
       type,
@@ -430,9 +439,10 @@ export function useTxFormModel(
   /** تعویض ارز ورودی — مقدار تایپ‌شده (حتی عبارت ریاضی) به واحد جدید تبدیل می‌شود */
   function switchEntryCurrency(next: string) {
     if (saving.current || occurrencePending) return;
-    if (!form.amount.trim()) { setEntryCurrency(next); return; }
     const v = parseScheduledAmount(form.amount, entryCurrency);
-    if (v === null) return notify("مبلغ معتبر وارد کنید");
+    if (form.amount.trim() && v === null) return notify("مبلغ معتبر وارد کنید");
+    if (!shares.convert(next)) return notify("برای تغییر واحد پول، مبلغ سهم‌ها را اصلاح کنید.");
+    if (v === null) { setEntryCurrency(next); return; }
     setForm((f) => ({
       ...f,
       amount: formatExpressionValue(toInputAmount(v, next)),
@@ -449,6 +459,7 @@ export function useTxFormModel(
       return notify("منتظر آماده‌شدن اطلاعات پیامک بمانید و در صورت نیاز نوع هزینه، درآمد یا انتقال را مشخص کنید.");
     const amount = parseScheduledAmount(form.amount, entryCurrency);
     if (amount === null) return notify("لطفاً مبلغ معتبر وارد کنید");
+    if (shares.blocked) return notify("پیش از ذخیره، سهم خودروها و وسایل را بررسی کنید.");
     const baseAmount = occurrencePending && editing ? editing.amount : amount;
     if (compareMoney(baseAmount, "0") <= 0) return notify("لطفاً مبلغ معتبر وارد کنید");
     const parsedDate = parse(form.date);
@@ -620,6 +631,7 @@ export function useTxFormModel(
         subcategoryId = sub.id;
       }
       const input = {
+        ...(shares.input !== undefined ? { allocations: shares.input } : {}),
         syncVersion: original?.syncVersion,
         serverConfirmation: !locallyQueued,
         entryLabel: locallyQueued && !isTransfer ? label || null : null,
@@ -675,6 +687,7 @@ export function useTxFormModel(
         if (!current()) return;
       }
       savedTransaction.current = stored;
+      shares.reset();
       setEditing(stored);
       transactionSaved = true;
 
@@ -902,6 +915,7 @@ export function useTxFormModel(
 
   return {
     open,
+    shares,
     entryMethod, bankSms, smsEntryNotice, smsType, smsNeedsTypeReview, smsBatch,
     chooseEntryMethod: (method: "manual" | "sms") => {
       if (saving.current) return;

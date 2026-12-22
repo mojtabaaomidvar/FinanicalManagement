@@ -1,0 +1,6 @@
+.asset-costs { display: grid; gap: var(--sp-1); margin-block: var(--sp-3); min-inline-size: 0; }
+.asset-costs :is(h2, h3) { margin: 0; font-size: var(--fs-4); }
+.asset-cost-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--sp-2); padding-block: var(--sp-2); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.asset-cost-line > span { flex: 1 1 9rem; min-inline-size: 0; }
+button.asset-cost-line { background: transparent; color: var(--accent-strong); font: inherit; text-align: start; border: 0; border-block-start: 1px solid var(--border); min-block-size: 44px; cursor: pointer; }
+button.asset-cost-line:disabled { color: var(--text-3); cursor: default; }

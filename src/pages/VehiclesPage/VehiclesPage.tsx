@@ -3,6 +3,7 @@ import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { CurrencyUnit } from "@/shared/ui/CurrencyUnit";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
+import { AssetCosts } from "@/features/asset-costs/AssetCosts";
 import { useToast } from "@/app/providers/ToastProvider";
 import type { Vehicle, VehicleInput, VehicleServiceInput, VehicleMaintenanceRecord } from "@/domain/vehicle/vehicle.types";
 import { odometerValue, serviceCost, vehicleError, vehicleServiceError, vehicleToday } from "@/domain/vehicle/vehicle.rules";
@@ -351,7 +352,8 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
         {linkedTask ? <div className="vehicle-link"><span>کار مرتبط: {linkedTask.title} · {linkedTask.completed ? "انجام‌شده" : "در انتظار انجام"}</span>
           {onOpenTasks ? <button type="button" className="btn-secondary" onClick={onOpenTasks}>بازکردن کارهای خانه</button> : null}</div> : null}
         {fileError ? <p className="form-error" role="alert">{fileError}</p> : null}
-        {detailItem.canViewHistory ? <><h2 className="vehicle-section-title">سابقهٔ سرویس</h2>
+        {detailItem.canViewHistory ? <><AssetCosts kind="vehicle" id={detailItem.id} onOpenFinance={onOpenFinance} />
+          <h2 className="vehicle-section-title">سابقهٔ سرویس</h2>
         {historyLoading ? <p className="form-note" role="status">در حال دریافت سابقه…</p> : null}
         {historyError ? <><p className="form-error" role="alert">{historyError}</p><button type="button" className="btn-secondary" onClick={() => void loadHistory(detailItem)}>دریافت دوبارهٔ سابقه</button></> : null}
         {!historyLoading && !historyError && !records.length ? <p className="form-note">هنوز سرویس انجام‌شده‌ای ثبت نشده است.</p> : null}

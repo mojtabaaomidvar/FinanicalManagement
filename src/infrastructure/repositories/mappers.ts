@@ -54,6 +54,9 @@ export interface TransactionRow {
   recurring_due_date?: string | null;
   id: string;
   source_kind?: string | null;
+  allocation_excluded?: boolean;
+  allocations?: { id?: string; asset_kind: "vehicle" | "equipment"; asset_id: string;
+    asset_title: string; asset_exists: boolean; amount: string }[];
   family_id: string;
   member_id: string;
   type: "expense" | "income" | "transfer";
@@ -178,6 +181,10 @@ export function mapJoinRequest(r: JoinRequestRow): JoinRequest {
 export function mapTransaction(r: TransactionRow): Transaction {
   return {
     syncVersion: JSON.stringify(resourceVersion("transactions", r as unknown as ResourceRow)),
+    allocationExcluded: r.allocation_excluded === true,
+    allocations: (r.allocations ?? []).map(share => ({ id: share.id, assetKind: share.asset_kind,
+      assetId: share.asset_id, assetTitle: share.asset_title, assetExists: share.asset_exists,
+      amount: normalizeMoney(share.amount) })),
     syncStatus: r.sync_status,
     familyWalletIds: Array.isArray(r.family_wallet_ids) ? [...r.family_wallet_ids] : [],
     accountReferenceState: r.account_reference_state ?? null,

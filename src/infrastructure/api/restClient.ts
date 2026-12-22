@@ -31,6 +31,11 @@ const REST_ERROR_MAP: {
      می‌داند کدام‌یک رخ داده — نگاشتِ ثابتِ این‌سو ناچار دروغ می‌گفت. */
   keepServerMsg?: true;
 }[] = [
+  { re: /^ALLOCATION_FORBIDDEN$/, code: "FORBIDDEN", msg: "فقط اعضای بزرگسال و فعال می‌توانند سهم هزینه‌ها را مدیریت کنند." },
+  { re: /^ALLOCATION_EXPENSE_ONLY$/, code: "SERVER", msg: "فقط هزینهٔ دستی را می‌توانید بین خودروها و وسایل تقسیم کنید." },
+  { re: /^INVALID_ALLOCATION$/, code: "SERVER", msg: "برای هر خودرو یا وسیله یک سهم مثبت وارد کنید. جمع سهم‌ها باید با مبلغ هزینه برابر باشد." },
+  { re: /^ALLOCATION_ASSET_NOT_FOUND$/, code: "SERVER", msg: "خودرو یا وسیلهٔ انتخابی دیگر در دسترس نیست. سهم آن را حذف کنید یا به مورد دیگری بدهید." },
+  { re: /^ALLOCATION_REVIEW_REQUIRED$/, code: "SERVER", msg: "مبلغ هزینه تغییر کرده است. سهم‌ها را دوباره بررسی کنید." },
   { re: /^FEATURE_DISABLED$/, code: "FEATURE_DISABLED", msg: "این بخش موقتاً توسط مدیر سامانه غیرفعال شده است؛ اطلاعات قبلی حفظ می‌شود." },
   { re: /^FEATURE_READ_ONLY$/, code: "FEATURE_READ_ONLY", msg: "این بخش موقتاً فقط‌خواندنی است؛ تغییر شما هنوز روی سرور اعمال نشده است." },
   { re: /^MAINTENANCE$/, code: "MAINTENANCE", msg: "خانه‌یار در حال نگهداری است؛ کمی بعد دوباره تلاش کنید." },

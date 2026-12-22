@@ -164,11 +164,16 @@ def complete_service(
                 body.performed_on,
                 body.account_id,
                 description,
+                vehicle_id=row.id,
+                vehicle_title=row.title,
             )
             record.transaction_id = expense.id
         db.commit()
     except IntegrityError as exc:
         db.rollback()
+        mapped = transactions.map_integrity_error(exc)
+        if mapped is not None:
+            raise mapped from None
         if getattr(getattr(exc.orig, "diag", None), "constraint_name", None) != (
             "uq_maintenance_family_operation"
         ):

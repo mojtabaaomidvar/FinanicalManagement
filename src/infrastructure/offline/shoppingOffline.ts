@@ -88,7 +88,7 @@ function failure(error: unknown): { kind: "network" | "auth" | "conflict" | "fai
   if (policyRefusal(error)) return { kind: "failed", message };
   if (code === "NETWORK" || error instanceof TypeError || (value?.status ?? 0) >= 500) return { kind: "network", message };
   if (code === "TASK_FORBIDDEN" || value?.serverCode === "TASK_FORBIDDEN") return { kind: "failed", message };
-  if (value?.status === 403 && /^(FORBIDDEN|ACCOUNT_FORBIDDEN|SOURCE_IMMUTABLE)$/.test(value.serverCode ?? code))
+  if (value?.status === 403 && /^(FORBIDDEN|ACCOUNT_FORBIDDEN|ALLOCATION_FORBIDDEN|SOURCE_IMMUTABLE)$/.test(value.serverCode ?? code))
     return { kind: "failed", message };
   if (value?.status === 401 || value?.status === 403 || /SESSION_EXPIRED|UNAUTHORIZED|INVALID_TOKEN/.test(code)) {
     return { kind: "auth", message: "برای ارسال تغییرها دوباره وارد شوید." };
@@ -607,6 +607,17 @@ export class ShoppingOfflineEngine {
               }
               state.snapshot.resources ??= {};
               state.snapshot.resources[resourceResult.resource] = sanitizeResource(resourceResult.resource, resourceResult.value);
+              if (work.operation.payload.method === "DELETE" && (resourceResult.resource === "vehicles" || resourceResult.resource === "equipment")) {
+                const kind = resourceResult.resource === "vehicles" ? "vehicle" : "equipment";
+                for (const tx of resourceRows("transactions", state.snapshot.resources.transactions)) {
+                  if (!Array.isArray(tx.allocations)) continue;
+                  for (const share of tx.allocations) {
+                    if (share.asset_kind === kind && share.asset_id === work.operation.entity_id) share.asset_exists = false;
+                  }
+                }
+                state.resourceEpochs ??= {};
+                state.resourceEpochs.transactions = (state.resourceEpochs.transactions ?? 0) + 1;
+              }
               state.resourceEpochs ??= {};
               state.resourceEpochs[resourceResult.resource] = (state.resourceEpochs[resourceResult.resource] ?? 0) + 1;
             } else state.snapshot = { ...snapshot, resources: { ...state.snapshot.resources, ...snapshot.resources },
