@@ -1,14 +1,12 @@
 /* UI لیست تراکنش‌ها — گروه‌بندی روزانه، فیلتر، جستجو، فیلتر پیشرفته */
 
-import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useState, type CSSProperties, type FocusEvent } from "react";
 import { useApp } from "@/app/providers/AppProvider";
 import { useTxListModel, type TxAdvFilter, type TxRange } from "../model/useTxListModel";
 import { Modal, Segmented, Field, JalaliDateInput, CurrencyUnit } from "@/shared/ui";
 import { memberFirstName, memberHues } from "@/shared/lib/memberPresentation";
 import { isoToJalali, formatISO, parse, jalaliToIso } from "@/shared/lib/jalali";
 import { validTransactionDateRange } from "../model/transactionFilters";
-import { formatAmount } from "@/shared/lib/format";
-import { toDisplay } from "@/shared/lib/currency";
 import { toFa } from "@/shared/lib/digits";
 import type { Transaction } from "@/domain/transaction/transaction.types";
 import { transactionFeeAmount } from "@/domain/transaction/transaction.presentation";
@@ -16,10 +14,17 @@ import { addMoney, formatMoneyInput } from "@/shared/lib/money";
 import { ShareDetails } from "@/features/asset-costs/AssetCosts";
 import type { TxFormModel } from "@/features/transaction-form";
 import { buildCategoryResolver } from "@/domain/category/resolve";
+import { MonthControls, TransactionSummary } from "./TransactionMonth";
 import {
   CATEGORIES,
 } from "@/domain/category/category.catalog";
 import "./TransactionList.css";
+
+function revealFocusedCard(event: FocusEvent<HTMLDivElement>) {
+  if (!event.target.matches(":focus-visible") || !event.currentTarget.contains(event.target)) return;
+  const card = event.target.closest<HTMLElement>(".tx-item") ?? event.target;
+  card.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
 
 export function TransactionListFeature({
   form,
@@ -33,13 +38,19 @@ export function TransactionListFeature({
   fixedAccountId?: string;
 }) {
   const {
-    txs,
+    txs: transactions, family,
     members,
     cur,
     accounts,
     subcategories,
     customCategories,
+    homeSources, retryHomeSource, offlineSession, shoppingSync,
   } = useApp();
+  const monthly = !fixedAccountId;
+  const txs = useMemo(() => transactions.filter(tx => tx.familyId === family?.id), [transactions, family?.id]);
+  const status = homeSources.transactions;
+  const offline = offlineSession || shoppingSync.offline || !navigator.onLine;
+  const hues = useMemo(() => memberHues([...members.map(member => member.id), ...txs.map(item => item.memberId)]), [members, txs]);
   const resolve = useMemo(
     () => buildCategoryResolver(customCategories),
     [customCategories],
@@ -53,6 +64,7 @@ export function TransactionListFeature({
   const [dateError, setDateError] = useState<string | null>(null);
   const rangeId = useId();
   const accountId = useId();
+  const memberId = useId();
   const categoryId = useId();
 
   function openFilters() {
@@ -66,7 +78,7 @@ export function TransactionListFeature({
   function clearView() {
     m.setSearch("");
     m.setFilter("all");
-    m.setAdv({ range: "all", accountId: "", categoryId: "" });
+    m.clearAdvanced();
   }
 
   function applyFilters() {
@@ -97,9 +109,24 @@ export function TransactionListFeature({
   const accountNameOf = (id: string | null) =>
     id ? accounts.find((a) => a.id === id)?.title ?? null : null;
 
+  const showAllMonths = () => m.setAdv({ ...m.adv, range: "all" });
+  const retry = () => void retryHomeSource("transactions");
+  function transactionStatus() {
+    if (!monthly) return null;
+    if (status === "disabled") return <p role="status">دسترسی به تراکنش‌ها غیرفعال است.</p>;
+    if (status === "error") return <div className="empty-state">
+      <p role="alert">دریافت تراکنش‌ها ناموفق بود.</p>
+      <button type="button" className="btn-secondary" onClick={retry}>تلاش دوباره</button>
+    </div>;
+    if ((status === "loading" && !txs.length) || (!status && !offline)) return <p role="status">در حال دریافت تراکنش‌ها…</p>;
+    if (offline && !txs.length) return <p role="status">برای دریافت تراکنش‌ها به اینترنت وصل شوید.</p>;
+    return null;
+  }
+
   return (
-    <div className="content transaction-content">
+    <div className={`content transaction-content${monthly ? " tx-monthly" : ""}`}>
       <div className="tx-filter-panel">
+      {monthly && <MonthControls model={m} />}
       <div className="list-toolbar">
         <Segmented
           value={m.filter}
@@ -134,7 +161,7 @@ export function TransactionListFeature({
             type="button"
             className="adv-clear"
             aria-label="پاک‌کردن فیلترها"
-            onClick={() => m.setAdv({ range: "all", accountId: "", categoryId: "" })}
+            onClick={m.clearAdvanced}
           >
             پاک‌کردن
           </button>
@@ -152,28 +179,30 @@ export function TransactionListFeature({
       </div>
       </div>
 
+      {transactionStatus() ?? <>
+      {monthly && offline && <p role="status">آفلاین هستید. فقط تراکنش‌های ذخیره‌شده روی این دستگاه نمایش داده می‌شوند.</p>}
+      {monthly && <TransactionSummary summary={m.summary} currency={cur} />}
       {m.totalTransferFees !== "0" || m.adv.hasTransferFee ? <p className="tx-simple-hint" role="status">
-        مجموع کارمزد انتقال: {formatAmount(toDisplay(m.totalTransferFees, cur))} <CurrencyUnit />
+        مجموع کارمزد انتقال: {formatMoneyInput(m.totalTransferFees, cur)} <CurrencyUnit />
       </p> : null}
 
       {m.groups.length ? (
-        <div className="tx-list grouped">
+        <div className="tx-list grouped" onFocus={monthly ? revealFocusedCard : undefined}>
           {m.groups.map((g) => (
             <div key={g.key}>
               <div className="tx-group-title">
                 {g.weekday}
                 <span className="day-sum">
-                  ·{" "}
                   {g.income !== "0" ? (
                     <span style={{ color: "var(--income)" }}>
-                      {formatAmount(toDisplay(g.income, cur))}
+                      {formatMoneyInput(g.income, cur)}
                       <CurrencyUnit className="cur-tag" />
                     </span>
                   ) : null}
                   {g.income !== "0" && g.expense !== "0" ? " · " : ""}
                   {g.expense !== "0" ? (
                     <span style={{ color: "var(--expense)" }}>
-                      {formatAmount(toDisplay(g.expense, cur))}
+                      {formatMoneyInput(g.expense, cur)}
                       <CurrencyUnit className="cur-tag" />
                     </span>
                   ) : null}
@@ -186,6 +215,7 @@ export function TransactionListFeature({
                     tx={t}
                     currency={cur}
                     memberName={m.memberNameOf(t.memberId)}
+                    memberHue={hues.get(t.memberId)}
                     subcategoryName={subNameOf(t.subcategoryId)}
                     fromAccountName={accountNameOf(t.accountId)}
                     toAccountName={accountNameOf(t.toAccountId)}
@@ -205,7 +235,10 @@ export function TransactionListFeature({
               <use href="#i-receipt" />
             </svg>
           </div>
-          {txs.length ? <>
+          {monthly && txs.length && !m.advActive && !m.search.trim() && m.filter === "all" ? <>
+            <p>در این ماه تراکنشی ثبت نشده است.</p>
+            <button type="button" className="btn-secondary" onClick={showAllMonths}>نمایش همهٔ ماه‌ها</button>
+          </> : txs.length ? <>
             <p>نتیجه‌ای پیدا نشد</p>
             <button type="button" className="btn-secondary" onClick={clearView}>پاک‌کردن جست‌وجو و فیلترها</button>
           </> : <>
@@ -214,6 +247,7 @@ export function TransactionListFeature({
           </>}
         </div>
       )}
+      </>}
 
       {/* فیلتر پیشرفته: بازه زمانی / حساب / دسته */}
       <Modal open={filterOpen} onClose={() => setFilterOpen(false)} title="فیلتر تراکنش‌ها">
@@ -226,12 +260,20 @@ export function TransactionListFeature({
                 onChange={(v) => setFilterDraft({ ...filterDraft, range: v as TxRange })}
                 options={[
                   { value: "all", label: "همه" },
-                  { value: "month", label: "این ماه" },
+                  { value: "month", label: monthly ? "ماه انتخابی" : "این ماه" },
                   { value: "3m", label: "۳ ماه" },
                 ]}
               />
             </div>
           </div>
+          {monthly && <div className="form-row full">
+            <label htmlFor={memberId} className="form-label">عضو خانواده</label>
+            <select id={memberId} className="select-input" value={filterDraft.memberId ?? ""}
+              onChange={event => setFilterDraft({ ...filterDraft, memberId: event.target.value })}>
+              <option value="">همهٔ اعضا</option>
+              {members.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
+            </select>
+          </div>}
           {!fixedAccountId ? <div className="form-row full">
             <label htmlFor={accountId} className="form-label">حساب</label>
             <select
@@ -303,7 +345,7 @@ export function TransactionListFeature({
           <button
             type="button"
             className="btn-secondary"
-            onClick={() => { setFilterDraft({ range: "all", accountId: "", categoryId: "" }); setDraftFrom(""); setDraftTo(""); setDateError(null); }}
+            onClick={() => { setFilterDraft({ range: m.defaultRange, accountId: "", categoryId: "" }); setDraftFrom(""); setDraftTo(""); setDateError(null); }}
           >
             حذف فیلترها
           </button>
@@ -323,6 +365,7 @@ export function TxRow({
   tx,
   currency,
   memberName,
+  memberHue,
   subcategoryName,
   fromAccountName,
   toAccountName,
@@ -333,6 +376,7 @@ export function TxRow({
   tx: Transaction;
   currency: string;
   memberName: string;
+  memberHue?: number;
   subcategoryName?: string | null;
   fromAccountName?: string | null;
   toAccountName?: string | null;
@@ -341,7 +385,7 @@ export function TxRow({
   accountScope?: string;
 }) {
   const { members, txs, cur, accounts } = useApp();
-  const hues = useMemo(() => memberHues([...members.map(member => member.id), ...txs.map(item => item.memberId)]), [members, txs]);
+  const hue = useMemo(() => memberHue ?? memberHues([...members.map(member => member.id), ...txs.map(item => item.memberId)]).get(tx.memberId) ?? 0, [memberHue, members, txs, tx.memberId]);
   const [detailOpen, setDetailOpen] = useState(false);
   const cat = resolve ? resolve(tx.category) : { name: tx.category, icon: "i-more" };
   const sub = subcategoryName ? ` (${subcategoryName})` : "";
@@ -376,7 +420,7 @@ export function TxRow({
           <h4><span className="tx-description-preview" title={title}>
             {title}
           </span></h4>
-          <span className="tx-member-label" title={memberName} style={{ "--member-hue": hues.get(tx.memberId) ?? 0 } as CSSProperties}>{memberFirstName(memberName)}</span>
+          <span className="tx-member-label" title={memberName} style={{ "--member-hue": hue } as CSSProperties}>{memberFirstName(memberName)}</span>
         </div>
         <p className="tx-category-line" title={`${cat.name}${sub}${fromName ? ` · ${fromName}` : ""}`}>
           <span className={`tx-type-label ${tx.type}`}>{isTransfer ? "انتقال" : tx.type === "income" ? "درآمد" : "هزینه"}</span>
@@ -387,7 +431,7 @@ export function TxRow({
         <div className="tx-footer">
         <time className="tx-date-time" dateTime={tx.date} dir="ltr">{subtitle}</time>
         <div className={`tx-amount ${tx.type}`}>
-          <b dir="ltr">{formatAmount(toDisplay(tx.amount, currency))}</b>
+          <b dir="ltr">{formatMoneyInput(tx.amount, currency)}</b>
           <CurrencyUnit currency={currency} />
         </div>
         </div>
@@ -398,7 +442,7 @@ export function TxRow({
       <p>{memberName} · {cat.name}{sub}</p>
       {isTransfer ? <p>از حساب «{fromName ?? "حساب"}» به حساب «{toName ?? "حساب"}»</p> : null}
       <p dir="ltr">{subtitle}</p>
-      <p className="tx-detail-amount"><b dir="ltr">{tx.allocations?.length ? formatMoneyInput(tx.amount, cur) : formatAmount(toDisplay(tx.amount, cur))}</b> <CurrencyUnit /></p>
+      <p className="tx-detail-amount"><b dir="ltr">{formatMoneyInput(tx.amount, cur)}</b> <CurrencyUnit /></p>
       {tx.allocations?.length ? <ShareDetails shares={tx.allocations} /> : null}
       <div className="tx-detail-badges">
           {tx.photos?.length ? (
@@ -418,9 +462,9 @@ export function TxRow({
           ) : null}
       </div>
         {feeAmount !== "0" ? <p>
-          کارمزد انتقال: {formatAmount(toDisplay(feeAmount, cur))} <CurrencyUnit />
+          کارمزد انتقال: {formatMoneyInput(feeAmount, cur)} <CurrencyUnit />
           <br />
-          جمع برداشت از حساب: {formatAmount(toDisplay(addMoney(tx.amount, feeAmount), cur))} <CurrencyUnit />
+          جمع برداشت از حساب: {formatMoneyInput(addMoney(tx.amount, feeAmount), cur)} <CurrencyUnit />
         </p> : null}
       <div className="modal-actions"><button type="button" className="btn-secondary" onClick={() => setDetailOpen(false)}>بستن</button>
         <button type="button" className="btn-primary" onClick={() => { setDetailOpen(false); onClick(); }}>بازکردن تراکنش</button></div>

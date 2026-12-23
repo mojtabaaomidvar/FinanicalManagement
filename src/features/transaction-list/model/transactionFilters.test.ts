@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Transaction } from "@/domain/transaction/transaction.types";
+import { transactionMonthBounds, transactionSummary } from "@/domain/transaction/monthlyTransactions";
+import { tehranTodayIso } from "@/shared/lib/useTehranDay";
+import { isoToJalali } from "@/shared/lib/jalali";
 import { filterTransactions, validTransactionDateRange, type TxAdvFilter } from "./transactionFilters";
 
 const row = (id: string, patch: Partial<Transaction> = {}): Transaction => ({
@@ -10,6 +13,50 @@ const row = (id: string, patch: Partial<Transaction> = {}): Transaction => ({
 });
 const clear: TxAdvFilter = { range: "all", accountId: "", categoryId: "" };
 const ids = (rows: Transaction[]) => rows.map(tx => tx.id);
+
+describe("monthly transaction view", () => {
+  const month: TxAdvFilter = { ...clear, range: "month" };
+  it("includes leap Esfand 30 and excludes both adjacent months", () => {
+    const dates = ["2025-02-18", "2025-02-19", "2025-03-20", "2025-03-21"];
+    const rows = dates.map(date => row(date, { date }));
+    expect(ids(filterTransactions(rows, "all", month, "", [1403, 12, 1]))).toEqual(dates.slice(1, 3));
+    expect(ids(filterTransactions(rows, "all", month, "", [1404, 1, 1]))).toEqual(dates.slice(3));
+    expect(transactionMonthBounds([1404, 12])).toEqual({ start: "2026-02-20", end: "2026-03-21" });
+  });
+  it("switches the default financial month at Tehran midnight", () => {
+    const rows = [row("before", { date: "2025-03-20" }), row("after", { date: "2025-03-21" })];
+    const at = (utc: string) => ids(filterTransactions(rows, "all", month, "", isoToJalali(tehranTodayIso(new Date(utc)))));
+    expect(at("2025-03-20T20:29:59Z")).toEqual(["before"]);
+    expect(at("2025-03-20T20:30:00Z")).toEqual(["after"]);
+  });
+  it("keeps three months across Nowruz, and intersects optional filters with visible rows", () => {
+    const rows = [row("old", { date: "2025-01-19" }), row("first", { date: "2025-01-20" }),
+      row("last", { date: "2025-04-20", memberId: "other" }), row("future", { date: "2025-04-21" })];
+    const filter: TxAdvFilter = { ...clear, range: "3m", categoryId: "food", accountId: "source" };
+    expect(ids(filterTransactions(rows, "expense", filter, "", [1404, 1, 1]))).toEqual(["first", "last"]);
+    expect(ids(filterTransactions(rows, "expense", { ...filter, memberId: "other" }, "", [1404, 1, 1]))).toEqual(["last"]);
+    expect(filterTransactions(rows, "expense", { ...filter, memberId: "absent" }, "", [1404, 1, 1])).toEqual([]);
+    expect(filterTransactions(rows, "expense", { ...filter, fromDate: "2025-04-21" }, "", [1404, 1, 1])).toEqual([]);
+  });
+  it("keeps exact amounts, counts a split once, and excludes transfer principal", () => {
+    const rows = [row("credit", { type: "income", amount: "9007199254740993.01", sourceKind: "wallet_correction" }),
+      row("split", { amount: "9007199254740993.02", allocations: [
+        { assetKind: "vehicle", assetId: "v", amount: "9007199254740993", assetTitle: "v", assetExists: true },
+        { assetKind: "equipment", assetId: "e", amount: "0.02", assetTitle: "e", assetExists: true },
+      ] }), row("transfer", { type: "transfer", transferFeeRial: "2", toAccountId: "dest" }),
+      row("fee", { sourceKind: "transfer_fee", transferFeeForId: "transfer", amount: "0.2" })];
+    const visible = filterTransactions(rows, "all", month, "", [1405, 9, 1]);
+    expect(transactionSummary(visible)).toMatchObject({ count: 3, income: "9007199254740993.01", expense: "9007199254740993.22", net: "-0.21" });
+    expect(transactionSummary(filterTransactions(rows, "all", month, "dest", [1405, 9, 1]), "dest")).toMatchObject({ count: 1, expense: "0", net: "0" });
+    expect(transactionSummary(filterTransactions(rows.slice(-1), "expense", clear))).toMatchObject({ count: 1, expense: "0.2" });
+  });
+  it("uses one linear comparison scale and clears both bars on empty results", () => {
+    expect(transactionSummary([row("a"), row("b", { type: "income", amount: "40" })])).toEqual({
+      count: 2, income: "40", expense: "10", net: "30", incomeRatio: 1, expenseRatio: 0.25,
+    });
+    expect(transactionSummary([])).toEqual({ count: 0, income: "0", expense: "0", net: "0", incomeRatio: 0, expenseRatio: 0 });
+  });
+});
 
 describe("fixed wallet transaction filters", () => {
   const source = row("source-expense");

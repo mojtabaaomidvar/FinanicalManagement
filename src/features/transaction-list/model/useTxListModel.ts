@@ -8,10 +8,10 @@ import { transactionFeeAmount, transactionExpenseAmount } from "@/domain/transac
 import { searchTransactions } from "@/domain/report/report.rules";
 import type { CategoryResolver } from "@/domain/category/resolve";
 import type { Subcategory } from "@/domain/category/subcategory.types";
-import { isoToJalali, formatISO, formatWeekday } from "@/shared/lib/jalali";
-import { formatAmount } from "@/shared/lib/format";
-import { toDisplay } from "@/shared/lib/currency";
-import { addMoney, type Money } from "@/shared/lib/money";
+import { isoToJalali, formatISO, formatWeekday, type JDate } from "@/shared/lib/jalali";
+import { addMoney, convertMoney, type Money } from "@/shared/lib/money";
+import { transactionSummary, type TransactionMonth } from "@/domain/transaction/monthlyTransactions";
+import { useTehranDay } from "@/shared/lib/useTehranDay";
 
 import { filterTransactions, type TxFilter, type TxRange, type TxAdvFilter } from "./transactionFilters";
 export type { TxFilter, TxRange, TxAdvFilter } from "./transactionFilters";
@@ -26,7 +26,7 @@ export interface DayGroup {
 }
 
 const RANGES: Record<TxRange, string> = {
-  all: "همه",
+  all: "همهٔ ماه‌ها",
   month: "این ماه",
   "3m": "۳ ماه اخیر",
 };
@@ -42,11 +42,23 @@ export function useTxListModel(
 ) {
   const [filter, setFilter] = useState<TxFilter>("all");
   const [search, setSearch] = useState(initialSearch);
-  const [adv, setAdv] = useState<TxAdvFilter>({
-    range: "all",
-    accountId: "",
-    categoryId: "",
-  });
+  const { todayJ } = useTehranDay();
+  // null follows Tehran midnight; an explicit selection stays put on resume.
+  const [selection, setSelection] = useState<TransactionMonth | null>(null);
+  const [year, month] = selection ?? todayJ;
+  const defaultRange: TxRange = fixedAccountId ? "all" : "month";
+  const [adv, setAdv] = useState<TxAdvFilter>({ range: defaultRange, accountId: "", categoryId: "" });
+  function selectMonth(value: TransactionMonth | null) {
+    setSelection(value);
+    setAdv(previous => ({ ...previous, range: "month" }));
+  }
+  const clearAdvanced = () => setAdv({ range: defaultRange, accountId: "", categoryId: "" });
+  const years = useMemo(() => {
+    const options = new Set(Array.from({ length: 21 }, (_, i) => todayJ[0] + 10 - i));
+    options.add(year);
+    if (!fixedAccountId) for (const tx of txs) options.add(isoToJalali(tx.date)[0]);
+    return [...options].sort((a, b) => b - a);
+  }, [txs, todayJ, year, fixedAccountId]);
 
   const memberNameOf = useMemo(
     () =>
@@ -60,24 +72,26 @@ export function useTxListModel(
   }, [subcategories]);
 
   const list = useMemo(() => {
-    let l = sortTxDesc(filterTransactions(txs, filter, adv, fixedAccountId));
-    if (search.trim()) l = searchTransactions(l, search, memberNameOf, resolve, t => toDisplay(t.amount, currency), subcategoryNameOf);
-    return l;
-  }, [txs, filter, search, adv, fixedAccountId, memberNameOf, resolve, currency, subcategoryNameOf]);
+    const anchor: JDate = adv.range === "month" ? [year, month, 1] : todayJ;
+    const rows = filterTransactions(txs, filter, adv, fixedAccountId, anchor);
+    return sortTxDesc(searchTransactions(rows, search, memberNameOf, resolve, t => convertMoney(t.amount, currency), subcategoryNameOf));
+  }, [txs, filter, search, adv, fixedAccountId, memberNameOf, resolve, currency, subcategoryNameOf, year, month, todayJ]);
 
   /* برچسب خلاصه فیلترهای فعال */
   const advLabel = useMemo(() => {
     const parts: string[] = [];
-    if (adv.range !== "all") parts.push(RANGES[adv.range]);
+    if (adv.range !== defaultRange) parts.push(RANGES[adv.range]);
+    if (adv.memberId) parts.push(memberNameOf(adv.memberId));
     if (adv.accountId) parts.push("حساب مشخص");
     if (adv.categoryId) parts.push("دسته مشخص");
     if (adv.hasTransferFee) parts.push("دارای کارمزد انتقال");
     if (adv.fromDate || adv.toDate) parts.push("بازهٔ تاریخ مشخص");
     return parts.join(" · ");
-  }, [adv]);
+  }, [adv, defaultRange, memberNameOf]);
 
   const accountScope = fixedAccountId || adv.accountId;
-  const advActive = adv.range !== "all" || !!adv.accountId || !!adv.categoryId || !!adv.hasTransferFee || !!adv.fromDate || !!adv.toDate;
+  const advActive = adv.range !== defaultRange || !!adv.memberId || !!adv.accountId || !!adv.categoryId || !!adv.hasTransferFee || !!adv.fromDate || !!adv.toDate;
+  const summary = useMemo(() => transactionSummary(list, accountScope), [list, accountScope]);
   const totalTransferFees = useMemo(() => addMoney(...list.map(tx =>
     !accountScope || tx.accountId === accountScope ? transactionFeeAmount(tx) : "0")), [list, accountScope]);
 
@@ -102,6 +116,8 @@ export function useTxListModel(
   }, [list, accountScope]);
 
   return {
+    year, month, years, isCurrent: todayJ[0] === year && todayJ[1] === month,
+    selectMonth, summary, clearAdvanced, defaultRange,
     filter,
     setFilter,
     search,
@@ -114,6 +130,5 @@ export function useTxListModel(
     totalTransferFees,
     groups,
     memberNameOf,
-    amountText: formatAmount,
   };
 }

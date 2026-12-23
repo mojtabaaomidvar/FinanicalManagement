@@ -82,9 +82,23 @@ try {
       assert.ok(await save.isDisabled());
       await fields.first().fill('70.10');
       assert.ok(await save.isEnabled());
+      // Move the split outside the default month, then reopen it from both asset reports.
+      const details = form.locator('.tx-simple-details');
+      if (!await details.evaluate(el => el.open)) await details.locator('summary').click();
+      await details.getByLabel('تاریخ و ساعت تراکنش').click();
+      const picker = page.locator('.dp-box:visible');
+      await picker.getByLabel('ماه قبل').click();
+      await picker.locator('button.dp-day').filter({ hasText: /^۱۰$/ }).click();
+      await picker.getByRole('button', { name: 'تایید', exact: true }).click();
       await save.click();
       await form.waitFor({ state: 'hidden' });
+      await active.locator('.tx-overview').waitFor();
+      await row.waitFor({ state: 'hidden' });
+      await active.locator('.tx-month-controls').getByLabel('ماه قبل').click();
+      await row.waitFor();
       await row.locator('[role=status]').waitFor({ state: 'detached' });
+      await active.locator('.tx-current-month').click();
+      await row.waitFor({ state: 'hidden' });
       for (const [i, kind] of ['vehicle', 'equipment'].entries()) {
         await navigate(i ? 'equipment' : 'vehicles');
         await page.locator(`#${kind}-${ids[i]} .${kind}-details`).click();
