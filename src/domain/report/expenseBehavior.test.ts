@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { jalaliToIso, type JDate } from "@/shared/lib/jalali";
 import type { Transaction } from "../transaction/transaction.types";
 import { expenseBehavior } from "./expenseBehavior";
+import { expenseBehaviorContext } from "./expenseBehaviorContext";
 
 const scope = { familyId: "f", year: 1405, month: 1, today: [1405, 1, 4] as JDate };
 function row(id: string, changes: Partial<Transaction> = {}): Transaction {
@@ -12,6 +13,45 @@ function row(id: string, changes: Partial<Transaction> = {}): Transaction {
 }
 
 describe("monthly expense behavior", () => {
+  it("groups eligible rows by category, attributed member and visible bank without assuming a payer", () => {
+    const first = row("1", { entrySource: "manual", paymentMethod: "card" });
+    const { current } = expenseBehavior([first, first,
+      row("2", { entrySource: "bank_sms", paymentMethod: "online", amount: "12.25", memberId: "b" }),
+      row("3", { entrySource: "manual", paymentMethod: "card", accountId: "cash" }),
+      row("4", { category: "home", accountReferenceState: { source: "restricted", destination: "none" } }),
+      row("5", { category: "home", accountId: "foreign", memberId: "hidden" }),
+      row("6", { syncStatus: "pending" }),
+    ], { ...scope, members: [{ id: "a", familyId: "f", membershipState: "active" },
+      { id: "hidden", familyId: "f", membershipState: "pending" }], accounts: [
+      { id: "x", familyId: "f", kind: "bank" }, { id: "cash", familyId: "f", kind: "wallet" },
+      { id: "foreign", familyId: "g", kind: "bank" }] });
+    expect(current.count).toBe(5);
+    expect(current.categories).toMatchObject([{ key: "food", count: 3, manualMajority: true, meanDifference: "-2.25" },
+      { key: "home", count: 2, manualMajority: false, meanDifference: null }]);
+    expect(current.categories[0].byPayment.find(g => g.key === "card")).toMatchObject({ count: 2, amount: "20" });
+    expect(current.attributedMembers).toMatchObject([{ key: "a", count: 3 }]);
+    expect(current.bankAccounts).toMatchObject([{ key: "x", count: 2 }]);
+    expect(current.bankAccounts[0].bySource.find(g => g.key === "bank_sms")?.countShare).toBe(.5);
+  });
+
+  it("compares unrounded means and treats ties and incomplete history conservatively", () => {
+    const { current } = expenseBehavior([row("m1", { entrySource: "manual", amount: "1.01" }),
+      row("m2", { entrySource: "manual", amount: "1" }), row("s1", { entrySource: "bank_sms", amount: "1.01" }), row("old")], scope);
+    expect(current).toMatchObject({ meanDifference: "-0.01", manualMajority: false, known: 3 });
+  });
+
+  it("keeps local context aggregate-only and never guesses automation or missing payments", () => {
+    const report = expenseBehavior([row("private-tx", { category: "private-category", memberId: "private-member",
+      accountId: "private-bank", note: "private-message", entrySource: "bank_sms" }), row("other")],
+    { ...scope, members: [{ id: "private-member", familyId: "f", membershipState: "active" }],
+      accounts: [{ id: "private-bank", familyId: "f", kind: "bank" }] });
+    const context = expenseBehaviorContext(report);
+    expect(context).toMatchObject({ version: 1, automaticCoverage: null, missingExpenses: null, payer: null, recordedBy: null,
+      current: { count: 2, known: 1, uncataloguedCount: 1, categories: [{ category: "food", count: 1 }] } });
+    expect(JSON.stringify(context)).not.toContain("private-");
+    expect(expenseBehaviorContext(expenseBehavior([], { ...scope, month: 2 })).previous).toBeNull();
+  });
+
   it("uses all eligible expenses in both denominators, keeping unknowns independent", () => {
     const { current } = expenseBehavior([
       row("1", { entrySource: "manual", paymentMethod: "online" }),

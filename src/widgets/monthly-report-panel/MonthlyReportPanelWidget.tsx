@@ -125,7 +125,7 @@ export function MonthlyReportPanelWidget() {
       </Card>
 
       {family && member?.familyId === family.id && (
-        <ExpenseBehaviorCard key={`${family.id}:${member.id}`} familyId={family.id} year={jy} month={jm} />
+        <ExpenseBehaviorCard key={`${family.id}:${member.id}`} familyId={family.id} year={jy} month={jm} resolve={resolve} />
       )}
 
       <Card title="هزینه به تفکیک دسته">

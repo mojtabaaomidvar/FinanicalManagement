@@ -57,3 +57,11 @@
 .behavior-breakdown ul { list-style: none; padding: 0; margin: 0; }
 .behavior-breakdown li { padding-block: var(--sp-2); border-top: 1px solid var(--border); }
 .behavior-breakdown .behavior-line:first-child { font-weight: 700; }
+.behavior-breakdown .cat-bar { margin-block: var(--sp-1); }
+.behavior-breakdown .cat-bar-fill { background: var(--accent); transition: none; }
+.behavior-detail { border-top: 1px solid var(--border); }
+.behavior-detail summary { min-height: 44px; padding-block: var(--sp-2); cursor: pointer; font-weight: 700; }
+.behavior-detail section { margin-block: var(--sp-2); padding: var(--sp-3); background: var(--card-2); border-radius: var(--r-md); }
+.behavior-detail h4 { font-size: 1rem; }
+.behavior-detail h5 { font-size: inherit; margin-block-start: var(--sp-1); }
+.behavior-detail ul { padding: 0; margin: 0; list-style: none; }

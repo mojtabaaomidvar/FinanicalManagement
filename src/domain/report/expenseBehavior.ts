@@ -1,6 +1,8 @@
 import type { EntrySource, PaymentMethod, Transaction } from "../transaction/transaction.types";
+import type { Account } from "../account/account.types";
+import type { Member } from "../family/family.types";
 import { addDays, daysInMonth, jalaliToIso, nextMonth, prevMonth, type JDate } from "@/shared/lib/jalali";
-import { addMoney, averageMoney, moneyFits, moneyRatio, type Money } from "@/shared/lib/money";
+import { addMoney, averageMoney, moneyFits, moneyRatio, multiplyMoney, subtractMoney, type Money } from "@/shared/lib/money";
 
 export const ENTRY_SOURCES = ["manual", "bank_sms", "system", "imported", "unknown"] as const;
 export const PAYMENT_METHODS = ["card", "online", "bank_transfer", "unknown"] as const;
@@ -32,11 +34,55 @@ function validDate(date: string) {
   return Number.isFinite(day.getTime()) && day.toISOString().startsWith(date);
 }
 
-function calculate(rows: readonly Transaction[], familyId: string, start: string, end: string,
-  memberId: string, accountId: string) {
-  const source = groups<EntrySource>(ENTRY_SOURCES);
-  const payment = groups<PaymentMethod | "unknown">(PAYMENT_METHODS);
-  const total = { count: 0, amount: "0" };
+function bucket() {
+  return { total: { count: 0, amount: "0" }, source: groups<EntrySource>(ENTRY_SOURCES),
+    payment: groups<PaymentMethod | "unknown">(PAYMENT_METHODS) };
+}
+
+type Bucket = ReturnType<typeof bucket>;
+type Matrix = Map<string, Bucket>;
+
+function record(group: Bucket, row: Transaction) {
+  add(group.total, row.amount);
+  add(group.source.get(row.entrySource ?? "unknown") ?? group.source.get("unknown")!, row.amount);
+  add(group.payment.get(row.paymentMethod ?? "unknown") ?? group.payment.get("unknown")!, row.amount);
+}
+
+function recordIn(matrix: Matrix, key: string, row: Transaction) {
+  const group = matrix.get(key) ?? bucket();
+  record(group, row);
+  matrix.set(key, group);
+}
+
+function summarize({ total, source, payment }: Bucket) {
+  const manual = source.get("manual")!, sms = source.get("bank_sms")!;
+  // Compute the difference before rounding either mean.
+  const meanDifference = manual.count && sms.count ? averageMoney(subtractMoney(
+    multiplyMoney(manual.amount, String(sms.count)), multiplyMoney(sms.amount, String(manual.count)),
+  ), manual.count * sms.count) : null;
+  return {
+    ...total, meanDifference, manualMajority: manual.count * 2 > total.count,
+    known: total.count - source.get("unknown")!.count,
+    bySource: breakdown(source, total), byPayment: breakdown(payment, total),
+  };
+}
+
+function summarizeMatrix(matrix: Matrix) {
+  return Array.from(matrix, ([key, group]) => ({ key, ...summarize(group) })).sort((a, b) => b.count - a.count);
+}
+
+interface Scope {
+  familyId: string; year: number; month: number; today: JDate; memberId?: string; accountId?: string;
+  accounts?: readonly Pick<Account, "id" | "familyId" | "kind">[];
+  members?: readonly Pick<Member, "id" | "familyId" | "membershipState">[];
+}
+
+function calculate(rows: readonly Transaction[], start: string, end: string, scope: Scope) {
+  const { familyId, memberId, accountId, accounts = [], members = [] } = scope;
+  const banks = new Set(accounts.filter(a => a.familyId === familyId && a.kind === "bank").map(a => a.id));
+  const people = new Set(members.filter(m => m.familyId === familyId && m.membershipState !== "pending").map(m => m.id));
+  const all = bucket();
+  const categories: Matrix = new Map(), attributedMembers: Matrix = new Map(), bankAccounts: Matrix = new Map();
   const seen = new Set<string>();
   for (const row of rows) {
     if (!row.id || row.familyId !== familyId || row.type !== "expense" || row.syncStatus === "pending"
@@ -52,21 +98,22 @@ function calculate(rows: readonly Transaction[], familyId: string, start: string
     if (seen.has(id) || (occurrence && seen.has(occurrence))) continue;
     seen.add(id);
     if (occurrence) seen.add(occurrence);
-    add(total, row.amount);
-    add((row.entrySource && source.get(row.entrySource)) || source.get("unknown")!, row.amount);
-    add((row.paymentMethod && payment.get(row.paymentMethod)) || payment.get("unknown")!, row.amount);
+    record(all, row);
+    recordIn(categories, row.category, row);
+    if (people.has(row.memberId)) recordIn(attributedMembers, row.memberId, row);
+    if (row.accountId && banks.has(row.accountId) && row.accountReferenceState?.source !== "restricted") {
+      recordIn(bankAccounts, row.accountId, row);
+    }
   }
   return {
-    ...total,
-    known: total.count - source.get("unknown")!.count,
-    bySource: breakdown(source, total),
-    byPayment: breakdown(payment, total),
+    ...summarize(all), start, endExclusive: end,
+    categories: summarizeMatrix(categories), attributedMembers: summarizeMatrix(attributedMembers),
+    bankAccounts: summarizeMatrix(bankAccounts),
   };
 }
 
-export function expenseBehavior(rows: readonly Transaction[], { familyId, year, month, today, memberId = "", accountId = "" }: {
-  familyId: string; year: number; month: number; today: JDate; memberId?: string; accountId?: string;
-}) {
+export function expenseBehavior(rows: readonly Transaction[], scope: Scope) {
+  const { year, month, today } = scope;
   const start = jalaliToIso([year, month, 1]);
   const end = jalaliToIso([...nextMonth(year, month), 1]);
   const todayMonth = jalaliToIso([today[0], today[1], 1]);
@@ -79,8 +126,8 @@ export function expenseBehavior(rows: readonly Transaction[], { familyId, year, 
   const previousEnd = partial && today[2] < previousDays
     ? jalaliToIso([previousYear, previousMonth, today[2] + 1]) : start;
   return {
-    current: calculate(rows, familyId, start, future ? start : currentEnd, memberId, accountId),
-    previous: future ? null : calculate(rows, familyId, previousStart, previousEnd, memberId, accountId),
+    current: calculate(rows, start, future ? start : currentEnd, scope),
+    previous: future ? null : calculate(rows, previousStart, previousEnd, scope),
     partial,
   };
 }
