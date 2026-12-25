@@ -21,6 +21,8 @@ from app.core.feature_policy import (
     AI_ENV_DEFAULTS,
     FEATURE_KEYS,
     FEATURES,
+    NOTICE_KEYS,
+    parse_notice,
     ai_configuration_revision,
 )
 from app.management.contracts import (
@@ -305,10 +307,13 @@ class Host:
                     "maintenance": False,
                     "registration_enabled": True,
                     "assistant_enabled": True,
-                    **{key: value for key, value in flags.items() if key not in FEATURE_KEYS},
+                    **{key: value for key, value in flags.items() if key not in FEATURE_KEYS | NOTICE_KEYS},
                 },
                 "runtime_supported": health.get("managed_runtime") == "v1",
                 "feature_controls_supported": health.get("feature_controls") == "v1",
+                "feature_notices_supported": health.get("feature_notices") == "v1",
+                "feature_notices": {name: parse_notice(flags["notice_" + name]) for name in FEATURES
+                                    if "notice_" + name in flags},
                 "ai_controls_supported": health.get("ai_controls") == "v1",
                 "ai_configuration_applied": (
                     bool(ai_revision) and health.get("ai_configuration_revision") == ai_revision
@@ -750,11 +755,15 @@ class Host:
             )
         values = operation.values
         health = self.control_status()
-        runtime_keys = FEATURE_KEYS | {
+        runtime_keys = FEATURE_KEYS | NOTICE_KEYS | {
             "maintenance", "registration_enabled", "assistant_enabled",
         }
+        advanced = NOTICE_KEYS.intersection(values) or any(
+            values[key] in {"restricted", "premium"} for key in FEATURE_KEYS.intersection(values)
+        )
         if (
-            FEATURE_KEYS.intersection(values) and health.get("feature_controls") != "v1"
+            (FEATURE_KEYS | NOTICE_KEYS).intersection(values) and health.get("feature_controls") != "v1"
+            or advanced and health.get("feature_notices") != "v1"
             or set(AI_ENV_DEFAULTS).intersection(values) and health.get("ai_controls") != "v1"
         ):
             raise ManagementError(
@@ -815,6 +824,10 @@ class Host:
             if updates:
                 self.write_env(updates)
             flags = json.loads(old_runtime)
+            # An old panel changing state must not inherit an invisible time window.
+            for key in FEATURE_KEYS.intersection(values):
+                if values[key] != flags.get(key, "enabled"):
+                    flags.pop("notice_" + key.removeprefix("feature_"), None)
             flags.update(
                 {
                     key: value
@@ -822,7 +835,7 @@ class Host:
                     if key in runtime_keys
                 }
             )
-            atomic_write(self.runtime, json.dumps(flags).encode(), 0o644)
+            atomic_write(self.runtime, json.dumps(flags, ensure_ascii=False).encode(), 0o644)
             if "otp_enabled" in values:
                 self.sql(
                     "UPDATE app_settings SET otp_enabled=:'enabled'::boolean WHERE id=1;",

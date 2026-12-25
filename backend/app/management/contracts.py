@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.core.feature_policy import FEATURE_KEYS, FEATURE_STATES
+from app.core.feature_policy import FEATURE_KEYS, FEATURE_STATES, NOTICE_KEYS, parse_notice
 
 Role = Literal["owner", "operator", "viewer"]
 Kind = Literal[
@@ -101,13 +101,15 @@ class Operation(BaseModel):
         elif self.kind == "settings.update":
             valid = (
                 not self.target and bool(self.values)
-                and set(self.values) <= ENV_KEYS | FLAG_KEYS | FEATURE_KEYS
+                and set(self.values) <= ENV_KEYS | FLAG_KEYS | FEATURE_KEYS | NOTICE_KEYS
             )
             for key, value in self.values.items():
                 if key in FLAG_KEYS:
                     valid = valid and type(value) is bool
                 elif key in FEATURE_KEYS:
                     valid = valid and isinstance(value, str) and value in FEATURE_STATES
+                elif key in NOTICE_KEYS:
+                    parse_notice(value)
                 else:
                     valid = (
                         valid

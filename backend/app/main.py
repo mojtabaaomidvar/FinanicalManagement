@@ -97,7 +97,7 @@ def create_app() -> FastAPI:
     async def _app_error_handler(request: Request, exc: AppError) -> JSONResponse:
         return JSONResponse(
             status_code=exc.http_status,
-            content={"error": exc.code, "message": exc.message},
+            content=exc.payload(),
             headers=_error_headers(request),
         )
 

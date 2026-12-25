@@ -191,6 +191,8 @@ class DemoDriver:
                 "revision": self.revision(state),
                 "runtime_supported": True,
                 "feature_controls_supported": True,
+                "feature_notices_supported": True,
+                "feature_notices": state.get("feature_notices", {}),
                 "ai_controls_supported": True,
                 "ai_configuration_applied": True,
                 "runtime_applied": True,
@@ -262,7 +264,15 @@ class DemoDriver:
             elif kind == "settings.update":
                 from app.management.contracts import SECRET_KEYS
 
+                notices = state.setdefault("feature_notices", {})
+                for name in list(notices):
+                    key = "feature_" + name
+                    if key in operation.values and operation.values[key] != state.get("features", {}).get(name, "enabled"):
+                        notices.pop(name, None)
                 for key, value in operation.values.items():
+                    if key.startswith("notice_"):
+                        notices[key.removeprefix("notice_")] = json.loads(value)
+                        continue
                     if key.startswith("feature_"):
                         state.setdefault("features", {})[key.removeprefix("feature_")] = value
                         continue

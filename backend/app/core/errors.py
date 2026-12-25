@@ -10,11 +10,15 @@ from __future__ import annotations
 class AppError(Exception):
     """خطای قابل‌ارائه به کلاینت با کد پایدار و پیام فارسی."""
 
-    def __init__(self, code: str, message: str, http_status: int = 400) -> None:
+    def __init__(self, code: str, message: str, http_status: int = 400, *, access: dict | None = None) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
         self.http_status = http_status
+        self.access = access
+
+    def payload(self) -> dict:
+        return {"error": self.code, "message": self.message, **({"access": self.access} if self.access else {})}
 
 
 # ── خطاهای پرکاربرد (توسعه در فازهای بعد) ─────────────────

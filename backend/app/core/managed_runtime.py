@@ -9,7 +9,7 @@ from pathlib import Path
 from starlette.responses import JSONResponse
 
 from app.core.errors import AppError
-from app.core.feature_policy import FEATURE_KEYS, FEATURE_STATES, RESOURCE_FEATURE, require_feature
+from app.core.feature_policy import FEATURE_KEYS, FEATURE_STATES, NOTICE_KEYS, RESOURCE_FEATURE, parse_notice, require_feature
 
 
 def read_flags() -> dict[str, bool | str]:
@@ -17,18 +17,24 @@ def read_flags() -> dict[str, bool | str]:
     if not filename:
         return {}
     path = Path(filename)
-    if not path.is_file() or path.stat().st_size > 4096:
+    if not path.is_file() or path.stat().st_size > 131072:
         raise ValueError("Managed runtime file is unavailable")
-    flags = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        flags = json.loads(path.read_text(encoding="utf-8"))
+    except RecursionError as exc:
+        raise ValueError("Invalid managed runtime settings") from exc
     if not isinstance(flags, dict) or any(
         not (
             key in {"maintenance", "registration_enabled", "assistant_enabled"}
             and type(value) is bool
             or key in FEATURE_KEYS and isinstance(value, str) and value in FEATURE_STATES
+            or key in NOTICE_KEYS and isinstance(value, str)
         )
         for key, value in flags.items()
     ):
         raise ValueError("Invalid managed runtime settings")
+    for key in NOTICE_KEYS.intersection(flags):
+        parse_notice(flags[key])
     return flags
 
 
@@ -115,7 +121,7 @@ class ManagedRuntimeMiddleware:
                 require_feature(module, write=scope["method"] not in {"GET", "HEAD"}, flags=flags)
             except AppError as exc:
                 return await JSONResponse(
-                    {"error": exc.code, "message": exc.message}, status_code=exc.http_status,
+                    exc.payload(), status_code=exc.http_status,
                     headers={"Cache-Control": "no-store", "Retry-After": "60"},
                 )(scope, receive, send)
         return await self.app(scope, receive, send)

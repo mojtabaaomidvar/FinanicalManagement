@@ -730,6 +730,83 @@ def test_invalid_advanced_settings_fail_before_any_write(values):
         Operation(kind="settings.update", values=values)
 
 
+@pytest.mark.parametrize("notice", [
+    {"destination": "https://invalid.example"}, {"primary_enabled": 1}, {"show_in_menu": "false"},
+    {"icon": "other"}, {"message": "<title>"}, {"title": " "}, {"unknown": "x"},
+    {"starts_at": "2026-11-10T17:00"}, {"ends_at": "2026-02-29T00:00Z"},
+    {"starts_at": "2026-11-10T17:00Z", "ends_at": "2026-11-10T17:00Z"}, [1], None,
+])
+def test_invalid_feature_notices_are_rejected_before_write_and_at_runtime(runtime_client, notice):
+    connection, path = runtime_client
+    values = {"notice_tasks": json.dumps(notice)}
+    with pytest.raises(ValidationError):
+        Operation(kind="settings.update", values=values)
+    path.write_text(json.dumps(values))
+    assert connection.get("/api/v1/tasks").json()["error"] == "RUNTIME_UNAVAILABLE"
+
+
+@pytest.mark.parametrize("state", ["disabled", "restricted", "premium", "read_only"])
+def test_feature_notice_utc_window_is_inclusive_exclusive(state):
+    from datetime import datetime, timezone
+    from app.core.feature_policy import feature_access
+
+    notice = {"starts_at": "2026-12-25T11:00:00.000Z", "ends_at": "2026-12-25T13:00Z", "show_in_menu": False}
+    flags = {"feature_tasks": state, "notice_tasks": json.dumps(notice)}
+    for hour in (10, 11, 12, 13):
+        now = datetime(2026, 12, 25, hour, tzinfo=timezone.utc)
+        result = feature_access("tasks", flags, now=now)
+        assert result["state"] == (state if 11 <= hour < 13 else "enabled")
+        assert result["notice"] == (notice if 11 <= hour < 13 else {})
+
+
+@pytest.mark.parametrize("state", ["restricted", "premium"])
+def test_blocked_feature_reports_reason_and_preserves_v1_readers(runtime_client, state):
+    from app.core.feature_policy import feature_state
+
+    connection, path = runtime_client
+    notice = {"title": "توقف", "message": "فعلاً در دسترس نیست", "destination": "home", "icon": "clock"}
+    path.write_text(json.dumps({"feature_calendar": state, "notice_calendar": json.dumps(notice)}))
+    assert feature_state("calendar") == "disabled"
+    for response in (connection.get("/api/v1/events"), connection.post("/api/v1/events")):
+        assert response.status_code == 503
+        assert response.json() == {"error": "FEATURE_DISABLED", "message": notice["message"],
+                                   "access": {"feature": "calendar", "state": state, "notice": notice}}
+    assert connection.get("/api/v1/tasks").status_code == 200
+
+
+def test_notice_roundtrip_with_management_preview(client, app):
+    sign_in(client)
+    notice = {"icon": "star", "primary_enabled": False, "primary": "بستن", "show_in_menu": True}
+    values = {"feature_tasks": "premium", "notice_tasks": json.dumps(notice)}
+    prepared = plan(client, {"kind": "settings.update", "values": values})
+    assert execute(client, prepared).status_code == 200
+    drain(app)
+    saved = client.get(PREFIX + "/state/settings").json()
+    assert saved["feature_notices_supported"] is True
+    assert saved["feature_notices"]["tasks"] == notice
+    assert saved["features"]["tasks"] == "premium"
+    assert "notice_tasks" not in saved["environment"]
+
+
+def test_notice_requires_capability_and_is_cleared_by_legacy_state_change(controlled_host, monkeypatch):
+    host = controlled_host
+    notice = {"message": "بازگشت", "starts_at": "2030-01-01T01:00Z"}
+    operation = Operation(kind="settings.update", expected="a" * 64, values={
+        "feature_tasks": "restricted", "notice_tasks": json.dumps(notice, ensure_ascii=False),
+    })
+    with pytest.raises(ManagementError, match="CONTROLS_UPGRADE_REQUIRED"):
+        host.update_settings(operation)
+    assert host.runtime.read_bytes() == b"{}"
+    status = host.control_status
+    monkeypatch.setattr(host, "control_status", lambda: {**status(), "feature_notices": "v1"})
+    host.update_settings(operation)
+    result = host.read("settings", {})
+    assert result["runtime_applied"] and result["feature_notices"] == {"tasks": notice}
+    assert "notice_tasks" not in result["flags"]
+    host.update_settings(Operation(kind="settings.update", expected="a" * 64, values={"feature_tasks": "disabled"}))
+    assert json.loads(host.runtime.read_bytes()) == {"feature_tasks": "disabled"}
+
+
 def test_feature_and_limit_settings_persist_without_secret_echo(client, app):
     sign_in(client)
     values = {"feature_tasks": "read_only", "AI_CONNECTION_MODE": "direct",

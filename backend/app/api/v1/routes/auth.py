@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -70,6 +70,28 @@ def _uuid_or_404(raw: str, msg: str) -> uuid.UUID:
 @router.get("/config", response_model=PublicConfig)
 def get_config(db: Session = Depends(get_db)) -> PublicConfig:
     return auth_service.public_config(db)
+
+
+@router.get("/feature-access")
+def get_feature_access(response: Response, _: Member = Depends(get_current_member)) -> dict:
+    from datetime import datetime, timezone
+
+    from app.core.feature_policy import FEATURES, feature_access, parse_notice
+    from app.core.managed_runtime import read_flags
+
+    response.headers["Cache-Control"] = "private, no-store"
+    flags = read_flags()
+    now = datetime.now(timezone.utc)
+    changes = []
+    for name in FEATURES:
+        notice = parse_notice(flags.get("notice_" + name, "{}"))
+        for key in ("starts_at", "ends_at"):
+            if key in notice:
+                boundary = datetime.fromisoformat(notice[key].replace("Z", "+00:00"))
+                if boundary > now:
+                    changes.append(boundary)
+    return {"version": 1, "as_of": now, "next_change": min(changes, default=None),
+            "features": [feature_access(name, flags, now=now) for name in FEATURES]}
 
 
 @router.post("/otp/request", response_model=dict)

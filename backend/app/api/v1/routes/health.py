@@ -23,7 +23,7 @@ def healthz() -> dict[str, str]:
     if os.environ.get("KHANEYAR_RUNTIME_FILE"):
         try:
             flags = read_flags()
-            result.update(managed_runtime="v1", feature_controls="v1", ai_controls="v1")
+            result.update(managed_runtime="v1", feature_controls="v1", feature_notices="v1", ai_controls="v1")
             result["runtime_revision"] = hashlib.sha256(
                 json.dumps(flags, sort_keys=True, separators=(",", ":")).encode()
             ).hexdigest()
