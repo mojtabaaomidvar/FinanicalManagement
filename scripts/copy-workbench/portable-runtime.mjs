@@ -4,7 +4,7 @@ import { build, transform } from 'esbuild';
 import ts from 'typescript';
 import { instrumentCopySource } from './instrument.mjs';
 import { SCENARIOS, ROUTES } from './fixtures.mjs';
-import { noteCopyId, projectReleaseHistory, summaryCopyId, validateReleaseHistory } from '../../src/domain/release-history/release-history.ts';
+import { domainCopyId, noteCopyId, projectReleaseHistory, summaryCopyId, validateReleaseHistory } from '../../src/domain/release-history/release-history.ts';
 
 const jsonScript = value => JSON.stringify(value).replaceAll('<', '\\u003c');
 const inlineScript = value => '<script>' + value.replace(/<\/script/gi, '<\\/script') + '<' + '/script>';
@@ -64,11 +64,13 @@ export async function buildPortablePreview(root, portable, { catalog, visualCata
         const history = validateReleaseHistory(JSON.parse(await readFile(join(root, 'release-history.json'), 'utf8')));
         const version = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
         const releases = projectReleaseHistory(history, 'pwa', version);
+        const domain_catalog = history.domain_catalog ?? [];
         const permitted = new Set(releases.flatMap(release => [summaryCopyId(release.id),
           ...Object.values(release.user_notes ?? {}).flatMap(notes => Array.isArray(notes) ? notes.map(note => noteCopyId(release.id, note.id)) : [])]));
+        for (const item of domain_catalog) permitted.add(domainCopyId(item.id));
         const sources = Object.fromEntries((byFile.get('release-history.json') ?? []).filter(entry => permitted.has(entry.annotationId)).map(entry => [entry.annotationId,
           { id: entry.id, text: entry.text, context: entry.context }]));
-        return { contents: 'export default ' + JSON.stringify({ releases, sources }), loader: 'js' };
+        return { contents: 'export default ' + JSON.stringify({ releases, domain_catalog, sources }), loader: 'js' };
       });
       builder.onLoad({ filter: /\.[cm]?[jt]sx?$/ }, async args => {
         const file = slash(relative(root, args.path));
