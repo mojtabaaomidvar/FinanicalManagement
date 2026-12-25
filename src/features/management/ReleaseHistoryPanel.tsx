@@ -3,8 +3,9 @@ import history from "virtual:release-history";
 import { RELEASE_COMPONENTS, type ReleaseComponent } from "@/domain/release-history/release-history";
 import { COMPONENT_LABELS, ReleaseHistoryList } from "@/features/release-history/ReleaseHistoryList";
 import { managementApi, type Overview } from "./api";
+import { ReleaseDomainEditor } from "./ReleaseDomainEditor";
 
-export function ReleaseHistoryPanel({ refresh }: { refresh: number }) {
+export function ReleaseHistoryPanel({ refresh, canDraft }: { refresh: number; canDraft: boolean }) {
   const [component, setComponent] = useState<ReleaseComponent>("pwa");
   const [status, setStatus] = useState<{ refresh: number; value?: Overview; failed?: boolean }>();
   useEffect(() => {
@@ -31,6 +32,7 @@ export function ReleaseHistoryPanel({ refresh }: { refresh: number }) {
       : current.failed ? <p className="mg-hint" role="status">نسخهٔ فعال دریافت نشد؛ یادداشت‌های محلی همچنان در دسترس‌اند.</p>
       : <p className="mg-hint">نسخهٔ فعال: {activeVersion ? <bdi dir="ltr">{activeVersion}</bdi> : <span>نامشخص</span>}</p>}
     {activeVersion && !found ? <p className="mg-hint">یادداشت این نسخه در این ساخت موجود نیست.</p> : null}
-    <ReleaseHistoryList key={component} releases={releases} activeVersion={activeVersion} technical management />
+    {canDraft && history.domain_catalog.length > 0 ? <ReleaseDomainEditor key={component} component={component} releases={releases} /> : null}
+    <ReleaseHistoryList key={`list-${component}`} releases={releases} activeVersion={activeVersion} technical management />
   </section>;
 }

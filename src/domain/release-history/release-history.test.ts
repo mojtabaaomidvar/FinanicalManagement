@@ -1,11 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { compareReleaseVersions, projectReleaseHistory, requireReleaseEntry, validateReleaseHistory, type ReleaseHistory } from "./release-history";
+import { compareReleaseVersions, filterReleaseDomains, projectReleaseHistory, requireReleaseEntry, validateReleaseHistory, type ReleaseHistory } from "./release-history";
 
 const source = JSON.parse(readFileSync(new URL("../../../release-history.json", import.meta.url), "utf8"));
 const history = () => structuredClone(source) as ReleaseHistory;
 
 describe("release history", () => {
+  it("allows legacy data and filters many-to-many links after audience and version selection", () => {
+    const data = history();
+    const [first, second, third] = data.releases.filter(item => item.component === "pwa");
+    first.domains = ["wallet", "security"];
+    second.domains = ["security"];
+    delete third.domains;
+    data.releases.find(item => item.component === "api")!.domains = ["wallet"];
+    const fixture = { ...data, releases: [first, second, third, data.releases.find(item => item.component === "api")!] };
+    const pwa = projectReleaseHistory(validateReleaseHistory(fixture), "pwa", first.version);
+    expect(filterReleaseDomains(pwa, "security").map(item => item.id)).toEqual([first.id, second.id]);
+    expect(filterReleaseDomains(pwa, "wallet")).toHaveLength(1);
+    expect(filterReleaseDomains(pwa, "")).toHaveLength(3);
+    expect(filterReleaseDomains(pwa, "fixes")).toEqual([]);
+    expect(filterReleaseDomains(projectReleaseHistory(fixture, "pwa", second.version), "wallet")).toEqual([]);
+    expect(filterReleaseDomains(projectReleaseHistory(fixture, "management", "0.4.5"), "wallet")).toHaveLength(2);
+    expect(validateReleaseHistory({ schema_version: 1, releases: [third] }).releases[0].domains).toBeUndefined();
+  });
   it("validates the reconstructed local history and orders versions numerically", () => {
     const data = validateReleaseHistory(history());
     const projected = projectReleaseHistory(data, "pwa", "0.11.0");
@@ -45,6 +62,12 @@ describe("release history", () => {
     expect(data).toEqual(original);
   });
   it.each([
+    (data: ReleaseHistory) => { data.releases[0].domains = ["fixes"]; },
+    (data: ReleaseHistory) => { data.releases[0].domains = ["wallet", "wallet"]; },
+    (data: ReleaseHistory) => { data.domain_catalog!.push({ id: "wallet", label: "other" }); },
+    (data: ReleaseHistory) => { data.domain_catalog!.push({ id: "second", label: " مالی و کیف پول " }); },
+    (data: ReleaseHistory) => { data.domain_catalog!.push({ id: "improvements", label: "other" }); },
+    (data: ReleaseHistory) => { Object.assign(data.releases[0], { domains: "wallet" }); },
     (data: ReleaseHistory) => data.releases.push(data.releases[0]),
     (data: ReleaseHistory) => { data.releases[0].version = "0.12.0-dev"; },
     (data: ReleaseHistory) => { data.releases[0].released_on = "2026-02-30"; },

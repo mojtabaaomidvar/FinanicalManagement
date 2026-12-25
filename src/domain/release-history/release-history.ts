@@ -3,20 +3,22 @@ export const NOTE_GROUPS = ["features", "improvements", "fixes"] as const;
 export type ReleaseComponent = typeof RELEASE_COMPONENTS[number];
 export type NoteGroup = typeof NOTE_GROUPS[number];
 export type ReleaseNote = { id: string; text: string };
+export type ReleaseDomain = { id: string; label: string };
 export type UserReleaseNotes = { summary: string } & Record<NoteGroup, ReleaseNote[]>;
 export type PublicRelease = {
   id: string;
   component: ReleaseComponent;
   version: string;
   released_on?: string;
+  domains?: string[];
   notes_status: "complete" | "partial";
   user_notes: UserReleaseNotes | null;
 };
 export type Release = PublicRelease & { technical_notes: ReleaseNote[] };
 export type DisplayRelease = PublicRelease & { technical_notes?: ReleaseNote[] };
-export type ReleaseHistory = { schema_version: 1; releases: Release[] };
+export type ReleaseHistory = { schema_version: 1; domain_catalog?: ReleaseDomain[]; releases: Release[] };
 export type CopySource = { id: string; text: string; file: string; line: number; context: string };
-export type ReleaseHistoryData = { releases: DisplayRelease[]; sources: Record<string, CopySource> };
+export type ReleaseHistoryData = { releases: DisplayRelease[]; domain_catalog: ReleaseDomain[]; sources: Record<string, CopySource> };
 
 const versionPattern = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
 const noteIdPattern = /^[a-z][a-z0-9-]{0,95}$/;
@@ -40,17 +42,46 @@ export const compareReleaseVersions = (left: string, right: string): number => {
   return 0;
 };
 export const summaryCopyId = (releaseId: string) => `release-history.${releaseId}.summary`;
+export const domainCopyId = (domainId: string) => `release-history.domains.${domainId}`;
 export const noteCopyId = (releaseId: string, noteId: string) => `release-history.${releaseId}.notes.${noteId}`;
+
+const domainIds = (value: unknown): Set<string> => {
+  const ids = new Set<string>(), labels = new Set<string>();
+  if (!Array.isArray(value) || value.length > 100) return fail();
+  for (const item of value) {
+    const domain = object(item);
+    keys(domain, ["id", "label"]);
+    const { id, label } = domain;
+    if (typeof id !== "string" || !noteIdPattern.test(id) || ids.has(id) || typeof label !== "string"
+      || [...NOTE_GROUPS, "performance", "bugfix"].includes(id)) return fail();
+    text(label);
+    const normalized = label.normalize("NFKC").toLowerCase().replace(/[\s\u200c]+/g, "");
+    if (normalized && labels.has(normalized)) return fail();
+    ids.add(id); labels.add(normalized);
+  }
+  return ids;
+};
+
+function checkDomains(value: unknown, catalog: Set<string>): asserts value is string[] {
+  if (!Array.isArray(value) || value.length > catalog.size || new Set(value).size !== value.length
+    || value.some(id => !catalog.has(id))) fail();
+}
+
+export function filterReleaseDomains(releases: DisplayRelease[], domain: string) {
+  return domain ? releases.filter(item => item.domains?.includes(domain)) : releases;
+}
 
 export const validateReleaseHistory = (value: unknown): ReleaseHistory => {
   const history = object(value);
-  keys(history, ["schema_version", "releases"]);
+  keys(history, ["schema_version", "releases", "domain_catalog"], ["schema_version", "releases"]);
+  const catalog = domainIds(Object.hasOwn(history, "domain_catalog") ? history.domain_catalog : []);
   if (history.schema_version !== 1 || !Array.isArray(history.releases) || history.releases.length > 1000) return fail();
   const ids = new Set<string>();
   for (const item of history.releases) {
     const release = object(item);
-    keys(release, ["id", "component", "version", "released_on", "notes_status", "user_notes", "technical_notes"],
+    keys(release, ["id", "component", "version", "released_on", "notes_status", "user_notes", "technical_notes", "domains"],
       ["id", "component", "version", "notes_status", "user_notes", "technical_notes"]);
+    if (Object.hasOwn(release, "domains")) checkDomains(release.domains, catalog);
     if (!RELEASE_COMPONENTS.includes(release.component as ReleaseComponent) || !isReleaseVersion(release.version)
       || release.id !== `${release.component}-${release.version}` || ids.has(release.id as string)
       || !["complete", "partial"].includes(release.notes_status as string)) return fail();
@@ -80,6 +111,25 @@ export const validateReleaseHistory = (value: unknown): ReleaseHistory => {
   }
   return value as ReleaseHistory;
 };
+
+export type DomainDraft = { schema_version: 1; release_id: string; previous: string[]; domains: string[] };
+
+// A draft may only replace the links on an existing release, never the release itself.
+export function reviewDomainDraft(history: ReleaseHistory, value: unknown): DomainDraft {
+  const draft = object(value);
+  keys(draft, ["schema_version", "release_id", "previous", "domains"]);
+  if (draft.schema_version !== 1) return fail();
+  const release = history.releases.find(item => item.id === draft.release_id);
+  if (!release) throw new Error("Add the release to release-history.json before applying its domains");
+  const catalog = domainIds(history.domain_catalog ?? []);
+  checkDomains(draft.previous, catalog);
+  checkDomains(draft.domains, catalog);
+  const current = release.domains ?? [];
+  if (current.length !== draft.previous.length || draft.previous.some(id => !current.includes(id))) {
+    throw new Error("Release domains changed since export; review a fresh draft");
+  }
+  return { schema_version: 1, release_id: release.id, previous: current, domains: draft.domains };
+}
 
 export const projectReleaseHistory = (history: ReleaseHistory, target: "pwa" | "management", version: string): DisplayRelease[] => {
   if (!isReleaseVersion(version)) return fail();

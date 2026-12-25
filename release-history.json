@@ -1,5 +1,19 @@
 {
   "schema_version": 1,
+  "domain_catalog": [
+    { "id": "wallet", "label": "مالی و کیف پول" },
+    { "id": "transactions", "label": "هزینه و درآمد" },
+    { "id": "inventory", "label": "انبار و موجودی" },
+    { "id": "members", "label": "اعضای خانواده" },
+    { "id": "children", "label": "مدیریت فرزندان" },
+    { "id": "calendar", "label": "تقویم و یادآوری‌ها" },
+    { "id": "vehicles", "label": "خودرو" },
+    { "id": "pets", "label": "حیوانات خانگی" },
+    { "id": "documents", "label": "اسناد" },
+    { "id": "settings", "label": "تنظیمات و مدیریت سیستم" },
+    { "id": "infrastructure", "label": "زیرساخت" },
+    { "id": "security", "label": "امنیت و دسترسی‌ها" }
+  ],
   "releases": [
     {
       "id": "pwa-0.40.0",

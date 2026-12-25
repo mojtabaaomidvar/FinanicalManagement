@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import { noteCopyId, summaryCopyId, validateReleaseHistory } from '../../src/domain/release-history/release-history.ts';
+import { domainCopyId, noteCopyId, summaryCopyId, validateReleaseHistory } from '../../src/domain/release-history/release-history.ts';
 
 /** Scan only known display fields in the one allowlisted JSON source. */
 export function scanReleaseHistory(source) {
@@ -23,6 +23,10 @@ export function scanReleaseHistory(source) {
       start: node.getStart(file), end: node.end });
   };
   const root = fields(file.statements[0].expression);
+  for (const domain of root.get('domain_catalog')?.elements ?? []) {
+    const record = fields(domain), id = record.get('id').text;
+    add(record.get('label'), domainCopyId(id), `domain: ${id}`);
+  }
   for (const release of root.get('releases').elements) {
     const record = fields(release), id = record.get('id').text;
     const context = id;

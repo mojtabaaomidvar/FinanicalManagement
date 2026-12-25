@@ -74,6 +74,23 @@ try {
    assert.equal(await currentRelease.locator('small').innerText(), 'نسخهٔ این برنامه');
    assert.equal(await dialog.locator('details, summary, h4').count(), 0);
    const source = JSON.parse(await readFile('release-history.json', 'utf8'));
+   const checkDomainFilter = async (root, component) => {
+     const filter = root.locator('.release-domain-filter select');
+     const rows = root.locator('[data-release-id]');
+     const original = await rows.evaluateAll(nodes => nodes.map(node => node.dataset.releaseId));
+     assert.ok(original.length > 0 && original.every(id => id.startsWith(component + '-')));
+     assert.equal(await filter.locator('option').count(), source.domain_catalog.length + 1);
+     for (const { id } of source.domain_catalog) {
+       const expected = original.filter(key => source.releases.find(item => item.id === key).domains?.includes(id));
+       await filter.selectOption(id);
+       assert.deepEqual(await rows.evaluateAll(nodes => nodes.map(node => node.dataset.releaseId)), expected);
+       assert.equal(await root.locator('[data-release-id] [data-domain="' + id + '"]').count(), expected.length);
+       if (!expected.length) await root.getByText('برای این حوزه نسخه‌ای ثبت نشده است.', { exact: true }).waitFor();
+     }
+     await filter.selectOption('');
+     assert.equal(await rows.count(), original.length);
+   };
+   await checkDomainFilter(dialog, 'pwa');
    for (const release of source.releases.filter(release => release.component === 'pwa' && release.version.startsWith('0.'))) {
      const entry = dialog.locator(`[data-release-id="${release.id}"]`);
      assert.equal(await entry.getByRole('heading', { level: 3 }).count(), 1);
@@ -117,6 +134,7 @@ try {
     await page.evaluate(() => localStorage.setItem('khaneyar:release-history:pending-update', '0.16.1'));
    await page.reload();
    await updateDialog.waitFor();
+   assert.equal(await updateDialog.locator('select').count(), 0);
    assert.deepEqual(await updateDialog.locator('[data-release-id]').evaluateAll(nodes => nodes.map(node => node.dataset.releaseId)), [`pwa-${pwaVersion}`]);
    assert.equal(await updateDialog.getByText(/پنل مدیریت/).count(), 0);
    for (const width of [320, 360, 390, 768, 1440]) {
@@ -145,6 +163,7 @@ try {
   await page.getByRole('button', { name: 'تاریخچهٔ نسخه‌ها', exact: true }).last().click();
   await dialog.waitFor();
    await dialog.locator(`[data-release-id="pwa-${pwaVersion}"]`).waitFor();
+   await checkDomainFilter(dialog, 'pwa');
   await capture(page, 'offline-reload');
   record('Actual service worker serves history after offline reload');
   await context.close();
@@ -152,6 +171,7 @@ try {
   if (!process.env.KY_HISTORY_PWA_ONLY) {
   const managementContext = await browser.newContext({ viewport: { width: 360, height: 900 }, serviceWorkers: 'block' });
   let status = 'waiting';
+  let role = 'viewer';
   const held = [];
   await managementContext.route('**/*', async route => {
     const url = new URL(route.request().url());
@@ -160,7 +180,7 @@ try {
     }
     if (!url.pathname.startsWith('/management/api/')) return route.continue();
     if (url.pathname.endsWith('/session')) return route.fulfill({ json: {
-      authenticated: true, mode: 'production', username: 'fixture-viewer', role: 'viewer', csrf: 'fixture', mfa: false, expires_at: null,
+      authenticated: true, mode: 'production', username: 'fixture-' + role, role, csrf: 'fixture', mfa: false, expires_at: null,
     } });
     if (url.pathname.endsWith('/state/overview')) {
       if (status === 'waiting') await new Promise(done => held.push(done));
@@ -183,7 +203,9 @@ try {
    const management18 = managementPage.locator('[data-release-id="pwa-0.18.0"]');
    await management18.locator('small').waitFor();
    assert.equal(await management18.locator('time').getAttribute('datetime'), '2026-11-28');
-   await management18.getByText(/قابلیت‌های نسخهٔ ۱۷.*ادغام/).waitFor();
+    await management18.getByText(/قابلیت‌های نسخهٔ ۱۷.*ادغام/).waitFor();
+    assert.equal(await managementPage.locator('.release-domain-editor').count(), 0);
+    await checkDomainFilter(managementPage, 'pwa');
    assert.equal(await managementPage.getByText('یادداشت این نسخه در این ساخت موجود نیست.', { exact: true }).count(), 0);
    await capture(managementPage, 'management-version-18');
    await managementPage.setViewportSize({ width: 1440, height: 1000 });
@@ -195,11 +217,41 @@ try {
   await managementPage.getByText('یادداشت این نسخه در این ساخت موجود نیست.', { exact: true }).waitFor();
   await managementPage.getByLabel('بخش نرم‌افزار', { exact: true }).selectOption('api');
   await managementPage.getByText('نامشخص', { exact: true }).waitFor();
+  await checkDomainFilter(managementPage, 'api');
   assert.equal(await managementPage.locator('[data-release-id^="api-"] small').count(), 0);
   await managementPage.getByLabel('بخش نرم‌افزار', { exact: true }).selectOption('management');
    await managementPage.locator(`[data-release-id="management-${managementVersion}"] small`).waitFor();
   await capture(managementPage, 'management-current-version');
   record('Local management history survives loading/error, flags missing notes and never infers API release from health');
+  // The overview stub below only models the history page, not the full dashboard.
+  role = 'owner'; status = 'waiting';
+  await managementPage.reload();
+  await managementPage.getByRole('navigation').getByRole('button', { name: 'نسخه‌ها', exact: true }).click();
+  const domains = managementPage.locator('.release-domain-editor');
+  await domains.locator('summary').click();
+  status = 'current'; held.splice(0).forEach(done => done());
+  await domains.locator('select').selectOption(pwaVersion);
+  const existing = source.releases.find(item => item.id === `pwa-${pwaVersion}`).domains ?? [];
+  const selected = existing.length === 2 ? ['wallet', 'security', 'members'] : ['wallet', 'security'];
+  for (const { id } of source.domain_catalog) {
+    await domains.locator(`input[value="${id}"]`).setChecked(selected.includes(id));
+  }
+  assert.equal(await domains.locator('[data-domain]').count(), selected.length);
+  await capture(managementPage, 'management-domain-draft');
+  const download = managementPage.waitForEvent('download');
+  await domains.locator('button').click();
+  const file = await download;
+  const draft = JSON.parse(await readFile(await file.path(), 'utf8'));
+  assert.deepEqual({ ...draft, domains: draft.domains.sort() }, {
+    schema_version: 1, release_id: `pwa-${pwaVersion}`, previous: existing, domains: selected.sort(),
+  });
+  await domains.locator('select').selectOption('');
+  await domains.locator('input[value="wallet"]').check();
+  await domains.locator('input[dir="ltr"]').fill(pwaVersion);
+  assert.ok(await domains.locator('button').isDisabled());
+  await domains.locator('input[dir="ltr"]').fill('99.0.0');
+  assert.ok(await domains.locator('button').isEnabled());
+  record('Domain filters work offline and per component; only owners can export reviewed assignments for existing or new versions');
   await managementContext.close();
 
   workbench = await createWorkbench({ port: 0 });

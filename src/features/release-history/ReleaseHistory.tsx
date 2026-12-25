@@ -22,7 +22,7 @@ export function ReleaseHistoryDialog({ open, close, currentReleaseOnly = false }
     <section ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
       onKeyDown={event => {
         if (event.key !== "Tab") return;
-        const controls = dialog.current?.querySelectorAll<HTMLElement>('button, summary, a[href], [tabindex="0"]');
+        const controls = dialog.current?.querySelectorAll<HTMLElement>('button, select, summary, a[href], [tabindex="0"]');
         if (!controls?.length) { event.preventDefault(); return; }
         const first = controls[0], last = controls[controls.length - 1];
         if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last.focus(); }
@@ -31,7 +31,7 @@ export function ReleaseHistoryDialog({ open, close, currentReleaseOnly = false }
       <div className="release-history-heading"><h2 id={titleId}>{currentReleaseOnly ? "تغییرات نسخهٔ جدید" : "تاریخچهٔ نسخه‌ها"}</h2>
         <button type="button" className="btn-ghost" onClick={close}>{currentReleaseOnly ? "متوجه شدم" : "بستن تاریخچه"}</button></div>
       {!currentReleaseOnly ? <p className="release-history-hint">تغییرات نسخه‌های برنامه تا نسخهٔ نصب‌شده روی این دستگاه؛ بدون نیاز به اینترنت.</p> : null}
-      <ReleaseHistoryList releases={releases} activeVersion={APP_VERSION} />
+      <ReleaseHistoryList releases={releases} activeVersion={APP_VERSION} filterable={!currentReleaseOnly} />
     </section>
   </Modal>;
 }

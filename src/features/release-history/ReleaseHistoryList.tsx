@@ -1,5 +1,6 @@
+import { useState } from "react";
 import history from "virtual:release-history";
-import { NOTE_GROUPS, noteCopyId, summaryCopyId, type DisplayRelease } from "@/domain/release-history/release-history";
+import { NOTE_GROUPS, domainCopyId, filterReleaseDomains, noteCopyId, summaryCopyId, type DisplayRelease } from "@/domain/release-history/release-history";
 import "./release-history.css";
 
 const GROUP_LABELS = { features: "قابلیت‌های تازه", improvements: "بهبودها", fixes: "رفع اشکال‌ها" };
@@ -12,6 +13,16 @@ const ReleaseText = ({ id, text }: { id: string; text: string }) => {
   }
   return <span>{text}</span>;
 };
+
+export function DomainTags({ ids }: { ids?: string[] }) {
+  if (!ids?.length) return null;
+  return <span className="release-domain-tags">
+    {history.domain_catalog.filter(domain => ids.includes(domain.id)).map(domain =>
+      <span className="release-domain-tag" key={domain.id} data-domain={domain.id}>
+        <ReleaseText id={domainCopyId(domain.id)} text={domain.label} />
+      </span>)}
+  </span>;
+}
 
 function ReleaseDate({ release }: { release: DisplayRelease }) {
   return release.released_on ? <time dateTime={release.released_on}>
@@ -28,6 +39,7 @@ function PublicReleaseEntry({ release, activeVersion }: { release: DisplayReleas
       {release.version === activeVersion ? <small>نسخهٔ این برنامه</small> : null}
     </header>
     <ReleaseDate release={release} />
+    <DomainTags ids={release.domains} />
     <div className="release-history-notes">
       {release.user_notes ? <ul>
         <li><ReleaseText id={summaryCopyId(release.id)} text={release.user_notes.summary} /></li>
@@ -40,16 +52,27 @@ function PublicReleaseEntry({ release, activeVersion }: { release: DisplayReleas
   </section>;
 }
 
-export function ReleaseHistoryList({ releases, activeVersion, technical = false, management = false }: {
-  releases: DisplayRelease[]; activeVersion?: string | null; technical?: boolean; management?: boolean;
+export function ReleaseHistoryList({ releases, activeVersion, technical = false, management = false, filterable = true }: {
+  releases: DisplayRelease[]; activeVersion?: string | null; technical?: boolean; management?: boolean; filterable?: boolean;
 }) {
+  const [domain, setDomain] = useState("");
   if (!releases.length) return <p className="release-history-hint">هنوز یادداشت نسخه‌ای در این ساخت موجود نیست.</p>;
-  return <div className={`release-history-list${management ? "" : " release-history-list--plain"}`} dir="rtl">
-    {releases.map(release => management ? <details className="release-history-entry" key={release.id}
+  const visible = filterReleaseDomains(releases, filterable ? domain : "");
+  return <>
+    {filterable && history.domain_catalog.length > 0 ? <label className="release-domain-filter">حوزهٔ عملکردی
+      <select value={domain} onChange={event => setDomain(event.target.value)}>
+        <option value="">همهٔ حوزه‌ها</option>
+        {history.domain_catalog.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+      </select>
+    </label> : null}
+    {!visible.length ? <p role="status" className="release-history-hint">برای این حوزه نسخه‌ای ثبت نشده است.</p> : null}
+    <div className={`release-history-list${management ? "" : " release-history-list--plain"}`} dir="rtl">
+    {visible.map(release => management ? <details className="release-history-entry" key={release.id}
       data-release-id={release.id} open={release.version === activeVersion}>
       <summary><span className="release-history-version"><bdi dir="ltr">{release.version}</bdi>
         {release.version === activeVersion ? <small>نسخهٔ فعال</small> : null}</span>
         <ReleaseDate release={release} />
+        <DomainTags ids={release.domains} />
       </summary>
       <div className="release-history-notes">
         {release.user_notes ? <>
@@ -69,5 +92,6 @@ export function ReleaseHistoryList({ releases, activeVersion, technical = false,
         </section> : null}
       </div>
     </details> : <PublicReleaseEntry key={release.id} release={release} activeVersion={activeVersion} />)}
-  </div>;
+    </div>
+  </>;
 }

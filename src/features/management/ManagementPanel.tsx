@@ -156,7 +156,7 @@ function ReleasesPage(props: Props) {
   return <><div className="release-history-views" role="group" aria-label="نمای نسخه‌ها">
     <button type="button" aria-pressed={view === "history"} onClick={() => setView("history")}>تغییرات نسخه‌ها</button>
     <button type="button" aria-pressed={view === "packages"} onClick={() => setView("packages")}>بسته‌های نصب</button>
-  </div>{view === "history" ? <ReleaseHistoryPanel refresh={props.refresh} /> : <ReleasePackages {...props} />}</>;
+  </div>{view === "history" ? <ReleaseHistoryPanel refresh={props.refresh} canDraft={props.role === "owner"} /> : <ReleasePackages {...props} />}</>;
 }
 
 function LogsPage({ refresh }: Props) {
