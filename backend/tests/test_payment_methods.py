@@ -17,10 +17,15 @@ def test_no_fee_payment_roundtrip_and_older_edit_preserves_choice(client, home_a
     fields = payment(home_a, bank["id"], payment_method=method, transfer_fee_method=None)
     parent = expect_status(client.post(API + "/transactions", headers=home_a.h, json=fields), 201).json()
     assert parent["payment_method"] == method and parent["transfer_fee_rial"] is None
+    assert parent["entry_source"] == "manual"
+    forged = {**fields, "entry_source": "bank_sms"}
+    expect_status(client.post(API + "/transactions", headers=home_a.h, json=forged), 422)
+    expect_status(client.patch(API + f'/transactions/{parent["id"]}', headers=home_a.h, json=forged), 422)
     assert len(rows(client, home_a)) == 1
     older = {key: value for key, value in fields.items() if key not in ("payment_method", "transfer_fee_method")}
     expect_status(client.patch(API + f'/transactions/{parent["id"]}', headers=home_a.h, json={**older, "note": "keep choice"}), 204)
     assert rows(client, home_a)[0]["payment_method"] == method
+    assert rows(client, home_a)[0]["entry_source"] == "manual"
     expect_status(client.patch(API + f'/transactions/{parent["id"]}', headers=home_a.h,
                               json={**fields, "transfer_fee_method": "paya"}), 422)
     assert len(rows(client, home_a)) == 1 and rows(client, home_a)[0]["transfer_fee_rial"] is None
@@ -83,7 +88,8 @@ def test_payment_method_migration_does_not_invent_choices_or_rewrite_old_fees(cl
         command.upgrade(cfg, "head")
         from tests.conftest import grant_test_application_access
         grant_test_application_access(database)
-    assert rows(client, home_a) == before
+    # Recreating 0049 only supplies the conservative default for historical rows.
+    assert rows(client, home_a) == [{**row, "entry_source": "unknown"} for row in before]
     assert next(row for row in before if row["id"] == parent["id"])["payment_method"] is None
     with database.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM transactions WHERE payment_method IS NOT NULL")).scalar() == 0
@@ -99,6 +105,8 @@ def test_simultaneous_sms_retries_link_one_payment_and_one_optional_fee(client, 
         responses = list(pool.map(lambda _: record(client, home_a, sms["id"], fields), range(2)))
     receipts = [expect_status(response, 200).json() for response in responses]
     assert receipts[0] == receipts[1] and receipts[0]["payment_method"] == method
+    assert receipts[0]["entry_source"] == "bank_sms"
+    assert all(row["entry_source"] == "system" for row in rows(client, home_a) if row["source_kind"] == "transfer_fee")
     assert len(rows(client, home_a)) == (2 if method == "bank_transfer" else 1)
 
 
@@ -116,6 +124,7 @@ def test_recurring_settlement_preserves_method_and_prior_financial_rows(client, 
     payload = {"due_date": "2026-11-08", "revision": 0, "account_id": bank["id"]}
     paid = expect_status(client.post(url, headers=home_a.h, json=payload), 200).json()
     assert paid["payment_method"] == method
+    assert paid["entry_source"] == "system"
     assert paid["transfer_fee_rial"] == (4000 if method == "bank_transfer" else None)
     assert expect_status(client.post(url, headers=home_a.h, json=payload), 200).json() == paid
     after = rows(client, home_a)

@@ -95,6 +95,16 @@ export function floorMoneyPerDay(value: Money, days: number): Money {
   return decimal(coefficient < 0n && coefficient % divisor !== 0n ? whole - 1n : whole, 0);
 }
 
+/** Mean rounded to the ledger precision (two decimal places), for display. */
+export function averageMoney(total: Money, count: number): Money | null {
+  if (!Number.isSafeInteger(count) || count <= 0) return null;
+  const { coefficient, scale } = parts(total);
+  const numerator = (coefficient < 0n ? -coefficient : coefficient) * 100n;
+  const denominator = BigInt(count) * 10n ** BigInt(scale);
+  const rounded = (numerator * 2n + denominator) / (2n * denominator);
+  return decimal(coefficient < 0n ? -rounded : rounded, 2);
+}
+
 /** Geometric ratios only: exact operands first, bounded normalized coordinate last.
  * This is not a monetary result and must never be used as a saved amount.
  */

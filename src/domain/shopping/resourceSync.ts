@@ -5,7 +5,7 @@ export type ResourceName = "transactions" | "bills" | "events" | "vehicles" | "p
 export type ResourceRow = Record<string, unknown> & { id: string };
 export interface ResourceDefinition { collection: string | null; fields: readonly string[] }
 export const RESOURCE_DEFINITIONS: Record<ResourceName, ResourceDefinition> = {
-  transactions: { collection: null, fields: ["member_id", "type", "amount", "category", "date", "time", "note", "account_id", "to_account_id", "subcategory_id", "repeat", "repeat_end", "payment_method", "transfer_fee_method", "entry_source", "allocations"] },
+  transactions: { collection: null, fields: ["member_id", "type", "amount", "category", "date", "time", "note", "account_id", "to_account_id", "subcategory_id", "repeat", "repeat_end", "payment_method", "transfer_fee_method", "allocations"] },
   bills: { collection: null, fields: ["kind", "title", "amount", "due_date", "bill_no", "payment_no", "note"] },
   events: { collection: null, fields: ["title", "date", "note", "member_id", "for_member_id"] },
   vehicles: { collection: "vehicles", fields: ["title", "brand", "model", "plate", "purchase_date", "odometer", "insurance_until", "inspection_until", "document_id", "service_task_id", "service_due_date", "service_due_odometer", "service_reminder_enabled"] },
@@ -63,6 +63,8 @@ export function sanitizeResource(resource: ResourceName, value: unknown): unknow
   const rows = resourceRows(resource, value).map(row => {
     const projected = Object.fromEntries(Object.entries(row).filter(([key]) => fields.has(key))) as ResourceRow;
     if (resource === "transactions") {
+      // Read-only metadata must stay out of the server's editable version projection.
+      projected.entry_source = row.entry_source ?? "unknown";
       projected.allocation_excluded = row.allocation_excluded === true;
       projected.allocations = Array.isArray(row.allocations) ? row.allocations.map(share => ({
         id: share.id, asset_kind: share.asset_kind, asset_id: share.asset_id, asset_title: share.asset_title,

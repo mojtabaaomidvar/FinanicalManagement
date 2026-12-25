@@ -712,6 +712,7 @@ def test_migration_downgrade_and_upgrade_backfills_service_allocation(client, ho
     assert len(expense["allocations"]) == 1
     account = sms_wallet(client, home_a)
     sms = expect_status(create_transaction(client, home_a, bank_sms=RAW, account_id=account), 201).json()
+    assert sms["entry_source"] == "bank_sms" and expense["entry_source"] == "system"
     with database.connect() as conn:
         revision = conn.scalar(text("SELECT balance_revision FROM accounts WHERE id=:a"), {"a": account})
     try:
@@ -727,6 +728,7 @@ def test_migration_downgrade_and_upgrade_backfills_service_allocation(client, ho
     with database.connect() as conn:
         assert conn.scalar(text("SELECT balance_revision FROM accounts WHERE id=:a"), {"a": account}) == revision
     assert by_id(client, home_a, sms["id"])["allocation_excluded"] is True
+    assert by_id(client, home_a, sms["id"])["entry_source"] == "unknown"
     expect_status(edit_expense(client, home_a, sms, allocations=[allocation("vehicle", vehicle["id"], "1000")]), 422)
     restored = by_id(client, home_a, expense["id"])
     assert restored["id"] == expense["id"] and restored["amount"] == "777.25"

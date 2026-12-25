@@ -162,6 +162,7 @@ def test_pay_closes_bill_and_creates_one_expense(
     assert len(txs) == 1, f"باید دقیقاً یک تراکنش ساخته شود: {txs}"
     tx = txs[0]
     assert tx["id"] == paid["transaction_id"]
+    assert tx["entry_source"] == "system"
     assert tx["allocation_excluded"] and tx["allocations"] == []
     assert tx["type"] == "expense"
     assert tx["category"] == "bills", "پرداختِ قبض باید در دستهٔ «قبض» بنشیند"

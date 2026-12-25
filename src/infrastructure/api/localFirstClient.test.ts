@@ -64,6 +64,24 @@ async function setup(resource: ResourceName = "pets", value: unknown = { pets: [
 }
 
 describe("shared local-first repository boundary", () => {
+  it("preserves server provenance in offline reads but excludes it from writable fields and conflict comparisons", async () => {
+    const { client, engine, deliver } = await setup("transactions", [
+      { id: petId, amount: "10", entry_source: "bank_sms" }, { id: "legacy", amount: "12" },
+    ]);
+    expect(await engine.readResource("transactions")).toMatchObject([{ entry_source: "bank_sms" }, { entry_source: "unknown" }]);
+    await expect(client.patch(`/transactions/${petId}`, { entry_source: "manual" })).rejects.toMatchObject({ code: "SERVER" });
+    await client.patch(`/transactions/${petId}`, { note: "updated" });
+    const { pending } = await engine.readState();
+    expect(pending).toHaveLength(1);
+    const payload = pending[0].operation.payload;
+    expect(payload).toMatchObject({ optimistic: { entry_source: "bank_sms", sync_status: "pending" } });
+    expect(payload).not.toHaveProperty("expected.entry_source");
+    expect(payload).not.toHaveProperty("body.entry_source");
+    await deliver();
+    expect((await engine.readState()).pending).toHaveLength(0);
+    expect(resourceRows("transactions", await engine.readResource("transactions"))[0].entry_source).toBe("bank_sms");
+  });
+
   it("marks a deleted destination as historical without removing the expense from the cache", async () => {
     const { client, engine, deliver } = await setup("equipment", [{ id: petId, title: "فر", revision: 1 }]);
     const share = { id: "one", asset_kind: "equipment", asset_id: petId, asset_title: "فر", asset_exists: true, amount: "2" };

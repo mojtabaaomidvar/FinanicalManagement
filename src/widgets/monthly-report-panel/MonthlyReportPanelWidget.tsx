@@ -19,9 +19,10 @@ import { formatAmount, formatPercent } from "@/shared/lib/format";
 import { buildCategoryResolver } from "@/domain/category/resolve";
 import { moneyRatio } from "@/shared/lib/money";
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
+import { ExpenseBehaviorCard } from "./ExpenseBehaviorCard";
 
 export function MonthlyReportPanelWidget() {
-  const { txs, cur, members, customCategories } = useApp();
+  const { txs, cur, members, customCategories, family, member } = useApp();
   const resolve = useMemo(() => buildCategoryResolver(customCategories), [customCategories]);
   const [jy, setJy] = useState(() => today()[0]);
   const [jm, setJm] = useState(() => today()[1]);
@@ -122,6 +123,10 @@ export function MonthlyReportPanelWidget() {
           </div>
         </div>
       </Card>
+
+      {family && member?.familyId === family.id && (
+        <ExpenseBehaviorCard key={`${family.id}:${member.id}`} familyId={family.id} year={jy} month={jm} />
+      )}
 
       <Card title="هزینه به تفکیک دسته">
         <div className="cat-report">

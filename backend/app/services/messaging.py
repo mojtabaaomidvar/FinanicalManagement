@@ -193,7 +193,7 @@ def record_sms(db: Session, actor: Member, sms_id: uuid.UUID, req: SmsRecord, *,
         if transactions.has_allocations(db, actor.family_id, transaction.id):
             raise AppError("SMS_HISTORY_REVIEW", "تراکنش دارای سهم به پیامک پیوند داده نمی‌شود.", 409)
         transaction.allocation_excluded = True
-        transaction.entry_source = "bank_sms"
+        # Recovering a receipt links an existing row; it cannot establish its original entry path.
     else:
         if req.transaction is None or req.transaction.type not in ("expense", "income", "transfer") or req.transaction.repeat != "none":
             raise AppError("INVALID_TYPE", "اطلاعات تراکنش پیامک معتبر نیست.", 422)

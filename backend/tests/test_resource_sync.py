@@ -94,6 +94,7 @@ def test_same_operation_from_two_deliverers_commits_once(client, home_a):
     with ThreadPoolExecutor(max_workers=2) as pool:
         responses = list(pool.map(lambda _: client.post(API + "/household/mutations", headers=home_a.h, json=payload), range(2)))
     assert [row.status_code for row in responses] == [200, 200]
+    assert all(r.json()["value"][0]["entry_source"] == "manual" for r in responses)
     assert len(client.get(API + "/transactions", headers=home_a.h).json()) == 1
 
 
@@ -117,6 +118,7 @@ def test_canonical_sms_entry_uses_the_ledger_with_edit_delete_and_duplicate_prot
     edit = command("transactions", {**body, "bank_sms": None, "note": "یادداشت اصلاح‌شده"}, method="PATCH", entity_id=row["id"], expected=expected)
     updated = send(client, home_a, edit).json()["value"][0]
     assert updated["note"] == "یادداشت اصلاح‌شده" and updated["amount"] == "100.51"
+    assert row["entry_source"] == updated["entry_source"] == "bank_sms"
     expected = {key: updated.get(key) for key in expected}
     send(client, home_a, command("transactions", {}, method="DELETE", entity_id=row["id"], expected=expected))
     send(client, home_a, command("transactions", body), 409)

@@ -1123,7 +1123,7 @@ def settle_occurrence(
         family_id=actor.family_id,
         recurring_source_id=row.id,
         recurring_due_date=req.due_date,
-        entry_source="manual" if source is not None else row.entry_source,
+        entry_source="manual" if source is not None else "system",
         **values,
     )
     db.add(payment)

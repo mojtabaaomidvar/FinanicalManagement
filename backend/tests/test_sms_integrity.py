@@ -126,6 +126,7 @@ def test_recording_concurrent_devices_and_reimports_make_one_transaction(client,
         results = list(pool.map(send, range(4)))
     assert all(response.status_code == 200 for response in results), [r.text for r in results]
     assert len({r.json()["id"] for r in results}) == 1
+    assert all(r.json()["entry_source"] == "bank_sms" for r in results)
     assert len(client.get(API + "/transactions", headers=home_a.h).json()) == 1
     assert expect_status(client.post(API + "/sms", headers=home_a.h,
         json={"items": [{"raw_text": RAW}]}), 200).json() == 0
@@ -201,6 +202,7 @@ def test_recipient_isolation_and_explicit_legacy_receipt(client, home_a, member_
     raw_sql.commit()
     linked = expect_status(record(client, home_a, sms["id"], existing_transaction_id=legacy["id"]), 200).json()
     assert linked["id"] == legacy["id"] and linked["note"] == legacy["note"]
+    assert linked["entry_source"] == legacy["entry_source"] == "manual"
     assert len(client.get(API + "/transactions", headers=home_a.h).json()) == 1
 
 
