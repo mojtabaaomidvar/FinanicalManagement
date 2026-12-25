@@ -97,7 +97,7 @@ def _dispatch(db: Session, actor: Member, req: ResourceMutation):
         family.update_member_profile(db, actor, MemberProfileUpdate.model_validate(body))
     elif resource == "transactions":
         if req.method == "POST":
-            row = transactions.create_uncommitted(db, actor.family_id, TransactionWrite.model_validate(body), actor=actor, transaction_id=req.entity_id)
+            row = transactions.create_uncommitted(db, actor.family_id, TransactionWrite.model_validate(body), actor=actor, transaction_id=req.entity_id, entry_source="manual")
             if row.id != req.entity_id:
                 raise AppError("SYNC_CONFLICT", "این پیامک قبلاً به تراکنش تبدیل شده است؛ تراکنش موجود را در فهرست بررسی کنید.", 409)
         elif req.method == "PATCH":

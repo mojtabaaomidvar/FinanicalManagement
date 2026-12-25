@@ -610,6 +610,7 @@ def complete_trip(
                 note=parent.title,
             ),
             allocation_excluded=True,
+            entry_source="system",
         )
         tx_id = tx.id
 

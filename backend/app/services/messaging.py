@@ -193,6 +193,7 @@ def record_sms(db: Session, actor: Member, sms_id: uuid.UUID, req: SmsRecord, *,
         if transactions.has_allocations(db, actor.family_id, transaction.id):
             raise AppError("SMS_HISTORY_REVIEW", "تراکنش دارای سهم به پیامک پیوند داده نمی‌شود.", 409)
         transaction.allocation_excluded = True
+        transaction.entry_source = "bank_sms"
     else:
         if req.transaction is None or req.transaction.type not in ("expense", "income", "transfer") or req.transaction.repeat != "none":
             raise AppError("INVALID_TYPE", "اطلاعات تراکنش پیامک معتبر نیست.", 422)
@@ -200,7 +201,7 @@ def record_sms(db: Session, actor: Member, sms_id: uuid.UUID, req: SmsRecord, *,
             raise AppError("ACCOUNT_FORBIDDEN", "فقط حساب‌ها و کیف‌پول‌های خودتان قابل انتخاب‌اند.", 403)
         transaction = transactions.create_uncommitted(db, actor.family_id,
             req.transaction.model_copy(update={"require_available_balance": True, "bank_sms": None, "sms_id": None}), actor=actor,
-            transaction_id=transaction_id, allocation_excluded=True)
+            transaction_id=transaction_id, allocation_excluded=True, entry_source="bank_sms")
     row.transaction_id = transaction.id
     row.status = "recorded"
     if commit:

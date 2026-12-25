@@ -46,6 +46,7 @@ export interface TransactionRow {
   family_wallet_ids?: string[] | null;
   account_reference_state?: Transaction["accountReferenceState"];
   payment_method?: Transaction["paymentMethod"];
+  entry_source?: string | null;
   transfer_fee_method?: Transaction["transferFeeMethod"];
   transfer_fee_rial?: number | null;
   transfer_fee_for_id?: string | null;
@@ -193,6 +194,7 @@ export function mapTransaction(r: TransactionRow): Transaction {
     recurringDueDate: r.recurring_due_date ?? null,
     id: r.id,
     sourceKind: r.source_kind === "vehicle_service" || r.source_kind === "transfer_fee" || r.source_kind === "wallet_correction" ? r.source_kind : null,
+    entrySource: r.entry_source === "manual" || r.entry_source === "bank_sms" || r.entry_source === "system" || r.entry_source === "imported" || r.entry_source === "unknown" ? r.entry_source : "unknown",
     transferFeeMethod: r.transfer_fee_method ?? null,
     paymentMethod: r.payment_method ?? null,
     transferFeeRial: r.transfer_fee_rial == null ? null : legacyIntegerMoney(r.transfer_fee_rial),

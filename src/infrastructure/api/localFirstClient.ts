@@ -125,6 +125,7 @@ export class LocalFirstClient extends RestClient {
       can_edit: before?.can_edit ?? true, can_delete: before?.can_delete ?? true,
       participant_ids: values.participant_ids ?? before?.participant_ids ?? [],
       ...(resource.name === "transactions" ? { photos: before?.photos ?? [], handled_occurrences: before?.handled_occurrences ?? [], source_kind: null,
+        entry_source: before?.entry_source ?? "manual",
         allocation_excluded: Boolean(before?.allocation_excluded || values.bank_sms || values.sms_id),
         allocations: Array.isArray(values.allocations) ? values.allocations.map(share => {
           const kind = share.asset_kind === "vehicle" ? "vehicles" : "equipment";

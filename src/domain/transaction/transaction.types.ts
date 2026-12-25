@@ -4,6 +4,7 @@ import type { Money } from "@/shared/lib/money";
 export type TxType = "expense" | "income" | "transfer";
 export type TransferFeeMethod = "internal" | "card_to_card" | "paya" | "satna" | "pol";
 export type PaymentMethod = "card" | "online" | "bank_transfer";
+export type EntrySource = "manual" | "bank_sms" | "system" | "imported" | "unknown";
 
 /** دوره تکرار تراکنش (برای قسط/حقوق/اجاره و…) */
 export type TxRepeat = "none" | "weekly" | "monthly" | "yearly";
@@ -45,6 +46,7 @@ export interface Transaction {
   id: string;
   /** Server-assigned provenance survives removal of the originating vehicle. */
   sourceKind?: "vehicle_service" | "transfer_fee" | "wallet_correction" | null;
+  entrySource?: EntrySource;
   transferFeeMethod?: TransferFeeMethod | null;
   paymentMethod?: PaymentMethod | null;
   transferFeeRial?: Money | null;

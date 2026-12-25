@@ -39,6 +39,10 @@ class Transaction(Base):
             "source_kind IS NULL OR source_kind IN ('vehicle_service','transfer_fee','wallet_correction')", name="transaction_source_kind"
         ),
         CheckConstraint(
+            "entry_source IN ('manual','bank_sms','system','imported','unknown')",
+            name="transaction_entry_source",
+        ),
+        CheckConstraint(
             "source_kind IS NULL OR (source_kind='vehicle_service' AND type='expense' AND category='transport' "
             "AND repeat='none' AND repeat_end IS NULL) OR (source_kind='transfer_fee' AND type='expense' "
             "AND category='finance' AND repeat='none' AND repeat_end IS NULL AND transfer_fee_for_id IS NOT NULL) "
@@ -68,6 +72,7 @@ class Transaction(Base):
     )
     type: Mapped[str] = mapped_column(Text, nullable=False)
     source_kind: Mapped[str | None] = mapped_column(Text)
+    entry_source: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'unknown'"))
     allocation_excluded: Mapped[bool | None] = mapped_column(server_default=text("false"))
     payment_method: Mapped[str | None] = mapped_column(Text)
     transfer_fee_method: Mapped[str | None] = mapped_column(Text)

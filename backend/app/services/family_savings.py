@@ -433,7 +433,7 @@ def create_transfer(db, actor, gid, body):
     ids = [uuid.UUID(v) for v in (values.account_id, values.to_account_id) if v]
     if db.scalar(select(Account.id).where(Account.id.in_(ids), Account.ownership_scope == "family").limit(1)):
         raise AppError("SAVINGS_MODE", "حساب شخصی را انتخاب کنید.", 422)
-    saved = transactions.create_uncommitted(db, actor.family_id, values, actor=actor, transaction_id=tid)
+    saved = transactions.create_uncommitted(db, actor.family_id, values, actor=actor, transaction_id=tid, entry_source="system")
     if not db.scalar(text("SELECT public.savings_can_link(:g,:t)"), {"g": gid, "t": saved.id}):
         raise AppError("SAVINGS_ACCOUNT_REQUIRED", "حساب مشارکت را انتخاب کنید.", 422)
     db.add(Link(transaction_id=tid, goal_id=gid, family_id=actor.family_id,
@@ -494,7 +494,7 @@ def wallet_write(db, actor, aid, body):
     if wallet.balance_revision != body.base_revision:
         raise AppError("SAVINGS_CONFLICT", "ماندهٔ کیف تغییر کرده است؛ دوباره بررسی کنید.", 409)
     if body.action == "create":
-        transactions.create_uncommitted(db, actor.family_id, values, actor=actor, transaction_id=tid)
+        transactions.create_uncommitted(db, actor.family_id, values, actor=actor, transaction_id=tid, entry_source="system")
     elif body.action == "update":
         transactions.update_uncommitted(db, actor, tid, values)
     else:

@@ -48,6 +48,7 @@ from app.services.transaction_categories import CATEGORY_TYPES
 _TIME_RE = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?")
 _REPEATS = {"none", "weekly", "monthly", "yearly"}
 _TYPES = {"expense", "income", "transfer"}
+_ENTRY_SOURCES = {"manual", "bank_sms", "system", "imported", "unknown"}
 
 # دسته‌های ثابت برنامه (هم‌سان با add_transaction قدیمی)
 _FIXED_CATEGORIES = frozenset(CATEGORY_TYPES)
@@ -552,6 +553,7 @@ def create_uncommitted(
     req: TransactionWrite,
     *,
     source_kind: Literal["vehicle_service", "wallet_correction"] | None = None,
+    entry_source: Literal["manual", "bank_sms", "system", "imported", "unknown"] = "unknown",
     allocation_excluded: bool = False,
     actor: Member | None = None,
     transaction_id: uuid.UUID | None = None,
@@ -580,6 +582,10 @@ def create_uncommitted(
             raise AppError("FORBIDDEN", "ورود پیامک به هویت دریافت‌کننده نیاز دارد.", 403)
         from app.services.messaging import record_entry
         return record_entry(db, actor, req, transaction_id=transaction_id)
+    if entry_source not in _ENTRY_SOURCES:
+        raise AppError("INVALID_SOURCE", "منشأ ثبت معتبر نیست.", 422)
+    if source_kind is not None:
+        entry_source = "system"
     values = _prepare(db, family_id, req)
     prepared_allocations = (
         _normalize_allocations(
@@ -598,6 +604,7 @@ def create_uncommitted(
     if actor is not None:
         _check_payment_account(db, actor, values, req.require_available_balance or values["transfer_fee_method"] is not None)
     row = Transaction(id=transaction_id or uuid.uuid4(), family_id=family_id, source_kind=source_kind,
+                      entry_source=entry_source,
                       allocation_excluded=allocation_excluded, **values)
     db.add(row)
     db.flush()
@@ -642,7 +649,7 @@ def create_vehicle_service_uncommitted(
 def create(
     db: Session, family_id: uuid.UUID, req: TransactionWrite, *, actor: Member | None = None
 ) -> Transaction:
-    row = create_uncommitted(db, family_id, req, actor=actor)
+    row = create_uncommitted(db, family_id, req, actor=actor, entry_source="manual")
     _commit(db)
     db.refresh(row)
     return row
@@ -841,6 +848,7 @@ def _sync_transfer_fee(db: Session, parent: Transaction) -> None:
         Subcategory.category == "finance", Subcategory.name == tag_name))
     if fee is None:
         fee = Transaction(family_id=parent.family_id, transfer_fee_for_id=parent.id, source_kind="transfer_fee",
+                          entry_source="system",
                           type="expense", category="finance", repeat="none")
         db.add(fee)
     fee.member_id = parent.member_id
@@ -1115,6 +1123,7 @@ def settle_occurrence(
         family_id=actor.family_id,
         recurring_source_id=row.id,
         recurring_due_date=req.due_date,
+        entry_source="manual" if source is not None else row.entry_source,
         **values,
     )
     db.add(payment)

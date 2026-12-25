@@ -148,6 +148,7 @@ class TransactionOut(BaseModel):
     photos: list[TransactionPhotoOut]
     created_at: datetime
     source_kind: str | None = None
+    entry_source: str = "unknown"
     payment_method: str | None = None
     transfer_fee_method: str | None = None
     transfer_fee_rial: int | None = None
@@ -190,6 +191,7 @@ class TransactionOut(BaseModel):
             photos=[TransactionPhotoOut.of(p) for p in photos],
             created_at=t.created_at,
             source_kind=t.source_kind,
+            entry_source=t.entry_source,
             payment_method=t.payment_method,
             transfer_fee_method=t.transfer_fee_method,
             transfer_fee_rial=t.transfer_fee_rial,
@@ -465,7 +467,7 @@ class TransactionWrite(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def source_is_server_owned(cls, value):
-        if isinstance(value, dict) and any(key in value for key in ("source_kind", "transfer_fee_rial", "transfer_fee_for_id")):
+        if isinstance(value, dict) and any(key in value for key in ("source_kind", "entry_source", "transfer_fee_rial", "transfer_fee_for_id")):
             raise ValueError("Transaction source is set by the server.")
         return value
 

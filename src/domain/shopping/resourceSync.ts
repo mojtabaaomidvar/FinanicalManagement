@@ -5,7 +5,7 @@ export type ResourceName = "transactions" | "bills" | "events" | "vehicles" | "p
 export type ResourceRow = Record<string, unknown> & { id: string };
 export interface ResourceDefinition { collection: string | null; fields: readonly string[] }
 export const RESOURCE_DEFINITIONS: Record<ResourceName, ResourceDefinition> = {
-  transactions: { collection: null, fields: ["member_id", "type", "amount", "category", "date", "time", "note", "account_id", "to_account_id", "subcategory_id", "repeat", "repeat_end", "payment_method", "transfer_fee_method", "allocations"] },
+  transactions: { collection: null, fields: ["member_id", "type", "amount", "category", "date", "time", "note", "account_id", "to_account_id", "subcategory_id", "repeat", "repeat_end", "payment_method", "transfer_fee_method", "entry_source", "allocations"] },
   bills: { collection: null, fields: ["kind", "title", "amount", "due_date", "bill_no", "payment_no", "note"] },
   events: { collection: null, fields: ["title", "date", "note", "member_id", "for_member_id"] },
   vehicles: { collection: "vehicles", fields: ["title", "brand", "model", "plate", "purchase_date", "odometer", "insurance_until", "inspection_until", "document_id", "service_task_id", "service_due_date", "service_due_odometer", "service_reminder_enabled"] },

@@ -229,6 +229,7 @@ def pay(db: Session, actor: Member, bill_id: uuid.UUID, req: BillPay) -> BillOut
             note=row.title,
         ),
         allocation_excluded=True,
+        entry_source="system",
     )
 
     row.state = "paid"
