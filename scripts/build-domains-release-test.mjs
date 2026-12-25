@@ -32,9 +32,9 @@ const history=validateReleaseHistory({schema_version:1,domain_catalog,releases:r
     if (!release) throw Error('Missing '+id);
     return {...release,technical_notes:[]};
   }
-  const version='0.0.'+sample.split('.')[1];
+  const sampleVersion='0.0.'+sample.split('.')[1];
   return {
-  component,version,id:`${component}-${version}`,released_on,...(domains.length?{domains}:{}),notes_status:'complete',
+  component,version:sampleVersion,id:`${component}-${sampleVersion}`,released_on,...(domains.length?{domains}:{}),notes_status:'complete',
   user_notes:{summary,features:[],improvements:[],fixes:[]},technical_notes:[]
 };})});
 const app = await build({stdin:{loader:'tsx',resolveDir:root,contents:`
