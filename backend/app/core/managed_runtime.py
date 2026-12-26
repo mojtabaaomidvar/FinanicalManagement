@@ -113,6 +113,8 @@ class ManagedRuntimeMiddleware:
         module = RESOURCE_FEATURE.get(resource)
         if path.startswith("/api/v1/sms/assistant"):
             module = "assistant"
+        elif path.rstrip("/") == "/api/v1/uploads/photo":
+            module = "transactions"
         # This validated service classifies all three offline domains itself.
         if path in {"/api/v1/shopping/offline", "/api/v1/shopping/offline/mutations"}:
             module = None

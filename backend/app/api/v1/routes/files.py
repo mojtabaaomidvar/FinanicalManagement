@@ -5,8 +5,7 @@
 `sig` یک HMAC-SHA256 مسیر با کلید سرور است. بدون امضای معتبر (که فقط سرور می‌تواند
 بسازد) هیچ بایتی سرو نمی‌شود (fail-closed، ۴۰۳).
 
-چون این URLها در DB ذخیره می‌شوند و محتوای هر مسیر ثابت است (نام فایل timestamp دارد
-و بازنویسی نمی‌شود)، Cache-Control طولانی و immutable امن است.
+تصاویر بخش‌های مدیریت‌شده در هر دریافت به بررسی وضعیت دسترسی نیاز دارند.
 """
 
 from __future__ import annotations
@@ -14,6 +13,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Query, Response
 
 from app.core.errors import AppError
+from app.core.config import settings
+from app.core.feature_policy import require_feature
 from app.services import storage
 
 router = APIRouter(tags=["files"])
@@ -28,9 +29,12 @@ def serve_file(path: str, sig: str | None = Query(default=None)) -> Response:
     storage.require_configured()
     if not storage.verify_path(path, sig):
         raise AppError("FORBIDDEN", "امضای فایل نامعتبر است.", 403)
+    feature = {settings.storage_bucket_photos: "transactions", "task-photos": "tasks"}.get(segments[0] if segments else "")
+    if feature:
+        require_feature(feature)
     data = storage.get_storage().load(path)
     return Response(
         content=data,
         media_type=storage.content_type_for(path),
-        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+        headers={"Cache-Control": "private, no-store" if feature else "private, max-age=31536000, immutable"},
     )

@@ -727,6 +727,9 @@ export function handlePreviewRequest(session, request) {
     }
     return actorAuth(session);
   }
+  if (path === '/auth/feature-access') return response({ version: 1, as_of: new Date().toISOString(), next_change: null,
+    features: ['transactions','accounts','budgets','bills','calendar','shopping','inventory','tasks','documents','meals',
+      'equipment','vehicles','goals','activities','children','pets','market','assistant'].map(feature => ({ feature, state: 'enabled', notice: {} })) });
   if (path === '/auth/session') return response({ member: data.actor, family: data.family, members: data.members });
   if (path === '/auth/family') return response(data.family);
   if (path === '/auth/members' && method === 'GET') return response(data.members);

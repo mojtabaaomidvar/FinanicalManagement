@@ -8,6 +8,7 @@ import type { SecureStorage } from "../storage/secureStorage.adapter";
 import { ShoppingOfflineEngine, clearShoppingOffline } from "./shoppingOffline";
 import { projectSnapshot, sanitizeSnapshot } from "./projection";
 import { OfflineTaskRepository } from "../repositories/taskRepository";
+import { rememberAccess } from "../../shared/lib/featureGate";
 
 const familyId = "10000000-0000-4000-8000-000000000001";
 const memberId = "10000000-0000-4000-8000-000000000002";
@@ -157,6 +158,25 @@ async function setup(storage = new PersistentMemory(), server = new Server()) {
 }
 
 describe("encrypted outbox orchestration", () => {
+  it("leaves optimistic data and pending work intact on a known restriction", async () => {
+    const { engine, server } = await setup();
+    server.online = false;
+    await engine.mutate("inventory.adjust", inventoryId, {delta:1});
+    // Finish the initial failed delivery so retry metadata is stable before comparing.
+    await engine.sync();
+    const before = await engine.readState();
+    const clear = rememberAccess(`${familyId}:${memberId}`, {
+      inventory: {feature:"inventory", state:"read_only", notice:{}},
+      transactions: {feature:"transactions", state:"restricted", notice:{}},
+    });
+    try {
+      await expect(engine.mutate("inventory.adjust", inventoryId, {delta:1})).rejects.toMatchObject({ code:"FEATURE_READ_ONLY" });
+      await expect(engine.enqueueResource("transactions", "POST", itemId, {}, null, await engine.scopeTicket(), null)).rejects.toMatchObject({ code:"FEATURE_DISABLED" });
+      const after = await engine.readState();
+      expect(after.pending).toEqual(before.pending);
+      expect(after.view).toEqual(before.view);
+    } finally { clear(); }
+  });
   it.each(["FEATURE_DISABLED", "FEATURE_READ_ONLY"])("retains a %s rejected write for review without making the whole app offline", async code => {
     const { engine, server } = await setup();
     server.online = false;

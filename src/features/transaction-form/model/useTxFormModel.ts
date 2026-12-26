@@ -81,6 +81,7 @@ export function useTxFormModel(
   notify: (m: string) => void,
   currency: string = "تومان",
   subcategories: Subcategory[] = [],
+  mayWrite: () => boolean = () => true,
 ) {
   const saving = useRef(false);
   const generation = useRef(0);
@@ -202,6 +203,7 @@ export function useTxFormModel(
   }
 
   function openNew(options: { fullscreenOnMobile?: boolean } = {}) {
+    if (!mayWrite()) return;
     if (saving.current) return;
     shares.reset();
     clearSmsAutoProcess();
@@ -224,6 +226,7 @@ export function useTxFormModel(
   }
 
   function openEdit(tx: Transaction, savingsContext?: SavingsTxContext) {
+    if (!mayWrite()) return;
     clearSmsAutoProcess();
     setEntryMethod("manual"); setBankSms(""); setSmsId(null); setSmsEntryNotice("");
     setSmsBatch(null);
@@ -273,6 +276,7 @@ export function useTxFormModel(
   }
 
   async function openSms(sms: BankSms) {
+    if (!mayWrite()) return;
     if (saving.current) return;
     const receiptScope = { familyId: sms.familyId, memberId: currentMemberId, smsId: sms.id };
     const existingId = readSmsReceipt(receiptScope);
@@ -312,6 +316,7 @@ export function useTxFormModel(
   }
 
   function openSavings(context: SavingsTxContext, tx?: Transaction) {
+    if (!mayWrite()) return;
     if (saving.current || context.scope.memberId !== currentMemberId) return;
     if (tx) openEdit(tx, context); else openNew();
     setSavings(context);
@@ -361,6 +366,7 @@ export function useTxFormModel(
       است پرداخت دیرتر انجام شده باشد و کاربر باید تاریخ/ساعت را خودش نهایی
       کند. repeat=none چون این رخداد یک تراکنش عادی است، نه تعهدی دوباره. */
   async function openForOccurrence(tx: Transaction, dueDate: string) {
+    if (!mayWrite()) return;
     setEntryMethod("manual"); setBankSms(""); setSmsId(null); setSmsEntryNotice("");
     setSmsBatch(null);
     if (saving.current) return;
@@ -451,6 +457,7 @@ export function useTxFormModel(
   }
 
   async function save(onDone: () => Promise<void>, accountsCount: number, _confirmBalance = false, localAccounts: Account[] = []) {
+    if (!mayWrite()) return;
     if (saving.current || !open) return;
     if (savingsUnknown) return notify("ابتدا نتیجهٔ عملیات قبلی را از رسید بررسی کنید.");
     if (savings && !_confirmBalance && !confirmedSavings.current) return notify("هدف یا کیف و مبلغ این تراکنش را تأیید کنید.");
@@ -794,6 +801,7 @@ export function useTxFormModel(
   }
 
   async function remove(onDone: () => Promise<void>) {
+    if (!mayWrite()) return;
     if (saving.current || !editing) return;
     if (!confirm("این تراکنش حذف شود؟")) return;
     saving.current = true; setActivity("delete");

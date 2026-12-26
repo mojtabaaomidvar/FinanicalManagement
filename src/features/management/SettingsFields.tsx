@@ -2,9 +2,14 @@ import type { ReactNode } from "react";
 import type { Settings } from "./api";
 import { environmentLabels, featureLabels, secretKeys } from "./labels";
 import { numericSettings } from "./configuration.rules";
+import { featureStates, type FeatureState } from "@/shared/lib/featurePolicy";
+import { stateLabels } from "@/shared/ui/FeatureNotice";
+import { NoticeFields } from "./NoticeFields";
+import { noticeFrom } from "./noticeSettings";
 
 export const settingsValues = (data: Settings): Record<string, string | boolean> => ({
   ...data.flags,
+  ...Object.fromEntries(Object.keys(featureLabels).map(key => ["notice_" + key, JSON.stringify(data.feature_notices?.[key] ?? {})])),
   ...Object.fromEntries(Object.keys(featureLabels).map(key => ["feature_" + key, data.features?.[key] ?? "enabled"])),
   ...Object.fromEntries(Object.keys(environmentLabels).filter(key => !secretKeys.has(key)).map(key =>
     [key, data.environment[key] || numericSettings[key]?.default || (key === "AI_CONNECTION_MODE" ? "auto" : "")])),
@@ -22,11 +27,16 @@ export function FeatureSettings({ data, values, readOnly, update }: Props) {
   return <Group title="پیکربندی امکانات" note="این کنترل‌ها دسترسی آنلاین را تغییر می‌دهند. اطلاعات قبلی حذف نمی‌شوند؛ نسخهٔ آفلاین دستگاه تا اتصال و همگام‌سازی از تغییر تازه آگاه نمی‌شود.">
     {!data.feature_controls_supported && <p className="mg-error" role="status">کنترل جداگانهٔ امکانات به نصب API سازگار و اتصال مدیریت نیاز دارد.</p>}
     {data.feature_controls_supported && <p className="mg-hint" role="status">{data.runtime_applied ? "اعمال کنترل‌های دسترسی در API تأیید شده است." : "تنظیمات ذخیره‌شده هنوز در API تأیید نشده‌اند؛ اتصال مدیریت را بررسی کنید."}</p>}
-    <div className="mg-form-grid">{Object.entries(featureLabels).map(([key, label]) => <label key={key}><span id={`mg-feature-${key}`}>{label}</span>
+    <div className="mg-form-grid">{Object.entries(featureLabels).map(([key, label]) => <div key={key}><label><span id={`mg-feature-${key}`}>{label}</span>
       <select aria-labelledby={`mg-feature-${key}`} value={String(values["feature_" + key])} onChange={event => update("feature_" + key, event.target.value)}
         disabled={readOnly || !data.feature_controls_supported}>
-        <option value="enabled">فعال</option><option value="read_only">فقط‌خواندنی</option><option value="disabled">غیرفعال</option>
-      </select></label>)}</div>
+        {featureStates.filter((state, index) => index < 3 || data.feature_notices_supported || state === values["feature_" + key]).map(state =>
+          <option key={state} value={state}>{stateLabels[state]}</option>)}
+      </select></label>
+      {data.feature_controls_supported && data.feature_notices_supported && <NoticeFields label={label} readOnly={readOnly}
+        state={values["feature_" + key] as FeatureState} notice={noticeFrom(values["notice_" + key])}
+        change={notice => update("notice_" + key, JSON.stringify(notice))} />}
+    </div>)}</div>
     <p className="mg-muted">تغییرهای آفلاین پس از اتصال و اقدام‌های تأییدشدهٔ دستیار نیز با وضعیت فعلی بخش بررسی می‌شوند. ورود، خروج، پشتیبانی و مسیرهای مستقل دریافت و حذف داده مسدود نمی‌شوند.</p>
   </Group>;
 }

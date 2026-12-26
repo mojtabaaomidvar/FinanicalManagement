@@ -183,6 +183,19 @@ def test_prepared_assistant_action_cannot_bypass_new_read_only_policy(
                          json={"review_token": prepared.json()["review_token"], "confirmed": True})
     assert result.status_code == 503 and result.json()["error"] == "FEATURE_READ_ONLY"
     assert client.get("/api/v1/shopping/lists", headers=home_a.h).json() == []
+    path.write_text("{}")
+    action = {"review_token": prepared.json()["review_token"], "confirmed": True}
+    saved = client.post("/api/v1/assistant/execute", headers=home_a.h, json=action)
+    assert saved.status_code == 200
+    receipt_url = "/api/v1/assistant/receipt/" + saved.json()["operation_id"]
+    path.write_text(json.dumps({"feature_shopping": "premium"}))
+    for blocked in (client.get(receipt_url, headers=home_a.h),
+                    client.post("/api/v1/assistant/execute", headers=home_a.h, json=action)):
+        assert blocked.status_code == 503 and blocked.json()["access"]["state"] == "premium"
+        assert saved.json()["entity_id"] not in blocked.text
+    path.write_text(json.dumps({"feature_shopping": "read_only"}))
+    assert client.get(receipt_url, headers=home_a.h).json()["replayed"]
+    assert len(client.get("/api/v1/shopping/lists", headers=home_a.h).json()) == 1
 
 
 def test_disabled_report_source_does_not_reach_context_inference(

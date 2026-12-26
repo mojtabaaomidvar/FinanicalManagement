@@ -11,6 +11,7 @@ export type Overview = { api: string; database: string; version: string; softwar
   memory_total: number; memory_used: number; disk_total: number; disk_used: number; uptime_seconds: number; services: Service[]; checked_at: number };
 export type User = { id: string; role: string; state: string; phone: string; created_at: string; last_login: string | null };
 export type Settings = { flags: Record<string, boolean>; environment: Record<string, string | boolean>;
+  feature_notices_supported?: boolean; feature_notices?: Record<string, import("@/shared/lib/featurePolicy").FeatureNotice>;
   features?: Record<string, string>; feature_controls_supported?: boolean; ai_controls_supported?: boolean;
   ai_configuration_applied?: boolean; runtime_applied?: boolean; revision: string; runtime_supported: boolean };
 export type Backup = { id: string; created_at: number; bytes: number; image: string };

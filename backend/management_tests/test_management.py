@@ -776,9 +776,10 @@ def test_blocked_feature_reports_reason_and_preserves_v1_readers(runtime_client,
 
 def test_notice_roundtrip_with_management_preview(client, app):
     sign_in(client)
+    revision = client.get(PREFIX + "/state/settings").json()["revision"]
     notice = {"icon": "star", "primary_enabled": False, "primary": "بستن", "show_in_menu": True}
     values = {"feature_tasks": "premium", "notice_tasks": json.dumps(notice)}
-    prepared = plan(client, {"kind": "settings.update", "values": values})
+    prepared = plan(client, {"kind": "settings.update", "values": values, "expected": revision})
     assert execute(client, prepared).status_code == 200
     drain(app)
     saved = client.get(PREFIX + "/state/settings").json()
@@ -786,6 +787,8 @@ def test_notice_roundtrip_with_management_preview(client, app):
     assert saved["feature_notices"]["tasks"] == notice
     assert saved["features"]["tasks"] == "premium"
     assert "notice_tasks" not in saved["environment"]
+    stale = client.post(PREFIX + "/plans", json={"kind": "settings.update", "values": values, "expected": revision})
+    assert stale.status_code == 409
 
 
 def test_notice_requires_capability_and_is_cleared_by_legacy_state_change(controlled_host, monkeypatch):
@@ -839,7 +842,7 @@ def controlled_host(config, monkeypatch):
     def status():
         from app.core.feature_policy import ai_configuration_revision
 
-        flags = json.loads(host.runtime.read_text())
+        flags = json.loads(host.runtime.read_text(encoding="utf-8"))
         return {"managed_runtime": "v1", "feature_controls": "v1", "ai_controls": "v1",
                 "ai_configuration_revision": ai_configuration_revision(host.env(), "synthetic-signing-key"),
                 "runtime_revision": hashlib.sha256(json.dumps(

@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { FeatureContext } from "@/app/useFeatureAccess";
+import { visibleInMenu } from "@/shared/lib/featureGate";
+import { quickDestination } from "./addActions";
 import { GROUP_THEMES, ROUTE_THEMES, sectionThemeVars, type SectionTheme } from "@/shared/ui/sectionThemes";
 import type { HomeGroupId } from "@/domain/home/homePreferences.types";
 import type { Route } from "@/app/router";
@@ -34,7 +37,8 @@ export function FloatingNavigation({ route, activeGroup, onHome, onGroup, hidden
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const actions = addActionsForRoute(route, activeGroup);
+  const access = useContext(FeatureContext);
+  const actions = addActionsForRoute(route, activeGroup).filter(action => visibleInMenu(access, quickDestination(action.kind), true));
   useBackGuard(menuOpen, () => closeMenu(true));
   useEffect(() => { if (hidden) closeMenu(); }, [hidden]);
   useEffect(() => { closeMenu(); }, [route, activeGroup]);

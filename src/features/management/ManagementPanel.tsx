@@ -7,6 +7,10 @@ import mark from "../../../public/khaneyar-mark.png";
 import { ProductAnalytics } from "./ProductAnalytics";
 import { InstalledVersions } from "./InstalledVersions";
 import { ConnectionSettings, FeatureSettings, settingsValues } from "./SettingsFields";
+import { stateLabels as featureStateLabels } from "@/shared/ui/FeatureNotice";
+import type { FeatureState } from "@/shared/lib/featurePolicy";
+import { changedSettings, noticeFrom } from "./noticeSettings";
+import { NoticeReview } from "./NoticeFields";
 import { ConfigurationImport } from "./ConfigurationImport";
 import { ReportsExport } from "./ReportsExport";
 import type { AnalyticsDays } from "./analytics.types";
@@ -121,7 +125,17 @@ function SettingsForm({ data, ...props }: Props & { data: Settings }) {
   const [values, setValues] = useState<Record<string, string | boolean>>(settingsValues(data));
   const [dirty, setDirty] = useState<Set<string>>(new Set());
   const update = (key: string, value: string | boolean) => { setValues(previous => ({ ...previous, [key]: value })); setDirty(previous => new Set(previous).add(key)); };
-  return <form onSubmit={event => { event.preventDefault(); props.act({ kind: "settings.update", values: Object.fromEntries([...dirty].map(key => [key, values[key]])) }); }}>
+  return <form onSubmit={event => {
+    event.preventDefault();
+    if (props.role === "viewer" || props.busy || !dirty.size) return;
+    const changes = changedSettings(values, dirty, data.feature_notices_supported);
+    if (!changes) {
+      const invalid = event.currentTarget.querySelector<HTMLDetailsElement>(".mg-feature-notice[data-invalid]");
+      if (invalid) { invalid.open = true; invalid.querySelector<HTMLElement>("[role=alert]")?.focus(); }
+      return;
+    }
+    props.act({ kind: "settings.update", values: changes, expected: data.revision });
+  }}>
     <Section title="دسترسی و وضعیت برنامه">{!data.runtime_supported && <p className="mg-error" role="status">کنترل تعمیرات، ثبت‌نام و دستیار پس از نصب نسخهٔ سازگار برنامه و فعال‌کردن اتصال مدیریت در دسترس است.</p>}<div className="mg-switches">{Object.entries(flagLabels).map(([key, label]) => <div className={`mg-switch-row ${key === "maintenance" || key === "assistant_enabled" ? "is-featured" : ""}`} key={key}>
       <div className="mg-switch-copy"><label htmlFor={`mg-flag-${key}`}>{label}</label><p id={`mg-flag-${key}-hint`} className="mg-hint">{flagDescriptions[key]}</p></div>
       <div className="mg-switch-control"><span className={`mg-switch-state ${values[key] ? "is-on" : ""}`} aria-hidden="true">{values[key] ? "فعال" : "غیرفعال"}</span><input id={`mg-flag-${key}`} type="checkbox" role="switch" aria-describedby={`mg-flag-${key}-hint`} checked={Boolean(values[key])} onChange={event => update(key, event.target.checked)} disabled={props.role === "viewer" || (!data.runtime_supported && key !== "otp_enabled")} /></div>
@@ -267,7 +281,6 @@ function ConfirmDialog({ plan, download, session, close, done }: { plan: Plan | 
     } catch (e) { setError(errorMessage(e)); setPassword(""); setCode(""); }
     finally { setBusy(false); }
   }
-  const featureStateLabels: Record<string, string> = { enabled: "فعال", read_only: "فقط‌خواندنی", disabled: "غیرفعال" };
   return <dialog ref={dialog} className="mg-dialog" aria-labelledby="mg-confirm-title" onCancel={event => { event.preventDefault(); if (!busy) close(); }}><form onSubmit={execute}>
     <h2 id="mg-confirm-title">{operation ? actionLabels[operation.kind] : "دریافت پشتیبان"}</h2>
     <p>{operation ? actionDescriptions[operation.kind] : "این فایل شامل اطلاعات برنامه و کلیدهای بازیابی است؛ آن را در محل خصوصی نگه دارید."}</p>
@@ -275,9 +288,10 @@ function ConfirmDialog({ plan, download, session, close, done }: { plan: Plan | 
     {operation?.kind === "settings.update" && operation.values && <ConfirmImpacts values={operation.values} />}
     {(operation?.target || download) && <code dir="ltr">{operation?.target || download}</code>}
     {operation?.values && <dl className="mg-confirm-values">{Object.entries(operation.values).map(([key, value]) => <div key={key}>
-      <dt>{flagLabels[key] ?? environmentLabels[key] ?? featureLabels[key.replace(/^feature_/, "")] ?? (key === "enabled" ? "پشتیبان روزانه" : key)}</dt>
+      <dt>{flagLabels[key] ?? environmentLabels[key] ?? featureLabels[key.replace(/^(feature|notice)_/, "")] ?? (key === "enabled" ? "پشتیبان روزانه" : key)}</dt>
       <dd>{secretKeys.has(key) ? "کلید تازه دریافت شده است." : typeof value === "boolean" ? value ? "فعال" : "غیرفعال"
-        : key.startsWith("feature_") ? featureStateLabels[value] : <bdi dir="ltr">{value || "—"}</bdi>}</dd>
+        : key.startsWith("notice_") ? <NoticeReview notice={noticeFrom(value)} state={operation.values?.[key.replace(/^notice_/, "feature_")] as FeatureState} />
+        : key.startsWith("feature_") ? featureStateLabels[value as FeatureState] : <bdi dir="ltr">{value || "—"}</bdi>}</dd>
     </div>)}</dl>}
     {sensitive && <label>برای تأیید، مقدار زیر را دوباره بنویسید:<code dir="ltr">{target}</code><input required autoComplete="off" value={confirmation} onChange={e => setConfirmation(e.target.value)} dir="ltr" /></label>}
     <CredentialFields {...{ password, setPassword, code, setCode, mfa: session.mfa }} />

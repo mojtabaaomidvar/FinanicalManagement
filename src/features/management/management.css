@@ -79,6 +79,11 @@ body { margin:0; }
 .mg-filter label { flex:1; max-inline-size:var(--auth-width); min-inline-size:0; }
 .mg-filter button { flex-shrink:0; }
 .mg-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--sp-5) var(--sp-6); }
+.mg-feature-notice { margin-block-start:var(--sp-2); overflow-wrap:anywhere; }
+.mg-feature-notice summary { cursor:pointer; color:var(--text); padding-block:var(--sp-2); min-block-size:44px; }
+.mg-feature-notice fieldset,.mg-notice-review { min-inline-size:0; margin:0; padding:var(--sp-3); border:1px solid var(--line); border-radius:var(--r-md); display:grid; gap:var(--sp-3); }
+.mg-feature-notice .mg-form-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:var(--sp-3); }
+.mg-feature-notice .feature-notice,.mg-feature-notice > p { margin-block-start:var(--sp-3); }
 .mg-switches { margin-block-end:var(--sp-4); }
 .mg-switch-row { display:flex; align-items:center; justify-content:space-between; gap:var(--sp-4); padding-block:var(--sp-4); min-block-size:var(--sp-8); }
 .mg-switch-row+.mg-switch-row { border-block-start:1px solid var(--line); }

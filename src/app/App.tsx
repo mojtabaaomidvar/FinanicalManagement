@@ -4,6 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "./providers/AppProvider";
 import { requestBack } from "@/shared/lib/backGuard";
 import { useNavigation } from "./useNavigation";
+import { AccessFeedback, FeatureContext, useFeatureAccess } from "./useFeatureAccess";
+import { denial, visibleInMenu } from "@/shared/lib/featureGate";
+import { quickDestination } from "@/widgets/quick-actions/addActions";
 import { useMobileViewport } from "./useMobileViewport";
 import type { QuickAddKind } from "@/widgets/quick-actions/FloatingNavigation";
 import { PageActivityContext } from "@/shared/lib/pageActivity";
@@ -378,6 +381,9 @@ function MainShell({
     cur, subcategories, shoppingSync, offlineSession, refreshTasks, assistantEnabled } = useApp();
   const online = useOnline();
   const restricted = !online || shoppingSync.offline || offlineSession;
+  const access = useFeatureAccess(`${family?.id}:${currentMemberId}`, route, restricted);
+  const { guard } = access;
+  const mayEnter = !access.waiting && !access.blocked;
   const [visited, setVisited] = useState<Route[]>([route]);
   const [sectionGroup, setSectionGroup] = useState<HomeGroupId>();
   const homePreferences = useHomePreferences({ memberId: currentMemberId, familyId: family?.id, useCases, restricted });
@@ -385,16 +391,16 @@ function MainShell({
   const activeGroup = route === "sections" ? sectionGroup
     : activeModule ? homeModuleGroup(homePreferences.preferences, activeModule.id) : undefined;
   const localRoutes = ["hub", "sections", "notifications", "shopping", "inventory", "tasks", "transactions", "calendar", "bills", "vehicles", "pets", "equipment", "activities", "goals", "children", "settings"];
-  const allowedRoutes = restricted ? MAIN_ROUTES.filter(r => localRoutes.includes(r)) : MAIN_ROUTES;
+  const allowedRoutes = MAIN_ROUTES.filter(r => (!restricted || localRoutes.includes(r)) && !denial(access.map, r));
   const accessibleVisits = visited.filter(r => allowedRoutes.includes(r));
-  if (allowedRoutes.includes(route) && !accessibleVisits.includes(route)) accessibleVisits.push(route);
+  if (mayEnter && allowedRoutes.includes(route) && !accessibleVisits.includes(route)) accessibleVisits.push(route);
   if (accessibleVisits.length !== visited.length || accessibleVisits.some((r, i) => r !== visited[i])) setVisited(accessibleVisits);
   const previousUsageRoute = useRef<Route | null>(null);
   useEffect(() => {
-    if (previousUsageRoute.current === route) return;
+    if (!mayEnter || previousUsageRoute.current === route) return;
     previousUsageRoute.current = route;
     if (!restricted) void recordUsageOpen(route);
-  }, [route, restricted]);
+  }, [route, restricted, mayEnter]);
   const financeIdentity = useRef({ memberId: currentMemberId, restricted });
   const financeMounted = useRef(true);
   if (financeIdentity.current.memberId !== currentMemberId || financeIdentity.current.restricted !== restricted) {
@@ -420,8 +426,9 @@ function MainShell({
     show,
     cur,
     subcategories,
+    () => guard("transactions", true),
   );
-  const assistant = useHouseholdAssistant(useCases!, family?.id ?? "", currentMemberId, restricted, assistantEnabled);
+  const assistant = useHouseholdAssistant(useCases!, family?.id ?? "", currentMemberId, restricted, assistantEnabled && !denial(access.map, "assistant"));
 
   /* §۷ — اعلان‌ها. این‌جا زندگی می‌کند نه در HubPage، چون به `form` نیاز
      دارد (لمسِ سررسید فرمِ تراکنش را باز می‌کند) و به ناوبریِ زیرصفحهٔ
@@ -456,6 +463,7 @@ function MainShell({
 
   const nav = useCallback(
     (r: Route) => {
+      if (!guard(r)) return false;
       if (restricted && !localRoutes.includes(r)) {
         show("این بخش به تأیید مستقیم سرور نیاز دارد؛ اطلاعات محلی بخش‌های آماده‌شده در دسترس‌اند.");
         return;
@@ -473,8 +481,9 @@ function MainShell({
       setGoalId(undefined);
       setActivityId(undefined);
       setCalendarDate(undefined);
+      return true;
     },
-    [setRoute, restricted, show],
+    [setRoute, restricted, show, guard],
   );
 
   useEffect(() => {
@@ -502,20 +511,23 @@ function MainShell({
       show("ثبت وعدهٔ غذایی هنوز به اتصال اینترنت نیاز دارد."); return;
     }
     if (form.open || form.busy || pendingSms.open || assistant.open) return;
-    const destination = kind === "shopping" ? "shopping" : kind === "task" ? "tasks"
-      : kind === "activity" ? "activities" : kind === "meal" ? "meals" : "transactions";
-    nav(destination); setQuickRequest({ id: ++quickSequence.current, kind });
+    const destination = quickDestination(kind);
+    if (guard(destination, true) && nav(destination)) setQuickRequest({ id: ++quickSequence.current, kind });
   };
+  const allowedQuick = quickRequest && mayEnter && !denial(access.map, quickDestination(quickRequest.kind), true) ? quickRequest : null;
   useEffect(() => {
+    if (access.waiting || !quickRequest) return;
+    if (!allowedQuick) { guard(quickDestination(quickRequest.kind), true); setQuickRequest(null); return; }
     if (route !== "transactions" || !quickRequest || !["expense", "income", "transfer"].includes(quickRequest.kind)) return;
     if (!form.open && !form.busy) {
       form.openQuickAdd();
       form.setType(quickRequest.kind as "expense" | "income" | "transfer");
     }
     setQuickRequest(null);
-  }, [route, restricted, quickRequest, form.open, form.busy]);
+  }, [route, restricted, quickRequest, allowedQuick, access.waiting, guard, form.open, form.busy]);
 
   async function openAssetExpense(id: string) {
+    if (!guard("transactions", true)) return;
     const captured = financeIdentity.current;
     const current = () => financeMounted.current && financeIdentity.current === captured && navigator.onLine !== false;
     if (captured.restricted || !current() || !useCases) return;
@@ -524,7 +536,7 @@ function MainShell({
       if (!current()) return;
       const tx = rows.find(row => row.id === id);
       if (!tx) { show("تراکنش مالی دیگر در دسترس نیست."); return; }
-      nav("transactions"); form.openEdit(tx);
+      if (nav("transactions")) form.openEdit(tx);
     } catch (error) {
       if (current()) show(error instanceof Error ? error.message : "دریافت تراکنش ناموفق بود.");
     }
@@ -533,11 +545,13 @@ function MainShell({
   const openRecord = (ref: HomeTarget) => {
     if (restricted && !["tasks", "shopping", "inventory"].includes(ref.kind)) return;
     const go = (destination: Route) => {
-      nav(destination);
+      if (!nav(destination)) return;
       setTarget({ ...ref, route: destination, sequence: ++quickSequence.current, scope: actorScope });
+      return true;
     };
     switch (ref.kind) {
       case "sms":
+        if (!guard("transactions", true)) return;
         if (!form.open && !form.busy && !pendingSms.busy && !pendingSms.loading) {
           void pendingSms.load({ review: true, smsId: ref.smsId });
         }
@@ -554,15 +568,15 @@ function MainShell({
       case "inventory": go("inventory"); break;
       case "tasks": go("tasks"); break;
       case "bills": go("bills"); break;
-      case "event": go("calendar"); setCalendarDate(ref.dateIso); break;
-      case "equipment": nav("equipment"); setEquipmentId(ref.equipmentId); break;
-      case "vehicles": nav("vehicles"); setVehicleId(ref.vehicleId); break;
+      case "event": if (go("calendar")) setCalendarDate(ref.dateIso); break;
+      case "equipment": if (nav("equipment")) setEquipmentId(ref.equipmentId); break;
+      case "vehicles": if (nav("vehicles")) setVehicleId(ref.vehicleId); break;
       case "goals":
         if (notif.goals.some((goal) => goal.id === ref.goalId && goal.ownerId === currentMemberId)) {
-          nav("goals"); setGoalId(ref.goalId);
+          if (nav("goals")) setGoalId(ref.goalId);
         }
         break;
-      case "activities": nav("activities"); setActivityId(ref.activityId); break;
+      case "activities": if (nav("activities")) setActivityId(ref.activityId); break;
     }
   };
 
@@ -570,15 +584,13 @@ function MainShell({
   /* جستجو از هدر خانه: انتقال به تراکنش‌ها با متن جستجو */
   const searchFromHome = useCallback(
     (q: string) => {
-      setTxSearch(q);
-      nav("transactions");
+      if (nav("transactions")) setTxSearch(q);
     },
     [nav, setTxSearch],
   );
 
   const openFilters = useCallback(() => {
-    bumpFilterSignal();
-    nav("transactions");
+    if (nav("transactions")) bumpFilterSignal();
   }, [nav, bumpFilterSignal]);
 
   const navThemeGroup = route === "sections" ? sectionGroup : undefined;
@@ -586,14 +598,20 @@ function MainShell({
   const navThemeId = sectionThemeId(route, navThemeGroup);
   return (
     <PageNavigationContext.Provider value={{ back: onBack, canBack }}>
+    <FeatureContext.Provider value={access.map}>
     <div className={`application-shell${keyboard ? " keyboard-open" : ""}`} data-navigation-hidden={route === "settings" || undefined}>
+      <AccessFeedback access={access} navigate={destination => {
+        if (access.blocked || access.waiting) replaceRoute(destination);
+        else nav(destination);
+      }} />
       {accessibleVisits.map(pageRoute => {
         const pageGroup = pageRoute === "sections" ? sectionGroup : undefined;
         const pageTheme = sectionThemeForRoute(pageRoute, pageGroup);
         const pageThemeId = sectionThemeId(pageRoute, pageGroup);
-        return <PageActivityContext.Provider key={pageRoute} value={pageRoute === route}>
-      <ModuleTheme tone={pageTheme.tone} sectionTheme={pageTheme} sectionId={pageThemeId} className="page-visit" data-route={pageRoute} hidden={pageRoute !== route} {...(pageRoute !== route ? { inert: "" } : {})}>
-      {(() => { const route = pageRoute; return <>
+        const active = pageRoute === route && mayEnter;
+        return <PageActivityContext.Provider key={pageRoute} value={active}>
+      <ModuleTheme tone={pageTheme.tone} sectionTheme={pageTheme} sectionId={pageThemeId} className="page-visit" data-route={pageRoute} hidden={!active} {...(!active ? { inert: "" } : {})}>
+      {(() => { const route = pageRoute, quickRequest = active ? allowedQuick : null; return <>
         {route === "hub" || route === "sections" ? (
           <HubPage
             key={route === "sections" ? sectionGroup ?? "all" : "hub"}
@@ -672,24 +690,24 @@ function MainShell({
         onOpenTasks={() => nav("tasks")}
         onOpenCalendar={(date) => {
           if (restricted) return;
-          nav("calendar"); setCalendarDate(date);
+          if (nav("calendar")) setCalendarDate(date);
         }}
         onOpenDocuments={() => nav("documents")}
         onOpenEquipment={(id) => {
           if (restricted) return;
-          nav("equipment"); setEquipmentId(id);
+          if (nav("equipment")) setEquipmentId(id);
         }}
         onOpenVehicles={(id) => {
           if (restricted) return;
-          nav("vehicles"); setVehicleId(id);
+          if (nav("vehicles")) setVehicleId(id);
         }}
         onOpenGoal={(id) => {
           if (restricted) return;
-          nav("goals"); setGoalId(id);
+          if (nav("goals")) setGoalId(id);
         }}
         onOpenActivity={(id) => {
           if (restricted) return;
-          nav("activities"); setActivityId(id);
+          if (nav("activities")) setActivityId(id);
         }}
       /> : null}
       {route === "sms" ? <SmsPage model={pendingSms} onImported={async rawText => {
@@ -700,14 +718,14 @@ function MainShell({
        </PageActivityContext.Provider>;
       })}
       <FloatingNavigation theme={navTheme} themeId={navThemeId} route={route} activeGroup={activeGroup} onHome={() => nav("hub")}
-        assistantEnabled={assistantEnabled}
+        assistantEnabled={assistantEnabled && visibleInMenu(access.map, "assistant")}
         companion={{ module: route, open: assistant.open, thinking: assistant.busy || assistant.actionBusy,
           responding: Boolean(assistant.result), suggestionAvailable: Boolean(assistant.suggestions.feed?.suggestions.length),
           error: Boolean(assistant.error), critical: form.open || form.busy || pendingSms.open, keyboardOpen: keyboard }}
         onQuickAdd={quickAdd}
         onGroup={id => { nav("sections"); setSectionGroup(id); }}
         hidden={route === "settings" || form.open || pendingSms.open || assistant.open}
-        onAssistant={() => { if (!form.open && !form.busy && !pendingSms.open) assistant.show(route); }} />
+        onAssistant={() => { if (!form.open && !form.busy && !pendingSms.open && guard("assistant")) assistant.show(route); }} />
       {assistantEnabled ? <ModuleToneContext.Provider value="teal"><HouseholdAssistant model={assistant} offline={restricted} lists={shoppingLists} members={members}
         onChanged={async () => { await bumpRefresh(); await notif.reload(); }}
         onShopping={() => { assistant.close(); nav("shopping"); }} /></ModuleToneContext.Provider> : null}
@@ -717,6 +735,7 @@ function MainShell({
       <BackgroundChanges />
 
     </div>
+    </FeatureContext.Provider>
     </PageNavigationContext.Provider>
   );
 }

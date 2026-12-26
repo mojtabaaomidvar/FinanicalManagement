@@ -6,6 +6,22 @@ import { isAssistantDisabledError, isMaintenanceError } from "@/shared/lib/appEr
 afterEach(() => vi.unstubAllGlobals());
 
 describe("managed feature error contract", () => {
+  it("surfaces validated notices for interactive writes without interrupting reads or replay", async () => {
+    const target = new EventTarget(), handler = vi.fn();
+    vi.stubGlobal("window", target);
+    target.addEventListener("khaneyar:feature-denied", handler);
+    const access = { feature: "tasks", state: "restricted", notice: { message: "scheduled" } };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error:"FEATURE_DISABLED", access }), {status:503})));
+    const client = new RestClient({ getToken: async () => "token" });
+    await expect(client.get("/tasks")).rejects.toThrow("scheduled");
+    await expect(client.post("/tasks", {}, { bearer:"test" })).rejects.toThrow("scheduled");
+    expect(handler).not.toHaveBeenCalled();
+    await expect(client.post("/tasks", {})).rejects.toThrow("scheduled");
+    expect(handler.mock.calls[0][0].detail).toEqual(access);
+    access.notice.message = "<invalid>";
+    await expect(client.post("/tasks", {})).rejects.not.toThrow("<invalid>");
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
   it.each(["FEATURE_DISABLED", "FEATURE_READ_ONLY"])("retains explicit %s without retrying or using private server text", async code => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: code, message: "private-fixture-text" }), { status: 503 }));
     vi.stubGlobal("fetch", fetchMock);

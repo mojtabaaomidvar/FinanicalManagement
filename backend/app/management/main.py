@@ -300,6 +300,10 @@ def create_app(config: Config, *, driver=None) -> FastAPI:
     def plan(body: Operation, actor=principal_dependency):
         authorize(actor["role"], body.kind)
         operation = driver.prepare(body)
+        if body.kind == "settings.update" and body.expected and body.expected != operation.expected:
+            raise ManagementError(
+                "STALE_PLAN", "تنظیمات هم‌زمان تغییر کرده است؛ «بررسی دوباره» را بزنید و تغییرها را بازبینی کنید.", 409
+            )
         plan_id = secrets.token_hex(24)
         with plans_lock:
             for key in list(plans):

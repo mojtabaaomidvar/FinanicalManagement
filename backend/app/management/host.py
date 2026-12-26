@@ -292,7 +292,7 @@ class Host:
             }
         if section == "settings":
             env = self.env()
-            flags = json.loads(self.runtime.read_text()) if self.runtime.exists() else {}
+            flags = json.loads(self.runtime.read_text(encoding="utf-8")) if self.runtime.exists() else {}
             health = self.control_status()
             applied = health.get("runtime_revision") == hashlib.sha256(
                 json.dumps(flags, sort_keys=True, separators=(",", ":")).encode()

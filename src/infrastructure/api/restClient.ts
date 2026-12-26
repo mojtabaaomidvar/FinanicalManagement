@@ -11,6 +11,8 @@
    هیچ fetch مستقیمی خارج از این فایل مجاز نیست. */
 
 import { API_URL } from "@/shared/config/apiUrl";
+import { announceDenial } from "@/shared/lib/featureGate";
+import { validAccess } from "@/shared/lib/featurePolicy";
 import { isSupportHost } from "@/shared/config/support";
 import { AppError, type AppErrorCode } from "@/shared/lib/appError";
 import type { TokenProvider } from "@/infrastructure/repositories/sessionRepository";
@@ -279,7 +281,7 @@ function notifyRuntimeError(code: AppErrorCode): void {
   }
 }
 
-async function parseResponse<T>(res: Response): Promise<T> {
+async function parseResponse<T>(res: Response, interactiveWrite = false): Promise<T> {
   const text = await res.text();
   let data: unknown = null;
   if (text) {
@@ -290,12 +292,16 @@ async function parseResponse<T>(res: Response): Promise<T> {
     }
   }
   if (!res.ok) {
-    const body = data as { error?: string; message?: string } | null;
+    const body = data as { error?: string; message?: string; access?: unknown } | null;
     const code = typeof body?.error === "string" ? body.error : "";
     const message = typeof body?.message === "string" ? body.message : "";
     const error = mapError(code, message, res.status);
     error.status = res.status;
     error.serverCode = code;
+    if (res.status === 503 && (code === "FEATURE_DISABLED" || code === "FEATURE_READ_ONLY") && validAccess(body?.access) && body.access.state !== "enabled") {
+      if (body.access.notice.message) error.message = body.access.notice.message;
+      if (interactiveWrite) announceDenial(body.access);
+    }
     notifyRuntimeError(error.code);
     throw error;
   }
@@ -397,7 +403,7 @@ export class RestClient {
     body: unknown,
     opts?: ReqOpts,
   ): Promise<T> {
-    return parseResponse<T>(await this.send(method, path, body, opts));
+    return parseResponse<T>(await this.send(method, path, body, opts), method !== "GET" && !opts?.bearer);
   }
 
   private async send(

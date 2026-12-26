@@ -148,13 +148,23 @@ def prepare(db, actor, body: PrepareActionIn):
             "review_token": sign_payload(actor, payload), "expires_in": 900}
 
 
+def _replayed_result(result):
+    tool = TOOLS.get(result.get("kind"))
+    if tool is None:
+        raise AppError("AI_ACTION_UNSUPPORTED", "این تغییر را از بخش مربوط برنامه ادامه دهید.", 422)
+    # A committed receipt is a read. A read-only destination may acknowledge it,
+    # but a blocked one must not disclose the entity id.
+    require_feature(tool.feature)
+    return {**result, "replayed": True}
+
+
 def receipt(db, actor, operation_id: uuid.UUID):
     bind_member(db, actor.id)
     try:
         value = db.get(AssistantExecutionReceipt, (actor.family_id, actor.id, operation_id))
         if value is None:
             raise AppError("NOT_FOUND", "نتیجهٔ ثبت‌شده‌ای برای این اقدام وجود ندارد.", 404)
-        return {**value.result_json, "replayed": True}
+        return _replayed_result(value.result_json)
     finally:
         clear_member(db)
 
@@ -174,7 +184,7 @@ def execute(db, actor, token: str):
         if old:
             if old.request_hash != request_hash:
                 raise AppError("AI_REPLAY_CONFLICT", "این اقدام با اطلاعات دیگری ثبت شده است.", 409)
-            return {**old.result_json, "replayed": True}
+            return _replayed_result(old.result_json)
         if payload["expires"] < time.time():
             raise AppError("AI_REVIEW_EXPIRED",
                            "زمان تأیید گذشته است؛ تغییرها را دوباره بررسی کنید.", 409)

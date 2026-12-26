@@ -1,3 +1,4 @@
+import { checkQueuedWrite } from "../../shared/lib/featureGate";
 import type { StoredSession } from "../../domain/auth/auth.types";
 import type {
   OfflineMutation, OfflineMutationKind, OfflinePayloads, OfflineScope,
@@ -368,6 +369,7 @@ export class ShoppingOfflineEngine {
       if (!record?.state.authorized || !scopeValid(record.state.scope)) throw new Error("برای ادامه دوباره وارد شوید؛ اطلاعات فرم را نگه دارید.");
       if (ticket !== `${record.key}:${record.state.generation}`) throw new Error("نشست هنگام ذخیره تغییر کرد؛ فرم را در حساب خودتان دوباره بررسی کنید.");
       const state = record.state;
+      checkQueuedWrite(state.scope, resource);
       // Older active workers accept only v1. Keep them out of the widened queue;
       // existing operation IDs/receipts and encrypted partition remain unchanged.
       state.version = 2;
@@ -408,6 +410,7 @@ export class ShoppingOfflineEngine {
         throw new Error("برای آماده‌شدن اطلاعات آفلاین خانه، یک‌بار با اینترنت وارد شوید.");
       }
       const state = record.state;
+      checkQueuedWrite(state.scope, kind.startsWith("task.") ? "tasks" : kind.startsWith("inventory.") ? "inventory" : "shopping");
       state.version = 2;
       if (state.pending.length >= MAX_PENDING) throw new Error("صف تغییرها پر است؛ ابتدا به اینترنت وصل شوید.");
       if (state.pending.some((entry) => entry.status !== "pending")) {

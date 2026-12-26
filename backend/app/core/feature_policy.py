@@ -44,7 +44,7 @@ NOTICE_KEYS = frozenset("notice_" + name for name in FEATURES)
 BLOCKED_STATES = frozenset({"disabled", "restricted", "premium"})
 FEATURE_STATES = BLOCKED_STATES | {"enabled", "read_only"}
 RESOURCE_FEATURE = {
-    "transactions": "transactions", "accounts": "accounts", "category-budgets": "budgets",
+    "transactions": "transactions", "photos": "transactions", "accounts": "accounts", "category-budgets": "budgets",
     "bills": "bills", "events": "calendar", "shopping": "shopping", "inventory": "inventory",
     "tasks": "tasks", "documents": "documents", "meals": "meals", "equipment": "equipment",
     "vehicles": "vehicles", "goals": "goals", "activities": "activities", "children": "children",

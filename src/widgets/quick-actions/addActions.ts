@@ -4,6 +4,9 @@ import type { ModuleTone } from "@/shared/ui/ModuleTheme";
 
 export type QuickAddKind = "expense" | "income" | "transfer" | "shopping" | "task" | "activity" | "meal";
 
+export const quickDestination = (kind: QuickAddKind): Route => kind === "shopping" ? "shopping" : kind === "task" ? "tasks"
+  : kind === "activity" ? "activities" : kind === "meal" ? "meals" : "transactions";
+
 export interface AddAction {
   kind: QuickAddKind;
   label: string;
