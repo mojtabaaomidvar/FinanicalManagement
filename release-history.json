@@ -16,6 +16,92 @@
   ],
   "releases": [
     {
+      "id": "pwa-0.42.0",
+      "component": "pwa",
+      "version": "0.42.0",
+      "released_on": "2026-12-26",
+      "domains": [
+        "transactions",
+        "wallet",
+        "security"
+      ],
+      "notes_status": "complete",
+      "user_notes": {
+        "summary": "در گزارش ماهانه، هزینه‌های دستی و پیامکی و روش‌های پرداخت را مقایسه کنید.",
+        "features": [
+          {
+            "id": "expense-behavior",
+            "text": "با انتخاب عضو و حساب، تعداد، مبلغ، میانگین و سهم هزینه‌ها را ببینید. هزینه‌هایی که روش ثبتشان معلوم نیست جدا نمایش داده می‌شوند."
+          }
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "technical_notes": [
+        {
+          "id": "expense-behavior-details",
+          "text": "در صورت محدودیت دسترسی، علت و گزینه‌های موجود نمایش داده می‌شوند. تغییرهای قبلی در صف آفلاین حفظ می‌شوند."
+        }
+      ]
+    },
+    {
+      "id": "management-0.6.0",
+      "component": "management",
+      "version": "0.6.0",
+      "released_on": "2026-12-26",
+      "domains": [
+        "security",
+        "settings"
+      ],
+      "notes_status": "complete",
+      "user_notes": {
+        "summary": "برای هر بخش برنامه، وضعیت دسترسی و پیام آن را تنظیم کنید.",
+        "features": [
+          {
+            "id": "feature-notices",
+            "text": "زمان شروع و پایان محدودیت را تعیین کنید و پیش از ذخیره، پیش‌نمایش پیام را ببینید."
+          }
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "technical_notes": [
+        {
+          "id": "feature-notices-details",
+          "text": "پیش از اعمال تغییرات، نسخهٔ تنظیمات بررسی می‌شود تا تغییر مدیر دیگر از بین نرود."
+        }
+      ]
+    },
+    {
+      "id": "api-0.22.0",
+      "component": "api",
+      "version": "0.22.0",
+      "released_on": "2026-12-26",
+      "domains": [
+        "transactions",
+        "security",
+        "infrastructure"
+      ],
+      "notes_status": "complete",
+      "user_notes": {
+        "summary": "روش ثبت هزینه هنگام ایجاد تراکنش ثبت می‌شود.",
+        "features": [
+          {
+            "id": "entry-source",
+            "text": "ویرایش هزینه روش ثبت اولیه را تغییر نمی‌دهد. سوابق قدیمی با روش ثبت نامشخص باقی می‌مانند."
+          }
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "technical_notes": [
+        {
+          "id": "entry-source-details",
+          "text": "مهاجرت ۰۰۴۹ ستون منشأ را اضافه می‌کند. سرور وضعیت دسترسی زمان‌بندی‌شده را در درخواست‌های مرتبط بررسی می‌کند."
+        }
+      ]
+    },
+    {
       "id": "pwa-0.41.0",
       "component": "pwa",
       "version": "0.41.0",
