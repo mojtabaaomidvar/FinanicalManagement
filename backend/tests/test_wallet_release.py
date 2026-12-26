@@ -127,7 +127,8 @@ def test_unknown_baseline_or_security_drift_refused(release_db, migration, contr
 def test_completed_install_drift_cannot_be_misreported_as_success(release_db, migration, contract, change):
     migration.migrate(release_db, TEST_URL.username, contract)
     with release_db.begin() as connection:
-        connection.exec_driver_sql(change)
+        role = connection.dialect.identifier_preparer.quote(TEST_URL.username)
+        connection.exec_driver_sql(change.replace('wallet_test_app', role))
     with pytest.raises(RuntimeError, match="differ|missing"):
         migration.migrate(release_db, TEST_URL.username, contract)
 

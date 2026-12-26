@@ -87,7 +87,9 @@ def evidence(commit, pwa):
         require(len(data) == item["bytes"] and sha(data) == item["sha256"], "Preview file differs: " + name)
     return {
         "passed": True, "source_commit": commit, "pwa_sha256": pwa,
-        "protected_source_unchanged": True,
+        "protected_source_unchanged": False,
+        "components": {"pwa": VERSION, "api": API_CONTRACT, "management": MANAGEMENT_VERSION,
+                       "database": REVISION},
         "frontend_passed": tests["numPassedTests"],
         "copy_tests": 156, "copy_coverage": int(coverage.group(1)),
         "access_browser": True, **results,

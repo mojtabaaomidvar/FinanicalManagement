@@ -120,7 +120,7 @@ class Installer(common.Installer):
         if any(item.is_symlink() for item in (self.state_dir, *self.state_dir.parents)):
             raise ValueError("Linked management identity path")
         runtime = common.DEPLOY / "management/runtime.json"
-        if runtime.is_symlink() or not runtime.is_file() or runtime.stat().st_size > 4096:
+        if runtime.is_symlink() or not runtime.is_file() or runtime.stat().st_size > 128 * 1024:
             raise ValueError("Existing management runtime settings are missing or linked")
 
         self.check = "installed management source and completed 0.41.0 baseline"
@@ -411,7 +411,8 @@ class Installer(common.Installer):
         if public_json("https://supp.khaanehyar.ir/management/version.json") != json.loads((self.bundle / 'web/version.json').read_bytes()):
             raise ValueError("Public management version differs")
         health = public_json("https://api.khaanehyar.ir/api/v1/healthz")
-        if (health.get("status"), health.get("feature_controls"), health.get("ai_controls")) != ("ok", "v1", "v1"):
+        if (health.get("status"), health.get("feature_controls"), health.get("feature_notices"),
+                health.get("ai_controls")) != ("ok", "v1", "v1", "v1"):
             raise ValueError("Public API health differs")
         config = public_json("https://api.khaanehyar.ir/api/v1/auth/config")
         if (type(config.get("maintenance")) is not bool or type(config.get("assistant_enabled")) is not bool
@@ -459,6 +460,12 @@ class Installer(common.Installer):
                 self.check = 'verified migration to 0049'
                 if dump_digest(self.backup / 'database-before.dump') != self.journal['backup_sha256']:
                     raise ValueError('Backup changed')
+                common.verify_tree(common.PWA.with_name(common.PWA.name + self.staging_suffix + '-next'),
+                                   self.manifest['pwa_sha256'])
+                common.verify_tree(common.BASE / ('web' + self.staging_suffix + '-next'),
+                                   self.journal['web_with_retained_sha256'])
+                common.verify_tree(common.BASE / ('source' + self.staging_suffix + '-next'),
+                                   self.manifest['management_source_sha256'])
                 self.system('stop')
                 self.compose('stop', 'api')
                 self.unchanged_management()

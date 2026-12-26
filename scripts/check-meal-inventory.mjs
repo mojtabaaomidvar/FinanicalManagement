@@ -51,7 +51,7 @@ async function open(width) {
   await form.locator('input[type=password]').fill(context.password);
   await form.evaluate(form => form.requestSubmit());
   await page.locator('.application-shell').waitFor();
-  await page.getByRole('button', { name: 'بخش‌های خانه', exact: true }).click();
+  await page.locator('[data-nav-group="daily"]').click();
   await page.locator('[data-open-module="meals"]').click();
   await page.locator('.meals-page').waitFor();
   await expect(page.getByText('در حال دریافت برنامهٔ غذایی…', { exact: true })).toHaveCount(0);
@@ -71,6 +71,7 @@ try {
   await expect(page.locator('.meal-category-strip button').nth(2)).toHaveText('ناهار');
   await expect(page.locator('.meal-category-strip button').nth(3)).toHaveText('شام');
   await expect(page.locator('.meal-category-strip button').nth(4)).toHaveText('میان وعده');
+  await page.getByRole('button', { name: 'همهٔ دستورها', exact: true }).click();
   await page.getByRole('searchbox', { name: 'جست‌وجو در کتابخانهٔ غذاها' }).fill('نیمرو');
   await page.locator('.meal-food-tile').first().click();
   await expect(page.locator('.meal-inventory-status').first()).not.toHaveText('در حال بررسی انبار…');
@@ -118,6 +119,7 @@ try {
   await browserContext.close();
   const desktop = await open(1280);
   await desktop.page.getByRole('button', { name: 'کتابخانهٔ غذاها', exact: true }).click();
+  await desktop.page.getByRole('button', { name: 'همهٔ دستورها', exact: true }).click();
   await desktop.page.getByRole('searchbox', { name: 'جست‌وجو در کتابخانهٔ غذاها' }).fill('نیمرو');
   await desktop.page.locator('.meal-food-tile').first().click();
   await expect(desktop.page.locator('.meal-inventory-status').first()).not.toHaveText('در حال بررسی انبار…');

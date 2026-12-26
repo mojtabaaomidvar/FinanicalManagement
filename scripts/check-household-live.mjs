@@ -49,7 +49,7 @@ async function open(actor) {
   await form.locator('input[type=password]').fill(context.password);
   await form.evaluate(form => form.requestSubmit());
   await page.locator('.application-shell').waitFor();
-  await page.getByRole('button',{name:'بخش‌های خانه',exact:true}).click();
+  await page.locator('[data-nav-group="daily"]').click();
   await page.locator('[data-open-module="inventory"]').click();
   await page.locator('.inventory-page').waitFor();
   await page.waitForFunction(() => window.__HOUSEHOLD_UPDATES__ > 0);

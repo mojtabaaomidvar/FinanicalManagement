@@ -44,7 +44,7 @@ async function open(actor) {
   await page.goto(base); const form = page.locator('.auth-track form').first();
   await form.locator('input[type=tel]').fill(actor.phone); await form.locator('input[type=password]').fill(context.password);
   await form.evaluate(form => form.requestSubmit()); await page.locator('.application-shell').waitFor();
-  await page.getByRole('button', { name: 'بخش‌های خانه', exact: true }).click();
+  await page.locator('[data-nav-group="money"]').click();
   await page.locator('[data-open-module="accounts"]').click(); await page.locator('.accounts-page').waitFor();
   await page.locator('.wealth-total bdi').waitFor(); return page;
 }
@@ -66,9 +66,10 @@ try {
   assert.ok(targets.some(row => row.id === context.destination));
   assert.ok(targets.every(row => !('initial_balance' in row) && !('title' in row) && !('card_number' in row)));
   results.checks.push('Member sees only personal wallets; peer target response contains routing identifiers only.');
-  await member.getByRole('button', { name: 'بخش‌های خانه', exact: true }).click();
+  await member.locator('[data-nav-group="money"]').click();
   await member.locator('[data-open-module="transactions"]').click();
   await member.getByRole('button', { name: 'افزودن تراکنش', exact: true }).click(); const form = member.locator('.tx-simple');
+  await member.getByRole('button', { name: 'ثبت دستی', exact: true }).click();
   await form.getByRole('tab', { name: 'انتقال', exact: true }).click();
   const source = form.getByRole('combobox', { name: 'حساب مبدأ', exact: true }), target = form.getByRole('combobox', { name: 'حساب مقصد', exact: true });
   await target.locator(`option[value="${context.destination}"]`).waitFor({ state: 'attached' });

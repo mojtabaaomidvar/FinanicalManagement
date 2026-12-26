@@ -36,9 +36,14 @@ def test_wallet_downgrade_refuses_to_discard_existing_audit_history(client, home
     assert correct(client, home_a, account, "900")[0].status_code == 201
     before = balance(client, home_a, account)
     receipts = history(client, home_a, account)
+    with database.connect() as connection:
+        original = connection.scalar(text("SELECT version_num FROM alembic_version"))
+        columns = inspect(connection).get_columns("transactions")
     with pytest.raises(DBAPIError, match="Cannot downgrade wallets with correction history"):
         command.downgrade(config(), "0036_payment_method")
     assert balance(client, home_a, account) == before
     assert history(client, home_a, account) == receipts
     with database.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0037_wallet_corrections"
+        # A rejected transactional downgrade must preserve the entire starting schema.
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == original
+        assert [c['name'] for c in inspect(connection).get_columns('transactions')] == [c['name'] for c in columns]
