@@ -8,7 +8,7 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from sqlalchemy.orm.attributes import flag_modified
+from app.services.weekly_activity import ensure_revision
 
 from app.core.errors import AppError
 from app.models.document import HouseholdDocument
@@ -187,7 +187,7 @@ def update(
     _authorize(actor, row, body.base_revision)
     for field, value in _values(db, actor, body).items():
         setattr(row, field, value)
-    flag_modified(row, "title")
+    ensure_revision(row, "title")
     _commit_links(db)
     db.refresh(row)
     _audit("update", actor, row.id)

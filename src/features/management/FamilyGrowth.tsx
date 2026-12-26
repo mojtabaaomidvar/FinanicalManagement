@@ -1,4 +1,4 @@
-import type { GrowthDemo, GrowthMetric } from "./analytics.types";
+import type { GrowthDemo, GrowthMetric, ProductReport } from "./analytics.types";
 import { funnelLabels as funnel, growthLabels as labels } from "./report.labels";
 
 const percent = new Intl.NumberFormat("fa-IR", { style: "percent", maximumFractionDigits: 1 });
@@ -8,6 +8,21 @@ const day = (iso: string) => calendar.format(new Date(iso + "T12:00:00+03:30"));
 const format = (metric: GrowthMetric, rate = false) => metric.status === "measured"
   ? rate ? percent.format(metric.value) : number.format(metric.value)
   : labels[metric.status];
+
+export function ClosedWeek({ week }: { week: NonNullable<ProductReport["weekly_growth"]> }) {
+  return <section className="mg-section mg-growth">
+    <div className="mg-section-heading">
+      <h2>{labels.weekly}</h2>
+      <p>آخرین هفتهٔ کامل تهران، از {day(week.start)} تا {day(week.end)}. این گزارش با انتخاب بازه تغییر نمی‌کند.</p>
+      <p>خانه‌هایی که دست‌کم دو بزرگسال داوطلب در بخش‌های روزمره تغییری ثبت کرده‌اند. آمار گروه‌های کوچک پنهان است.</p>
+      <p>بازگشت بین هفته‌ها اندازه‌گیری نمی‌شود.</p>
+    </div>
+    <dl className="mg-analytics-stats">
+      <div><dt>{labels.active}</dt><dd>{format(week.active)}</dd></div>
+      <div><dt>{labels.multiple}</dt><dd>{format(week.multi_module, true)}</dd></div>
+    </dl>
+  </section>;
+}
 
 function InvitationFunnel({ data }: { data: NonNullable<GrowthDemo["funnel"]> }) {
   const initial = data.stages[0]?.families.value;

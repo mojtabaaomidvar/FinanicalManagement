@@ -279,7 +279,7 @@ def create_app(config: Config, *, driver=None) -> FastAPI:
         days: int = 30,
         actor=principal_dependency,
     ):
-        if section not in READS:
+        if section not in READS or section == 'weekly-growth':
             raise ManagementError("NOT_FOUND", "بخش مدیریت پیدا نشد.", 404)
         if section == "logs" and actor["role"] == "viewer":
             raise ManagementError("FORBIDDEN", "مشاهدهٔ لاگ به دسترسی عملیات نیاز دارد.", 403)
@@ -287,7 +287,16 @@ def create_app(config: Config, *, driver=None) -> FastAPI:
             from app.management.analytics import period, validate_report
 
             period(days)
-            return validate_report(driver.read(section, {"days": days}))
+            report = validate_report(driver.read(section, {"days": days}))
+            if config.mode == "demo":
+                from app.management.growth_demo import demo_growth
+
+                report["growth_demo"] = demo_growth(days, report["checked_at"])
+            elif actor['role'] == 'owner':
+                from app.management.weekly import owner_week
+
+                report['weekly_growth'] = owner_week(driver, report['checked_at'])
+            return report
         if section == "ai-analytics":
             from app.management.ai_analytics import validate_ai_report
             from app.management.analytics import period

@@ -53,6 +53,7 @@ export const productSheets = (report: ProductReport | undefined, days: Analytics
   const fields = ["opens", "creates", "updates", "completes", "deletes"] as const;
   const rows = report?.daily ?? [];
   const growth = report && compareGrowth(report);
+  const week = report?.weekly_growth;
   return [
     keyedSheet(L.snapshot, snapshotLabels, report?.snapshot),
     table(L.daily, [L.day, L.newFamilies, L.registrations, L.opens, L.requests, L.authErrors], rows.map(row => [
@@ -82,6 +83,11 @@ export const productSheets = (report: ProductReport | undefined, days: Analytics
       [C.previous, growth.previous.start, growth.previous.end, growth.previous.families, growth.previous.registrations],
       [C.latest, growth.latest.start, growth.latest.end, growth.latest.families, growth.latest.registrations],
       [C.difference, null, null, growth.families_change, growth.registrations_change],
+    ])] : []),
+    ...(week ? [table(G.weekly, [L.field, L.start, G.through, G.unitLabel, L.value], [
+      [G.active, week.start, week.end, G.count, week.active.status === "measured" ? week.active.value : G[week.active.status]],
+      [G.multiple, week.start, week.end, G.rate, week.multi_module.status === "measured"
+        ? Math.round(week.multi_module.value * 1000) / 10 : G[week.multi_module.status]],
     ])] : []),
     ...growthSheets(report?.growth_demo),
   ];

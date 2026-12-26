@@ -9,7 +9,7 @@ import jdatetime
 from sqlalchemy import func, select
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
-from sqlalchemy.orm.attributes import flag_modified
+from app.services.weekly_activity import ensure_revision
 
 from app.core.errors import AppError
 from app.models.family import Family, Member
@@ -190,7 +190,7 @@ def update(db: Session, actor: Member, pet_id: uuid.UUID, body: PetUpdate) -> Pe
     _authorize(actor, row, body.base_revision)
     for field, value in _values(body).items():
         setattr(row, field, value)
-    flag_modified(row, "name")
+    ensure_revision(row, "name")
     _commit(db)
     db.refresh(row)
     _audit("update", actor, row.id)

@@ -11,7 +11,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from sqlalchemy.orm.attributes import flag_modified
+from app.services.weekly_activity import ensure_revision
 
 from app.core.errors import AppError
 from app.core.feature_policy import require_feature
@@ -198,7 +198,7 @@ def update_dish(
     _authorize(actor, row, revision)
     row.title = clean_title(body.title, "نام غذا")
     row.ingredients = _ingredients(body.ingredients)
-    flag_modified(row, "title")
+    ensure_revision(row, "title")
     db.commit()
     db.refresh(row)
     return _dish_out(row, actor, _referenced(db, actor, row.id))
@@ -290,7 +290,7 @@ def update_entry(
     _authorize(actor, row, body.base_revision)
     _get_dish(db, actor, body.dish_id, lock=True)
     row.dish_id = body.dish_id
-    flag_modified(row, "dish_id")
+    ensure_revision(row, "dish_id")
     _commit_entry(db)
     db.refresh(row)
     return _entry_out(row, actor)
@@ -436,7 +436,7 @@ def commit_selection(db: Session, actor: Member, body: MealSelectionWrite) -> Me
         db.add(entry)
     else:
         entry.dish_id = dish.id
-        flag_modified(entry, "dish_id")
+        ensure_revision(entry, "dish_id")
     db.add(ShoppingSyncReceipt(
         family_id=actor.family_id, member_id=actor.id, operation_id=body.operation_id,
         request_hash=request_hash, entity_type="meal", entity_id=entry.id, revision=None,

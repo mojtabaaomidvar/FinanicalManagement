@@ -53,7 +53,7 @@ AI_NUMERIC_BOUNDS = {
 FLAG_KEYS = {"maintenance", "registration_enabled", "assistant_enabled", "otp_enabled"}
 READS = {
     "overview", "services", "users", "settings", "backups", "releases", "logs", "analytics",
-    "ai-analytics",
+    "ai-analytics", "weekly-growth",
 }
 
 

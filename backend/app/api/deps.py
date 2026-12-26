@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
@@ -87,6 +87,7 @@ def get_principal(
 
 
 def get_tenant_member(
+    request: Request,
     member: Member = Depends(get_current_member),
     db: Session = Depends(get_db),
 ) -> Iterator[Member]:
@@ -101,6 +102,10 @@ def get_tenant_member(
     bind_family_to_session(db, member.family_id)  # منبعِ اصلیِ زمینه، پایدار پس از commit (#۶)
     apply_to_transaction(db)  # پوشش تراکنشی که پیش از ست‌شدن زمینه باز شده بود
     try:
+        if member.weekly_growth_from and request.method in ('POST', 'PUT', 'PATCH'):
+            from app.services.weekly_activity import observe
+
+            observe(request, db, member)
         yield member
     finally:
         clear_family_from_session(db)

@@ -14,7 +14,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from sqlalchemy.orm.attributes import flag_modified
+from app.services.weekly_activity import ensure_revision
 
 from app.core.errors import AppError
 from app.core.feature_policy import feature_state, require_feature
@@ -254,7 +254,7 @@ def _update(db: Session, actor: Member, req: OfflineMutation, data: dict):
     # Even a no-op has one acknowledged revision step, so dependent queued
     # writes can predict their own revisions without rebasing external changes.
     field = "checked" if action == "check" else "quantity" if action == "adjust" else "title"
-    flag_modified(row, field)
+    ensure_revision(row, field)
     return row
 
 

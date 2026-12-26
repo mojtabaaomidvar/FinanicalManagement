@@ -156,9 +156,33 @@ try {
   for (const days of [7, 30, 90]) {
     await page.getByLabel('بازهٔ آمار', { exact: true }).selectOption(String(days));
     await page.waitForFunction(days => document.querySelector('.mg-analytics-daily')?.querySelectorAll('tbody tr').length === days, days);
-    const comparison = page.locator('.mg-section').filter({ has: page.getByRole('heading', {name: /مقایسهٔ رشد در روزهای کامل/}) });
-    assert.equal(await comparison.locator('tbody tr').count(), 3);
-    assert.equal(await page.locator('.mg-growth').count(), 0);
+    const growth = page.getByRole('region', { name: 'رشد خانواده‌ها (آزمایشی)' });
+    await growth.waitFor();
+    assert.equal(await growth.locator(':scope > table tbody tr').count(), 4);
+    const funnel = growth.getByRole('table', { name: 'از ساخت خانه تا بازگشت مشترک' });
+    assert.equal(await funnel.locator('tbody tr').count(), 5);
+    const expected = (await (await ownerContext.request.get(origin + `/management/api/state/analytics?days=${days}`)).json()).growth_demo.funnel;
+    for (const [index, row] of expected.stages.entries()) {
+      const cells = await funnel.locator('tbody tr').nth(index).locator('td').allInnerTexts();
+      assert.equal(cells[0], row.families.status === 'suppressed' ? 'گروه کوچک' : row.families.value.toLocaleString('fa-IR'));
+      assert.equal(cells[1], !row.conversion ? 'مبنا' : row.conversion.status === 'suppressed' ? 'گروه کوچک'
+        : row.conversion.value.toLocaleString('fa-IR', { style: 'percent', maximumFractionDigits: 1 }));
+    }
+    assert.equal(await growth.locator('ol').count(), days === 7 ? 0 : 1);
+    if (days === 90) {
+      const summary = growth.locator('summary').first();
+      await summary.focus(); await summary.press('Enter');
+      assert.ok(await growth.locator('ol').isVisible());
+      for (const width of [320, 375, 844, 1440]) {
+        await page.setViewportSize({ width, height: width === 844 ? 390 : 900 });
+        assert.ok(await growth.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+        if (width === 375 || width === 1440) {
+          const path = resolve(output, `growth-${width}.png`);
+          await growth.screenshot({ path }); results.screenshots.push(path);
+        }
+      }
+      await page.setViewportSize({ width: 360, height: 900 });
+    }
   }
   await page.getByRole('button', { name: 'نمایش همهٔ بخش‌ها، همراه شمارنده‌های صفر', exact: true }).click();
   assert.equal(await page.locator('.mg-analytics-modules > li').count(), 21);
@@ -172,9 +196,10 @@ try {
   await (await analyticsDownloadPromise).saveAs(analyticsFile);
   const aggregate = JSON.parse(await readFile(analyticsFile, 'utf8'));
   assert.equal(aggregate.days, 90);
-  assert.equal(aggregate.growth_demo, undefined);
-  assert.equal(aggregate.growth_comparison.days, 44);
-  assert.equal(aggregate.growth_comparison.latest.families, aggregate.daily.slice(-45, -1).reduce((n, d) => n + d.families_created, 0));
+  assert.equal(aggregate.growth_demo.source, 'synthetic');
+  assert.deepEqual(aggregate.growth_demo.funnel.stages.map(row => row.stage), ['created', 'sent', 'accepted', 'activated', 'returned']);
+  assert.deepEqual(aggregate.growth_demo.retention.map(row => row.day), [1, 7, 30, 90]);
+  assert.equal(await page.locator('.mg-growth dd').first().innerText(), aggregate.growth_demo.weeks.at(-1).active.value.toLocaleString('fa-IR'));
   assert.equal(aggregate.daily.length, 90);
   assert.equal(aggregate.modules.length, 21);
   assert.equal(aggregate.record_inventory.inventory_items, 22);
@@ -193,9 +218,10 @@ try {
   const productWorkbook = await inspectWorkbook(productExcelPath);
   assert.ok(productWorkbook.sheets.includes('راهنمای فایل'));
   assert.ok(productWorkbook.sheets.includes('پوشش اندازه‌گیری'));
+  assert.equal(productWorkbook.rows['رشد خانواده‌ها (آزمایشی)'], aggregate.growth_demo.weeks.length + 10);
+  assert.equal(productWorkbook.rows['مسیر دعوت (آزمایشی)'], 5);
   assert.ok(productWorkbook.sheets.includes('همهٔ مسیرهای AI'));
   assert.equal(productWorkbook.rows['روند روزانه'], 90);
-  assert.equal(productWorkbook.rows['مقایسهٔ رشد در روزهای کامل'], 3);
   assert.equal(productWorkbook.formula_cells, 0);
   results.checks.push('Excel download opens with all rows, separate AI reporting, missing states and zero formulas');
   const format = page.locator('.mg-export').getByLabel('قالب گزارش');
@@ -498,12 +524,20 @@ try {
   const unmeasuredScreenshot = resolve(output, 'analytics-unmeasured-360.png');
   await recoveryPage.screenshot({ path: unmeasuredScreenshot, fullPage: true }); results.screenshots.push(unmeasuredScreenshot);
   analyticsVariant = structuredClone(observed);
+  delete analyticsVariant.growth_demo;
+  analyticsVariant.weekly_growth = { start: '2026-12-19', end: '2026-12-25',
+    active: { status: 'measured', value: 20 }, multi_module: { status: 'suppressed', value: null } };
   analyticsVariant.modules.forEach(row => { row.opens = row.creates = row.updates = row.completes = row.deletes = 0; });
   analyticsVariant.usage = analyticsVariant.lifetime_usage = { opens: 0, requests: 0 };
   analyticsVariant.measurement.first_usage_counter = null;
   analyticsVariant.daily.forEach(point => { point.opens = point.requests = 0; });
   await recoveryPage.getByRole('button', { name: 'بررسی دوباره', exact: true }).click();
   await recoveryPage.getByText('هنوز رویدادی در شمارنده ثبت نشده است. این وضعیت به‌تنهایی به معنی استفاده‌نشدن از برنامه نیست.', { exact: true }).waitFor();
+  const closedWeek = recoveryPage.locator('.mg-growth');
+  await closedWeek.getByText('فعالیت هفتگی داوطلبان').waitFor();
+  assert.deepEqual(await closedWeek.locator('dd').allInnerTexts(), ['۲۰', 'گروه کوچک']);
+  assert.equal(await recoveryPage.getByRole('heading', { name: 'فعالیت و بازگشت خانواده‌ها' }).count(), 0);
+  results.checks.push('Owner closed week keeps small share suppressed without a conflicting fallback');
   analyticsVariant = 'failure';
   await recoveryPage.getByRole('button', { name: 'بررسی دوباره', exact: true }).click();
   await recoveryPage.getByText('گزارش آماری دریافت نشد', { exact: true }).waitFor();

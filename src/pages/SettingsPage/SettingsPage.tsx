@@ -21,6 +21,7 @@ import { useToast } from "@/app/providers/ToastProvider";
 import { AmountInput, Card, Field, Modal } from "@/shared/ui";
 import { CheckBudgetStatus } from "./CheckBudgetStatus";
 import { ProfileCard } from "./ProfileCard";
+import { WeeklyConsent } from "./WeeklyConsent";
 import { EventsCard } from "./EventsCard";
 import { MembersCard } from "./MembersCard";
 import { AccountsCard } from "./AccountsCard";
@@ -303,6 +304,7 @@ export function SettingsPage({
     return (
       <SettingsSubPage title={/* @copy-text src/pages/SettingsPage/SettingsPage.tsx:83:jsx-attribute */ "پروفایل"} onBack={back}>
         <ProfileCard />
+        {member && <WeeklyConsent memberId={member.id} key={`${member.id}:${member.birthDate}:${member.relation}`} />}
       </SettingsSubPage>
     );
   }

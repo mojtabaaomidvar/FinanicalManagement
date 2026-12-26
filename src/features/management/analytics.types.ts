@@ -18,6 +18,7 @@ export type AnalyticsModule = "dashboard" | "transactions" | "accounts" | "budge
 export type ModuleCounts = { module: AnalyticsModule; opens: number; creates: number; updates: number; completes: number; deletes: number };
 export type AnalyticsPoint = { day: string; families_created: number; registrations_completed: number; opens: number | null; requests: number | null; errors: number | null };
 export type ProductReport = {
+  weekly_growth?: { start: string; end: string; active: GrowthMetric; multi_module: GrowthMetric };
   growth_demo?: GrowthDemo;
   days: AnalyticsDays; start_at: string; checked_at: string;
   snapshot: {

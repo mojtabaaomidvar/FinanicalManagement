@@ -4,7 +4,7 @@ import { compareGrowth, comparisonLabels as C } from "./growthComparison";
 import { useEffect, useState, type ReactNode } from "react";
 import { managementApi as api } from "./api";
 import { AiAnalytics } from "./AiAnalytics";
-import { FamilyGrowth } from "./FamilyGrowth";
+import { ClosedWeek, FamilyGrowth } from "./FamilyGrowth";
 import type { AnalyticsDays, AnalyticsPoint, ModuleCounts, ProductReport } from "./analytics.types";
 import { moduleLabels, recordLabels } from "./report.labels";
 export { moduleLabels } from "./report.labels";
@@ -75,7 +75,7 @@ function Report({ report }: { report: ProductReport }) {
         </tr>)}<tr><th scope="row">{C.difference}</th><td>{number(comparison.families_change)}</td><td>{number(comparison.registrations_change)}</td></tr></tbody>
       </table></div>
     </Section>}
-    <FamilyGrowth sample={report.growth_demo} />
+    {report.weekly_growth ? <ClosedWeek week={report.weekly_growth} /> : <FamilyGrowth sample={report.growth_demo} />}
     <Section title="وضعیت حساب‌ها و ثبت‌نام" note="این عددها وضعیت فعلی سامانه‌اند. پروفایل معرفی‌شده یا مدیریت‌شده، حساب مستقل با ثبت‌نام کامل محسوب نمی‌شود.">
       <dl className="mg-analytics-stats">
         <Metric label="خانواده دارای حساب ثبت‌نام کامل" value={snapshot.families_with_accounts} />

@@ -47,9 +47,14 @@ def create_app() -> FastAPI:
 
         validate_catalog(READERS)
         app.state.household_changes = HouseholdChanges()
+        from app.services.weekly_growth import Collector
+
+        app.state.weekly_growth = Collector()
+        app.state.weekly_growth.thread.start()
         try:
             yield
         finally:
+            app.state.weekly_growth.close()
             await app.state.household_changes.close()
 
     app = FastAPI(
@@ -79,7 +84,7 @@ def create_app() -> FastAPI:
         response = await call_next(request)
         if request.url.path == "/api/v1/support" or request.url.path.startswith("/api/v1/support/"):
             response.headers.update({"Cache-Control": "no-store", "Pragma": "no-cache"})
-        if request.url.path == "/api/v1/members/me/support-code":
+        if request.url.path in {"/api/v1/members/me/support-code", "/api/v1/usage/weekly-consent"}:
             response.headers.update({"Cache-Control": "no-store", "Pragma": "no-cache"})
         if request.method == "POST" and response.status_code >= 400 and request.url.path in support_service.ERROR_ROUTES:
             # Aggregate fixed route/status only; no request body or response text.

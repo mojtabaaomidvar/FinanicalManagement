@@ -164,6 +164,8 @@ def mutate(db: Session, actor: Member, req: ResourceMutation):
             bind_family_to_session(work, actor.family_id)
             bind_member(work, actor.id)
             local_actor = work.get(Member, actor.id)
+            if 'weekly_inner' in db.info and req.method != 'DELETE':
+                db.info['weekly_inner'](work, req.resource)
             _dispatch(work, local_actor, req)
             work.flush()
         db.add(ShoppingSyncReceipt(family_id=actor.family_id, member_id=actor.id, operation_id=req.operation_id,

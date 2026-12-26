@@ -36,6 +36,7 @@ export const funnelLabels = {
   returned: "بازگشت هر دو در روز هفتم",
 };
 export const growthLabels = {
+  weekly: /* @copy-text ky013.growth.weekly */ "فعالیت هفتگی داوطلبان",
   sample: "رشد خانواده‌ها (آزمایشی)", active: "خانواده‌های فعال هفتگی", multiple: "سهم استفاده از چند بخش",
   activation: "فعال‌سازی در هفت روز اول", any: "بازگشت خانواده", shared: "بازگشت مشترک",
   partial: "بازهٔ ناقص", suppressed: "گروه کوچک", no_denominator: "بدون خانوادهٔ واجد شرایط",

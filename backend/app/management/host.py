@@ -37,6 +37,12 @@ from app.management.contracts import (
 DOCKER = "/usr/bin/docker"
 SYSTEMCTL = "/usr/bin/systemctl"
 PSQL = 'exec psql -X -qAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" "$@"'
+RESET_RESTORED_CONSENT = """DO $$ BEGIN
+    IF EXISTS (SELECT FROM information_schema.columns WHERE table_schema='public'
+               AND table_name='members' AND column_name='weekly_growth_from') THEN
+        UPDATE public.members SET weekly_growth_from=NULL WHERE weekly_growth_from IS NOT NULL;
+    END IF;
+END $$;"""
 PG_DUMP = 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 PG_RESTORE = (
     "exec pg_restore --clean --if-exists --exit-on-error --single-transaction "
@@ -211,6 +217,10 @@ class Host:
         return result
 
     def read(self, section: str, arguments: dict):
+        if section == 'weekly-growth':
+            from app.management.weekly import read_closed
+
+            return read_closed(self.sql)
         if section == "ai-analytics":
             from app.management.ai_analytics import read_ai_analytics
 
@@ -662,6 +672,9 @@ class Host:
                     "برنامه متوقف مانده و پشتیبان پیش از بازیابی محفوظ است.",
                     409,
                 )
+            # An old account backup may predate a withdrawal. Require a fresh
+            # opt-in on restore, before the restored API is allowed to start.
+            self.sql(RESET_RESTORED_CONSENT)
             # Keep previous directories until the new API passes its health check.
             retained = self.config.backup_dir / safety["backup_id"]
             for source, target, name in (

@@ -16,6 +16,36 @@
   ],
   "releases": [
     {
+      "id": "pwa-0.44.0", "component": "pwa", "version": "0.44.0", "released_on": "2026-12-26",
+      "domains": ["settings", "members"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "حالا می‌توانید در پروفایل خود برای مشارکت در بهبود خانه‌یار تصمیم بگیرید.",
+        "features": [{ "id": "weekly-choice", "text": "مشارکت پیش‌فرض خاموش است. هر بزرگسال واجد شرایط می‌تواند جداگانه موافقت کند و هر زمان خواست انصراف بدهد." }],
+        "improvements": [], "fixes": []
+      },
+      "technical_notes": [{ "id": "online-choice", "text": "برای تغییر انتخاب باید به اینترنت متصل باشید و تأیید سرور را دریافت کنید." }]
+    },
+    {
+      "id": "management-0.8.0", "component": "management", "version": "0.8.0", "released_on": "2026-12-26",
+      "domains": ["settings", "security"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "مالک سامانه می‌تواند آمار کلی فعالیت داوطلبان در آخرین هفتهٔ کامل را ببیند.",
+        "features": [{ "id": "owner-week", "text": "گزارش فعالیت هفتگی داوطلبان از شنبه تا جمعه محاسبه می‌شود. آمار گروه‌های کوچک پنهان می‌ماند." }],
+        "improvements": [], "fixes": []
+      },
+      "technical_notes": [{ "id": "restore-choice", "text": "بازیابی از پنل، رضایت‌های قبلی را غیرفعال می‌کند." }]
+    },
+    {
+      "id": "api-0.23.0", "component": "api", "version": "0.23.0", "released_on": "2026-12-26",
+      "domains": ["infrastructure", "security"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "سنجش هفتگی فقط با رضایت اعضای بزرگسال واجد شرایط انجام می‌شود.",
+        "features": [{ "id": "weekly-measurement", "text": "فعالیت مشترک در هشت بخش روزمره سنجیده می‌شود. اطلاعات مالی و محتوای خصوصی در آمار وارد نمی‌شوند." }],
+        "improvements": [], "fixes": []
+      },
+      "technical_notes": [{ "id": "weekly-schema", "text": "مهاجرت ۰۰۵۰ برای ثبت انتخاب عضو و نگهداری آخرین خلاصهٔ هفتگی است. کلیدهای موقت تا پایان هفته حذف می‌شوند." }]
+    },
+    {
       "id": "pwa-0.43.0", "component": "pwa", "version": "0.43.0", "released_on": "2026-12-26",
       "domains": ["transactions", "settings"], "notes_status": "complete",
       "user_notes": {

@@ -7,7 +7,7 @@ import uuid
 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
-from sqlalchemy.orm.attributes import flag_modified
+from app.services.weekly_activity import ensure_revision
 
 from app.core.config import settings
 from app.core.errors import AppError
@@ -119,11 +119,11 @@ def change_row(db: Session, actor: Member, row: Task, action: str, data: dict) -
         if not row.completed:
             row.completion_photo_url = None
         # One acknowledged no-op still advances the revision, just like shopping.
-        flag_modified(row, "completed")
+        ensure_revision(row, "completed")
     else:
         for field, value in prepare(db, actor, TaskWrite(**data)).items():
             setattr(row, field, value)
-        flag_modified(row, "title")
+        ensure_revision(row, "title")
     row.updated_at = utcnow()
     return row
 

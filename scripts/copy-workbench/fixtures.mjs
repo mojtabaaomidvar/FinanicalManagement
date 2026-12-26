@@ -598,6 +598,12 @@ export function handlePreviewRequest(session, request) {
     return response({ candidates }, 200, { delayMs: mode === 'loading' ? 20_000 : 0 });
   }
   if (method === 'OPTIONS') return response(null, 204);
+  if (path === '/usage/weekly-consent' && ['GET', 'PUT'].includes(method)) {
+    const eligible = !['minor', 'missing-birth'].includes(mode);
+    if (method === 'PUT' && eligible) session.weeklyParticipation = body.enabled === true;
+    const enabled = eligible && session.weeklyParticipation === true;
+    return response({ eligible, enabled, scheduled: enabled });
+  }
   if (!['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'].includes(method)) return error('METHOD_NOT_ALLOWED', 'این عملیات در پیش‌نمایش پشتیبانی نمی‌شود.', 405);
   if (path === '/inventory/catalog' && method === 'GET') {
     if (session.guest) return error('UNAUTHORIZED', 'نشست نمونه لازم است.', 401);

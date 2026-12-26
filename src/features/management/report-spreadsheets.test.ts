@@ -69,6 +69,15 @@ describe("Excel report bundles", () => {
     expect(productSheets(input, days).find(s => s.name === C.title)?.rows.at(-1)?.slice(3)).toEqual([0, 10]);
     expect(compareGrowth(product)).toBeNull();
   });
+  it("exports the protected fixed week only when supplied to the owner", () => {
+    const before = productSheets(product, days);
+    const sheets = productSheets({ ...product, weekly_growth: {
+      start: "2026-11-14", end: "2026-11-20", active: { status: "measured", value: 20 },
+      multi_module: { status: "suppressed", value: null },
+    } }, days);
+    expect(sheets.slice(0, -1)).toEqual(before);
+    expect(sheets.at(-1)?.rows.map(r => r.at(-1))).toEqual([20, "گروه کوچک"]);
+  });
   it("keeps fictional growth isolated and distinguishes missing rates from measured zero", () => {
     const before = productSheets(product, days);
     const sheets = productSheets({ ...product, growth_demo: {

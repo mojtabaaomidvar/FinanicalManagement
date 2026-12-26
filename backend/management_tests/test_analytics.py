@@ -90,6 +90,45 @@ def test_module_inventory_matches_existing_anonymous_counter_contract():
     assert MODULES == get_args(UsageModule)
 
 
+@pytest.mark.parametrize('role', ['owner', 'operator', 'viewer'])
+def test_only_owner_receives_closed_week(application, role):
+    create_account(application.state.store, role, PASSWORD, role, production=False)
+    private_week = {'start': '2026-11-14', 'active': 40, 'multiple': 10}
+    with TestClient(application, base_url=ORIGIN) as client:
+        client.post('/management/api/login', json={'username': role, 'password': PASSWORD}, headers={'Origin': ORIGIN})
+        assert client.get('/management/api/state/weekly-growth').status_code == 404
+        with patch.object(application.state.driver, 'read', side_effect=[demo_analytics([], 7, NOW), private_week]) as read:
+            config = application.state.driver.config
+            original = config.mode
+            object.__setattr__(config, 'mode', 'production')
+            try:
+                data = client.get('/management/api/state/analytics?days=7').json()
+            finally:
+                object.__setattr__(config, 'mode', original)
+        assert data['days'] == 7 and 'growth_demo' not in data
+        if role == 'owner':
+            assert data['weekly_growth']['multi_module']['value'] == 0.25
+            assert read.call_count == 2
+        else:
+            assert 'weekly_growth' not in data and read.call_count == 1
+
+
+@pytest.mark.parametrize('raw, status', [
+    (None, 'partial'), ({'start': '2026-11-07', 'active': 20, 'multiple': 10}, 'partial'),
+    ({'start': '2026-11-14', 'active': None, 'multiple': None}, 'suppressed'),
+    ({'start': '2026-11-14', 'active': 20, 'multiple': 11}, 'not_measured'),
+    ({'start': '2026-11-14', 'active': 20, 'multiple': 10, 'name': PRIVATE}, 'not_measured'),
+    ({'start': '2026-11-14', 'active': True, 'multiple': 10}, 'not_measured'),
+    ({'start': '2026-11-14', 'active': 0, 'multiple': None}, 'measured'),
+])
+def test_closed_week_boundary(application, raw, status):
+    from app.management.weekly import owner_week
+    with patch.object(application.state.driver, 'read', return_value=raw):
+        result = owner_week(application.state.driver, NOW.isoformat())
+    assert result['active']['status'] == status
+    assert_aggregate_only(result)
+
+
 def test_demo_periods_are_nested_and_empty_is_not_unavailable():
     week = demo_analytics(USERS, 7, NOW)
     month = demo_analytics(USERS, 30, NOW)
@@ -127,6 +166,7 @@ def test_absent_optional_counters_remain_null_and_queries_are_read_only():
         return json.dumps({"snapshot": snapshot, "families_daily": [], "registrations_daily": []})
 
     result = read_analytics(sql, 7, NOW)
+    assert 'growth_demo' not in result and result['measurement']['retention'] == 'not_measured'
     assert len(calls) == 4
     assert result["usage"] is None and result["modules"] is None and result["records"] is None
     assert result["errors"] is None
@@ -197,6 +237,20 @@ def test_analytics_requires_management_auth_and_is_available_to_all_management_r
             result = client.get(f"/management/api/state/{section}?days={days}")
             assert result.status_code == 200, result.text
             assert result.json()["days"] == days
+            if section == 'analytics':
+                sample = result.json()['growth_demo']
+                assert sample['source'] == 'synthetic' and sample['days'] == days
+                assert set(sample) == {'source', 'days', 'from', 'through', 'weeks',
+                                       'multi_module', 'activation', 'retention', 'funnel'}
+                assert set(sample['funnel']) == {'created_from', 'created_through', 'stages'}
+                for entry in sample['funnel']['stages']:
+                    assert set(entry) == {'stage', 'families', 'conversion'}
+                    assert set(entry['families']) == {'status', 'value'}
+                    if entry['conversion'] is not None:
+                        assert set(entry['conversion']) == {'status', 'value'}
+                for row in sample['weeks']:
+                    assert set(row) == {'start', 'end', 'active'}
+                    assert set(row['active']) == {'status', 'value'}
             assert result.headers["cache-control"] == "no-store"
             assert_aggregate_only(result.json())
         assert application.state.driver.path.read_bytes() == before
@@ -205,10 +259,11 @@ def test_analytics_requires_management_auth_and_is_available_to_all_management_r
             assert client.get(f"/management/api/state/analytics?days={days}").status_code == 422
 
 
-def test_http_boundary_does_not_forward_accidental_private_fields(application):
+@pytest.mark.parametrize('extra', [{'phone': '09123456789'}, {'growth_demo': {'family_id': PRIVATE}}])
+def test_http_boundary_does_not_forward_accidental_private_fields(application, extra):
     create_account(application.state.store, "owner", PASSWORD, "owner", production=False)
     report = demo_analytics(USERS, 7, NOW)
-    report["phone"] = "09123456789"
+    report.update(extra)
     with TestClient(application, base_url=ORIGIN) as client:
         client.post(
             "/management/api/login",

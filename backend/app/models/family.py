@@ -95,6 +95,8 @@ class Member(Base):
     )
     gender: Mapped[str | None] = mapped_column(Text)
     birth_date: Mapped[date | None] = mapped_column(Date)
+    # Private opt-in preference. Never serialize in member or family responses.
+    weekly_growth_from: Mapped[date | None] = mapped_column(Date)
     profile_revision: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
     # Protected eligibility history; absent from profile input and all public responses.
     document_access_not_before: Mapped[date | None] = mapped_column(Date)
