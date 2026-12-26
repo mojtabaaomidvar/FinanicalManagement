@@ -1,6 +1,10 @@
+import { AggregateExport } from "./ReportsExport";
+import { productSheets } from "./report-spreadsheets";
+import { compareGrowth, comparisonLabels as C } from "./growthComparison";
 import { useEffect, useState, type ReactNode } from "react";
 import { managementApi as api } from "./api";
 import { AiAnalytics } from "./AiAnalytics";
+import { FamilyGrowth } from "./FamilyGrowth";
 import type { AnalyticsDays, AnalyticsPoint, ModuleCounts, ProductReport } from "./analytics.types";
 import { moduleLabels, recordLabels } from "./report.labels";
 export { moduleLabels } from "./report.labels";
@@ -33,27 +37,17 @@ function Trend({ title, points, field }: { title: string; points: AnalyticsPoint
 
 function Report({ report }: { report: ProductReport }) {
   const [showAll, setShowAll] = useState(false);
-  const [exportStatus, setExportStatus] = useState("");
   const snapshot = report.snapshot;
+  const comparison = compareGrowth(report);
   const ranked = [...(report.modules ?? [])].sort((a, b) => requests(b) - requests(a) || b.opens - a.opens || a.module.localeCompare(b.module));
   const visible = showAll ? ranked : ranked.filter(row => row.opens || requests(row)).slice(0, 8);
   const busiest = ranked.find(row => requests(row) > 0);
   const popular = [...ranked].sort((a, b) => b.opens - a.opens).find(row => row.opens > 0);
-  function exportReport() {
-    try {
-      const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url; link.download = `khaneyar-product-${report.days}-days.json`;
-      document.body.append(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
-      setExportStatus("گزارش تجمیعی برای دریافت آماده شد.");
-    } catch { setExportStatus("دریافت فایل گزارش انجام نشد؛ دوباره تلاش کنید."); }
-  }
+
   return <>
     <div className="mg-analytics-intro"><p>آمار کلی برای تصمیم‌گیری دربارهٔ توسعهٔ خانه‌یار؛ بدون نام، شماره، شناسهٔ خانواده یا محتوای خصوصی.</p>
-      <button onClick={exportReport}>دریافت گزارش تجمیعی</button></div>
-    {exportStatus && <p className="mg-notice" role="status">{exportStatus}</p>}
+      <AggregateExport label="دریافت گزارش تجمیعی" data={{ ...report, growth_comparison: comparison }} sheets={() => productSheets(report, report.days)}
+        name={`khaneyar-product-${report.growth_demo ? "demo-" : ""}${report.days}-days`} /></div>
     <dl className="mg-facts mg-analytics-headline">
       <Metric label="خانوادهٔ ثبت‌شده تا این لحظه" value={snapshot.families} />
       <Metric label="حساب با ثبت‌نام کامل" value={snapshot.registered_accounts} />
@@ -74,6 +68,14 @@ function Report({ report }: { report: ProductReport }) {
         {[point.families_created, point.registrations_completed, point.opens, point.requests, point.errors].map((value, index) => <td key={index}>{value === null ? "—" : number(value)}</td>)}
       </tr>)}</tbody></table></div></details>
     </Section>
+    {comparison && <Section title={C.title} note={`دو دورهٔ ${number(comparison.days)} روزه تا پایان دیروز به وقت تهران. خانه‌های موجود و ثبت‌نام‌های دارای تاریخ جداگانه شمرده می‌شوند.`}>
+      <div className="mg-table-wrap"><table><thead><tr><th>بازه</th><th>{C.families}</th><th>{C.registrations}</th></tr></thead>
+        <tbody>{[comparison.previous, comparison.latest].map((p, i) => <tr key={p.start}>
+          <th scope="row">{i ? C.latest : C.previous} · {day(p.start)} تا {day(p.end)}</th><td>{number(p.families)}</td><td>{number(p.registrations)}</td>
+        </tr>)}<tr><th scope="row">{C.difference}</th><td>{number(comparison.families_change)}</td><td>{number(comparison.registrations_change)}</td></tr></tbody>
+      </table></div>
+    </Section>}
+    <FamilyGrowth sample={report.growth_demo} />
     <Section title="وضعیت حساب‌ها و ثبت‌نام" note="این عددها وضعیت فعلی سامانه‌اند. پروفایل معرفی‌شده یا مدیریت‌شده، حساب مستقل با ثبت‌نام کامل محسوب نمی‌شود.">
       <dl className="mg-analytics-stats">
         <Metric label="خانواده دارای حساب ثبت‌نام کامل" value={snapshot.families_with_accounts} />

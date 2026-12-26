@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { ROUTES } from './copy-workbench/fixtures.mjs';
@@ -31,7 +31,7 @@ async function session(route = 'dashboard', scenario = 'full-owner', width = 390
   page.on('pageerror', error => results.errors.push(error.message));
   await page.goto(base + (await response.json()).url);
   await page.waitForFunction(() => window.__COPY_PREVIEW_OBSERVED__ === true, null, { timeout: 25000 });
-  await page.locator('section.page.active').waitFor();
+  await page.locator('section.page.active').last().waitFor();
   return page;
 }
 async function api(page, path, method = 'GET', body) {
@@ -107,6 +107,27 @@ async function check(name, run) {
   catch (error) { results.errors.push(name + ': ' + error.stack); console.log('FAIL ' + name + ': ' + error.message); }
 }
 try {
+  await check('KY139 report formats', async () => {
+    for (const [route, width] of [['settings/export', 375], ['transactions', 844], ['reports', 1440]]) {
+      const page = await session(route, 'full-owner', width);
+      if (route === 'transactions') await page.getByRole('button', { name: 'خروجی گرفتن', exact: true }).click();
+      const grid = page.locator('.export-grid');
+      await grid.waitFor();
+      assert.equal(await grid.locator('button').count(), 2);
+      assert.equal(await page.getByText(/JSON|CSV/).count(), 0);
+      assert.ok(await grid.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      for (const [name, ext, header] of [['دریافت اکسل', 'xlsx', 'PK'], ['دریافت PDF', 'pdf', '%PDF-']]) {
+        const pending = page.waitForEvent('download');
+        await grid.getByRole('button', { name, exact: true }).click();
+        const file = await pending;
+        assert.ok(file.suggestedFilename().endsWith('.' + ext));
+        const path = resolve(output, route.replace('/', '-') + '.' + ext);
+        await file.saveAs(path);
+        assert.equal((await readFile(path)).subarray(0, header.length).toString(), header);
+      }
+      await page.context().close();
+    }
+  });
   await check('compact billboard bottom tabs and real touch swipe from action buttons preserve vertical scrolling', async () => {
     const page = await session('hub'), deck = page.locator('.home-billboard-deck');
     await showBillboard(page, 'transaction');

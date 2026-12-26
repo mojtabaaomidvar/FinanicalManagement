@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { AnalyticsModule, ProductReport } from "./analytics.types";
 import type { AiReport } from "./ai-analytics.types";
 import type { Account, Audit, Backup, Job, Overview, Release, Service, User } from "./api";
-import { loadReportSheets } from "./report-spreadsheets";
+import { loadReportSheets, productSheets } from "./report-spreadsheets";
+import { compareGrowth, comparisonLabels as C } from "./growthComparison";
 
 const days = 7 as const;
 const inventory = Object.fromEntries(["wallets", "budget_limits", "bills", "inventory_items", "shopping_items",
@@ -57,6 +58,39 @@ function readerWithPages(calls: string[]) {
 }
 
 describe("Excel report bundles", () => {
+  it.each([7, 30, 90] as const)("compares equal complete periods in a %i-day report", days => {
+    const input = { ...product, days, daily: Array.from({ length: days }, (_, i) => ({ ...product.daily[0],
+      day: new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10), families_created: i === days - 1 ? 999 : 1,
+      registrations_completed: i === days - 2 ? 10 : 0 })) };
+    const result = compareGrowth(input)!;
+    expect(result.latest.families).toBe(Math.floor((days - 1) / 2));
+    expect(result.families_change).toBe(0);
+    expect(result.registrations_change).toBe(10);
+    expect(productSheets(input, days).find(s => s.name === C.title)?.rows.at(-1)?.slice(3)).toEqual([0, 10]);
+    expect(compareGrowth(product)).toBeNull();
+  });
+  it("keeps fictional growth isolated and distinguishes missing rates from measured zero", () => {
+    const before = productSheets(product, days);
+    const sheets = productSheets({ ...product, growth_demo: {
+      source: "synthetic", days, from: "2026-11-19", through: "2026-11-25",
+      weeks: [{ start: "2026-11-14", end: "2026-11-20", active: { status: "measured", value: 20 } }],
+      multi_module: { status: "measured", value: 0 }, activation: { status: "partial", value: null },
+      retention: [{ day: 7, any: { status: "measured", value: 0.321 }, shared: { status: "suppressed", value: null } }],
+      funnel: { created_from: "2026-11-12", created_through: "2026-11-18", stages: [
+        { stage: "created", families: { status: "measured", value: 30 }, conversion: null },
+        { stage: "sent", families: { status: "measured", value: 10 }, conversion: { status: "measured", value: 1 / 3 } },
+        { stage: "accepted", families: { status: "suppressed", value: null }, conversion: { status: "suppressed", value: null } },
+      ] },
+    } }, days);
+    expect(sheets.slice(0, -2)).toEqual(before);
+    const sheet = sheets.at(-2)!;
+    const funnel = sheets.at(-1)!;
+    expect(funnel.name).toContain("آزمایشی");
+    expect(funnel.rows.map(r => r.slice(3))).toEqual([[30, null], [10, 33.3], ["گروه کوچک", "گروه کوچک"]]);
+    expect(sheet.name).toContain("آزمایشی");
+    expect(sheet.rows.map(r => r[5])).toEqual([20, 0, null, 32.1, null]);
+    expect(sheet.rows[4][6]).toBe("گروه کوچک");
+  });
   it("exports every row across pages, preserves unknown-versus-zero values, and scopes by role", async () => {
     const calls: string[] = [];
     const report = await loadReportSheets("all", "owner", days, readerWithPages(calls));

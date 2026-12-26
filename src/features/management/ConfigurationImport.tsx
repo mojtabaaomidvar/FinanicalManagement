@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { Settings } from "./api";
 import { environmentLabels, secretKeys } from "./labels";
 import { configurationTemplate, parseConfiguration, type ImportedConfiguration } from "./configuration.rules";
-import { downloadBlob } from "./xlsx";
+import { downloadBlob } from "@/shared/lib/xlsx";
 
 export function ConfigurationImport({ data, values, disabled, update }: {
   data: Settings; values: Record<string, string | boolean>; disabled: boolean;

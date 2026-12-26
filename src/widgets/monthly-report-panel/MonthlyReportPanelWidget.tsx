@@ -20,6 +20,7 @@ import { buildCategoryResolver } from "@/domain/category/resolve";
 import { moneyRatio } from "@/shared/lib/money";
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
 import { ExpenseBehaviorCard } from "./ExpenseBehaviorCard";
+import { TransactionExport } from "@/features/transaction-list/TransactionExport";
 
 export function MonthlyReportPanelWidget() {
   const { txs, cur, members, customCategories, family, member } = useApp();
@@ -31,6 +32,7 @@ export function MonthlyReportPanelWidget() {
     const mtx = txsInJalaliMonth(txs, jy, jm);
     return {
       daily: dailyExpenses(mtx),
+      rows: mtx,
       series: sixMonthSeries((y, m) => txsInJalaliMonth(txs, y, m), jy, jm),
       cats: categoryBreakdown(mtx, resolve),
       shares: memberExpenseShare(mtx),
@@ -72,6 +74,9 @@ export function MonthlyReportPanelWidget() {
         </button>
       </div>
 
+      <Card title="خروجی تراکنش‌های ماه">
+        <TransactionExport month={{ rows: report.rows, label: formatMonth(jy, jm) }} />
+      </Card>
       <Card
         title="روند روزانه"
         action={<CurrencyUnit className="badge" />}

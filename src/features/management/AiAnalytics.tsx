@@ -1,3 +1,5 @@
+import { AggregateExport } from "./ReportsExport";
+import { aiSheets } from "./report-spreadsheets";
 import { useEffect, useState } from "react";
 import { managementApi as api } from "./api";
 import type { AnalyticsDays } from "./analytics.types";
@@ -12,27 +14,16 @@ export function AiAnalytics({ days, refresh }: { days: AnalyticsDays; refresh: n
   const [report, setReport] = useState<AiReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [exportStatus, setExportStatus] = useState("");
   useEffect(() => {
     let current = true;
-    setLoading(true); setError(""); setReport(null); setExportStatus("");
+    setLoading(true); setError(""); setReport(null);
     void api.get<AiReport>(`/state/ai-analytics?days=${days}`)
       .then(value => { if (current) setReport(value); })
       .catch((e: unknown) => { if (current) setError(e instanceof Error ? e.message : "دریافت گزارش هوش مصنوعی انجام نشد."); })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
   }, [days, refresh]);
-  function exportReport() {
-    if (!report) return;
-    try {
-      const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: "application/json;charset=utf-8" }));
-      const link = document.createElement("a");
-      link.href = url; link.download = `khaneyar-ai-${days}-days.json`;
-      document.body.append(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
-      setExportStatus("گزارش تجمیعی هوش مصنوعی برای دریافت آماده شد.");
-    } catch { setExportStatus("دریافت گزارش هوش مصنوعی انجام نشد؛ دوباره تلاش کنید."); }
-  }
+
   const totals = report?.totals;
   return <section className="mg-section" aria-labelledby="mg-ai-analytics-title">
     <div className="mg-section-heading"><h2 id="mg-ai-analytics-title">مصرف هوش مصنوعی</h2>
@@ -57,8 +48,7 @@ export function AiAnalytics({ days, refresh }: { days: AnalyticsDays; refresh: n
                   <td>{number(row.requests)}</td><td>{number(row.successes)}</td><td>{number(row.failures)}</td></tr>)}</tbody></table></div>
             </details>
             <p className="mg-hint">هر درخواست دستیار ممکن است چند فراخوانی داشته باشد. پاسخ معتبر به معنی تأیید یا اجرای پیشنهاد نیست. خطای ارتباط ممکن است مصرف نامعلومی در سرویس داشته باشد؛ این گزارش صورتحساب یا برآورد هزینه نیست.</p>
-            <button onClick={exportReport}>دریافت گزارش تجمیعی AI</button>
-            {exportStatus && <p role="status">{exportStatus}</p>}
+            <AggregateExport label="دریافت گزارش تجمیعی AI" data={report} sheets={() => aiSheets(report)} name={`khaneyar-ai-${days}-days`} />
           </>}
   </section>;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createExcel, type ExcelSheet } from "./xlsx";
+import { createExcel, type ExcelSheet } from "@/shared/lib/xlsx";
 
 describe("xlsx package creation", () => {
   it("creates a valid OpenXML workbook with safe inline strings and distinct empty and zero rows", () => {

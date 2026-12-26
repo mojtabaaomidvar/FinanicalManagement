@@ -153,21 +153,28 @@ try {
   await page.getByRole('heading', { name: 'آمار و بهبود محصول', exact: true, level: 1 }).waitFor();
   results.checks.push('Dashboard periods, exact chart totals, keyboard date selection, ranking and detail navigation');
   await navigate('آمار و بهبود محصول');
-  for (const days of [7, 90]) {
+  for (const days of [7, 30, 90]) {
     await page.getByLabel('بازهٔ آمار', { exact: true }).selectOption(String(days));
     await page.waitForFunction(days => document.querySelector('.mg-analytics-daily')?.querySelectorAll('tbody tr').length === days, days);
+    const comparison = page.locator('.mg-section').filter({ has: page.getByRole('heading', {name: /مقایسهٔ رشد در روزهای کامل/}) });
+    assert.equal(await comparison.locator('tbody tr').count(), 3);
+    assert.equal(await page.locator('.mg-growth').count(), 0);
   }
   await page.getByRole('button', { name: 'نمایش همهٔ بخش‌ها، همراه شمارنده‌های صفر', exact: true }).click();
   assert.equal(await page.locator('.mg-analytics-modules > li').count(), 21);
   await page.locator('.mg-analytics-modules > li').filter({ has: page.getByRole('heading', { name: 'لیست خرید', exact: true }) }).getByText('جزئیات درخواست‌ها', { exact: true }).click();
   await page.getByText('تعداد رکوردهای سایر بخش‌ها', { exact: true }).click();
   await page.getByText('قلم انبار', { exact: true }).waitFor();
+  await page.getByRole('group', { name: 'دریافت گزارش تجمیعی', exact: true }).locator('select').selectOption('json');
   const analyticsDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'دریافت گزارش تجمیعی', exact: true }).click();
   const analyticsFile = resolve(output, 'product-aggregate.json');
   await (await analyticsDownloadPromise).saveAs(analyticsFile);
   const aggregate = JSON.parse(await readFile(analyticsFile, 'utf8'));
   assert.equal(aggregate.days, 90);
+  assert.equal(aggregate.growth_demo, undefined);
+  assert.equal(aggregate.growth_comparison.days, 44);
+  assert.equal(aggregate.growth_comparison.latest.families, aggregate.daily.slice(-45, -1).reduce((n, d) => n + d.families_created, 0));
   assert.equal(aggregate.daily.length, 90);
   assert.equal(aggregate.modules.length, 21);
   assert.equal(aggregate.record_inventory.inventory_items, 22);
@@ -177,8 +184,8 @@ try {
   }
   results.checks.push('Analytics periods, module details and aggregate-only JSON export');
   const productExcelDownload = page.waitForEvent('download');
-  await page.getByLabel('بازهٔ آماری فایل اکسل', { exact: true }).selectOption('90');
-  await page.getByRole('button', { name: 'دریافت اکسل این بخش', exact: true }).click();
+  await page.getByLabel('بازهٔ آماری فایل', { exact: true }).selectOption('90');
+  await page.getByRole('button', { name: 'دریافت گزارش این بخش', exact: true }).click();
   const productExcelPath = resolve(output, 'product-report.xlsx');
   const productExcel = await productExcelDownload;
   assert.ok(productExcel.suggestedFilename().endsWith('.xlsx'));
@@ -188,14 +195,37 @@ try {
   assert.ok(productWorkbook.sheets.includes('پوشش اندازه‌گیری'));
   assert.ok(productWorkbook.sheets.includes('همهٔ مسیرهای AI'));
   assert.equal(productWorkbook.rows['روند روزانه'], 90);
+  assert.equal(productWorkbook.rows['مقایسهٔ رشد در روزهای کامل'], 3);
   assert.equal(productWorkbook.formula_cells, 0);
   results.checks.push('Excel download opens with all rows, separate AI reporting, missing states and zero formulas');
+  const format = page.locator('.mg-export').getByLabel('قالب گزارش');
+  for (const ext of ['pdf', 'json']) {
+    await format.selectOption(ext);
+    const pending = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'دریافت گزارش این بخش', exact: true }).click();
+    const file = await pending;
+    assert.ok(file.suggestedFilename().endsWith('.' + ext));
+    const path = resolve(output, 'product-report.' + ext);
+    await file.saveAs(path);
+    const data = await readFile(path);
+    if (ext === 'pdf') {
+      assert.equal(data.subarray(0, 5).toString(), '%PDF-');
+      assert.ok(data.toString('latin1').match(/\/Type \/Page\b/g).length >= productWorkbook.sheets.length);
+    } else {
+      const bundle = JSON.parse(data);
+      assert.equal(bundle.days, 90);
+      assert.deepEqual(bundle.sheets.map(s => s.name), productWorkbook.sheets);
+      assert.equal(bundle.sheets.find(s => s.name === 'روند روزانه').rows.length, 90);
+    }
+  }
+  results.checks.push('PDF pages and JSON rows match the authorized report workbook');
   const aiCard = page.getByRole('region', { name: 'مصرف هوش مصنوعی', exact: true });
   await aiCard.getByText('فراخوانی سرویس AI', { exact: true }).waitFor();
   const aiExpected = await (await ownerContext.request.get(origin + '/management/api/state/ai-analytics?days=90')).json();
   assert.equal(await aiCard.locator('dt').filter({ hasText: /^فراخوانی سرویس AI$/ }).locator('..').locator('dd').innerText(), aiExpected.totals.requests.toLocaleString('fa-IR'));
   await aiCard.getByText('جزئیات فراخوانی‌های هوش مصنوعی', { exact: true }).click();
   assert.equal(await aiCard.locator('tbody tr').count(), 4);
+  await aiCard.getByLabel('قالب گزارش').selectOption('json');
   const aiDownloadPromise = page.waitForEvent('download');
   await aiCard.getByRole('button', { name: 'دریافت گزارش تجمیعی AI', exact: true }).click();
   const aiFile = resolve(output, 'ai-aggregate.json');
@@ -282,8 +312,9 @@ try {
   const settingsDialog = page.getByRole('dialog');
   await settingsDialog.waitFor();
   assert.ok(!(await settingsDialog.innerText()).includes('browser-synthetic-private-key'));
-  await settingsDialog.getByText('کارهای خانه', { exact: true }).waitFor();
-  await settingsDialog.getByText('فقط‌خواندنی', { exact: true }).waitFor();
+  // A feature and its notice share a heading. Verify the selected state in the same row.
+  await settingsDialog.locator('.mg-confirm-values > div').filter({ has: page.locator('dt', { hasText: /^کارهای خانه$/ }) })
+    .locator('dd', { hasText: /^فقط‌خواندنی$/ }).waitFor();
   await confirm();
   await page.getByLabel('کارهای خانه', { exact: true }).waitFor();
   assert.equal(await page.getByLabel('کارهای خانه', { exact: true }).inputValue(), 'read_only');
@@ -359,7 +390,8 @@ try {
   await page.getByRole('button', { name: 'بررسی و نصب', exact: true }).click();
   await confirm({ target: 'v0.6.1', shot: 'release-confirm-360' });
   await navigate('نمای کلی');
-  await page.getByText('0.6.1', { exact: true }).waitFor();
+  const applicationVersion = page.locator('dt', { hasText: /^نسخهٔ برنامه$/ }).locator('+ dd');
+  await applicationVersion.getByText('0.6.1', { exact: true }).waitFor();
   results.checks.push('Release stage and install with explicit target confirmation');
 
   await navigate('پشتیبان‌ها');
@@ -367,12 +399,12 @@ try {
   const backupId = await backup.locator('code').innerText();
   await backup.getByRole('button', { name: 'بازیابی', exact: true }).click(); await confirm({ target: backupId });
   await navigate('نمای کلی');
-  await page.getByText('0.6.0', { exact: true }).waitFor();
+  await applicationVersion.getByText('0.6.0', { exact: true }).waitFor();
   results.checks.push('Restore snapshot and automatic safety backup');
 
   await navigate('آمار و بهبود محصول');
   const allExcelDownload = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'دریافت اکسل همهٔ گزارش‌ها', exact: true }).click();
+  await page.getByRole('button', { name: 'دریافت همهٔ گزارش‌ها', exact: true }).click();
   const allExcelPath = resolve(output, 'all-reports.xlsx');
   await (await allExcelDownload).saveAs(allExcelPath);
   const allWorkbook = await inspectWorkbook(allExcelPath);
@@ -447,6 +479,7 @@ try {
   await recoveryPage.getByRole('heading', { name: 'وضعیت فعلی سرور', exact: true }).waitFor();
   const observed = await (await recoveryContext.request.get(origin + '/management/api/state/analytics?days=30')).json();
   const unmeasured = structuredClone(observed);
+  delete unmeasured.growth_demo;
   unmeasured.measurement.usage_available = false;
   unmeasured.measurement.records_available = false;
   unmeasured.measurement.first_usage_counter = null;
@@ -459,6 +492,8 @@ try {
   });
   await recoveryPage.getByRole('navigation').getByRole('button', { name: 'آمار و بهبود محصول', exact: true }).click();
   await recoveryPage.getByText('شمارندهٔ استفاده در این نسخه در دسترس نیست؛ عدد صفر به‌جای دادهٔ ناموجود نمایش داده نمی‌شود.', { exact: true }).waitFor();
+  await recoveryPage.getByRole('heading', { name: 'فعالیت و بازگشت خانواده‌ها' }).waitFor();
+  assert.equal(await recoveryPage.locator('.mg-growth').count(), 0);
   assert.ok(await recoveryPage.getByText('اندازه‌گیری‌نشده', { exact: true }).count() > 0);
   const unmeasuredScreenshot = resolve(output, 'analytics-unmeasured-360.png');
   await recoveryPage.screenshot({ path: unmeasuredScreenshot, fullPage: true }); results.screenshots.push(unmeasuredScreenshot);

@@ -16,6 +16,26 @@
   ],
   "releases": [
     {
+      "id": "pwa-0.43.0", "component": "pwa", "version": "0.43.0", "released_on": "2026-12-26",
+      "domains": ["transactions", "settings"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "گزارش تراکنش‌ها را به صورت اکسل یا PDF دریافت کنید.",
+        "features": [{ "id": "monthly-exports", "text": "در گزارش‌ها، ماه دلخواه را انتخاب کنید. برای دریافت همهٔ تراکنش‌ها از صفحهٔ تراکنش‌ها یا تنظیمات استفاده کنید." }],
+        "improvements": [], "fixes": []
+      },
+      "technical_notes": [{ "id": "local-files", "text": "فایل‌ها با واحد پول انتخابی روی دستگاه ساخته می‌شوند. خروجی اکسل با قالب XLSX است." }]
+    },
+    {
+      "id": "management-0.7.0", "component": "management", "version": "0.7.0", "released_on": "2026-12-26",
+      "domains": ["settings"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "گزارش‌های مدیریت را در سه قالب اکسل، PDF و JSON دریافت کنید.",
+        "features": [{ "id": "growth-periods", "text": "در آمار محصول، تعداد خانه‌های جدید و ثبت‌نام‌های دارای تاریخ را در دو دورهٔ کامل مقایسه کنید." }],
+        "improvements": [], "fixes": []
+      },
+      "technical_notes": [{ "id": "export-scope", "text": "هر سه قالب از همان گزارش‌های مجاز نقش جاری استفاده می‌کنند. مقایسه بر پایهٔ آمار روزانهٔ موجود است." }]
+    },
+    {
       "id": "pwa-0.42.0",
       "component": "pwa",
       "version": "0.42.0",

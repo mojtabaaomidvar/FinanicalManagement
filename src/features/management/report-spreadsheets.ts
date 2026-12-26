@@ -1,10 +1,11 @@
-import type { AnalyticsDays, AnalyticsModule, ProductReport } from "./analytics.types";
+import type { AnalyticsDays, AnalyticsModule, GrowthDemo, GrowthMetric, ProductReport } from "./analytics.types";
 import type { AiReport, AiTotals } from "./ai-analytics.types";
 import type { Account, Audit, Backup, Job, Overview, Release, Role, Service, User } from "./api";
 import { managementApi as api, ManagementApiError } from "./api";
 import { actionLabels, auditLabels, pageLabels, roleLabels, serviceLabels, stateLabels, type Page } from "./labels";
-import { countLabels, excelLabels as L, moduleLabels, recordLabels, snapshotLabels, stageLabels } from "./report.labels";
-import type { ExcelSheet, ExcelValue } from "./xlsx";
+import { countLabels, excelLabels as L, funnelLabels as F, growthLabels as G, moduleLabels, recordLabels, snapshotLabels, stageLabels } from "./report.labels";
+import type { ExcelSheet, ExcelValue } from "@/shared/lib/xlsx";
+import { compareGrowth, comparisonLabels as C } from "./growthComparison";
 
 const value = (input: ExcelValue, missing = L.unknown): ExcelValue => input == null || input === "" ? missing : input;
 const status = (input: ExcelValue): string => input == null ? L.unknown : input === 0 ? L.zero : L.measured;
@@ -19,10 +20,39 @@ const table = (name: string, columns: string[], rows: ExcelValue[][]): ExcelShee
   name, columns, rows: rows.length ? rows : [[L.empty, ...columns.slice(1).map(() => null)]],
 });
 
+function growthSheets(sample?: GrowthDemo): ExcelSheet[] {
+  const latest = sample?.weeks.at(-1);
+  if (sample?.source !== "synthetic" || !latest) return [];
+  function row(label: string, metric: GrowthMetric, range: { start: string; end: string }, offset: number | null, rate: boolean) {
+    const measured = metric.status === "measured";
+    return [label, range.start, range.end, offset, rate ? G.rate : G.count,
+      measured ? (rate ? Math.round(metric.value * 1000) / 10 : metric.value) : null,
+      measured ? status(metric.value) : G[metric.status]];
+  }
+  const range = { start: sample.from, end: sample.through };
+  const sheets = [table(G.sample, [L.field, L.start, G.through, G.offset, G.unitLabel, L.value, L.status], [
+    ...sample.weeks.map(week => row(G.active, week.active, week, null, false)),
+    row(G.multiple, sample.multi_module, latest, null, true),
+    row(G.activation, sample.activation, range, null, true),
+    ...sample.retention.flatMap(item => [row(G.any, item.any, range, item.day, true), row(G.shared, item.shared, range, item.day, true)]),
+  ])];
+  const funnel = sample.funnel;
+  if (funnel) {
+    sheets.push(table(F.sample, [F.stageLabel, F.start, F.end, F.families, F.rate],
+      funnel.stages.map(({ stage, families, conversion }) => [
+        F[stage], funnel.created_from, funnel.created_through,
+        families.status === "measured" ? families.value : G[families.status],
+        conversion === null ? null : conversion.status === "measured" ? Math.round(conversion.value * 1000) / 10 : G[conversion.status],
+      ])));
+  }
+  return sheets;
+}
+
 export const productSheets = (report: ProductReport | undefined, days: AnalyticsDays): ExcelSheet[] => {
   const modules = new Map(report?.modules?.map(row => [row.module, row]));
   const fields = ["opens", "creates", "updates", "completes", "deletes"] as const;
   const rows = report?.daily ?? [];
+  const growth = report && compareGrowth(report);
   return [
     keyedSheet(L.snapshot, snapshotLabels, report?.snapshot),
     table(L.daily, [L.day, L.newFamilies, L.registrations, L.opens, L.requests, L.authErrors], rows.map(row => [
@@ -48,6 +78,12 @@ export const productSheets = (report: ProductReport | undefined, days: Analytics
     }, { ...report?.measurement, days, start_at: report?.start_at, checked_at: report?.checked_at,
       website: L.unknown, unique_active_users: L.unknown, retention: L.unknown, session_duration: L.unknown,
       assistant_usage: L.unknown }),
+    ...(growth ? [table(C.title, [L.field, L.start, G.through, C.families, C.registrations], [
+      [C.previous, growth.previous.start, growth.previous.end, growth.previous.families, growth.previous.registrations],
+      [C.latest, growth.latest.start, growth.latest.end, growth.latest.families, growth.latest.registrations],
+      [C.difference, null, null, growth.families_change, growth.registrations_change],
+    ])] : []),
+    ...growthSheets(report?.growth_demo),
   ];
 };
 

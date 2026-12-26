@@ -132,7 +132,7 @@ export const downloadBlob = (blob: Blob, filename: string): void => {
   finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
 };
 
-export const downloadExcel = (sheets: ExcelSheet[], filename: string): void =>
-  downloadBlob(new Blob([createExcel(sheets)], {
+export const excelBlob = (sheets: ExcelSheet[]): Blob =>
+  new Blob([createExcel(sheets)], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  }), filename.endsWith(".xlsx") ? filename : filename + ".xlsx");
+  });

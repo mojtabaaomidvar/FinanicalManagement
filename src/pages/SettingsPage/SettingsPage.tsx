@@ -42,12 +42,7 @@ import { useBackGuard } from "@/shared/lib/useBackGuard";
 import { formatAmount } from "@/shared/lib/format";
 import { toDisplay } from "@/shared/lib/currency";
 import { parseMonthlyBudgetAmount } from "@/domain/budget/budget.rules";
-import {
-  transactionsToCsv,
-  transactionsToExcelXml,
-  downloadTextFile,
-} from "@/shared/lib/csv";
-import { sortTxDesc } from "@/domain/transaction/transaction.rules";
+import { TransactionExport } from "@/features/transaction-list/TransactionExport";
 import { CATEGORIES } from "@/domain/category/category.catalog";
 import type { ThemeMode } from "@/domain/family/family.types";
 import {
@@ -403,100 +398,7 @@ export function SettingsPage({
     return (
       <SettingsSubPage title="خروجی داده‌ها" onBack={back}>
         <Card title="فرمت خروجی">
-          <div className="export-grid">
-            <button
-              className="btn-secondary"
-              onClick={() => {
-                if (!family) return;
-                const data = useCases!.buildBackupJson.execute({
-                  family,
-                  members,
-                  transactions: txs,
-                });
-                const blob = new Blob([JSON.stringify(data, null, 2)], {
-                  type: "application/json",
-                });
-                const a = document.createElement("a");
-                a.href = URL.createObjectURL(blob);
-                a.download =
-                  "khaneyar-backup-" +
-                  new Date().toISOString().slice(0, 10) +
-                  ".json";
-                a.click();
-                URL.revokeObjectURL(a.href);
-                show("فایل پشتیبان دانلود شد");
-              }}
-            >
-              <svg>
-                <use href="#i-download" />
-              </svg>
-              پشتیبان JSON
-            </button>
-            <button
-              className="btn-secondary"
-              onClick={() => {
-                const csv = transactionsToCsv(
-                  sortTxDesc(txs),
-                  members.map((m) => ({ id: m.id, name: m.name })),
-                  [
-                    ...CATEGORIES.map((c) => ({ id: c.id, name: c.name })),
-                    ...customCategories.map((c) => ({
-                      id: c.id,
-                      name: c.name,
-                    })),
-                  ],
-                  (id) => accounts.find((a) => a.id === id)?.title ?? "",
-                  cur,
-                );
-                downloadTextFile(csv, "khaneyar-transactions.csv");
-                show("فایل CSV دانلود شد");
-              }}
-            >
-              <svg>
-                <use href="#i-download" />
-              </svg>
-              CSV (اکسل)
-            </button>
-            <button
-              className="btn-secondary"
-              onClick={() => {
-                const xml = transactionsToExcelXml(
-                  sortTxDesc(txs),
-                  members.map((m) => ({ id: m.id, name: m.name })),
-                  [
-                    ...CATEGORIES.map((c) => ({ id: c.id, name: c.name })),
-                    ...customCategories.map((c) => ({
-                      id: c.id,
-                      name: c.name,
-                    })),
-                  ],
-                  (id) => accounts.find((a) => a.id === id)?.title ?? "",
-                  cur,
-                );
-                downloadTextFile(
-                  xml,
-                  "khaneyar-transactions.xls",
-                  "application/vnd.ms-excel;charset=utf-8",
-                );
-                show("فایل Excel دانلود شد");
-              }}
-            >
-              <svg>
-                <use href="#i-download" />
-              </svg>
-              Excel
-            </button>
-          </div>
-          {/* §۶ — این یادداشت پیش از این می‌گفت «مبالغ در همه فرمت‌ها به تومان
-              است» که بعد از ارزی‌شدنِ CSV/Excel دیگر درست نبود. تفاوتِ JSON
-              عمدی است: آن فایلِ بازگردانی است، نه گزارش؛ اگر واحدش به ریال
-              تغییر می‌کرد، بازگرداندنِ پشتیبانِ یک کاربرِ ریالی مبالغ را
-              ده‌برابر می‌نوشت. */}
-          <p className="modal-sub" style={{ marginTop: 10 }}>
-            مبالغ CSV و Excel به <CurrencyUnit /> است (همان واحدی که در نرم‌افزار
-            می‌بینید). پشتیبان JSON همیشه به تومان — ارز پایه — ذخیره می‌شود تا
-            بازگردانی‌اش سالم بماند.
-          </p>
+          <TransactionExport />
         </Card>
       </SettingsSubPage>
     );
@@ -954,7 +856,7 @@ function PremiumCard() {
         </div>
       </div>
       <ul className="premium-features">
-        <li>خروجی گزارش‌های کامل (Excel و CSV)</li>
+        <li>خروجی گزارش‌های کامل (Excel و PDF)</li>
         <li>بودجه‌بندی نامحدود دسته‌ها</li>
         <li>پشتیبانی اولویت‌دار</li>
       </ul>

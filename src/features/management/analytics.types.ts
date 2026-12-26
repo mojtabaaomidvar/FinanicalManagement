@@ -1,10 +1,24 @@
 export type AnalyticsDays = 7 | 30 | 90;
+export type GrowthMetric = { status: "measured"; value: number }
+  | { status: "partial" | "suppressed" | "no_denominator" | "not_measured"; value: null };
+export type GrowthDemo = {
+  source: "synthetic"; days: AnalyticsDays; from: string; through: string;
+  funnel?: {
+    created_from: string; created_through: string;
+    stages: { stage: "created" | "sent" | "accepted" | "activated" | "returned";
+      families: GrowthMetric; conversion: GrowthMetric | null }[];
+  };
+  weeks: { start: string; end: string; active: GrowthMetric }[];
+  activation: GrowthMetric; multi_module: GrowthMetric;
+  retention: { day: 1 | 7 | 30 | 90; any: GrowthMetric; shared: GrowthMetric }[];
+};
 export type AnalyticsModule = "dashboard" | "transactions" | "accounts" | "budgets" | "bills" | "reports" | "calendar"
   | "shopping" | "inventory" | "tasks" | "documents" | "meals" | "equipment" | "vehicles" | "goals" | "activities"
   | "children" | "pets" | "market" | "settings" | "notifications";
 export type ModuleCounts = { module: AnalyticsModule; opens: number; creates: number; updates: number; completes: number; deletes: number };
 export type AnalyticsPoint = { day: string; families_created: number; registrations_completed: number; opens: number | null; requests: number | null; errors: number | null };
 export type ProductReport = {
+  growth_demo?: GrowthDemo;
   days: AnalyticsDays; start_at: string; checked_at: string;
   snapshot: {
     families: number; families_with_accounts: number; profiles: number; registered_accounts: number;

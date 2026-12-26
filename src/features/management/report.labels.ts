@@ -29,6 +29,19 @@ export const countLabels: Record<keyof NonNullable<ProductReport["records"]>, st
   transactions: "تراکنش معمولی", scheduled_plans: "برنامهٔ مالی تکرارشونده", open_tasks: "کار باز",
   completed_tasks: "کار انجام‌شده", shopping_lists: "لیست خرید", documents: "سند ثبت‌شده",
 };
+export const funnelLabels = {
+  sample: "مسیر دعوت (آزمایشی)", stageLabel: "مرحله", families: "تعداد خانه‌ها",
+  conversion: "تبدیل از مرحلهٔ قبل", rate: "درصد تبدیل", start: "آغاز دورهٔ ساخت خانه", end: "پایان دورهٔ ساخت خانه",
+  created: "ساخت خانه", sent: "ارسال دعوت", accepted: "پذیرش دعوت", activated: "فعالیت هر دو عضو",
+  returned: "بازگشت هر دو در روز هفتم",
+};
+export const growthLabels = {
+  sample: "رشد خانواده‌ها (آزمایشی)", active: "خانواده‌های فعال هفتگی", multiple: "سهم استفاده از چند بخش",
+  activation: "فعال‌سازی در هفت روز اول", any: "بازگشت خانواده", shared: "بازگشت مشترک",
+  partial: "بازهٔ ناقص", suppressed: "گروه کوچک", no_denominator: "بدون خانوادهٔ واجد شرایط",
+  not_measured: "اندازه‌گیری‌نشده", rate: "درصد", count: "تعداد", offset: "روز پس از ایجاد خانه",
+  through: "پایان بازه", unitLabel: /* @copy-text ky013.growth.unit */ "واحد",
+};
 export const excelLabels = {
   guide: "راهنمای فایل", snapshot: "خانواده و حساب", daily: "روند روزانه", modules: "همهٔ بخش‌ها",
   counts: "حجم داده", usage: "جمع فعالیت", errors: "خطاهای ورود", measurement: "پوشش اندازه‌گیری",

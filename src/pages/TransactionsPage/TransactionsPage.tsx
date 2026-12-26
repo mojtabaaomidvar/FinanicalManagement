@@ -4,10 +4,8 @@ import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 
 import { useEffect } from "react";
 import { TransactionListFeature } from "@/features/transaction-list";
-import { useApp } from "@/app/providers/AppProvider";
-import { useToast } from "@/app/providers/ToastProvider";
 import type { TxFormModel } from "@/features/transaction-form";
-import { BuildBackup } from "./BuildBackup";
+import { TransactionExportButton } from "@/features/transaction-list/TransactionExport";
 
 export function TransactionsPage({
   form,
@@ -20,9 +18,6 @@ export function TransactionsPage({
   onSearchConsumed?: () => void;
   filterSignal?: number;
 }) {
-  const { useCases, family, members, txs } = useApp();
-  const { show } = useToast();
-
   /* متن جستجوی ارسالی از خانه فقط یک‌بار مصرف می‌شود */
   useEffect(() => {
     if (initialSearch) onSearchConsumed?.();
@@ -46,13 +41,7 @@ export function TransactionsPage({
               <use href="#i-plus" />
             </svg>
           </button>
-          <BuildBackup
-            useCases={useCases!}
-            family={family}
-            members={members}
-            txs={txs}
-            notify={show}
-          />
+          <TransactionExportButton />
         </div>
       </header>
 
