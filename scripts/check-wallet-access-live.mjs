@@ -77,6 +77,8 @@ try {
   await form.getByRole('button', { name: 'نمایش همهٔ حساب‌های من', exact: true }).click();
   await source.selectOption(context.source); await target.selectOption(context.destination);
   await form.getByRole('button', { name: 'ثبت انتقال', exact: true }).click(); await form.waitFor({ state: 'hidden' });
+  // Closing the form acknowledges local persistence. Wait for the queued write to sync.
+  await expect.poll(async () => (await api(context.member, '/transactions')).length, { timeout: 20000 }).toBe(1);
   const rows = await api(context.member, '/transactions');
   assert.equal(rows.length, 1); assert.equal(rows[0].amount, '100'); assert.equal(rows[0].to_account_id, context.destination);
   assert.equal((await api(context.member, `/accounts/${context.source}/balance`)).current_balance, '900');
