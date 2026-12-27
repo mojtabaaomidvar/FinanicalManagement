@@ -468,6 +468,11 @@ function MainShell({
   const [calendarDate, setCalendarDate] = useState<string | undefined>();
   const [target, setTarget] = useState<(HomeTarget & { sequence: number; scope: string; route: Route })>();
   const actorScope = `${family?.id}:${currentMemberId}:${member?.role}`;
+  const [guideVisit, setGuideVisit] = useState<{ scope: string; route: "shopping" | "tasks" }>();
+  const fromGuide = guideVisit?.scope === actorScope && guideVisit.route === route;
+  useEffect(() => {
+    if (guideVisit && !fromGuide) setGuideVisit(undefined);
+  }, [guideVisit, fromGuide]);
   const activeTarget = target?.scope === actorScope && target.route === route ? target : undefined;
   const consumeTarget = () => setTarget(undefined);
   useEffect(() => { if (target && !activeTarget) setTarget(undefined); }, [target, activeTarget]);
@@ -483,6 +488,7 @@ function MainShell({
         return;
       }
       setRoute(r);
+      setGuideVisit(undefined);
       if (r === "sections") setSectionGroup(undefined);
       setTarget(undefined);
       setQuickRequest(null);
@@ -632,7 +638,11 @@ function MainShell({
             group={route === "sections" ? sectionGroup : undefined}
             homePreferences={homePreferences} notificationCount={notif.count}
             view={route === "sections" ? "sections" : "dashboard"}
-            joinGuide={showGuide && active ? { canShop, canViewTasks, dismiss: dismissJoinGuide } : undefined}
+            joinGuide={showGuide && active ? { canShop, canViewTasks, dismiss: dismissJoinGuide,
+              open: destination => {
+                if (nav(destination)) setGuideVisit({ scope: actorScope, route: destination });
+              },
+            } : undefined}
             onNav={nav}
             summary={notif}
           />
@@ -661,9 +671,9 @@ function MainShell({
         {route === "calendar" ? <CalendarPage target={activeTarget?.kind === "event" ? activeTarget : undefined} consumed={consumeTarget} initialDate={calendarDate} summary={notif}
           onInitialDateConsumed={() => setCalendarDate(undefined)}
           onOpenItem={openRecord} onRefresh={bumpRefresh} /> : null}
-        {route === "shopping" ? <ShoppingPage target={activeTarget?.kind === "shopping" ? activeTarget : undefined} consumed={consumeTarget} quickAddId={quickRequest?.kind === "shopping" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
+        {route === "shopping" ? <ShoppingPage fromGuide={active && fromGuide && canShop} target={activeTarget?.kind === "shopping" ? activeTarget : undefined} consumed={consumeTarget} quickAddId={quickRequest?.kind === "shopping" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
         {route === "inventory" ? <InventoryPage target={activeTarget?.kind === "inventory" ? activeTarget : undefined} consumed={consumeTarget} /> : null}
-        {route === "tasks" ? <TasksPage target={activeTarget?.kind === "tasks" ? activeTarget : undefined} consumed={consumeTarget} quickAddId={quickRequest?.kind === "task" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
+        {route === "tasks" ? <TasksPage fromGuide={active && fromGuide} target={activeTarget?.kind === "tasks" ? activeTarget : undefined} consumed={consumeTarget} quickAddId={quickRequest?.kind === "task" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
         {route === "documents" ? <DocumentsPage onChanged={notif.reload} /> : null}
         {route === "meals" ? <MealsPage quickAddId={quickRequest?.kind === "meal" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
         {route === "equipment" ? <EquipmentPage initialEquipmentId={equipmentId}

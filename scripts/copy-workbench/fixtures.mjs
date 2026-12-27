@@ -47,6 +47,7 @@ export const SCENARIOS = [
   { id: 'full-admin', label: 'اطلاعات کامل · مدیر دوم', role: 'admin', mode: 'full', description: 'امکانات و پیام‌های نقش مدیر دوم.' },
   { id: 'full-member', label: 'اطلاعات کامل · عضو', role: 'member', mode: 'full', description: 'اطلاعات شخصی عضو و بخش‌های مشترک، همراه محدودیت‌های مدیریت.' },
   { id: 'first-join-login', label: 'اولین ورود عضو تأییدشده', role: 'member', mode: 'full', route: 'hub', description: 'راهنمای اختیاری خرید و کارهای خانه پس از تأیید عضویت.' },
+  { id: 'first-join-empty', label: 'عضو تازه بدون کار و لیست خرید', role: 'member', mode: 'full', route: 'hub', description: 'کار باز خانواده بدون مسئول و خرید بدون لیست.' },
   { id: 'minor-member', label: 'عضو زیر ۱۸ سال', role: 'member', mode: 'minor', description: 'پیام‌های مربوط به محدودیت سن در خودرو و اسناد.' },
   { id: 'missing-birth', label: 'تاریخ تولد ثبت نشده', role: 'member', mode: 'missing-birth', description: 'راهنماهای تکمیل پروفایل و محدودیت‌های بدون تاریخ تولد.' },
   { id: 'empty-owner', label: 'خانهٔ خالی', role: 'owner', mode: 'empty', description: 'حالت‌های خالی و راهنمای شروع تمام بخش‌ها.' },
@@ -217,6 +218,10 @@ function makeData(scenario, now) {
       row(1551,{title:'تخم مرغ آب‌پز',ingredients:[{title:'تخم مرغ',qty:2,unit:'عدد'}]})];
     data.mealEntries = [];
     data.lists = [row(555,{title:'خرید صبحانه',items:scenario.mode === 'assistant-duplicate' ? [row(556,{list_id:id(555),title:'نان',qty:1,unit:'عدد',price:null,checked:false,bought_at:null})] : []})];
+  }
+  if (scenario.id === 'first-join-empty') {
+    data.tasks = data.tasks.filter(task => task.assignee_id === null || task.completed);
+    data.lists = [];
   }
   if (scenario.mode === 'empty') {
     for (const key of ['accounts', 'transactions', 'lists', 'inventory', 'tasks', 'bills', 'documents', 'equipment', 'vehicles', 'goals', 'activities', 'events', 'children', 'pets', 'dishes', 'mealEntries', 'categoryBudgets', 'subcategories', 'customCategories', 'joinRequests', 'sms', 'senders', 'numbers', 'holdings', 'equipmentServices', 'vehicleServices']) data[key] = [];
@@ -733,7 +738,7 @@ export function handlePreviewRequest(session, request) {
       if (body.family_name) data.family.name = String(body.family_name);
     }
     const result = actorAuth(session);
-    if (path === '/auth/login' && session.scenario.id === 'first-join-login') {
+    if (path === '/auth/login' && ['first-join-login','first-join-empty'].includes(session.scenario.id)) {
       result.body.first_join_login = !session.hasLoggedIn;
       session.hasLoggedIn = true;
     }

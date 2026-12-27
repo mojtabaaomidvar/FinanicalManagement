@@ -73,9 +73,9 @@ const EMPTY_ITEM: ItemForm = {
   inventoryItemId: "",
 };
 
-export function ShoppingPage({ quickAddId, onQuickAddConsumed, target, consumed }: QuickAddPageProps & HomeRequest<"shopping">) {
+export function ShoppingPage({ quickAddId, onQuickAddConsumed, target, consumed, fromGuide }: QuickAddPageProps & HomeRequest<"shopping"> & { fromGuide?: boolean }) {
   const {
-    useCases, cur, accounts, shoppingLists, inventory, refreshData, shoppingSync, homeDataStatus,
+    useCases, cur, accounts, shoppingLists, inventory, refreshData, shoppingSync, homeDataStatus, homeSources, retryHomeSource,
   } = useApp();
   const { show } = useToast();
   const online = useOnline();
@@ -379,7 +379,21 @@ export function ShoppingPage({ quickAddId, onQuickAddConsumed, target, consumed 
 
       <div className="content">
         <ShoppingSyncStatus />
-        {!shoppingLists.length ? (
+        {!shoppingLists.length && fromGuide && !offline ? (
+          homeSources.shopping === "error" ? (
+            <Card>
+              <p className="form-note" role="alert">لیست‌های خرید دریافت نشدند.</p>
+              <button type="button" className="btn-secondary" onClick={() => void retryHomeSource("shopping")}>تلاش دوباره</button>
+            </Card>
+          ) : homeSources.shopping === "disabled" ? (
+            <p className="form-note" role="status">لیست خرید فعلاً در دسترس نیست.</p>
+          ) : homeSources.shopping === "ready" ? (
+            <Card title="اولین لیست خرید خانواده">
+              <p className="form-note">برای لیست یک نام انتخاب کن، مثلاً «خرید هفتگی». بعد از ساختن لیست، اسم اولین قلم را بنویس و «افزودن» را بزن.</p>
+              <button type="button" className="btn-primary" onClick={openNewList}>ساختن اولین لیست</button>
+            </Card>
+          ) : <p className="form-note" role="status">در حال دریافت لیست‌های خرید…</p>
+        ) : !shoppingLists.length ? (
           <Card>
             <p className="form-note">
               هنوز لیستی نداری. یک لیست بساز — مثلاً «سوپرمارکت» یا «داروخانه»

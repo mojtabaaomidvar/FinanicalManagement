@@ -16,6 +16,20 @@
   ],
   "releases": [
     {
+      "id": "pwa-0.47.0", "component": "pwa", "version": "0.47.0", "released_on": "2026-12-27",
+      "domains": ["members", "settings"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "در اولین ورود به خانواده، کارهای خودتان را ببینید یا اولین لیست خرید مشترک را بسازید.",
+        "features": [],
+        "improvements": [
+          { "id": "join-my-tasks", "text": "راهنمای ورود، «کارهای من» را باز می‌کند. اگر کاری به شما سپرده نشده باشد، می‌توانید کارهای باز خانواده را ببینید." },
+          { "id": "join-first-list", "text": "اگر خانواده هنوز لیست خرید ندارد، راهنمای ساخت لیست و افزودن اولین قلم را می‌بینید." }
+        ],
+        "fixes": [{ "id": "transparent-courtyard", "text": "زمینهٔ سفید نشان خانه‌یار حذف شد و رنگ‌های آن با تم شب و روز هماهنگ شدند." }]
+      },
+      "technical_notes": []
+    },
+    {
       "id": "pwa-0.46.0", "component": "pwa", "version": "0.46.0", "released_on": "2026-12-27",
       "domains": ["members"], "notes_status": "complete",
       "user_notes": {

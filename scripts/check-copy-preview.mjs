@@ -193,11 +193,12 @@ async function detailsChecks() {
 async function scenarioChecks(metadata) {
   const selected = id => !selectedScenarios || selectedScenarios.includes(id);
   if (selected('first-join-login')) {
-    for (const [action, shopping, tasks, width, height] of [
+    for (const [action, shopping, tasks, width, height, empty] of [
+      ['tasks', 'enabled', 'enabled', 375, 800, true], ['shopping', 'enabled', 'enabled', 320, 740, true],
       ['shopping', 'enabled', 'enabled', 375, 740], ['tasks', 'read_only', 'read_only', 320, 650],
       ['skip', 'enabled', 'disabled', 740, 375], ['none', 'restricted', 'premium', 390, 780],
       ['existing', 'enabled', 'enabled', 1024, 720],
-    ]) await check('scenario:first-join-login:' + action, async () => {
+    ]) await check('scenario:first-join-login:' + action + (empty ? '-empty' : ''), async () => {
       const iframe = page.locator('#copy-preview');
       const originalStyle = await iframe.getAttribute('style');
       const accessUrl = '**/api/v1/auth/feature-access';
@@ -215,7 +216,7 @@ async function scenarioChecks(metadata) {
       await page.route(accessUrl, modify);
       try {
         const accessResponse = page.waitForResponse(res => res.url().endsWith('/auth/feature-access') && res.ok());
-        await openPreview(action === 'existing' ? 'full-member' : 'first-join-login', 'hub');
+        await openPreview(action === 'existing' ? 'full-member' : empty ? 'first-join-empty' : 'first-join-login', 'hub');
         await accessResponse;
         await iframe.evaluate((el, [w,h]) => {
           el.style.cssText += `;width:${w}px!important;height:${h}px!important;max-width:none!important`;
@@ -238,7 +239,26 @@ async function scenarioChecks(metadata) {
           assert.equal(await frame.evaluate(() => document.activeElement.id), 'home-widget-slots-title');
         } else {
           await guide.getByText(action === 'tasks' ? 'کارهای خانه' : 'لیست خرید خانواده', { exact: true }).click();
-          await frame.locator(`.page-visit[data-route="${action}"]:not([hidden])`).waitFor({ timeout: 6000 });
+          const visit = frame.locator(`.page-visit[data-route="${action}"]:not([hidden])`);
+          await visit.waitFor({ timeout: 6000 });
+          if (action === 'tasks') {
+            await visit.getByRole('button', { name: 'کارهای من', pressed: true }).waitFor();
+            if (empty) {
+              await visit.getByText('فعلاً کاری به تو سپرده نشده.').waitFor();
+              await screenshot('join-tasks-empty');
+              await visit.getByRole('button', { name: 'دیدن کارهای باز خانواده' }).click();
+              await visit.getByText('نمونه: کار روزهای آینده', { exact: true }).waitFor();
+            } else {
+              await visit.getByText('نمونه: کار امروز', { exact: true }).waitFor();
+              assert.equal(await visit.getByText('نمونه: کار روزهای آینده').count(), 0);
+            }
+          } else if (empty) {
+            await visit.getByText('اولین لیست خرید خانواده', { exact: true }).waitFor();
+            await screenshot('join-shopping-empty');
+            await visit.getByRole('button', { name: 'ساختن اولین لیست' }).click();
+            await frame.getByPlaceholder('مثلاً سوپرمارکت').waitFor();
+            await page.keyboard.press('Escape');
+          } else await visit.locator('.shop-add').waitFor();
           await frame.locator('[data-nav-group="hub"]').click();
         }
         await frame.locator('#home-placeholder-title').waitFor({ timeout: 6000 });
@@ -612,7 +632,7 @@ try {
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.locator('#preview-route option').first().waitFor({ state: 'attached' });
   const metadata = await page.evaluate(async () => (await fetch('/__copy/scenarios')).json());
-  assert.equal(metadata.routes.length, 40); assert.equal(metadata.scenarios.length, 31);
+  assert.equal(metadata.routes.length, 40); assert.equal(metadata.scenarios.length, 32);
   results.availableRoutes = metadata.routes.map(value => value.id); results.availableScenarios = metadata.scenarios.map(value => value.id);
   // Do not interrupt the studio's initial preview bootstrap with another reset.
   await page.waitForFunction(() => (window.__previewCheckEvents ?? []).some(event => ['copy-preview-ready', 'copy-preview-error'].includes(event.type)), null, { timeout: 28000 });

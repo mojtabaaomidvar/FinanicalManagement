@@ -30,7 +30,7 @@ import "./HubPage.css";
 import { addMoney } from "@/shared/lib/money";
 import { useWalletBalances } from "@/features/accounts/model/useWalletBalances";
 
-type JoinGuide = { canShop: boolean; canViewTasks: boolean; dismiss: () => void };
+type JoinGuide = { canShop: boolean; canViewTasks: boolean; dismiss: () => void; open: (route: "shopping" | "tasks") => void };
 const joinGuideRoutes = { shopping: "shopping", tasks: "tasks" } as const;
 
 export function HubPage({
@@ -82,7 +82,7 @@ export function HubPage({
       </header>
 
       {view === "dashboard"
-        ? <HomePlaceholder guide={joinGuide} onNav={onNav} />
+        ? <HomePlaceholder guide={joinGuide} />
         : <SectionsView group={group} homePreferences={homePreferences} onNav={onNav} summary={summary} />}
     </AppPage>
   );
@@ -90,18 +90,18 @@ export function HubPage({
 
 /* خانه فعلاً خالی است ولی ساختارش آماده است: جای هر ویجت خلاصهٔ بخش
    از الان مشخص است و بعداً فقط محتوای همان شکاف‌ها پر می‌شود. */
-function HomePlaceholder({ guide, onNav }: { guide?: JoinGuide; onNav: (r: Route) => void }) {
+function HomePlaceholder({ guide }: { guide?: JoinGuide }) {
   const slotsTitle = useRef<HTMLHeadingElement>(null);
   return <div className="home-placeholder" data-home-placeholder>
     {guide ? <section className="home-placeholder-intro join-guide" aria-labelledby="join-guide-title">
       <h2 id="join-guide-title">به خانواده خوش آمدی!</h2>
       <p>برای شروع، یکی از کارهای زیر را انتخاب کن.</p>
-      {guide.canShop && <button type="button" className="join-choice tone-lime" onClick={() => onNav(joinGuideRoutes.shopping)}>
+      {guide.canShop && <button type="button" className="join-choice tone-lime" onClick={() => guide.open(joinGuideRoutes.shopping)}>
         <span className="hub-tile-ic" aria-hidden="true"><Icon name="i-cart" size={22} /></span>
         <strong>لیست خرید خانواده</strong>
         <span>چیزی را که خانه لازم دارد به لیست اضافه کن.</span>
       </button>}
-      {guide.canViewTasks && <button type="button" className="join-choice tone-emerald" onClick={() => onNav(joinGuideRoutes.tasks)}>
+      {guide.canViewTasks && <button type="button" className="join-choice tone-emerald" onClick={() => guide.open(joinGuideRoutes.tasks)}>
         <span className="hub-tile-ic" aria-hidden="true"><Icon name="i-check" size={22} /></span>
         <strong>کارهای خانه</strong>
         <span>ببین چه کارهایی به عهدهٔ توست.</span>
