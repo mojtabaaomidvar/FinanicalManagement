@@ -339,6 +339,34 @@ async function guestChecks() {
     await frame.locator('select').selectOption('همسر');
     await frame.getByRole('button', { name: 'ارسال درخواست عضویت', exact: true }).click();
   };
+  const returnToLogin = async () => {
+    const previous = new URL(frame.url());
+    await frame.getByRole('button', { name: 'بازگشت به ورود', exact: true }).click();
+    await frame.locator('.auth-track:not(.reg)').waitFor();
+    assert.equal(new URL(frame.url()).searchParams.has('invite'), false);
+    assert.equal(new URL(frame.url()).searchParams.get('session'), previous.searchParams.get('session'));
+  };
+  const checkPending = async name => {
+    await frame.getByRole('heading', { name: 'درخواست شما ثبت شد', exact: true }).waitFor();
+    const pending = frame.locator('.auth-pending');
+    await pending.locator('.own-support-code code').waitFor();
+    assert.match(await pending.innerText(), /پس از تأیید مدیر خانواده/);
+    assert.match(await pending.innerText(), /«لیست خرید»/);
+    assert.match(await pending.innerText(), /«کارهای خانه»/);
+    assert.equal(await frame.locator('.application-shell, form').count(), 0);
+    assert.ok(await frame.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await screenshot(name);
+    await returnToLogin();
+  };
+  const submitCode = async () => {
+    await frame.getByRole('button', { name: 'با کد خانواده بپیوندید', exact: true }).click();
+    await frame.getByRole('heading', { name: 'پیوستن به خانواده', exact: true }).waitFor(); await screenshot('auth-join-code');
+    await frame.getByPlaceholder('••••••', { exact: true }).fill('۱۲۳۴۵۶');
+    await frame.getByPlaceholder('نام شما', { exact: true }).fill('عضو تازهٔ نمونه'); await frame.locator('select').selectOption('همسر');
+    await frame.getByPlaceholder('شماره موبایل', { exact: true }).fill('09000000009');
+    await frame.getByPlaceholder('رمز عبور (حداقل ۸ کاراکتر)', { exact: true }).fill('Test12345!');
+    await frame.getByRole('button', { name: 'ارسال درخواست عضویت', exact: true }).click();
+  };
   if (selected('auth-login')) await check('scenario:auth-login:reset-and-join', async () => {
     await openPreview('auth-login', 'auth'); await frame.locator('.auth-track:not(.reg)').waitFor(); await screenshot('auth-login');
     await loginForm().locator('button[type=submit]').click(); await toast('شماره موبایل معتبر نیست'); await screenshot('auth-invalid-phone');
@@ -352,14 +380,8 @@ async function guestChecks() {
     await frame.getByPlaceholder('رمز عبور جدید (حداقل ۸ کاراکتر)', { exact: true }).fill('Test98765!');
     await frame.getByRole('button', { name: 'تغییر رمز', exact: true }).click();
     await frame.locator('.auth-track').waitFor(); await toast('رمز عبور عوض شد');
-    await frame.getByRole('button', { name: 'با کد خانواده بپیوندید', exact: true }).click();
-    await frame.getByRole('heading', { name: 'پیوستن به خانواده', exact: true }).waitFor(); await screenshot('auth-join-code');
-    await frame.getByPlaceholder('••••••', { exact: true }).fill('123456');
-    await frame.getByPlaceholder('نام شما', { exact: true }).fill('عضو تازهٔ نمونه'); await frame.locator('select').selectOption('همسر');
-    await frame.getByPlaceholder('شماره موبایل', { exact: true }).fill('09000000009');
-    await frame.getByPlaceholder('رمز عبور (حداقل ۸ کاراکتر)', { exact: true }).fill('Test12345!');
-    await frame.getByRole('button', { name: 'ارسال درخواست عضویت', exact: true }).click();
-    await frame.getByRole('heading', { name: 'درخواست شما ثبت شد', exact: true }).waitFor(); await screenshot('auth-join-pending');
+    await submitCode();
+    await checkPending('auth-join-pending');
   });
   if (selected('auth-register')) await check('scenario:auth-register', async () => {
     await openPreview('auth-register', 'auth'); await frame.locator('.auth-track.reg').waitFor(); await screenshot('auth-register');
@@ -404,18 +426,83 @@ async function guestChecks() {
     await registerForm().locator('select').selectOption('همسر');
     await frame.getByRole('button', { name: 'تکمیل ثبت‌نام', exact: true }).click(); await toast('ثبت‌نام کامل شد');
   });
+  const checkExpired = async () => {
+    await frame.getByRole('alert').filter({ hasText: 'از مدیر خانواده لینک تازه بگیرید' }).waitFor();
+    assert.equal(await frame.locator('form, .auth-pending').count(), 0);
+    assert.equal(await frame.getByRole('button', { name: 'تلاش دوباره' }).count(), 0);
+    await screenshot('invite-expired');
+    await returnToLogin();
+  };
   for (const scenarioId of ['invite-valid', 'invite-expired', 'invite-pending']) {
     if (!selected(scenarioId)) continue;
     await check('scenario:' + scenarioId, async () => {
       await openPreview(scenarioId, 'invite');
-      if (scenarioId === 'invite-expired') await toast('لینک دعوت نامعتبر یا منقضی شده است');
-      else await frame.getByText(/شما به خانواده «/).waitFor();
+      assert.equal(new URL(frame.url()).searchParams.get('invite'), 'copy-preview-invite');
+      if (scenarioId === 'invite-expired') return checkExpired();
+      await frame.getByText(/شما به خانواده «/).waitFor();
       await screenshot(scenarioId);
       const response = page.waitForResponse(value => value.url().endsWith('/auth/accept-invite'));
-      await submitInvite(); assert.equal((await response).status(), scenarioId === 'invite-expired' ? 404 : 200);
-      if (scenarioId === 'invite-expired') assert.equal(await frame.getByRole('heading', { name: 'درخواست شما ثبت شد', exact: true }).count(), 0);
-      else { await frame.getByRole('heading', { name: 'درخواست شما ثبت شد', exact: true }).waitFor(); await screenshot(scenarioId + '-submitted'); }
+      await submitInvite(); assert.equal((await response).status(), 200);
+      await checkPending(scenarioId + '-submitted');
     });
+  }
+  if (selected('invite-valid')) {
+    await check('scenario:invite:owner', async () => {
+      await openPreview('full-owner', 'settings/family');
+      await frame.getByText(/با ساخت لینک جدید، لینک قبلی/).waitFor();
+      await frame.getByRole('button', { name: 'ساخت لینک دعوت', exact: true }).click();
+      await frame.locator('.invite-sheet canvas').waitFor();
+      assert.match(await frame.locator('#family-invite-link').inputValue(), /\?invite=copy-preview-invite$/);
+    });
+    await check('scenario:invite:retry', async () => {
+      const lookup = '**/api/v1/auth/invite/*';
+      let release;
+      const hold = new Promise(resolve => { release = resolve; });
+      const failLookup = async route => { await hold; await route.fulfill({ status: 502 }); };
+      await page.route(lookup, failLookup);
+      try {
+        await openPreview('invite-valid', 'invite');
+        await frame.getByText('در حال بررسی لینک دعوت…').waitFor({ timeout: 5000 });
+        assert.equal(await frame.locator('form').count(), 0);
+        release();
+        await frame.getByRole('alert').filter({ hasText: 'فعلاً نمی‌توانیم' }).waitFor();
+      } finally { release(); await page.unroute(lookup, failLookup); }
+      assert.equal(await frame.locator('form').count(), 0);
+      await screenshot('invite-unavailable');
+      await frame.getByRole('button', { name: 'تلاش دوباره' }).click();
+      await frame.getByText(/شما به خانواده «/).waitFor();
+      await returnToLogin();
+    });
+    for (const otp of [false, true]) {
+      await check('scenario:invite:expired-on-' + (otp ? 'otp' : 'submit'), async () => {
+        await openPreview(otp ? 'auth-otp' : 'invite-valid', 'invite');
+        const accept = '**/api/v1/auth/accept-invite';
+        const expired = route => route.fulfill({ status: 404, json: { error: 'INVALID_INVITE' } });
+        await page.route(accept, expired);
+        try {
+          await submitInvite();
+          if (otp) {
+            await frame.getByLabel('کد تأیید پیامکی').fill('123456');
+            await frame.getByRole('button', { name: 'تأیید و ارسال درخواست عضویت' }).click();
+          }
+          await checkExpired();
+        } finally { await page.unroute(accept, expired); }
+      });
+    }
+    for (const byLink of [true, false]) {
+      const path = byLink ? 'invite' : 'auth';
+      await check('scenario:' + path + ':join-otp', async () => {
+        await openPreview('auth-otp', path);
+        if (byLink) await submitInvite(); else await submitCode();
+        await frame.locator('input[autocomplete=one-time-code]').fill('123456');
+        const response = page.waitForResponse(value => value.url().endsWith(byLink ? '/auth/accept-invite' : '/auth/join'));
+        await frame.getByRole('button', { name: /تأیید و ارسال درخواست/ }).click();
+        const body = (await response).request().postDataJSON();
+        assert.equal(body.otp_code, '123456');
+        if (byLink) assert.ok(body.invite_token); else assert.equal(body.code, '123456');
+        await checkPending(path + '-otp-pending');
+      });
+    }
   }
   if (selected('intro')) await check('scenario:intro', async () => {
     await openPreview('intro', 'hub'); await frame.getByRole('heading', { name: 'به خانه‌یار خوش آمدی', exact: true }).waitFor(); await screenshot('intro-welcome');

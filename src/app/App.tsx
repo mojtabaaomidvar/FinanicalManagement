@@ -102,7 +102,8 @@ function AppBody() {
   const [initialReadFinished, setInitialReadFinished] = useState(false);
   const navigation = useNavigation(member ? `${member.familyId}:${member.id}` : "anonymous");
   const { route, navigate: setRoute } = navigation;
-  const [inviteToken, setInviteToken] = useState<string | null>(null);
+  const [inviteToken, setInviteToken] = useState(() => new URLSearchParams(location.search).get("invite"));
+  const hasInvite = inviteToken !== null;
   /* قیف آغازین — پیش از فرم ورود. فلگ «دستگاهی» است نه per-member،
      چون در این مرحله هنوز عضوی وجود ندارد. */
   const [introSeen, setIntroSeen] = useState(() => isIntroSeen());
@@ -146,11 +147,16 @@ function AppBody() {
      روی حساب تازه می‌نویسد و پیش‌نویس را پاک می‌کند (بی‌صدا). */
   useApplyIntroDraft();
 
-  /* تشخیص لینک دعوت */
-  useEffect(() => {
-    const token = new URLSearchParams(location.search).get("invite");
-    if (token) setInviteToken(token);
-  }, []);
+  function leaveInvite() {
+    const url = new URL(location.href);
+    url.searchParams.delete("invite");
+    history.replaceState(history.state, "", url);
+    setInviteToken(null);
+    install.skip();
+    setIntroSeen(true);
+    setAuthPrefill({ mode: "login" });
+    if (devOverride === "invite") setDevOverride("auth-login");
+  }
 
   /* بوم‌شدن داده پس از ورود */
   useEffect(() => {
@@ -221,7 +227,7 @@ function AppBody() {
         /* بدون توکن واقعی، صفحه حالت «دعوت نامعتبر» را نشان می‌دهد —
            برای وارسی ظاهر کافی است */
         return useCases ? (
-          <InviteAcceptFeature token={inviteToken ?? "dev-preview"} />
+          <InviteAcceptFeature token={inviteToken ?? "dev-preview"} onLogin={leaveInvite} />
         ) : null;
       }
       if (devOverride === "a2hs") {
@@ -242,7 +248,7 @@ function AppBody() {
        یک استثنا: لینکِ دعوت. کسی که با ?invite=… آمده برای پذیرشِ دعوت
        آمده، و مهم‌تر اینکه آیکونِ نصب‌شده start_url را بدونِ این پارامتر
        باز می‌کند — یعنی اگر اول نصب کند، توکن دعوت گم می‌شود. */
-    if (install.visible && !inviteToken) {
+    if (install.visible && !hasInvite) {
       return <InstallPromptFeature m={install} />;
     }
 
@@ -256,8 +262,8 @@ function AppBody() {
       );
     }
 
-    if (phase === "auth" && inviteToken && useCases) {
-      return <InviteAcceptFeature token={inviteToken} />;
+    if (phase === "auth" && hasInvite && useCases) {
+      return <InviteAcceptFeature token={inviteToken} onLogin={leaveInvite} />;
     }
 
     /* قیف آغازین — اولین چیزی که کاربر تازه می‌بیند، *پیش از* فرم ورود.
@@ -304,12 +310,12 @@ function AppBody() {
     );
   }
 
-  const showPageBack = !maintenance && ((phase !== "ready" && phase !== "auth") || Boolean(devOverride) || (install.visible && !inviteToken));
+  const showPageBack = !maintenance && ((phase !== "ready" && phase !== "auth") || Boolean(devOverride) || (install.visible && !hasInvite));
 
   return (
     <>
       <div className={showPageBack ? "app-with-mobile-back" : undefined}>{content()}</div>
-      <CourtyardLoader loading={!maintenance && !devOverride && (!install.visible || Boolean(inviteToken)) &&
+      <CourtyardLoader loading={!maintenance && !devOverride && (!install.visible || hasInvite) &&
         (phase === "boot" || (phase === "ready" && !initialReadFinished && homeDataStatus.loading))} />
       {showPageBack ? <button type="button" className="mobile-page-back" aria-label="بازگشت به صفحهٔ قبل"
         onClick={() => { if (!requestBack()) { if (phase === "ready" && route !== "hub") setRoute("hub"); else if (history.length > 1) history.back(); } }}>

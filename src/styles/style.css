@@ -4782,8 +4782,8 @@ body:has(.offline-bar) .application-shell .page-scroll { padding-block-end: calc
   color: var(--text-1);
 }
 .invite-sub {
-  font-size: 11.5px;
-  color: var(--text-3);
+  font-size: 13px;
+  color: var(--text-2);
   margin-top: 2px;
   margin-bottom: var(--sp-3);
   line-height: 1.7;
@@ -5608,13 +5608,48 @@ body:has(.offline-bar) .application-shell .page-scroll { padding-block-end: calc
   text-align: center;
 }
 
-/* پنل «در انتظار تأیید مدیر» — پس از ثبتِ درخواستِ عضویت با لینک دعوت (§۲.۶).
-   ثبتِ فرم نشست نمی‌سازد؛ کاربر تا تأییدِ مدیر بیرون می‌ماند. */
-.auth-pending .prereg-banner {
-  margin-bottom: var(--sp-4);
+.invite-accept {
+  align-self: center;
+  overflow: visible;
 }
-.auth-pending .btn-primary {
-  margin-top: var(--sp-5);
+.invite-accept .auth-sub,
+.auth-pending .auth-note {
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+}
+.invite-accept > .btn-ghost {
+  margin-top: var(--sp-3);
+}
+.join-confirmation .auth-art {
+  width: 72px;
+  height: 72px;
+  padding: 8px;
+  animation: none;
+}
+.auth-pending .auth-note {
+  font-size: 13px;
+}
+.auth-pending .own-support-code {
+  margin-block: var(--sp-2) 0;
+}
+.join-suggestions {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.8;
+  text-align: start;
+}
+.join-suggestions h3 {
+  color: var(--text-1);
+  font-size: 15px;
+  margin-bottom: var(--sp-1);
+}
+.join-suggestions ul {
+  margin-top: var(--sp-2);
+  padding-inline-start: 1.25em;
+  list-style: disc;
+}
+.join-suggestions li + li {
+  margin-top: var(--sp-1);
 }
 
 /* ─────────── فیلد تاریخ (کلیک → تقویم) ─────────── */

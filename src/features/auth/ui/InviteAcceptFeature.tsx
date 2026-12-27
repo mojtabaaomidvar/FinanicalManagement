@@ -1,8 +1,7 @@
 import { memberRelationLabel } from "@/shared/lib/uiLabels";
-import { OwnSupportCode } from "@/pages/SettingsPage/OwnSupportCode";
+import { JoinPending } from "./JoinPending";
 /* UI پذیرش دعوت — عضویت در خانواده با لینک/QR */
 
-import { useEffect } from "react";
 import { useApp } from "@/app/providers/AppProvider";
 import { useToast } from "@/app/providers/ToastProvider";
 import { useAuthModel } from "../model/useAuthModel";
@@ -10,73 +9,44 @@ import { Field, Select, TextInput } from "@/shared/ui";
 import { MEMBER_RELATIONS } from "@/domain/family/family.types";
 import { toFa } from "@/shared/lib/digits";
 
-export function InviteAcceptFeature({ token }: { token: string }) {
+export function InviteAcceptFeature({ token, onLogin }: { token: string; onLogin: () => void }) {
   const { useCases } = useApp();
   const { show } = useToast();
-  const m = useAuthModel(useCases!, show);
-
-  /* بارگذاری اطلاعات دعوت — فقط یک‌بار */
-  useEffect(() => {
-    void m.loadInvite(token);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
-
-  /* §۲.۶ — درخواست ثبت شد و منتظر تأیید مدیر است. اینجا عمداً هیچ نشستی
-     ذخیره نمی‌شود و کاربر وارد نرم‌افزار نمی‌شود؛ پس از تأیید، از مسیر
-     عادی «ورود» وارد می‌شود. */
+  const m = useAuthModel(useCases!, show, { inviteToken: token });
   if (m.step === "pending") {
-    return (
-      <section className="page auth-page active">
-        <div className="auth-wrap auth-pending">
-          <div className="auth-logo">
-            <svg>
-              <use href="#i-clock" />
-            </svg>
-          </div>
-          <h1>درخواست شما ثبت شد</h1>
-          {m.joinPending?.supportCode && <OwnSupportCode providedCode={m.joinPending.supportCode} />}
-          <p className="auth-sub">
-            درخواست عضویت شما در خانواده «{m.joinPending?.familyName}» برای مدیر
-            خانواده فرستاده شد.
-          </p>
-
-          <div className="prereg-banner">
-            تا وقتی مدیر خانواده تأیید نکند، امکان ورود وجود ندارد.
-          </div>
-
-          <p className="auth-hint">
-            بعد از تأیید، با همین شماره موبایل و رمزی که انتخاب کردید وارد شوید.
-          </p>
-
-          <button
-            type="button"
-            className="btn-primary btn-block"
-            onClick={() => {
-              window.location.replace("/");
-            }}
-          >
-            رفتن به صفحه ورود
-          </button>
-        </div>
-      </section>
-    );
+    return <JoinPending {...m.joinPending} onLogin={onLogin} />;
   }
 
   return (
     <section className="page auth-page active">
-      <div className="auth-wrap">
+      <div className="auth-wrap invite-accept">
         <div className="auth-logo">
-          <svg>
+          <svg aria-hidden="true">
             <use href="#i-users" />
           </svg>
         </div>
         <h1>دعوت به خانواده</h1>
-        <p className="auth-sub">
-          {m.inviteToken
-            ? `شما به خانواده «${m.inviteFamilyName}» دعوت شده‌اید`
-            : "—"}
-        </p>
+        {m.invite.status === "loading" && (
+          <p className="auth-sub" role="status">در حال بررسی لینک دعوت…</p>
+        )}
+        {m.invite.status === "invalid" && (
+          <p className="auth-sub" role="alert">
+            لینک دعوت نامعتبر یا منقضی شده است. از مدیر خانواده لینک تازه بگیرید.
+          </p>
+        )}
+        {m.invite.status === "unavailable" && (
+          <>
+            <p className="auth-sub" role="alert">فعلاً نمی‌توانیم لینک دعوت را بررسی کنیم. کمی بعد دوباره تلاش کنید.</p>
+            <button type="button" className="btn-primary btn-block" onClick={m.retryInvite}>
+              تلاش دوباره
+            </button>
+          </>
+        )}
+        {m.invite.status === "ready" && (
+          <p className="auth-sub" role="status">{`شما به خانواده «${m.invite.familyName}» دعوت شده‌اید`}</p>
+        )}
 
+        {m.invite.status === "ready" && m.step === "form" && (
         <form
           className="auth-form"
           onSubmit={(e) => {
@@ -133,9 +103,15 @@ export function InviteAcceptFeature({ token }: { token: string }) {
           >
             ارسال درخواست عضویت
           </button>
+          <p className="auth-hint">
+            {m.otpEnabled === true
+              ? "ابتدا کد تأیید را پیامک می‌کنیم. بعد از وارد کردن کد، درخواست شما برای مدیر خانواده فرستاده می‌شود."
+              : "درخواست شما برای مدیر خانواده فرستاده می‌شود و پس از تأیید او می‌توانید وارد شوید."}
+          </p>
         </form>
+        )}
 
-        {m.step === "otp" ? (
+        {m.invite.status === "ready" && m.step === "otp" && (
           <form
             className="auth-form"
             onSubmit={(e) => {
@@ -154,6 +130,7 @@ export function InviteAcceptFeature({ token }: { token: string }) {
                 className="num-input big otp-input"
                 inputMode="numeric"
                 maxLength={6}
+                aria-label="کد تأیید پیامکی"
                 placeholder="------"
                 autoComplete="one-time-code"
                 dir="ltr"
@@ -166,18 +143,17 @@ export function InviteAcceptFeature({ token }: { token: string }) {
                 حالت توسعه — کد تأیید: {m.devCode}
               </div>
             ) : null}
-            <button type="submit" className="btn-primary btn-block">
-              تأیید
+            <button type="submit" className="btn-primary btn-block" disabled={m.busy}>
+              تأیید و ارسال درخواست عضویت
+            </button>
+            <button type="button" className="btn-ghost btn-block" disabled={m.busy} onClick={m.resetOtp}>
+              ویرایش اطلاعات
             </button>
           </form>
-        ) : (
-          /* §۲.۶ — صداقتِ متن: ثبتِ فرم عضویت نمی‌دهد، فقط درخواست می‌سازد */
-          <p className="auth-hint">
-            {m.otpEnabled === false
-              ? "درخواست شما برای مدیر خانواده فرستاده می‌شود و پس از تأیید او می‌توانید وارد شوید."
-              : "ابتدا کد تأیید پیامکی برای شما ارسال می‌شود؛ سپس درخواست عضویت برای تأیید مدیر خانواده ثبت می‌گردد."}
-          </p>
         )}
+        <button type="button" className="btn-ghost btn-block" disabled={m.busy} onClick={onLogin}>
+          بازگشت به ورود
+        </button>
       </div>
     </section>
   );

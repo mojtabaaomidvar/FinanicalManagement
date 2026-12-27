@@ -8,7 +8,7 @@ import { useAuthModel, type AuthPrefill } from "../model/useAuthModel";
 import { MEMBER_RELATIONS } from "@/domain/family/family.types";
 import { toFa } from "@/shared/lib/digits";
 import { usePwaUpdateState } from "@/app/pwaUpdate.tsx";
-import { OwnSupportCode } from "@/pages/SettingsPage/OwnSupportCode";
+import { JoinPending } from "./JoinPending";
 import { isMaintenanceError } from "@/shared/lib/appError";
 
 export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
@@ -32,44 +32,8 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
     }
   }
 
-  /* ── §۲.۶ پایانِ مسیرِ «پیوستن با کد»: در انتظارِ تأییدِ مدیر ──
-     این صفحه باید همین‌جا هم باشد، نه فقط در InviteAcceptFeature: مسیرِ کد از
-     همین صفحهٔ ورود شروع می‌شود و بدونِ این شاخه، کاربر پس از ثبتِ موفقِ
-     درخواست فقط یک toast می‌دید و همان فرمِ ورود سرِ جایش می‌ماند — یعنی
-     «نشد» به نظر می‌رسید در حالی که شده بود. */
   if (m.step === "pending") {
-    return (
-      <section className="page active auth-screen">
-        <div className="auth-hero">
-          <div className="auth-art">
-            <img src="/khaneyar-mark.svg" alt="" />
-          </div>
-        </div>
-
-        <div className="auth-otp">
-          <h2>درخواست شما ثبت شد</h2>
-          <p className="auth-note">
-            {m.joinPending?.familyName
-              ? `درخواست عضویت شما در خانواده «${m.joinPending.familyName}» برای مدیر خانواده فرستاده شد.`
-              : "درخواست عضویت شما برای مدیر خانواده فرستاده شد."}
-          </p>
-          <div className="prereg-banner">
-            تا وقتی مدیر خانواده تأیید نکند، امکان ورود وجود ندارد.
-          </div>
-          {m.joinPending?.supportCode && <OwnSupportCode providedCode={m.joinPending.supportCode} />}
-          <p className="auth-note">
-            بعد از تأیید، با همین شماره موبایل و رمزی که انتخاب کردید وارد شوید.
-          </p>
-          <button
-            type="button"
-            className="auth-submit"
-            onClick={m.cancelJoinByCode}
-          >
-            بازگشت به ورود
-          </button>
-        </div>
-      </section>
-    );
+    return <JoinPending {...m.joinPending} onLogin={m.cancelJoinByCode} />;
   }
 
   /* ── §۲.۶ راهِ سوم: پیوستن به خانوادهٔ موجود با کدِ ۶ رقمی ──
@@ -163,6 +127,7 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
               type="button"
               className="back-btn"
               onClick={m.cancelJoinByCode}
+              disabled={m.busy}
             >
               بازگشت به ورود
             </button>

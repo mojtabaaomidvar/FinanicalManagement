@@ -39,10 +39,18 @@ export interface AuthPrefill {
   familyName?: string;
 }
 
+type InviteState =
+  | { status: "loading" | "invalid" | "unavailable" }
+  | { status: "ready"; token: string; familyName: string };
+
+function isInvalidInvite(error: unknown) {
+  return error instanceof AppError && error.code === "INVALID_INVITE";
+}
+
 export function useAuthModel(
   useCases: UseCases,
   notify: (m: string) => void,
-  prefill?: AuthPrefill,
+  prefill?: AuthPrefill & { inviteToken?: string },
 ) {
   const [mode, setMode] = useState<"login" | "register">(
     prefill?.mode ?? "login",
@@ -69,12 +77,32 @@ export function useAuthModel(
   const [flow, setFlow] = useState<OtpFlow | null>(null);
 
   /* دعوت */
-  const [inviteToken, setInviteToken] = useState<string | null>(null);
-  const [inviteFamilyName, setInviteFamilyName] = useState("");
+  const inviteToken = prefill?.inviteToken;
+  const [invite, setInvite] = useState<InviteState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
   const [invName, setInvName] = useState("");
   const [invPhone, setInvPhone] = useState("");
   const [invPassword, setInvPassword] = useState("");
   const [invRelation, setInvRelation] = useState("");
+
+  useEffect(() => {
+    if (inviteToken === undefined) return;
+    if (!inviteToken.trim()) {
+      setInvite({ status: "invalid" });
+      return;
+    }
+    let current = true;
+    setInvite({ status: "loading" });
+    void useCases.getInvite.execute(inviteToken).then(({ familyName }) => {
+      if (!current) return;
+      setInvite(familyName?.trim()
+        ? { status: "ready", token: inviteToken, familyName }
+        : { status: "unavailable" });
+    }).catch(error => {
+      if (current) setInvite({ status: isInvalidInvite(error) ? "invalid" : "unavailable" });
+    });
+    return () => { current = false; };
+  }, [inviteToken, attempt, useCases]);
 
   /* §۲.۶ — «پیوستن با کدِ خانواده»، راهِ دومِ ورود به یک خانوادهٔ موجود.
      با دعوت یک تفاوتِ بنیادی دارد: لینکِ دعوت تک‌مصرف است و خودش گواهیِ
@@ -291,6 +319,7 @@ export function useAuthModel(
 
   /** §۲.۶ — پذیرش دعوت نشست نمی‌دهد، پس callback پایان ندارد. */
   async function submitInvite() {
+    if (busy || step !== "form" || invite.status !== "ready" || invite.token !== inviteToken) return;
     const phone = normalizePhone(toEn(invPhone));
     if (!invName.trim()) return notify("نام خود را وارد کنید");
     if (!phone) return notify("شماره موبایل معتبر نیست (مثل ۰۹۱۲۳۴۵۶۷۸۹)");
@@ -299,7 +328,7 @@ export function useAuthModel(
     if (!invRelation) return notify("نسبت خود با مدیر خانواده را انتخاب کنید");
 
     const input = {
-      inviteToken: inviteToken ?? "",
+      inviteToken: invite.token,
       memberName: invName.trim(),
       phone,
       password: invPassword,
@@ -314,6 +343,7 @@ export function useAuthModel(
         markJoinPending(p.familyName, p.supportCode);
         return;
       } catch (e) {
+        if (isInvalidInvite(e)) return invalidateInvite();
         if (!(e instanceof AppError && e.code === "INVALID_OTP")) {
           notify((e as Error).message || "خطا در ارسال درخواست عضویت");
           return;
@@ -334,11 +364,22 @@ export function useAuthModel(
     });
   }
 
+  function invalidateInvite() {
+    setInvite({ status: "invalid" });
+    setInvPassword("");
+    setFlow(null);
+    resetOtp();
+  }
+
   /** پایان مشترک مسیر دعوت: صفحه انتظار به‌جای نشست. */
   function markJoinPending(familyName: string, supportCode?: string) {
-    setJoinPending({ familyName: familyName || inviteFamilyName, supportCode });
+    setJoinPending({ familyName: familyName || (invite.status === "ready" ? invite.familyName : ""), supportCode });
+    setFlow(null);
+    setOtpCode("");
+    setDevCode(null);
+    setInvPassword("");
+    setJoinPassword("");
     setStep("pending");
-    notify("درخواست عضویت ثبت شد — منتظر تأیید مدیر خانواده");
   }
 
   /* ── §۲.۶ پیوستن با کدِ خانواده ────────────────────────────────
@@ -358,6 +399,8 @@ export function useAuthModel(
     /* رمز پاک می‌شود، بقیه نه: انصرافِ اتفاقی نباید فرمِ نیمه‌پرشده را از بین
        ببرد، ولی رمز در state ماندنی نیست. */
     setJoinPassword("");
+    setMode("login");
+    setJoinPending(null);
     setStep("form");
   }
 
@@ -468,6 +511,7 @@ export function useAuthModel(
       await useCases.saveSession.execute(result);
       onDone?.();
     } catch (e) {
+      if (flow.mode === "invite" && isInvalidInvite(e)) return invalidateInvite();
       notify((e as Error).message || "خطا در تأیید کد");
     } finally {
       setBusy(false);
@@ -558,18 +602,6 @@ export function useAuthModel(
     }
   }
 
-  async function loadInvite(token: string): Promise<boolean> {
-    try {
-      const info = await useCases.getInvite.execute(token);
-      setInviteFamilyName(info.familyName);
-      setInviteToken(token);
-      return true;
-    } catch {
-      notify("لینک دعوت نامعتبر یا منقضی شده است");
-      return false;
-    }
-  }
-
   return {
     mode,
     setMode,
@@ -596,8 +628,8 @@ export function useAuthModel(
     devCode,
     busy,
     flow,
-    inviteToken,
-    inviteFamilyName,
+    invite,
+    retryInvite: () => setAttempt(n => n + 1),
     invName,
     setInvName,
     invPhone,
@@ -637,7 +669,6 @@ export function useAuthModel(
     submitRegister,
     submitInvite,
     verifyOtp,
-    loadInvite,
     resendOtp: () => flow && sendOtp(flow),
   };
 }

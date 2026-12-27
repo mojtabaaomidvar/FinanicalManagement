@@ -56,8 +56,15 @@
       if (!response.ok) throw new Error('پیش‌نمایش معتبر نیست؛ حالت را دوباره شروع کن.'); config = await response.json();
     }
     const mode = config.scenario?.mode ?? config.mode ?? 'full';
+    // Exercise the same URL entry and return-to-login path as an invited guest.
+    const invite = config.route === 'invite' || mode === 'invite' || mode.startsWith('invite-');
+    if (invite) {
+      const url = new URL(location.href);
+      url.searchParams.set('invite', 'copy-preview-invite');
+      history.replaceState(history.state, '', url);
+    }
     try {
-      if (mode === 'intro') localStorage.removeItem('khaneyar.intro.seen'); else localStorage.setItem('khaneyar.intro.seen', '1');
+      if (mode === 'intro' || invite) localStorage.removeItem('khaneyar.intro.seen'); else localStorage.setItem('khaneyar.intro.seen', '1');
       localStorage.removeItem('khaneyar.intro.draft');
       if (mode === 'install' || mode === 'a2hs') localStorage.removeItem('khaneyar.a2hs.installed'); else localStorage.setItem('khaneyar.a2hs.installed', '1');
       for (let index = localStorage.length - 1; index >= 0; index--) {
@@ -100,7 +107,9 @@
     if (guest) {
       let override = config?.scenario?.override ?? config?.override;
       if (!override) override = mode === 'intro' ? 'intro' : routeId === 'invite' || mode === 'invite' || mode.startsWith('invite-') ? 'invite' : mode === 'install' || mode === 'a2hs' ? 'a2hs' : config?.scenario?.id?.includes('register') || mode === 'pre-registered' ? 'auth-register' : 'auth-login';
-      navigate({ override }); await pause(250); installObservation(); send({ type: 'copy-preview-ready', mode }); return;
+      if (override === 'invite') await poll(() => document.querySelector('.invite-accept'));
+      else { navigate({ override }); await pause(250); }
+      installObservation(); send({ type: 'copy-preview-ready', mode }); return;
     }
     send({ type: 'copy-preview-status', message: 'در حال بازکردن حساب نمونه…' });
     const phone = await poll(() => document.querySelector('.auth-track form:first-of-type input[type="tel"]') ?? document.querySelector('.application-shell'));

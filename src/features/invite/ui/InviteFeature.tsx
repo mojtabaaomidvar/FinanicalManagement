@@ -24,10 +24,12 @@ export function InviteFeature() {
       <div className="invite-box">
         <p className="invite-title">دعوت عضو جدید</p>
         <p className="invite-sub">
-          {/* @copy-text src/features/invite/ui/InviteFeature.tsx:14:jsx-text jsx-body */ "لینک دعوت زیر را برای عضو خانوادتون بفرستین تا اینجا هم به جمع خانوادتون اضافه بشه"}</p>
+          {/* @copy-text src/features/invite/ui/InviteFeature.tsx:14:jsx-text jsx-body */ "با ساخت لینک جدید، لینک قبلی خانواده از اعتبار می‌افتد. هر لینک برای یک نفر است و تا ۳۰ روز اعتبار دارد."}
+        </p>
+        <p className="invite-sub">درخواست عضو جدید را در «درخواست‌های عضویت» بررسی و تأیید کنید.</p>
         <div className="invite-actions">
           <button className="action-btn" disabled={m.busy} onClick={m.create}>
-            لینک دعوت
+            ساخت لینک دعوت
           </button>
         </div>
       </div>
@@ -45,9 +47,10 @@ export function InviteFeature() {
           <canvas ref={canvasRef} />
         </div>
 
-        <p className="invite-link-label">لینک دعوت:</p>
+        <label className="invite-link-label" htmlFor="family-invite-link">لینک دعوت:</label>
         <div className="invite-link-row">
           <input
+            id="family-invite-link"
             type="text"
             className="text-input"
             readOnly
