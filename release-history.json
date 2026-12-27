@@ -16,6 +16,25 @@
   ],
   "releases": [
     {
+      "id": "pwa-0.46.0", "component": "pwa", "version": "0.46.0", "released_on": "2026-12-27",
+      "domains": ["members"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "پس از تأیید عضویت، در اولین ورود می‌توانید از صفحهٔ خانه شروع کنید.",
+        "features": [{ "id": "first-join-guide", "text": "لیست خرید یا کارهای خانه را باز کنید یا راهنما را رد کنید. فقط گزینه‌های مجاز را می‌بینید." }],
+        "improvements": [], "fixes": [{ "id": "early-touch", "text": "مشکل لمس صفحه پیش از آماده‌شدن همراه در حالت کاهش حرکت برطرف شد." }]
+      },
+      "technical_notes": []
+    },
+    {
+      "id": "api-0.24.0", "component": "api", "version": "0.24.0", "released_on": "2026-12-27",
+      "domains": ["members"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "راهنمای عضو تازه برای هر حساب فقط در اولین ورود موفق فعال می‌شود.",
+        "features": [], "improvements": [{ "id": "first-join-login", "text": "با ورود از دستگاه دیگری راهنمای عضویت را دوباره نمی‌بینید." }], "fixes": []
+      },
+      "technical_notes": []
+    },
+    {
       "id": "pwa-0.45.0", "component": "pwa", "version": "0.45.0", "released_on": "2026-12-27",
       "domains": ["members"], "notes_status": "complete",
       "user_notes": {
