@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CourtyardMark } from "@/shared/ui/CourtyardLoader";
 import { usePwaUpdateState } from "@/app/pwaUpdate";
 import { acknowledgeIcon, detectPlatform, iconSeenKey, iconVersion, needsIconNotice, runsAsPwa } from "../model/useInstallPrompt";
 import "./IconUpdate.css";
@@ -19,7 +20,7 @@ export function IconUpdate() {
   return (
     <section className="icon-update">
       <div className="icon-update-heading">
-        <img src="/khaneyar-mark.svg" alt="" width="44" height="44" />
+        <CourtyardMark size={44} />
         <strong>نشان خانه‌یار تغییر کرده است</strong>
       </div>
       <p>اگر هنوز نشان قبلی را می‌بینید، راهنمای به‌روزرسانی را باز کنید.</p>

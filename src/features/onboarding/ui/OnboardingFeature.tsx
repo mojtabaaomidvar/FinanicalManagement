@@ -8,6 +8,7 @@
 
 import { useMemo, type CSSProperties } from "react";
 import { Icon, Segmented } from "@/shared/ui";
+import { CourtyardMark } from "@/shared/ui/CourtyardLoader";
 import { toFa } from "@/shared/lib/digits";
 import {
   useOnboardingModel,
@@ -173,7 +174,7 @@ export function OnboardingFeature({
           {m.step === "welcome" ? (
             <div className="onb-hero">
               <span className="onb-logo" aria-hidden="true">
-                <img src="/khaneyar-mark.svg" width="84" height="84" alt="" />
+                <CourtyardMark size={84} />
               </span>
               <h1 className="onb-title onb-title-hero">به خانه‌یار خوش آمدی</h1>
               <p className="onb-sub onb-sub-hero">

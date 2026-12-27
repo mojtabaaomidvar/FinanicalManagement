@@ -1,4 +1,5 @@
 import { AppPage } from "@/shared/ui/AppPage";
+import { CourtyardMark } from "@/shared/ui/CourtyardLoader";
 import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { PageActivityContext, usePageActivity } from "@/shared/lib/pageActivity";
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
@@ -418,7 +419,7 @@ export function SettingsPage({
         <Card title="درباره">
           <div style={{ textAlign: "center", padding: "12px 0" }}>
             <div className="auth-art" style={{ margin: "0 auto 12px" }}>
-              <img src="/khaneyar-mark.svg" alt="خانه یار" />
+              <CourtyardMark aria-label="خانه یار" />
             </div>
             <h4 style={{ fontSize: 16, fontWeight: 800, color: "var(--text)" }}>
               خانه یار

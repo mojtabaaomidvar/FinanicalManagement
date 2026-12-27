@@ -1,4 +1,5 @@
 import { memberRelationLabel } from "@/shared/lib/uiLabels";
+import { CourtyardMark } from "@/shared/ui/CourtyardLoader";
 /* UI احراز هویت — موبایل‌فرست
    سوییچر قرصی متحرک + اسلاید نرم فرم‌ها + OTP */
 
@@ -51,7 +52,7 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
       <section className="page active auth-screen">
         <div className="auth-hero">
           <div className="auth-art">
-            <img src="/khaneyar-mark.svg" alt="" />
+            <CourtyardMark />
           </div>
         </div>
 
@@ -151,7 +152,7 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
       <section className="page active auth-screen">
         <div className="auth-hero">
           <div className="auth-art">
-            <img src="/khaneyar-mark.svg" alt="" />
+            <CourtyardMark />
           </div>
         </div>
 
@@ -201,7 +202,7 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
       <section className="page active auth-screen">
         <div className="auth-hero">
           <div className="auth-art">
-            <img src="/khaneyar-mark.svg" alt="" />
+            <CourtyardMark />
           </div>
         </div>
 
@@ -278,7 +279,7 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
       <section className="page active auth-screen">
         <div className="auth-hero">
           <div className="auth-art">
-            <img src="/khaneyar-mark.svg" alt="" />
+            <CourtyardMark />
           </div>
         </div>
 
@@ -345,7 +346,7 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
     <section className="page active auth-screen">
       <header className="auth-hero">
         <div className="auth-art">
-          <img src="/khaneyar-mark.svg" alt="خانه یار" />
+          <CourtyardMark aria-label="خانه یار" />
         </div>
         <h1>خانه یار</h1>
         <p>دستیار مالی خانواده</p>

@@ -1,3 +1,18 @@
+.courtyard-mark {
+  display: block;
+  color: #075954;
+  --fold-top: #006459;
+  --fold-right: #20a58b;
+  --fold-bottom: #07483f;
+  --fold-left: #078475;
+}
+[data-theme="dark"] .courtyard-mark {
+  color: var(--brand-surface);
+  --fold-top: var(--brand-green-light);
+  --fold-right: var(--palette-teal-5);
+  --fold-bottom: var(--palette-teal-3);
+  --fold-left: var(--brand-mint);
+}
 .courtyard-loader {
   position: fixed;
   inset: 0;

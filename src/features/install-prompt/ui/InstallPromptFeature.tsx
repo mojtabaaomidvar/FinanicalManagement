@@ -21,6 +21,7 @@
 
 import type { ReactNode } from "react";
 import { Icon } from "@/shared/ui";
+import { CourtyardMark } from "@/shared/ui/CourtyardLoader";
 import type {
   InstallPlatform,
   InstallPromptModel,
@@ -121,14 +122,6 @@ function stepsFor(platform: InstallPlatform): Step[] {
   ];
 }
 
-/* ── آیکونِ نرم‌افزار ──
-   یک تعریف، دو مصرف: نشانِ بالای صفحه، و همان آیکونی که داخلِ شکل روی
-   صفحه‌ی اصلی می‌نشیند. رنگش ثابت است و از توکنِ تم نمی‌آید، چون آیکونِ
-   نرم‌افزار در تم روشن و تیره یکی است. */
-function AppIconGlyph({ x, y, size }: { x: number; y: number; size: number }) {
-  return <image href="/khaneyar-mark.svg" x={x} y={y} width={size} height={size} />;
-}
-
 /* ── شکل: صفحه‌ی اصلیِ گوشی، با خانه‌های خالی و آیکونی که دارد می‌آید ──
    خطِ گوشی و کاشی‌ها نازک و کم‌رنگ‌اند تا تنها چیزِ پُررنگِ شکل، خودِ
    آیکونِ خانه‌یار باشد. */
@@ -188,7 +181,7 @@ function PhoneArt() {
 
       {/* خانه‌یار — تنها چیزی که در صفحه حرکت می‌کند، و تنها چیزِ پُررنگ */}
       <g className="a2hs-art-new">
-        <AppIconGlyph x={150} y={76} size={34} />
+        <CourtyardMark x={150} y={76} size={34} />
       </g>
     </svg>
   );
@@ -206,7 +199,7 @@ export function InstallPromptFeature({ m }: { m: InstallPromptModel }) {
           role="img"
           aria-label="خانه‌یار"
         >
-          <AppIconGlyph x={0} y={0} size={56} />
+          <CourtyardMark size={56} />
         </svg>
 
         <h1 className="a2hs-title">خانه‌یار را به صفحه‌ی اصلی اضافه کنید</h1>

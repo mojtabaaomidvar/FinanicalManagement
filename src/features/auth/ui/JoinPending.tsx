@@ -1,4 +1,5 @@
 import { OwnSupportCode } from "@/pages/SettingsPage/OwnSupportCode";
+import { CourtyardMark } from "@/shared/ui/CourtyardLoader";
 
 interface JoinPendingProps {
   familyName?: string;
@@ -11,7 +12,7 @@ export function JoinPending({ familyName, supportCode, onLogin }: JoinPendingPro
     <section className="page active auth-screen join-confirmation">
       <div className="auth-hero">
         <div className="auth-art">
-          <img src="/khaneyar-mark.svg" alt="" />
+          <CourtyardMark />
         </div>
       </div>
       <div className="auth-otp auth-pending">

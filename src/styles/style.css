@@ -5330,22 +5330,15 @@ body:has(.offline-bar) .application-shell .page-scroll { padding-block-end: calc
 .auth-hero .auth-art {
   width: 124px;
   height: 124px;
-  border-radius: var(--r-lg);
-  overflow: hidden;
-  background: #ffffff; /* کاشی سفید — نشان رنگی همیشه روی زمینه روشن */
-  border: 1px solid var(--border);
-  box-shadow: 0 1px 3px rgba(13, 27, 42, 0.08);
   display: grid;
   place-items: center;
-  padding: 14px;
+  padding: 15px;
   box-sizing: border-box;
   animation: authFloat 4.5s ease-in-out 0.6s infinite;
 }
-.auth-hero .auth-art img {
+.auth-hero .auth-art .courtyard-mark {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  display: block;
 }
 .auth-hero h1 {
   margin: 6px 0 0;
@@ -5591,7 +5584,6 @@ body:has(.offline-bar) .application-shell .page-scroll { padding-block-end: calc
   .auth-hero .auth-art {
     width: 148px;
     height: 148px;
-    border-radius: 40px;
   }
 }
 
@@ -5623,7 +5615,7 @@ body:has(.offline-bar) .application-shell .page-scroll { padding-block-end: calc
 .join-confirmation .auth-art {
   width: 72px;
   height: 72px;
-  padding: 8px;
+  padding: 9px;
   animation: none;
 }
 .auth-pending .auth-note {
@@ -9058,8 +9050,6 @@ button.market-row:active {
   flex: 0 0 auto;
   width: 56px;
   height: 56px;
-  border-radius: 16px;
-  box-shadow: 0 8px 20px rgba(13, 27, 42, 0.22);
 }
 .a2hs-title {
   margin-top: var(--sp-4);
@@ -9249,7 +9239,6 @@ button.market-row:active {
   .a2hs-logo {
     width: 46px;
     height: 46px;
-    border-radius: 13px;
   }
   .a2hs-art {
     width: 168px;
