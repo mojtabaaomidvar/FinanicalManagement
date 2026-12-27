@@ -3,6 +3,7 @@ import { memberRelationLabel } from "@/shared/lib/uiLabels";
    سوییچر قرصی متحرک + اسلاید نرم فرم‌ها + OTP */
 
 import { useApp } from "@/app/providers/AppProvider";
+import type { AuthResult } from "@/domain/auth/auth.types";
 import { useToast } from "@/app/providers/ToastProvider";
 import { useAuthModel, type AuthPrefill } from "../model/useAuthModel";
 import { MEMBER_RELATIONS } from "@/domain/family/family.types";
@@ -20,10 +21,15 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
   const otpStep = m.step === "otp";
   const isRegister = m.mode === "register";
 
-  async function finish() {
+  async function finish(login?: AuthResult) {
     try {
       const restored = await useCases!.restoreSession.execute();
-      if (restored) onAuthenticated(restored);
+      if (restored) {
+        const firstJoinLogin = login?.firstJoinLogin === true && !restored.offline
+          && login.member.id === restored.member.id && login.family.id === restored.family.id
+          && restored.member.membershipState === "active" && restored.member.status === "active";
+        onAuthenticated({ ...restored, firstJoinLogin });
+      }
       await refreshData();
     } catch (error) {
       /* تعمیرات درست پس از ورود: نشست ذخیره‌شده دست‌نخورده می‌ماند و

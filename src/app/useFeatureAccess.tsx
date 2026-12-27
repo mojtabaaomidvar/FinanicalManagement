@@ -73,7 +73,7 @@ export function useFeatureAccess(scope: string, route: Route, offline: boolean) 
     if (!offline) retry(value => value + 1);
     return false;
   }, [offline]);
-  return { map, waiting, blocked, guard, popup, error, dismiss: () => setPopup(undefined),
+  return { map, waiting, blocked, guard, popup, error, verified: !offline && !error && checked === route, dismiss: () => setPopup(undefined),
     retry: () => { setError(false); retry(value => value + 1); } };
 }
 

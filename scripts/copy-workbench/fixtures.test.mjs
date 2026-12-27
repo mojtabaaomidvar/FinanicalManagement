@@ -363,6 +363,14 @@ test('all app routes, independent support and settings sections are represented'
   assert.equal(create('full-owner', 'settings/notifications').routeInfo.sectionLabel, 'اعلان‌ها');
 });
 
+test('approved member preview offers the guide once, only on login', () => {
+  const session = create('first-join-login');
+  assert.equal(request(session, '/auth/login', 'POST').body.first_join_login, true);
+  assert.equal(request(session, '/auth/session').body.first_join_login, undefined);
+  assert.equal(request(session, '/auth/login', 'POST').body.first_join_login, false);
+  assert.equal(request(create('full-member'), '/auth/login', 'POST').body.first_join_login, undefined);
+});
+
 test('fake auth/session identities match scenario and return public member DTOs', () => {
   for (const [scenario, role, phone] of [['full-owner', 'owner', '09000000001'], ['full-admin', 'admin', '09000000003'], ['full-member', 'member', '09000000002']]) {
     const session = create(scenario), login = request(session, '/api/v1/auth/login', 'POST', { phone, password: 'Test12345!' });

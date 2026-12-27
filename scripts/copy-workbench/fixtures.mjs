@@ -46,6 +46,7 @@ export const SCENARIOS = [
   { id: 'full-owner', label: 'اطلاعات کامل · مدیر خانواده', role: 'owner', mode: 'full', description: 'همهٔ بخش‌ها با نمونهٔ اطلاعات، موعدها، هشدارها و سابقه‌ها.' },
   { id: 'full-admin', label: 'اطلاعات کامل · مدیر دوم', role: 'admin', mode: 'full', description: 'امکانات و پیام‌های نقش مدیر دوم.' },
   { id: 'full-member', label: 'اطلاعات کامل · عضو', role: 'member', mode: 'full', description: 'اطلاعات شخصی عضو و بخش‌های مشترک، همراه محدودیت‌های مدیریت.' },
+  { id: 'first-join-login', label: 'اولین ورود عضو تأییدشده', role: 'member', mode: 'full', route: 'hub', description: 'راهنمای اختیاری خرید و کارهای خانه پس از تأیید عضویت.' },
   { id: 'minor-member', label: 'عضو زیر ۱۸ سال', role: 'member', mode: 'minor', description: 'پیام‌های مربوط به محدودیت سن در خودرو و اسناد.' },
   { id: 'missing-birth', label: 'تاریخ تولد ثبت نشده', role: 'member', mode: 'missing-birth', description: 'راهنماهای تکمیل پروفایل و محدودیت‌های بدون تاریخ تولد.' },
   { id: 'empty-owner', label: 'خانهٔ خالی', role: 'owner', mode: 'empty', description: 'حالت‌های خالی و راهنمای شروع تمام بخش‌ها.' },
@@ -731,7 +732,12 @@ export function handlePreviewRequest(session, request) {
       if (body.member_name) data.actor.name = String(body.member_name);
       if (body.family_name) data.family.name = String(body.family_name);
     }
-    return actorAuth(session);
+    const result = actorAuth(session);
+    if (path === '/auth/login' && session.scenario.id === 'first-join-login') {
+      result.body.first_join_login = !session.hasLoggedIn;
+      session.hasLoggedIn = true;
+    }
+    return result;
   }
   if (path === '/auth/feature-access') return response({ version: 1, as_of: new Date().toISOString(), next_change: null,
     features: ['transactions','accounts','budgets','bills','calendar','shopping','inventory','tasks','documents','meals',

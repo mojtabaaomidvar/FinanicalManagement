@@ -105,11 +105,14 @@ interface AppState {
   retryShoppingSync: () => Promise<void>;
   /** به‌روزرسانی عضو فعلی پس از ذخیره پروفایل */
   updateMember: (m: Member) => void;
+  showJoinGuide: boolean;
+  dismissJoinGuide: () => void;
   /* فراخوانی پس از ورود موفق */
   onAuthenticated: (r: {
     member: Member;
     family: Family;
     members: Member[];
+    firstJoinLogin?: boolean;
   }) => void;
   onLoggedOut: () => void;
 }
@@ -119,6 +122,7 @@ const AppContext = createContext<AppState | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const { show } = useToast();
   const [phase, setPhase] = useState<Phase>("boot");
+  const [joinGuideScope, setJoinGuideScope] = useState<string>();
   const [maintenance, setMaintenance] = useState(false);
   const [assistantEnabled, setAssistantEnabled] = useState(true);
   const [configReady, setConfigReady] = useState(false);
@@ -677,15 +681,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setMember((prev) => (prev?.id === m.id ? m : prev));
         setMembers((prev) => prev.map((x) => (x.id === m.id ? m : x)));
       },
+      showJoinGuide: joinGuideScope === homeScope,
+      dismissJoinGuide: () => setJoinGuideScope(undefined),
       onAuthenticated: (r) => {
         void (async () => {
           await offlineEngine?.initialize({ familyId: r.family.id, memberId: r.member.id,
             familyName: r.family.name, validatedAt: new Date().toISOString() });
+          setJoinGuideScope(r.firstJoinLogin ? `ready:${r.member.id}:${r.family.id}` : undefined);
           setOfflineSession(false); setMember(r.member); setFamily(r.family);
           setMembers(r.members); setPhase("ready");
         })();
       },
       onLoggedOut: () => {
+        setJoinGuideScope(undefined);
         identity.current = { phase: "auth", memberId: undefined, familyId: undefined };
         setMember(null);
         setHomeSnapshot(null);
@@ -725,6 +733,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       budgetDataStatus,
       homeRestricted,
       homeScope,
+      joinGuideScope,
       homeSnapshot,
       sourceState,
       shoppingLists,

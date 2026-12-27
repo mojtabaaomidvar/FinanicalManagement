@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 /* خانه: جای‌نگهدار ساخت‌یافته برای خلاصه‌های آینده؛ بخش‌ها در صفحهٔ جدا.
    دادهٔ آنلاین از snapshot مجاز همان نشست می‌آید؛ دادهٔ آفلاین محدود است. */
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
 import { Icon } from "@/shared/ui";
 import { toFa } from "@/shared/lib/digits";
@@ -30,8 +30,12 @@ import "./HubPage.css";
 import { addMoney } from "@/shared/lib/money";
 import { useWalletBalances } from "@/features/accounts/model/useWalletBalances";
 
+type JoinGuide = { canShop: boolean; canViewTasks: boolean; dismiss: () => void };
+const joinGuideRoutes = { shopping: "shopping", tasks: "tasks" } as const;
+
 export function HubPage({
   group, homePreferences, notificationCount,
+  joinGuide,
   onNav,
   summary,
   view = "dashboard",
@@ -42,6 +46,7 @@ export function HubPage({
   group?: HomeGroupId;
   homePreferences: ReturnType<typeof useHomePreferences>;
   notificationCount: number;
+  joinGuide?: JoinGuide;
 }) {
   const { member, family, members } = useApp();
   const sectionTheme = sectionThemeForRoute(view === "sections" ? "sections" : "hub", group);
@@ -77,7 +82,7 @@ export function HubPage({
       </header>
 
       {view === "dashboard"
-        ? <HomePlaceholder />
+        ? <HomePlaceholder guide={joinGuide} onNav={onNav} />
         : <SectionsView group={group} homePreferences={homePreferences} onNav={onNav} summary={summary} />}
     </AppPage>
   );
@@ -85,15 +90,33 @@ export function HubPage({
 
 /* خانه فعلاً خالی است ولی ساختارش آماده است: جای هر ویجت خلاصهٔ بخش
    از الان مشخص است و بعداً فقط محتوای همان شکاف‌ها پر می‌شود. */
-function HomePlaceholder() {
+function HomePlaceholder({ guide, onNav }: { guide?: JoinGuide; onNav: (r: Route) => void }) {
+  const slotsTitle = useRef<HTMLHeadingElement>(null);
   return <div className="home-placeholder" data-home-placeholder>
-    <section className="home-placeholder-intro" aria-labelledby="home-placeholder-title">
+    {guide ? <section className="home-placeholder-intro join-guide" aria-labelledby="join-guide-title">
+      <h2 id="join-guide-title">به خانواده خوش آمدی!</h2>
+      <p>برای شروع، یکی از کارهای زیر را انتخاب کن.</p>
+      {guide.canShop && <button type="button" className="join-choice tone-lime" onClick={() => onNav(joinGuideRoutes.shopping)}>
+        <span className="hub-tile-ic" aria-hidden="true"><Icon name="i-cart" size={22} /></span>
+        <strong>لیست خرید خانواده</strong>
+        <span>چیزی را که خانه لازم دارد به لیست اضافه کن.</span>
+      </button>}
+      {guide.canViewTasks && <button type="button" className="join-choice tone-emerald" onClick={() => onNav(joinGuideRoutes.tasks)}>
+        <span className="hub-tile-ic" aria-hidden="true"><Icon name="i-check" size={22} /></span>
+        <strong>کارهای خانه</strong>
+        <span>ببین چه کارهایی به عهدهٔ توست.</span>
+      </button>}
+      <button type="button" className="join-skip" onClick={() => {
+        guide.dismiss();
+        slotsTitle.current?.focus({ preventScroll: true });
+      }}>فعلاً رد می‌کنم</button>
+    </section> : <section className="home-placeholder-intro" aria-labelledby="home-placeholder-title">
       <span className="home-placeholder-icon" aria-hidden="true"><Icon name="i-home" size={30} /></span>
       <h2 id="home-placeholder-title">خانه‌یار</h2>
       <p>این‌جا جای خلاصهٔ بخش‌های خانه است؛ به‌زودی کارت‌های مالی، روزمره، وسایل و خانواده این‌جا نمایش داده می‌شوند.</p>
-    </section>
+    </section>}
     <section className="home-widget-slots" data-home-widget-slots aria-labelledby="home-widget-slots-title">
-      <h2 id="home-widget-slots-title" className="home-widget-slots-title">جای خلاصه‌های هر بخش</h2>
+      <h2 ref={slotsTitle} tabIndex={-1} id="home-widget-slots-title" className="home-widget-slots-title">جای خلاصه‌های هر بخش</h2>
       <div className="home-widget-slot-grid">
         {HOME_GROUPS.map(({ id }) => {
           const theme = GROUP_THEMES[id];

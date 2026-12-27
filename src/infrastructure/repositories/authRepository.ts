@@ -29,6 +29,7 @@ interface AuthResultRow {
   member: MemberRow;
   family: FamilyRow;
   session_token: string;
+  first_join_login?: boolean;
 }
 
 export class SupabaseAuthRepository implements AuthRepository {
@@ -39,6 +40,7 @@ export class SupabaseAuthRepository implements AuthRepository {
       member: mapMember(r.member),
       family: mapFamily(r.family),
       sessionToken: r.session_token,
+      firstJoinLogin: r.first_join_login === true,
     };
   }
 

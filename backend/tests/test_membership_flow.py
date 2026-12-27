@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from tests.conftest import (
@@ -65,8 +66,39 @@ def test_join_by_code_waits_for_approval_then_logs_in(client: Any, home_a: Actor
     # تأیید → ورود ممکن و دسترسی به داده باز.
     ok = client.post(f"{AUTH}/join-requests/{row['id']}/approve", headers=home_a.h)
     assert ok.status_code == 200, ok.text
+    first = client.post(f"{AUTH}/login", json={"phone": phone, "password": PASSWORD})
+    assert first.status_code == 200, first.text
+    assert first.json()["first_join_login"] is True
     joiner = login_as(client, phone)
     assert client.get(f"{API}/transactions", headers=joiner.h).status_code == 200
+
+
+def test_invited_member_gets_guide_only_on_first_successful_login(client: Any, home_a: Actor) -> None:
+    phone = next_phone()
+    token = create_invite_token(client, home_a)
+    assert accept_invite(client, token, name="عضو", phone=phone).status_code == 200
+    approve_join_request(client, home_a, phone)
+    for number, expected in [(phone, True), (phone, False), (home_a.phone, False)]:
+        result = client.post(f"{AUTH}/login", json={"phone": number, "password": PASSWORD})
+        assert result.status_code == 200
+        assert result.json()["first_join_login"] is expected
+        assert "first_join_login" not in result.json()["member"]
+
+
+def test_simultaneous_logins_only_offer_one_guide(client: Any, home_a: Actor) -> None:
+    phone = next_phone()
+    token = create_invite_token(client, home_a)
+    assert accept_invite(client, token, name="عضو", phone=phone).status_code == 200
+    approve_join_request(client, home_a, phone)
+
+    def login() -> bool:
+        result = client.post(f"{AUTH}/login", json={"phone": phone, "password": PASSWORD})
+        assert result.status_code == 200, result.text
+        return result.json()["first_join_login"]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = pool.submit(login), pool.submit(login)
+        assert sorted((first.result(), second.result())) == [False, True]
 
 
 def test_invalid_family_code_is_rejected(client: Any, home_a: Actor) -> None:

@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { UseCases } from "@/application/useCases";
-import type { OtpFlowMode } from "@/domain/auth/auth.types";
+import type { AuthResult, OtpFlowMode } from "@/domain/auth/auth.types";
 import {
   normalizePhone,
   isValidPassword,
@@ -223,7 +223,7 @@ export function useAuthModel(
     }
   }
 
-  async function submitLogin(onDone: () => void | Promise<void>) {
+  async function submitLogin(onDone: (login: AuthResult) => void | Promise<void>) {
     const phone = normalizePhone(toEn(loginPhone));
     if (!phone) return notify("شماره موبایل معتبر نیست (مثل ۰۹۱۲۳۴۵۶۷۸۹)");
     if (!loginPassword) return notify("رمز عبور را وارد کنید");
@@ -246,7 +246,7 @@ export function useAuthModel(
             null,
           );
           await useCases.saveSession.execute(r);
-          await onDone();
+          await onDone(r);
           return;
         } catch (e) {
           if (!(e instanceof AppError && e.code === "INVALID_OTP")) throw e;
@@ -452,7 +452,7 @@ export function useAuthModel(
 
   /** onDone فقط برای مسیرهای نشست‌دار (ورود/ثبت‌نام) صدا زده می‌شود؛
       مسیر دعوت نشست نمی‌سازد و به صفحه انتظار می‌رود. */
-  async function verifyOtp(onDone?: () => void) {
+  async function verifyOtp(onDone?: (login?: AuthResult) => void | Promise<void>) {
     if (!flow) return resetOtp();
     const code = cleanOtpCode(otpCode);
     if (!isValidOtpCode(code)) return notify("کد ۶ رقمی را وارد کنید");
@@ -509,7 +509,7 @@ export function useAuthModel(
       if (flow.mode === "register") notify("خانواده ساخته شد — خوش آمدید");
 
       await useCases.saveSession.execute(result);
-      onDone?.();
+      await onDone?.(flow.mode === "login" ? result : undefined);
     } catch (e) {
       if (flow.mode === "invite" && isInvalidInvite(e)) return invalidateInvite();
       notify((e as Error).message || "خطا در تأیید کد");

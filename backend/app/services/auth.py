@@ -15,7 +15,9 @@ from app.core.config import settings
 from app.core.errors import AppError
 from app.core.managed_runtime import public_flags
 from app.core.security import hash_password
+from app.db.rls import bind_family_to_session
 from app.models.family import Family, Member
+from app.models.join_request import JoinRequest
 from app.schemas.auth import (
     AuthResult,
     FamilyOut,
@@ -97,13 +99,26 @@ def login(
 
     otp_service.consume_otp(db, phone, code)
 
+    # Keep the first-login check and create_session's timestamp update under
+    # the same lock, including concurrent sign-ins on different devices.
     member = db.execute(
         select(Member).where(Member.phone == phone).limit(1)
+        .with_for_update().execution_options(populate_existing=True)
     ).scalar_one_or_none()
     if member is None:
         raise AppError("NO_MEMBER", "کاربری با این شماره یافت نشد.", 404)
 
     _ensure_can_login(member)
+
+    first_join_login = False
+    # Older rows can lack both timestamps. Unknown history isn't a first login.
+    if member.support_registered_at is not None and member.support_last_login_at is None:
+        bind_family_to_session(db, member.family_id)
+        first_join_login = db.scalar(select(JoinRequest.id).where(
+            JoinRequest.family_id == member.family_id,
+            JoinRequest.member_id == member.id,
+            JoinRequest.state == "approved",
+        ).limit(1)) is not None
 
     family = db.get(Family, member.family_id)
     token = sessions.create_session(db, member.id)
@@ -111,6 +126,7 @@ def login(
         member=MemberPublic.of(member),
         family=FamilyOut.of(family),
         session_token=token,
+        first_join_login=first_join_login,
     )
 
 

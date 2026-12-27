@@ -102,6 +102,7 @@ class AuthResult(BaseModel):
     member: MemberPublic
     family: FamilyOut
     session_token: str
+    first_join_login: bool = False
 
 
 class SessionPayload(BaseModel):

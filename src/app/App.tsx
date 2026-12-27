@@ -383,12 +383,20 @@ function MainShell({
   filterSignal: number;
   bumpFilterSignal: () => void;
 }) {
-  const { useCases, members, family, member, txs, shoppingLists,
+  const { useCases, members, family, member, txs, shoppingLists, showJoinGuide, dismissJoinGuide,
     cur, subcategories, shoppingSync, offlineSession, refreshTasks, assistantEnabled } = useApp();
   const online = useOnline();
   const restricted = !online || shoppingSync.offline || offlineSession;
   const access = useFeatureAccess(`${family?.id}:${currentMemberId}`, route, restricted);
   const { guard } = access;
+  const guideShown = useRef(false);
+  const canShop = access.map.shopping?.state === "enabled";
+  const canViewTasks = !!access.map.tasks && !denial(access.map, "tasks");
+  const showGuide = showJoinGuide && route === "hub" && access.verified && (canShop || canViewTasks);
+  useEffect(() => {
+    if (showGuide) guideShown.current = true;
+    if (showJoinGuide && guideShown.current && route !== "hub") dismissJoinGuide();
+  }, [showGuide, showJoinGuide, route, dismissJoinGuide]);
   const mayEnter = !access.waiting && !access.blocked;
   const [visited, setVisited] = useState<Route[]>([route]);
   const [sectionGroup, setSectionGroup] = useState<HomeGroupId>();
@@ -624,6 +632,7 @@ function MainShell({
             group={route === "sections" ? sectionGroup : undefined}
             homePreferences={homePreferences} notificationCount={notif.count}
             view={route === "sections" ? "sections" : "dashboard"}
+            joinGuide={showGuide && active ? { canShop, canViewTasks, dismiss: dismissJoinGuide } : undefined}
             onNav={nav}
             summary={notif}
           />

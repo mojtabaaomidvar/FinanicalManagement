@@ -192,6 +192,7 @@ export class ReferenceCoreRuntime extends MasterSpecRuntime {
     if (this.behavior.context.reducedMotion && this.canRender()) {
       const rect = this.canvas.getBoundingClientRect();
       const projection = this.screenTapProjection(this.impact);
+      if (!projection) return false;
       projection.x = Math.min(rect.width - projection.radiusPx, Math.max(projection.radiusPx, event.clientX - rect.left));
       projection.y = Math.min(rect.height - projection.radiusPx, Math.max(projection.radiusPx, event.clientY - rect.top));
       return this.showStaticScreenTapAtProjection(projection);

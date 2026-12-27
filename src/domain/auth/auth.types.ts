@@ -17,6 +17,7 @@ export interface AuthResult {
   member: Member;
   family: Family;
   sessionToken: string;
+  firstJoinLogin?: boolean;
 }
 
 /** خروجی پذیرش دعوت (و پیوستن با کد) — §۲.۶

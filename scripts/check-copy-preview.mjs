@@ -192,6 +192,68 @@ async function detailsChecks() {
 
 async function scenarioChecks(metadata) {
   const selected = id => !selectedScenarios || selectedScenarios.includes(id);
+  if (selected('first-join-login')) {
+    for (const [action, shopping, tasks, width, height] of [
+      ['shopping', 'enabled', 'enabled', 375, 740], ['tasks', 'read_only', 'read_only', 320, 650],
+      ['skip', 'enabled', 'disabled', 740, 375], ['none', 'restricted', 'premium', 390, 780],
+      ['existing', 'enabled', 'enabled', 1024, 720],
+    ]) await check('scenario:first-join-login:' + action, async () => {
+      const iframe = page.locator('#copy-preview');
+      const originalStyle = await iframe.getAttribute('style');
+      const accessUrl = '**/api/v1/auth/feature-access';
+      const modify = async route => {
+        await route.fulfill({ json: { version: 1, as_of: new Date().toISOString(), next_change: null,
+          features: ['transactions','accounts','budgets','bills','calendar','shopping','inventory','tasks','documents','meals',
+            'equipment','vehicles','goals','activities','children','pets','market','assistant'].map(feature =>
+            ({ feature, state: feature === 'shopping' ? shopping : feature === 'tasks' ? tasks : 'enabled', notice: {} })) } });
+      };
+      const writes = [];
+      const observe = request => {
+        if (/\/api\/v1\/(shopping|tasks)(\/|$)/.test(request.url()) && request.method() !== 'GET') writes.push(request.method());
+      };
+      page.on('request', observe);
+      await page.route(accessUrl, modify);
+      try {
+        const accessResponse = page.waitForResponse(res => res.url().endsWith('/auth/feature-access') && res.ok());
+        await openPreview(action === 'existing' ? 'full-member' : 'first-join-login', 'hub');
+        await accessResponse;
+        await iframe.evaluate((el, [w,h]) => {
+          el.style.cssText += `;width:${w}px!important;height:${h}px!important;max-width:none!important`;
+          el.closest('.preview-viewport').style.overflow = 'visible';
+        }, [width, height]);
+        const guide = frame.locator('.join-guide');
+        if (action === 'none' || action === 'existing') {
+          await frame.locator('#home-placeholder-title').waitFor();
+          assert.equal(await guide.count(), 0);
+          return;
+        }
+        await guide.waitFor({ timeout: 6000 });
+        await frame.locator('.courtyard-loader').waitFor({ state: 'hidden', timeout: 15000 });
+        assert.equal(await guide.getByText('لیست خرید خانواده', { exact: true }).count(), Number(shopping === 'enabled'));
+        assert.equal(await guide.getByText('کارهای خانه', { exact: true }).count(), Number(tasks !== 'disabled'));
+        assert.ok(await guide.evaluate(el => el.scrollWidth <= el.clientWidth && [...el.querySelectorAll('button')].every(b => b.offsetHeight >= 44)));
+        await screenshot('join-guide-' + action);
+        if (action === 'skip') {
+          await guide.locator('.join-skip').press('Enter');
+          assert.equal(await frame.evaluate(() => document.activeElement.id), 'home-widget-slots-title');
+        } else {
+          await guide.getByText(action === 'tasks' ? 'کارهای خانه' : 'لیست خرید خانواده', { exact: true }).click();
+          await frame.locator(`.page-visit[data-route="${action}"]:not([hidden])`).waitFor({ timeout: 6000 });
+          await frame.locator('[data-nav-group="hub"]').click();
+        }
+        await frame.locator('#home-placeholder-title').waitFor({ timeout: 6000 });
+        assert.equal(await guide.count(), 0);
+        assert.deepEqual(writes, []);
+      } finally {
+        page.off('request', observe);
+        await page.unroute(accessUrl, modify);
+        await iframe.evaluate((el, style) => {
+          el.style.cssText = style ?? '';
+          el.closest('.preview-viewport').style.overflow = '';
+        }, originalStyle);
+      }
+    });
+  }
   if (selected('empty-owner')) {
     for (const destination of metadata.routes.filter(route => !['auth', 'invite'].includes(route.id) && !route.id.startsWith('settings/'))) {
       await check('scenario:empty-owner:' + destination.id, async () => {
@@ -550,7 +612,7 @@ try {
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.locator('#preview-route option').first().waitFor({ state: 'attached' });
   const metadata = await page.evaluate(async () => (await fetch('/__copy/scenarios')).json());
-  assert.equal(metadata.routes.length, 40); assert.equal(metadata.scenarios.length, 30);
+  assert.equal(metadata.routes.length, 40); assert.equal(metadata.scenarios.length, 31);
   results.availableRoutes = metadata.routes.map(value => value.id); results.availableScenarios = metadata.scenarios.map(value => value.id);
   // Do not interrupt the studio's initial preview bootstrap with another reset.
   await page.waitForFunction(() => (window.__previewCheckEvents ?? []).some(event => ['copy-preview-ready', 'copy-preview-error'].includes(event.type)), null, { timeout: 28000 });
