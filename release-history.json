@@ -16,6 +16,20 @@
   ],
   "releases": [
     {
+      "id": "pwa-0.45.0", "component": "pwa", "version": "0.45.0", "released_on": "2026-12-27",
+      "domains": ["members"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "پیوستن به خانواده با لینک یا کد روشن‌تر شده است.",
+        "features": [],
+        "improvements": [
+          { "id": "invite-replace", "text": "پیش از ساخت لینک دعوت، اعتبار آن و باطل شدن لینک قبلی را می‌بینید." },
+          { "id": "join-pending", "text": "بعد از ثبت درخواست، راهنمای ورود پس از تأیید مدیر و دو پیشنهاد برای خرید و کارهای خانه را می‌بینید." }
+        ],
+        "fixes": [{ "id": "invite-retry", "text": "اگر بررسی لینک موقتاً ممکن نباشد، می‌توانید دوباره تلاش کنید یا به صفحهٔ ورود برگردید." }]
+      },
+      "technical_notes": []
+    },
+    {
       "id": "pwa-0.44.0", "component": "pwa", "version": "0.44.0", "released_on": "2026-12-26",
       "domains": ["settings", "members"], "notes_status": "complete",
       "user_notes": {
