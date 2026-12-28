@@ -16,8 +16,8 @@ function companionStageSize() {
   return matchMedia('(max-width: 700px)').matches ? MOBILE_STAGE_SIZE : DESKTOP_STAGE_SIZE;
 }
 
-export function CompanionLauncher({ host, onOpenAssistant, hidden }: {
-  host: CompanionHostState; onOpenAssistant: () => void; hidden: boolean;
+export function CompanionLauncher({ host, onOpenAssistant, hidden, tourActive = false }: {
+  host: CompanionHostState; onOpenAssistant: () => void; hidden: boolean; tourActive?: boolean;
 }) {
   const element = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), ripple = useRef<HTMLSpanElement>(null);
   const runtime = useRef<IntegratedCompanionRuntime | null>(null);
@@ -32,7 +32,7 @@ export function CompanionLauncher({ host, onOpenAssistant, hidden }: {
   useEffect(() => {
     const editing = () => document.activeElement?.matches('input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]') ?? false;
     const update = () => {
-      const critical = host.critical || Boolean(document.querySelector('.modal-overlay,.dp-overlay,dialog[open]'));
+      const critical = host.critical || Boolean(document.querySelector('.modal-overlay,.dp-overlay,dialog[open]:not(.join-tour-layer)'));
       const isEditing = editing();
       setInteraction(critical || host.keyboardOpen || isEditing);
       events.emit({ type: "user.interaction", critical, keyboardOpen: host.keyboardOpen, editing: isEditing });
@@ -42,6 +42,7 @@ export function CompanionLauncher({ host, onOpenAssistant, hidden }: {
       events.emit({ type: document.hidden ? "application.background" : "application.foreground" });
     };
     const pointer = (event: PointerEvent) => { if (event.isPrimary) {
+      if (tourActive) return;
       runtime.current?.handleScreenTouch(event);
       if (native) void nativeCompanion.touch().catch(() => {});
     } };
@@ -55,7 +56,7 @@ export function CompanionLauncher({ host, onOpenAssistant, hidden }: {
       observer.disconnect(); document.removeEventListener("focusin", update); document.removeEventListener("focusout", update);
       document.removeEventListener("visibilitychange", visibility); document.removeEventListener("pointerdown", pointer, true);
     };
-  }, [events, host.critical, host.keyboardOpen, native]);
+  }, [events, host.critical, host.keyboardOpen, native, tourActive]);
 
   useEffect(() => {
     events.emit({ type: "module.changed", module: companionModule(host.module) });
@@ -115,21 +116,21 @@ export function CompanionLauncher({ host, onOpenAssistant, hidden }: {
       runtime.current?.setVisible(visible); runtime.current?.setAnimationsEnabled(animations);
       if (!native || !ready) return;
       const rect = element.current!.querySelector('.companion-stage')!.getBoundingClientRect();
-      void nativeCompanion.update({ x: rect.left, y: rect.top, width: rect.width, height: rect.height, visible,
+      void nativeCompanion.update({ x: rect.left, y: rect.top, width: rect.width, height: rect.height, visible: visible && !tourActive,
         animationsEnabled: animations, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches }).catch(() => setFailed(true));
     };
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const observer = new ResizeObserver(update); if (element.current) observer.observe(element.current);
     update(); window.addEventListener("resize", update); window.visualViewport?.addEventListener("resize", update); motion.addEventListener("change", update);
     return () => { observer.disconnect(); window.removeEventListener("resize", update); window.visualViewport?.removeEventListener("resize", update); motion.removeEventListener("change", update); };
-  }, [animations, native, ready, visible]);
+  }, [animations, native, ready, visible, tourActive]);
 
   return <div ref={element} className="companion-launcher floating-assistant" hidden={hidden || interaction || background}
     data-companion-ready={ready} data-companion-renderer={native ? "native" : "web"}>
-    <button type="button" className="companion-stage" aria-label="بازکردن دستیار خانه‌یار" onClick={onOpenAssistant}>
+    <button type="button" className="companion-stage" data-tour-anchor="assistant" aria-label="بازکردن دستیار خانه‌یار" onClick={onOpenAssistant}>
       <canvas ref={canvas} aria-hidden="true" hidden={native || failed} />
       <span ref={ripple} className="companion-screen-ripple" aria-hidden="true" />
-      {!ready || failed ? <span className="companion-fallback">دستیار</span> : null}
+      {!ready || failed || (native && tourActive) ? <span className="companion-fallback">دستیار</span> : null}
     </button>
     {failed ? <div className="companion-error" role="status"><span>نمایش همراه آماده نشد.</span><button type="button" onClick={() => setRetry(value => value + 1)}>تلاش دوباره</button></div> : null}
   </div>;

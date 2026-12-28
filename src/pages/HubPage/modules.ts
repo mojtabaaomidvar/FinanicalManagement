@@ -25,7 +25,7 @@ export type HubModule = {
 };
 
 /* ماژول‌های آماده‌ی امروز */
-const ACTIVE_MODULE_DEFINITIONS: ReadonlyArray<{ id: string; sub?: string; route: Exclude<Route, "auth" | "invite"> }> = [
+const ACTIVE_MODULE_DEFINITIONS = [
   { id: "sms", sub: "ثبت پیامک و ادامهٔ بررسی‌های ناتمام", route: "sms" },
   { id: "finance", route: "dashboard" },
   { id: "transactions", route: "transactions" },
@@ -46,11 +46,12 @@ const ACTIVE_MODULE_DEFINITIONS: ReadonlyArray<{ id: string; sub?: string; route
   { id: "activities", sub: "برنامه‌ها، شرکت‌کنندگان و یادآورها", route: "activities" },
   { id: "children", sub: "مشخصات، کارها، برنامه‌ها و تولد", route: "children" },
   { id: "pets", sub: "مشخصات، کارهای مراقبتی و موعدها", route: "pets" },
-];
+] as const satisfies ReadonlyArray<{ id: string; sub?: string; route: Exclude<Route, "auth" | "invite"> }>;
 
-export const ACTIVE_MODULES: HubModule[] = ACTIVE_MODULE_DEFINITIONS.map(({ id, sub, route }) => {
+export type ActiveHomeModuleId = (typeof ACTIVE_MODULE_DEFINITIONS)[number]["id"];
+export const ACTIVE_MODULES = ACTIVE_MODULE_DEFINITIONS.map(({ id, route, ...definition }) => {
   const theme = ROUTE_THEMES[route];
-  return { id, title: theme.title, sub, icon: theme.icon, tone: theme.tone, route };
+  return { id, title: theme.title, sub: "sub" in definition ? definition.sub : undefined, icon: theme.icon, tone: theme.tone, route };
 });
 
 /* نقشه‌ی راه — دیده می‌شوند تا مسیر محصول روشن باشد، ولی غیرفعال‌اند.

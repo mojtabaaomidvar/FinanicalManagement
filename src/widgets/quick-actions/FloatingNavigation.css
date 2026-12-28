@@ -72,7 +72,7 @@
 .quick-add-item:hover { background: var(--accent-soft); }
 .quick-add-item .quick-add-arrow { margin-inline-start: auto; color: var(--text-3); }
 .quick-add-menu :is(button):focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
-body:has(.modal-overlay, .dp-overlay, dialog[open]) .floating-access { display: none; }
+body:has(.modal-overlay, .dp-overlay, dialog[open]:not(.join-tour-layer)) .floating-access { display: none; }
 
 /* بازگشت و فضای محتوا؛ دکمهٔ شناور روی آخرین ردیف نمی‌ماند. */
 .app-with-mobile-back .app-header { padding-inline-start: calc(var(--sp-9) + var(--sp-2)); }

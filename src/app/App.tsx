@@ -15,6 +15,8 @@ import { ModuleTheme, ModuleToneContext } from "@/shared/ui/ModuleTheme";
 import { sectionThemeForRoute, sectionThemeId } from "@/shared/ui/sectionThemes";
 import { ACTIVE_MODULES } from "@/pages/HubPage/modules";
 import { useHomePreferences } from "@/pages/HubPage/useHomePreferences";
+import { JoinTour } from "@/pages/HubPage/JoinTour";
+import { buildJoinTour } from "@/pages/HubPage/joinTourSteps";
 import { homeModuleGroup } from "@/domain/home/homePreferences.rules";
 import type { HomeGroupId } from "@/domain/home/homePreferences.types";
 import { FloatingNavigation } from "@/widgets/quick-actions/FloatingNavigation";
@@ -292,6 +294,7 @@ function AppBody() {
     return (
       <MainShell
         keyboard={keyboard}
+        tourReady={(initialReadFinished || !homeDataStatus.loading) && !updatePrompt.open && !releaseHistoryOpen && !releaseUpdateOpen}
         onOpenReleaseHistory={() => setReleaseHistoryOpen(true)}
         key={`${member?.familyId ?? ""}:${member?.id ?? ""}`}
         route={route}
@@ -354,8 +357,9 @@ function AppBody() {
 
 function MainShell({
   keyboard,
+  tourReady,
   onOpenReleaseHistory,
-  route,
+  route: currentRoute,
   setRoute,
   replaceRoute,
   onBack,
@@ -369,6 +373,7 @@ function MainShell({
   bumpFilterSignal,
 }: {
   keyboard: boolean;
+  tourReady: boolean;
   onOpenReleaseHistory: () => void;
   route: Route;
   setRoute: (r: Route) => void;
@@ -387,34 +392,36 @@ function MainShell({
     cur, subcategories, shoppingSync, offlineSession, refreshTasks, assistantEnabled } = useApp();
   const online = useOnline();
   const restricted = !online || shoppingSync.offline || offlineSession;
-  const access = useFeatureAccess(`${family?.id}:${currentMemberId}`, route, restricted);
+  const access = useFeatureAccess(`${family?.id}:${currentMemberId}`, currentRoute, restricted);
   const { guard } = access;
-  const guideShown = useRef(false);
-  const canShop = access.map.shopping?.state === "enabled";
-  const canViewTasks = !!access.map.tasks && !denial(access.map, "tasks");
-  const showGuide = showJoinGuide && route === "hub" && access.verified && (canShop || canViewTasks);
-  useEffect(() => {
-    if (showGuide) guideShown.current = true;
-    if (showJoinGuide && guideShown.current && route !== "hub") dismissJoinGuide();
-  }, [showGuide, showJoinGuide, route, dismissJoinGuide]);
-  const mayEnter = !access.waiting && !access.blocked;
-  const [visited, setVisited] = useState<Route[]>([route]);
-  const [sectionGroup, setSectionGroup] = useState<HomeGroupId>();
   const homePreferences = useHomePreferences({ memberId: currentMemberId, familyId: family?.id, useCases, restricted });
+  const [tourId, setTourId] = useState("home");
+  const [tourBlocked, setTourBlocked] = useState(false);
+  // Present the actual pages without creating visits in history or in usage statistics.
+  const showTour = showJoinGuide && currentRoute === "hub" && access.verified && !access.popup && tourReady && !tourBlocked;
+  const steps = showTour ? buildJoinTour(access.map, assistantEnabled) : [];
+  const tourIndex = Math.max(0, steps.findIndex(step => step.id === tourId));
+  const tourStep = showTour ? steps[tourIndex] : undefined;
+  const route = tourStep?.route ?? currentRoute;
+  const mayEnter = !access.waiting && !access.blocked;
+  const [visited, setVisited] = useState<Route[]>([currentRoute]);
+  const [selectedGroup, setSectionGroup] = useState<HomeGroupId>();
+  const sectionGroup = tourStep ? tourStep.group : selectedGroup;
   const activeModule = ACTIVE_MODULES.find(item => item.route === route);
   const activeGroup = route === "sections" ? sectionGroup
     : activeModule ? homeModuleGroup(homePreferences.preferences, activeModule.id) : undefined;
   const localRoutes = ["hub", "sections", "notifications", "shopping", "inventory", "tasks", "transactions", "calendar", "bills", "vehicles", "pets", "equipment", "activities", "goals", "children", "settings"];
   const allowedRoutes = MAIN_ROUTES.filter(r => (!restricted || localRoutes.includes(r)) && !denial(access.map, r));
   const accessibleVisits = visited.filter(r => allowedRoutes.includes(r));
-  if (mayEnter && allowedRoutes.includes(route) && !accessibleVisits.includes(route)) accessibleVisits.push(route);
+  if (mayEnter && allowedRoutes.includes(currentRoute) && !accessibleVisits.includes(currentRoute)) accessibleVisits.push(currentRoute);
   if (accessibleVisits.length !== visited.length || accessibleVisits.some((r, i) => r !== visited[i])) setVisited(accessibleVisits);
+  const renderedVisits = showTour && !accessibleVisits.includes(route) ? [...accessibleVisits, route] : accessibleVisits;
   const previousUsageRoute = useRef<Route | null>(null);
   useEffect(() => {
-    if (!mayEnter || previousUsageRoute.current === route) return;
-    previousUsageRoute.current = route;
-    if (!restricted) void recordUsageOpen(route);
-  }, [route, restricted, mayEnter]);
+    if (!mayEnter || previousUsageRoute.current === currentRoute) return;
+    previousUsageRoute.current = currentRoute;
+    if (!restricted) void recordUsageOpen(currentRoute);
+  }, [currentRoute, restricted, mayEnter]);
   const financeIdentity = useRef({ memberId: currentMemberId, restricted });
   const financeMounted = useRef(true);
   if (financeIdentity.current.memberId !== currentMemberId || financeIdentity.current.restricted !== restricted) {
@@ -450,6 +457,9 @@ function MainShell({
   const notif = useNotificationsModel(refreshKey);
   useHouseholdRefresh(() => { if (!restricted) return pendingSms.load(); });
   const pendingSms = usePendingSmsModel(useCases!, currentMemberId, show, cur, !restricted);
+  useEffect(() => {
+    setTourBlocked(form.open || assistant.open || pendingSms.open);
+  }, [form.open, assistant.open, pendingSms.open]);
   useEffect(() => { if (!restricted) void pendingSms.load(); }, [refreshKey, useCases, currentMemberId, restricted]);
   useEffect(() => {
     if (!pendingSms.open || form.open) return;
@@ -461,6 +471,12 @@ function MainShell({
   /* سیگنال‌های یک‌بارمصرف برای مقصد اعلان در صفحه‌های نگه‌داری‌شده. */
   const [settingsSection, setSettingsSection] =
     useState<SettingsSection | null>(null);
+  const closeJoinTour = () => {
+    dismissJoinGuide();
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('.floating-navigation [data-nav-group="hub"]')?.focus({ preventScroll: true });
+    });
+  };
   const [equipmentId, setEquipmentId] = useState<string | undefined>();
   const [vehicleId, setVehicleId] = useState<string | undefined>();
   const [goalId, setGoalId] = useState<string | undefined>();
@@ -468,11 +484,6 @@ function MainShell({
   const [calendarDate, setCalendarDate] = useState<string | undefined>();
   const [target, setTarget] = useState<(HomeTarget & { sequence: number; scope: string; route: Route })>();
   const actorScope = `${family?.id}:${currentMemberId}:${member?.role}`;
-  const [guideVisit, setGuideVisit] = useState<{ scope: string; route: "shopping" | "tasks" }>();
-  const fromGuide = guideVisit?.scope === actorScope && guideVisit.route === route;
-  useEffect(() => {
-    if (guideVisit && !fromGuide) setGuideVisit(undefined);
-  }, [guideVisit, fromGuide]);
   const activeTarget = target?.scope === actorScope && target.route === route ? target : undefined;
   const consumeTarget = () => setTarget(undefined);
   useEffect(() => { if (target && !activeTarget) setTarget(undefined); }, [target, activeTarget]);
@@ -488,7 +499,6 @@ function MainShell({
         return;
       }
       setRoute(r);
-      setGuideVisit(undefined);
       if (r === "sections") setSectionGroup(undefined);
       setTarget(undefined);
       setQuickRequest(null);
@@ -624,7 +634,7 @@ function MainShell({
         if (access.blocked || access.waiting) replaceRoute(destination);
         else nav(destination);
       }} />
-      {accessibleVisits.map(pageRoute => {
+      {renderedVisits.map(pageRoute => {
         const pageGroup = pageRoute === "sections" ? sectionGroup : undefined;
         const pageTheme = sectionThemeForRoute(pageRoute, pageGroup);
         const pageThemeId = sectionThemeId(pageRoute, pageGroup);
@@ -638,11 +648,6 @@ function MainShell({
             group={route === "sections" ? sectionGroup : undefined}
             homePreferences={homePreferences} notificationCount={notif.count}
             view={route === "sections" ? "sections" : "dashboard"}
-            joinGuide={showGuide && active ? { canShop, canViewTasks, dismiss: dismissJoinGuide,
-              open: destination => {
-                if (nav(destination)) setGuideVisit({ scope: actorScope, route: destination });
-              },
-            } : undefined}
             onNav={nav}
             summary={notif}
           />
@@ -671,9 +676,9 @@ function MainShell({
         {route === "calendar" ? <CalendarPage target={activeTarget?.kind === "event" ? activeTarget : undefined} consumed={consumeTarget} initialDate={calendarDate} summary={notif}
           onInitialDateConsumed={() => setCalendarDate(undefined)}
           onOpenItem={openRecord} onRefresh={bumpRefresh} /> : null}
-        {route === "shopping" ? <ShoppingPage fromGuide={active && fromGuide && canShop} target={activeTarget?.kind === "shopping" ? activeTarget : undefined} consumed={consumeTarget} quickAddId={quickRequest?.kind === "shopping" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
+        {route === "shopping" ? <ShoppingPage target={activeTarget?.kind === "shopping" ? activeTarget : undefined} consumed={consumeTarget} quickAddId={quickRequest?.kind === "shopping" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
         {route === "inventory" ? <InventoryPage target={activeTarget?.kind === "inventory" ? activeTarget : undefined} consumed={consumeTarget} /> : null}
-        {route === "tasks" ? <TasksPage fromGuide={active && fromGuide} target={activeTarget?.kind === "tasks" ? activeTarget : undefined} consumed={consumeTarget} quickAddId={quickRequest?.kind === "task" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
+        {route === "tasks" ? <TasksPage target={activeTarget?.kind === "tasks" ? activeTarget : undefined} consumed={consumeTarget} quickAddId={quickRequest?.kind === "task" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
         {route === "documents" ? <DocumentsPage onChanged={notif.reload} /> : null}
         {route === "meals" ? <MealsPage quickAddId={quickRequest?.kind === "meal" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
         {route === "equipment" ? <EquipmentPage initialEquipmentId={equipmentId}
@@ -744,6 +749,7 @@ function MainShell({
       })}
       <FloatingNavigation theme={navTheme} themeId={navThemeId} route={route} activeGroup={activeGroup} onHome={() => nav("hub")}
         assistantEnabled={assistantEnabled && visibleInMenu(access.map, "assistant")}
+        tourActive={showTour}
         companion={{ module: route, open: assistant.open, thinking: assistant.busy || assistant.actionBusy,
           responding: Boolean(assistant.result), suggestionAvailable: Boolean(assistant.suggestions.feed?.suggestions.length),
           error: Boolean(assistant.error), critical: form.open || form.busy || pendingSms.open, keyboardOpen: keyboard }}
@@ -757,7 +763,9 @@ function MainShell({
       <ModuleToneContext.Provider value={sectionThemeForRoute("transactions").tone}>
        <TransactionFormFeature form={form} onSaved={async () => { if (!restricted) await pendingSms.load(); }} />
        </ModuleToneContext.Provider>
-      <BackgroundChanges />
+       <BackgroundChanges />
+      {showTour && <JoinTour
+        steps={steps} index={tourIndex} onSelect={setTourId} onClose={closeJoinTour} />}
 
     </div>
     </FeatureContext.Provider>

@@ -472,6 +472,7 @@ export function SettingsPage({
           <button
             type="button"
             className="set-row set-row-profile"
+            data-tour-anchor="settings-profile"
             onClick={() => setSection("profile")}
           >
             <span className="set-avatar">
@@ -501,6 +502,7 @@ export function SettingsPage({
           <SettingsRow
             icon="crown"
             label="نسخه پرمیوم"
+            tourId="settings-premium"
             sub="قابلیت‌های بیشتر برای مدیریت مالی خانواده"
             tone="gold"
             trailing={{ type: "chevron" }}
@@ -513,12 +515,14 @@ export function SettingsPage({
           <SettingsRow
             icon="users"
             label="اعضای خانواده"
+            tourId="settings-family"
             trailing={{ type: "counter", count: members.length }}
             onClick={() => setSection("family")}
           />
           <SettingsRow
             icon="bell"
             label="رویدادهای مهم خانواده"
+            tourId="settings-events"
             trailing={{ type: "counter", count: events.length }}
             onClick={() => setSection("events")}
           />
@@ -532,6 +536,7 @@ export function SettingsPage({
             <SettingsRow
               icon="shield"
               label="درخواست‌های عضویت"
+              tourId="settings-join-requests"
               sub={
                 pendingJoins > 0
                   ? /* @copy-text src/pages/SettingsPage/SettingsPage.tsx:290:typescript-string */ ""
@@ -552,6 +557,7 @@ export function SettingsPage({
           <SettingsRow
             icon="piggy"
             label="بودجه ماهانه"
+            tourId="settings-monthly-budget"
             trailing={budgetTrailing}
             onClick={() => setBudgetOpen(true)}
           />
@@ -560,6 +566,7 @@ export function SettingsPage({
           <SettingsRow
             icon="swap"
             label="واحد پول"
+            tourId="settings-currency"
             sub={`${shownCur}`}
             trailing={{
               type: "toggle",
@@ -570,6 +577,7 @@ export function SettingsPage({
           <SettingsRow
             icon="card"
             label="کارت‌ها و حساب‌ها"
+            tourId="settings-accounts"
             trailing={accountsTrailing}
             onClick={() => setSection("accounts")}
           />
@@ -580,12 +588,14 @@ export function SettingsPage({
           <SettingsRow
             icon="repeat"
             label="تراکنش‌های تکرارشونده"
+            tourId="settings-scheduled"
             trailing={{ type: "counter", count: scheduledCount }}
             onClick={() => setSection("scheduled")}
           />
           <SettingsRow
             icon="tag"
             label="دسته‌ها"
+            tourId="settings-categories"
             sub={
               customCategories.length
                 ? /* @copy-text src/pages/SettingsPage/SettingsPage.tsx:324:typescript-template */ `${toFa(customCategories.length)} دسته بندی دلخواه شما`
@@ -597,6 +607,7 @@ export function SettingsPage({
           <SettingsRow
             icon="tag"
             label="برچسب‌ها"
+            tourId="settings-labels"
             trailing={
               subcategories.length
                 ? { type: "counter", count: subcategories.length }
@@ -607,6 +618,7 @@ export function SettingsPage({
           <SettingsRow
             icon="download"
             label="خروجی گرفتن از داده‌ها"
+            tourId="settings-export"
             trailing={{ type: "chevron" }}
             onClick={() => setSection("export")}
           />
@@ -615,7 +627,7 @@ export function SettingsPage({
         {/* ── برنامه ── */}
         <SettingsCard title="برنامه">
           {/* سه انتخاب مستقل؛ نشانهٔ کوچک با هدف لمس کامل. */}
-          <div className="set-row set-theme-row">
+          <div className="set-row set-theme-row" data-tour-anchor="settings-appearance">
             <span className="set-row-ico">
               <svg>
                 <use href="#i-image" />
@@ -658,6 +670,7 @@ export function SettingsPage({
           <SettingsRow
             icon="bell"
             label="اعلان‌ها"
+            tourId="settings-notifications"
             sub={/* @copy-text src/pages/SettingsPage/SettingsPage.tsx:399:jsx-attribute */ ""}
             trailing={{ type: "chevron" }}
             onClick={() => setSection("notifications")}
@@ -667,6 +680,7 @@ export function SettingsPage({
           <SettingsRow
             icon="download"
             label="به‌روزرسانی"
+            tourId="settings-update"
             sub={updateReady ? "نسخهٔ جدید آمادهٔ نصب است"
               : updateCheck === "current" ? "در آخرین بررسی، برنامه به‌روز بود"
               : updateCheck === "failed" ? "بررسی نشد، دوباره تلاش کنید" : undefined}
@@ -680,10 +694,11 @@ export function SettingsPage({
             onClick={() => void onUpdateRow()}
           />
           {hasAndroidUpdater() ? <SettingsRow icon="download" label="به‌روزرسانی اندروید"
-            trailing={{ type: "chevron" }} onClick={() => setAndroidUpdateOpen(true)} /> : null}
+            tourId="settings-android" trailing={{ type: "chevron" }} onClick={() => setAndroidUpdateOpen(true)} /> : null}
           <SettingsRow
             icon="home-i"
             label="درباره"
+            tourId="settings-about"
             trailing={{ type: "chevron" }}
             onClick={() => setSection("about")}
           />
@@ -694,6 +709,7 @@ export function SettingsPage({
           <SettingsRow
             icon="logout"
             label="خروج از حساب"
+            tourId="settings-logout"
             trailing={{ type: "chevron" }}
             onClick={() => void logout()}
           />

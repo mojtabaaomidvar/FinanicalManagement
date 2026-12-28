@@ -36,7 +36,7 @@ const FILTERS: { value: TaskFilter; label: string; empty: string }[] = [
   { value: "completed", label: "انجام‌شده", empty: "هنوز کاری انجام‌شده ثبت نشده." },
 ];
 
-export function TasksPage({ quickAddId, onQuickAddConsumed, target, consumed, fromGuide }: QuickAddPageProps & HomeRequest<"tasks"> & { fromGuide?: boolean }) {
+export function TasksPage({ quickAddId, onQuickAddConsumed, target, consumed }: QuickAddPageProps & HomeRequest<"tasks">) {
   const {
     useCases, tasks, member, members, refreshTasks, shoppingSync, offlineSession,
   } = useApp();
@@ -44,10 +44,7 @@ export function TasksPage({ quickAddId, onQuickAddConsumed, target, consumed, fr
   const online = useOnline();
   const offline = !online || shoppingSync.offline || offlineSession;
   const todayIso = jalaliToIso(today());
-  // Visits stay mounted. Keep the welcome selection separate from the regular filter.
-  const regularFilter = useState<TaskFilter>("open");
-  const guideFilter = useState<TaskFilter>("mine");
-  const [filter, setFilter] = fromGuide ? guideFilter : regularFilter;
+  const [filter, setFilter] = useState<TaskFilter>("open");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -317,15 +314,6 @@ export function TasksPage({ quickAddId, onQuickAddConsumed, target, consumed, fr
                 );
               })}
             </div>
-          </Card>
-        ) : !loading && !loadError && fromGuide && filter === "mine" ? (
-          <Card>
-            <p className="form-note" role="status">فعلاً کاری به تو سپرده نشده.</p>
-            {openCount > 0 ? (
-              <button type="button" className="btn-secondary" onClick={() => setFilter("open")}>
-                دیدن کارهای باز خانواده
-              </button>
-            ) : <p className="form-note">خانواده فعلاً کار بازی ندارد.</p>}
           </Card>
         ) : !loading && !loadError ? (
           <p className="modal-sub" role="status">

@@ -9,7 +9,7 @@ import { GROUP_THEMES } from "@/shared/ui/sectionThemes";
 import { ACTIVE_MODULES, type HubModule } from "./modules";
 import "./HomeModules.css";
 
-const byId = new Map(ACTIVE_MODULES.map(module => [module.id, module]));
+const byId = new Map<string, HubModule>(ACTIVE_MODULES.map(module => [module.id, module]));
 export function HomeModules({ preferences, subtitle, onNav, group: selectedGroup,
   saving, pending, conflict, error, restricted, onRetry }: {
   group?: HomeGroupId;

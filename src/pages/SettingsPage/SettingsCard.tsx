@@ -60,6 +60,7 @@ export function SettingsRow({
   onClick,
   danger,
   tone,
+  tourId,
 }: {
   /** شناسه آیکون در sprite، بدون # */
   icon?: string;
@@ -71,6 +72,7 @@ export function SettingsRow({
   danger?: boolean;
   /** آیکون رنگی به‌جای تک‌رنگ — فقط برای ردیف تشویقی «ارتقا» */
   tone?: "gold";
+  tourId?: string;
 }) {
   const body = (
     <>
@@ -94,6 +96,7 @@ export function SettingsRow({
       <button
         type="button"
         className={cls}
+        data-tour-anchor={tourId}
         role="switch"
         aria-checked={trailing.on}
         onClick={() => trailing.onChange(!trailing.on)}
@@ -105,13 +108,13 @@ export function SettingsRow({
 
   if (trailing.type === "stepper") {
     /* دکمه‌های بالا/پایین داخل ردیف‌اند، پس خود ردیف دکمه نیست */
-    return <div className={cls}>{body}</div>;
+    return <div className={cls} data-tour-anchor={tourId}>{body}</div>;
   }
 
-  if (!onClick) return <div className={cls}>{body}</div>;
+  if (!onClick) return <div className={cls} data-tour-anchor={tourId}>{body}</div>;
 
   return (
-    <button type="button" className={cls} onClick={onClick}>
+    <button type="button" className={cls} data-tour-anchor={tourId} onClick={onClick}>
       {body}
     </button>
   );

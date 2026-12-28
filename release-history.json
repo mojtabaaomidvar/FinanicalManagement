@@ -16,6 +16,21 @@
   ],
   "releases": [
     {
+      "id": "pwa-0.48.0", "component": "pwa", "version": "0.48.0", "released_on": "2026-12-28",
+      "domains": ["members", "settings"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "اعضای تازه در اولین ورود با یک تور کوتاه، بخش‌های خانه‌یار را روی صفحهٔ خانه می‌شناسند.",
+        "features": [
+          { "id": "member-spotlight-tour", "text": "تور، خانه و چهار بخش مالی، روزمره، وسایل و خانواده را معرفی می‌کند و راه ورود به تنظیمات را نشان می‌دهد. اگر دستیار فعال باشد، جای آن را هم می‌بینید." }
+        ],
+        "improvements": [
+          { "id": "member-tour-skip", "text": "در هر مرحله می‌توانید به توضیح قبلی برگردید یا تور را رد کنید و در خانه بمانید." }
+        ],
+        "fixes": []
+      },
+      "technical_notes": []
+    },
+    {
       "id": "pwa-0.47.0", "component": "pwa", "version": "0.47.0", "released_on": "2026-12-27",
       "domains": ["members", "settings"], "notes_status": "complete",
       "user_notes": {

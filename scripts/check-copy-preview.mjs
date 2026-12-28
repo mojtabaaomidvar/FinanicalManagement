@@ -193,12 +193,11 @@ async function detailsChecks() {
 async function scenarioChecks(metadata) {
   const selected = id => !selectedScenarios || selectedScenarios.includes(id);
   if (selected('first-join-login')) {
-    for (const [action, shopping, tasks, width, height, empty] of [
-      ['tasks', 'enabled', 'enabled', 375, 800, true], ['shopping', 'enabled', 'enabled', 320, 740, true],
-      ['shopping', 'enabled', 'enabled', 375, 740], ['tasks', 'read_only', 'read_only', 320, 650],
-      ['skip', 'enabled', 'disabled', 740, 375], ['none', 'restricted', 'premium', 390, 780],
-      ['existing', 'enabled', 'enabled', 1024, 720],
-    ]) await check('scenario:first-join-login:' + action + (empty ? '-empty' : ''), async () => {
+    for (const [action, width, height, allowed] of [
+      ['complete', 375, 800], ['skip-start', 320, 740], ['skip-middle', 740, 375],
+      ['limited', 320, 650, { tasks: 'read_only', calendar: 'enabled' }],
+      ['none', 390, 780, {}], ['dark', 390, 780], ['existing', 1024, 720], ['escape', 1024, 720],
+    ]) await check('scenario:first-join-login:' + action, async () => {
       const iframe = page.locator('#copy-preview');
       const originalStyle = await iframe.getAttribute('style');
       const accessUrl = '**/api/v1/auth/feature-access';
@@ -206,63 +205,93 @@ async function scenarioChecks(metadata) {
         await route.fulfill({ json: { version: 1, as_of: new Date().toISOString(), next_change: null,
           features: ['transactions','accounts','budgets','bills','calendar','shopping','inventory','tasks','documents','meals',
             'equipment','vehicles','goals','activities','children','pets','market','assistant'].map(feature =>
-            ({ feature, state: feature === 'shopping' ? shopping : feature === 'tasks' ? tasks : 'enabled', notice: {} })) } });
+             ({ feature, state: allowed ? allowed[feature] || 'disabled' : 'enabled', notice: {} })) } });
       };
       const writes = [];
       const observe = request => {
-        if (/\/api\/v1\/(shopping|tasks)(\/|$)/.test(request.url()) && request.method() !== 'GET') writes.push(request.method());
+        if (/\/api\/v1\/(shopping|tasks|transactions|calendar|equipment)(\/|$)/.test(request.url()) && request.method() !== 'GET') writes.push(request.method());
       };
       page.on('request', observe);
       await page.route(accessUrl, modify);
       try {
         const accessResponse = page.waitForResponse(res => res.url().endsWith('/auth/feature-access') && res.ok());
-        await openPreview(action === 'existing' ? 'full-member' : empty ? 'first-join-empty' : 'first-join-login', 'hub');
+        await openPreview(action === 'existing' ? 'full-member' : 'first-join-empty', 'hub');
         await accessResponse;
         await iframe.evaluate((el, [w,h]) => {
           el.style.cssText += `;width:${w}px!important;height:${h}px!important;max-width:none!important`;
           el.closest('.preview-viewport').style.overflow = 'visible';
         }, [width, height]);
-        const guide = frame.locator('.join-guide');
-        if (action === 'none' || action === 'existing') {
+        const guide = frame.locator('dialog.join-tour-layer[open]');
+        if (action === 'existing') {
           await frame.locator('#home-placeholder-title').waitFor();
           assert.equal(await guide.count(), 0);
           return;
         }
         await guide.waitFor({ timeout: 6000 });
         await frame.locator('.courtyard-loader').waitFor({ state: 'hidden', timeout: 15000 });
-        assert.equal(await guide.getByText('لیست خرید خانواده', { exact: true }).count(), Number(shopping === 'enabled'));
-        assert.equal(await guide.getByText('کارهای خانه', { exact: true }).count(), Number(tasks !== 'disabled'));
-        assert.ok(await guide.evaluate(el => el.scrollWidth <= el.clientWidth && [...el.querySelectorAll('button')].every(b => b.offsetHeight >= 44)));
-        await screenshot('join-guide-' + action);
-        if (action === 'skip') {
-          await guide.locator('.join-skip').press('Enter');
-          assert.equal(await frame.evaluate(() => document.activeElement.id), 'home-widget-slots-title');
+        const skip = guide.getByRole('button', { name: 'رد کردن تور', exact: true });
+        const next = guide.getByRole('button', { name: 'بعدی', exact: true });
+        const finish = guide.getByRole('button', { name: 'پایان تور', exact: true });
+        const fits = async id => {
+          await frame.locator('dialog[data-tour-anchored="true"]').waitFor({ timeout: 3000 });
+          const problem = await guide.evaluate(el => {
+            const highlight = el.querySelector('.join-tour-highlight').getBoundingClientRect();
+            const popup = el.querySelector('.join-tour-popover').getBoundingClientRect();
+            if (popup.bottom > innerHeight + 1 || popup.top < 0 || popup.left < 0 || popup.right > innerWidth + 1) return 'outside viewport';
+            if (popup.top < highlight.bottom && popup.bottom > highlight.top && popup.left < highlight.right && popup.right > highlight.left) return 'overlap';
+            if (el.querySelector('.join-tour-popover').scrollWidth > popup.width + 1) return 'horizontal overflow';
+            if (![...el.querySelectorAll('button')].every(b => b.offsetHeight >= 44)) return 'short button';
+            if (!el.matches(':modal') || !el.contains(document.activeElement)) return 'focus escaped';
+            if (!getComputedStyle(el.querySelector('.join-tour-shade')).backdropFilter.includes('blur')) return 'no blur';
+            return null;
+          });
+          assert.equal(problem, null, `${id}: ${problem}`);
+        };
+        assert.equal(await frame.locator('.home-placeholder .join-guide').count(), 0);
+        await fits('home');
+        if (action === 'dark') await frame.locator('html').evaluate(el => el.setAttribute('data-theme', 'dark'));
+        if (action === 'skip-start') {
+          await skip.press('Enter');
+        } else if (action === 'escape') {
+          await next.press('Enter');
+          await skip.press('Escape');
         } else {
-          await guide.getByText(action === 'tasks' ? 'کارهای خانه' : 'لیست خرید خانواده', { exact: true }).click();
-          const visit = frame.locator(`.page-visit[data-route="${action}"]:not([hidden])`);
-          await visit.waitFor({ timeout: 6000 });
-          if (action === 'tasks') {
-            await visit.getByRole('button', { name: 'کارهای من', pressed: true }).waitFor();
-            if (empty) {
-              await visit.getByText('فعلاً کاری به تو سپرده نشده.').waitFor();
-              await screenshot('join-tasks-empty');
-              await visit.getByRole('button', { name: 'دیدن کارهای باز خانواده' }).click();
-              await visit.getByText('نمونه: کار روزهای آینده', { exact: true }).waitFor();
-            } else {
-              await visit.getByText('نمونه: کار امروز', { exact: true }).waitFor();
-              assert.equal(await visit.getByText('نمونه: کار روزهای آینده').count(), 0);
+          const seen = [];
+          for (let n = 0; n < 7; n++) {
+            const id = await guide.getAttribute('data-tour-step');
+            assert.ok(!seen.includes(id), id);
+            seen.push(id);
+            await fits(id);
+            assert.ok(await skip.isVisible());
+            if (id === 'settings-entry') {
+              assert.ok(await frame.locator('.page-visit:not([hidden]) .hub-avatar').isVisible());
+              await screenshot('join-tour-settings-' + action);
             }
-          } else if (empty) {
-            await visit.getByText('اولین لیست خرید خانواده', { exact: true }).waitFor();
-            await screenshot('join-shopping-empty');
-            await visit.getByRole('button', { name: 'ساختن اولین لیست' }).click();
-            await frame.getByPlaceholder('مثلاً سوپرمارکت').waitFor();
-            await page.keyboard.press('Escape');
-          } else await visit.locator('.shop-add').waitFor();
-          await frame.locator('[data-nav-group="hub"]').click();
+            if (action === 'none' && id === 'settings-entry') {
+              await skip.press('Enter');
+              break;
+            }
+            if (action === 'skip-middle' && id === 'group-daily') { await skip.click(); break; }
+            if (id === 'group-family') {
+              await screenshot('join-tour-' + action);
+              await guide.getByRole('button', { name: 'قبلی', exact: true }).press('Enter');
+              assert.equal(await guide.getAttribute('data-tour-step'), seen.at(-2));
+              await next.press('Enter');
+            }
+            if (await finish.isVisible()) {
+              assert.equal(id, allowed ? 'settings-entry' : 'assistant');
+              await finish.press('Enter');
+              break;
+            }
+            await next.press('Enter');
+          }
+          if (action === 'none' || action === 'limited') assert.deepEqual(seen, ['home','group-money','group-daily','group-belongings','group-family','settings-entry']);
+          if (action === 'complete') assert.deepEqual(seen, ['home','group-money','group-daily','group-belongings','group-family','settings-entry','assistant']);
         }
+        await frame.waitForFunction(() => document.activeElement?.matches('[data-nav-group="hub"]'), null, {timeout: 2500});
         await frame.locator('#home-placeholder-title').waitFor({ timeout: 6000 });
         assert.equal(await guide.count(), 0);
+        assert.ok(await frame.locator('.page-visit[data-route="hub"]:not([hidden])').isVisible());
         assert.deepEqual(writes, []);
       } finally {
         page.off('request', observe);
@@ -433,8 +462,8 @@ async function guestChecks() {
     const pending = frame.locator('.auth-pending');
     await pending.locator('.own-support-code code').waitFor();
     assert.match(await pending.innerText(), /پس از تأیید مدیر خانواده/);
-    assert.match(await pending.innerText(), /«لیست خرید»/);
-    assert.match(await pending.innerText(), /«کارهای خانه»/);
+    assert.match(await pending.innerText(), /تور کوتاه/);
+    assert.match(await pending.innerText(), /تور را رد کنید/);
     assert.equal(await frame.locator('.application-shell, form').count(), 0);
     assert.ok(await frame.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await screenshot(name);
