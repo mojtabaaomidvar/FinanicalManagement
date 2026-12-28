@@ -25,6 +25,7 @@ import { useMemo, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
 import { useToast } from "@/app/providers/ToastProvider";
 import { ShoppingSyncStatus } from "@/features/shopping-offline/ui/ShoppingSyncStatus";
+import { ReceiptScanner } from './ReceiptScanner';
 import { useOnline } from "@/shared/lib/useOnline";
 import {
   normalizeExpressionInput,
@@ -379,6 +380,7 @@ export function ShoppingPage({ quickAddId, onQuickAddConsumed, target, consumed 
 
       <div className="content">
         <ShoppingSyncStatus />
+        {useCases?.purchaseReceipts && <ReceiptScanner service={useCases.purchaseReceipts} offline={offline} />}
         {!shoppingLists.length ? (
           <Card>
             <p className="form-note">

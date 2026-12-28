@@ -8,6 +8,16 @@ const noNetwork = () => typeof navigator !== "undefined" && navigator.onLine ===
 const requiresConnection = () => new AppError("NETWORK", "این کار به اتصال اینترنت نیاز دارد؛ خرید و تغییرهای انبار را می‌توانید آفلاین انجام دهید.");
 
 export class OfflineShoppingRepository implements ShoppingRepository {
+  readonly receipts: ShoppingRepository['receipts'] = {
+    scan: file => this.online.receipts.scan(file),
+    matches: query => this.online.receipts.matches(query),
+    confirm: async input => {
+      await this.requireSynced();
+      const result = await this.online.receipts.confirm(input);
+      await this.engine.refresh().catch(() => undefined);
+      return result;
+    },
+  };
   constructor(private readonly online: ShoppingRepository, private readonly engine: ShoppingOfflineEngine) {}
 
   private async local() {

@@ -38,6 +38,7 @@ from app.api.v1.routes import (
     resource_sync,
     pets,
     shopping,
+    purchase_receipts,
     sms,
     support,
     tasks,
@@ -68,6 +69,7 @@ api_router.include_router(bills.router)
 #    تراکنش می‌سازد و هم موجودیِ انبار را بالا می‌برد، پس سه جدول در یک
 #    زمینه و یک commit دست خورده می‌شوند. ──
 api_router.include_router(shopping.router)
+api_router.include_router(purchase_receipts.router)
 api_router.include_router(inventory.router)
 api_router.include_router(tasks.router)
 api_router.include_router(documents.router)

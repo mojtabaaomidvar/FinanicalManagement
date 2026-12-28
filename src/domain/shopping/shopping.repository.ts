@@ -16,6 +16,7 @@ import type {
 } from "./shopping.types";
 
 export interface ShoppingRepository {
+  receipts: import('./receipt').ReceiptService;
   /** همهٔ لیست‌ها با اقلامِ **نخریده‌شان** — ترتیب از سرور می‌آید */
   listLists(): Promise<ShoppingList[]>;
   addList(title: string): Promise<ShoppingList>;

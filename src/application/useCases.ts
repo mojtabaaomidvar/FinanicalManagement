@@ -371,6 +371,7 @@ export interface UseCases {
   checkShoppingItem: CheckShoppingItemUseCase;
   deleteShoppingItem: DeleteShoppingItemUseCase;
   completeTrip: CompleteTripUseCase;
+  purchaseReceipts: import('@/domain/shopping/receipt').ReceiptService;
   listInventory: ListInventoryUseCase;
   listInventoryCatalog: ListInventoryCatalogUseCase;
   addInventoryItem: AddInventoryItemUseCase;
@@ -588,6 +589,7 @@ export function createUseCases(c: Container): UseCases {
     checkShoppingItem: new CheckShoppingItemUseCase(c.repos.shopping),
     deleteShoppingItem: new DeleteShoppingItemUseCase(c.repos.shopping),
     completeTrip: new CompleteTripUseCase(c.repos.shopping),
+    purchaseReceipts: c.repos.shopping.receipts,
     listInventory: new ListInventoryUseCase(c.repos.inventory),
     listInventoryCatalog: new ListInventoryCatalogUseCase(c.repos.inventoryCatalog),
     addInventoryItem: new AddInventoryItemUseCase(c.repos.inventory),

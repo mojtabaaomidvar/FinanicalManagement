@@ -180,11 +180,17 @@ def list_for_family(db: Session, actor: Member) -> list[InventoryOut]:
 
 
 # ── نوشتن ────────────────────────────────────────────────────
-def create(db: Session, actor: Member, req: InventoryWrite) -> InventoryOut:
+def create_uncommitted(db: Session, actor: Member, req: InventoryWrite) -> InventoryItem:
+    require_feature('inventory', write=True)
     values = _prepare(req, db=db)
     _assert_unique(db, actor.family_id, values["title"])
     row = InventoryItem(family_id=actor.family_id, created_by=actor.id, **values)
     db.add(row)
+    return row
+
+
+def create(db: Session, actor: Member, req: InventoryWrite) -> InventoryOut:
+    row = create_uncommitted(db, actor, req)
     inventory_catalog.propose(db, title=row.title, category=row.category, unit=row.unit)
     db.commit()
     db.refresh(row)

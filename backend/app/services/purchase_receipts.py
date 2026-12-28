@@ -1,0 +1,156 @@
+"""Independent, reviewed checkout. Never edit a matched transaction or shopping list."""
+import hashlib
+import json
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select, text
+
+from app.core.errors import AppError
+from app.core.feature_policy import feature_state, require_feature
+from app.db.financial_lock import lock_financial_family
+from app.models.shopping import InventoryItem, ShoppingItem
+from app.models.transaction import Transaction
+from app.schemas.data import InventoryWrite, TransactionWrite
+from app.services import inventory, transactions
+from app.services.family_savings import hidden_wallets
+
+Amount = Annotated[int, Field(strict=True, ge=0, le=9_999_999_999_999)]
+
+
+class MatchQuery(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    day: date = Field(ge=date(1900, 1, 1), le=date(2200, 1, 1))
+    unit: Literal['ریال', 'تومان']
+    total: Amount = Field(gt=0)
+
+    @property
+    def toman(self):
+        return Decimal(self.total) / (10 if self.unit == 'ریال' else 1)
+
+
+class Line(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=120)
+    quantity: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    amount: Amount
+    inventory_id: UUID | None = None
+    inventory_unit: str | None = Field(default=None, max_length=20)
+    create_stock: bool = Field(default=False, strict=True)
+
+
+class Purchase(MatchQuery):
+    image_key: str = Field(pattern='^[a-f0-9]{64}$')
+    mode: Literal['link', 'new', 'stock']
+    transaction_id: UUID | None = None
+    account_id: UUID | None = None
+    category: str = Field(default='shopping', min_length=1, max_length=64)
+    seen_matches: list[UUID] = Field(default_factory=list, max_length=100)
+    rows: list[Line] = Field(min_length=1, max_length=100)
+    discount: Amount = 0
+    tax: Amount = 0
+    confirmed: bool = Field(strict=True)
+
+
+def conflict():
+    raise AppError('RECEIPT_CHANGED', 'اطلاعات خرید تغییر کرده است. گزینه‌ها را دوباره بررسی کنید.', 409)
+
+
+def matches(db, member, query, *, lock=False):
+    require_feature('transactions')
+    # Only the purchaser's own ordinary expenses. Do not reveal restricted wallets.
+    statement = transactions._visible_query(member.family_id, member).where(
+        Transaction.member_id == member.id, Transaction.type == 'expense',
+        Transaction.source_kind.is_(None), Transaction.repeat == 'none',
+        Transaction.amount == query.toman,
+        Transaction.date.between(query.day - timedelta(days=1), query.day + timedelta(days=1)),
+    ).order_by(Transaction.date.desc(), Transaction.created_at.desc(), Transaction.id)
+    hidden = hidden_wallets(db)
+    show_accounts = feature_state('accounts') != 'disabled'
+    rows = db.scalars(statement.with_for_update() if lock else statement)
+    result = []
+    for row in rows:
+        if row.account_id in hidden:
+            continue
+        linked = db.scalar(text('SELECT 1 FROM purchase_receipts WHERE transaction_id=:id'), {'id':row.id})
+        if not linked:
+            linked = db.scalar(select(ShoppingItem.id).where(ShoppingItem.transaction_id == row.id).limit(1))
+        result.append(dict(id=row.id, day=row.date, time=row.time,
+                           account_id=row.account_id if show_accounts else None, linked=bool(linked)))
+        if len(result)>100:
+            raise AppError('RECEIPT_LIMIT', 'تعداد هزینه‌های مشابه بیش از حد است.', 409)
+    return result
+
+
+def confirm(db, member, body: Purchase):
+    require_feature('shopping', write=True)
+    if (not body.confirmed or (body.mode == 'link') != bool(body.transaction_id)
+            or (body.mode != 'new' and body.account_id)
+            or sum(line.amount for line in body.rows) - body.discount + body.tax != body.total
+            or body.discount > sum(line.amount for line in body.rows)):
+        raise AppError('RECEIPT_INVALID', 'مبلغ و روش ثبت فاکتور را بررسی کنید.', 422)
+    selected = [line for line in body.rows if line.inventory_id or line.create_stock]
+    if body.mode == 'stock' and not selected:
+        raise AppError('RECEIPT_EMPTY', 'یک قلم انبار انتخاب کنید.', 422)
+    if selected:
+        require_feature('inventory', write=True)
+    if body.mode != 'stock':
+        require_feature('transactions', write=True)
+    if body.account_id:
+        require_feature('accounts')
+
+    family = member.family_id
+    lock_financial_family(db, family)
+    key = {'family': family, 'image': body.image_key}
+    digest = hashlib.sha256(body.model_dump_json().encode()).hexdigest()
+    old = db.execute(text('''SELECT request_hash, actor_id FROM purchase_receipts
+                           WHERE family_id=:family AND image_key=:image'''), key).first()
+    if old:
+        if old.actor_id == member.id and old.request_hash == digest:
+            return {'replayed': True}
+        raise AppError('RECEIPT_DUPLICATE', 'این تصویر قبلاً ثبت شده است.', 409)
+
+    tx_id = body.transaction_id
+    if body.mode != 'stock':
+        options = matches(db, member, body, lock=True)
+        if body.mode == 'link':
+            if not any(t['id'] == tx_id and not t['linked'] for t in options):
+                conflict()
+        else:
+            if set(body.seen_matches) != {t['id'] for t in options}:
+                conflict()
+            tx = transactions.create_uncommitted(db, family, TransactionWrite(
+                member_id=str(member.id), type='expense', category=body.category, amount=body.toman,
+                date=body.day, account_id=str(body.account_id) if body.account_id else None,
+            ), actor=member, entry_source='imported', allocation_excluded=True)
+            tx_id = tx.id
+
+    ids = {line.inventory_id for line in selected if line.inventory_id}
+    inventory.lock_items_uncommitted(db, family, ids)
+    for line in selected:
+        if line.create_stock:
+            if line.inventory_id or not line.inventory_unit:
+                conflict()
+            created = inventory.create_uncommitted(db, member, InventoryWrite(
+                title=line.title, unit=line.inventory_unit, quantity=line.quantity))
+            db.flush()
+            line.inventory_id = created.id
+            continue
+        item = db.scalar(select(InventoryItem).where(InventoryItem.family_id == family,
+                                                   InventoryItem.id == line.inventory_id))
+        if (not item or item.unit != line.inventory_unit
+                or item.quantity + line.quantity > inventory._MAX_QTY):
+            conflict()
+        inventory.bump_uncommitted(db, family, item.id, line.quantity)
+        db.flush()
+
+    data = body.model_dump(mode='json', exclude={'image_key','seen_matches','confirmed','account_id','transaction_id'})
+    db.execute(text('''INSERT INTO purchase_receipts
+        (family_id,image_key,actor_id,transaction_id,request_hash,reviewed)
+        VALUES (:family,:image,:actor,:tx,:digest,CAST(:data AS jsonb))'''),
+        {**key, 'actor':member.id, 'tx':tx_id, 'digest':digest, 'data':json.dumps(data)})
+    db.commit()
+    return {'replayed': False}

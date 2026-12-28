@@ -138,6 +138,16 @@ function itemBody(input: ShoppingItemInput): Record<string, unknown> {
 export class RestShoppingRepository implements ShoppingRepository {
   constructor(private readonly client: RestClient) {}
 
+  readonly receipts: import('@/domain/shopping/receipt').ReceiptService = {
+    scan: file => {
+      const form = new FormData();
+      form.append('file', file, 'receipt');
+      return this.client.postForm('/shopping/receipts/scan', form, {timeoutMs: 45000});
+    },
+    matches: query => this.client.post('/shopping/receipts/matches', query, {serverConfirmation: true}),
+    confirm: input => this.client.post('/shopping/receipts/confirm', input, {serverConfirmation: true}),
+  };
+
   async listLists(): Promise<ShoppingList[]> {
     const rows = await this.client.get<ListRow[]>("/shopping/lists");
     return (rows ?? []).map(mapList);

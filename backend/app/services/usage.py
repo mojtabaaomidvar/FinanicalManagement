@@ -30,6 +30,8 @@ RESOURCE_MODULE = {
 
 
 def successful_operation(path: str, method: str) -> tuple[str, str] | None:
+    if path in {"/api/v1/shopping/receipts/scan", "/api/v1/shopping/receipts/matches"}:
+        return None
     if path == "/api/v1/shopping/offline/mutations":
         # The validated route supplies a fixed semantic classification to middleware.
         return None
