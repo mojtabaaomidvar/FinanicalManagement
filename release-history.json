@@ -16,6 +16,24 @@
   ],
   "releases": [
     {
+      "id": "pwa-0.49.0", "component": "pwa", "version": "0.49.0", "released_on": "2026-12-28",
+      "domains": ["members", "settings"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "از بخش «برنامه» در تنظیمات، خانه‌یار را به دوستانتان معرفی کنید.",
+        "features": [{ "id": "share-public-site", "text": "دوستانتان با لینک عمومی می‌توانند خانوادهٔ خودشان را بسازند. اطلاعات خانوادهٔ شما همراه لینک فرستاده نمی‌شود." }],
+        "improvements": [], "fixes": []
+      }, "technical_notes": []
+    },
+    {
+      "id": "api-0.25.0", "component": "api", "version": "0.25.0", "released_on": "2026-12-28",
+      "domains": ["members"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "بزرگسالان می‌توانند جدا از لینک عمومی، کد معرفی بسازند.",
+        "features": [{ "id": "optional-referral-code", "text": "سازندهٔ خانواده تا ۳۰ روز پس از ساخت خانواده می‌تواند کدی را که از قبل گرفته ثبت کند. معرفی‌کننده فقط تعداد خانواده‌ها را می‌بیند." }],
+        "improvements": [], "fixes": []
+      }, "technical_notes": []
+    },
+    {
       "id": "pwa-0.48.0", "component": "pwa", "version": "0.48.0", "released_on": "2026-12-28",
       "domains": ["members", "settings"], "notes_status": "complete",
       "user_notes": {

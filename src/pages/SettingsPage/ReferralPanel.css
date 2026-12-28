@@ -1,0 +1,6 @@
+.referral-panel { border-block-start: 1px solid var(--border); font-size: 14px; line-height: 1.8; color: var(--text-2); }
+.referral-panel summary { cursor: pointer; padding-block: 12px; font-weight: 600; color: var(--text); }
+.referral-panel fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--sp-2); min-width: 0; }
+.referral-panel label { font-weight: 600; color: var(--text); margin-block-start: var(--sp-2); }
+.referral-panel button { min-block-size: 44px; }
+.referral-panel input { min-width: 0; text-align: center; }

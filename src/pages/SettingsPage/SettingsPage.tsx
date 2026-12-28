@@ -34,6 +34,7 @@ import { SmsSettingsFeature } from "@/features/sms-settings";
 import { JoinRequestsFeature } from "@/features/join-requests";
 import { SettingsSubPage } from "./SettingsSubPage";
 import { SettingsCard, SettingsRow, type RowTrailing } from "./SettingsCard";
+import { ShareAppRow } from "./ShareAppRow";
 import { NotificationSettingsFeature } from "@/features/notifications";
 import { useTheme } from "@/app/providers/useTheme";
 import { usePwaUpdateState } from "@/app/pwaUpdate.tsx";
@@ -695,6 +696,7 @@ export function SettingsPage({
           />
           {hasAndroidUpdater() ? <SettingsRow icon="download" label="به‌روزرسانی اندروید"
             tourId="settings-android" trailing={{ type: "chevron" }} onClick={() => setAndroidUpdateOpen(true)} /> : null}
+          <ShareAppRow />
           <SettingsRow
             icon="home-i"
             label="درباره"

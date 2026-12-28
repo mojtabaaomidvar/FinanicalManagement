@@ -604,6 +604,20 @@ export function handlePreviewRequest(session, request) {
     return response({ candidates }, 200, { delayMs: mode === 'loading' ? 20_000 : 0 });
   }
   if (method === 'OPTIONS') return response(null, 204);
+  if (path === '/referrals' && ['GET', 'POST'].includes(method)) {
+    const eligible = !['minor', 'missing-birth'].includes(mode);
+    const state = session.referrals ??= { eligible, issued: false, code: null, count: 0, confirmed: false,
+      can_confirm: eligible && session.scenario.role === 'owner' };
+    if (method === 'POST') {
+      if (body.action === 'issue' && eligible) Object.assign(state, { issued: true, code: 'KY-ABCDEF123456' });
+      else if (body.action === 'revoke') Object.assign(state, { issued: false, code: null, count: 0 });
+      else if (body.action === 'confirm' && state.can_confirm && body.code === 'KY-123456ABCDEF')
+        Object.assign(state, { confirmed: true, can_confirm: false });
+      else if (body.action === 'withdraw') state.confirmed = false;
+      else return error('REFERRAL_UNAVAILABLE', 'کد نمونه قابل ثبت نیست.', 409);
+    }
+    return response({ ...state });
+  }
   if (path === '/usage/weekly-consent' && ['GET', 'PUT'].includes(method)) {
     const eligible = !['minor', 'missing-birth'].includes(mode);
     if (method === 'PUT' && eligible) session.weeklyParticipation = body.enabled === true;
