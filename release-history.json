@@ -16,6 +16,24 @@
   ],
   "releases": [
     {
+      "id": "pwa-0.51.0", "component": "pwa", "version": "0.51.0", "released_on": "2026-12-28",
+      "domains": ["inventory", "transactions"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "از لیست خرید، عکس فاکتور چاپی را بخوانید و اقلام را پیش از ثبت بررسی کنید.",
+        "features": [{"id":"receipt-scan","text":"خرید مستقل یا تطبیق با لیست، محتوای بسته‌ها و اتصال به هزینهٔ قبلی را خودتان انتخاب می‌کنید."}],
+        "improvements": [], "fixes": []
+      }, "technical_notes": []
+    },
+    {
+      "id": "api-0.27.0", "component": "api", "version": "0.27.0", "released_on": "2026-12-28",
+      "domains": ["inventory", "transactions"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "پردازش فاکتور روی سرور خانه‌یار و ثبت یک‌جای خرید پس از تأیید انجام می‌شود.",
+        "features": [{"id":"receipt-review","text":"فقط اقلام انتخاب‌شده در لیست و انبار تغییر می‌کنند. تصویر فاکتور ذخیره نمی‌شود."}],
+        "improvements": [], "fixes": []
+      }, "technical_notes": []
+    },
+    {
       "id": "pwa-0.50.0", "component": "pwa", "version": "0.50.0", "released_on": "2026-12-28",
       "domains": ["members", "settings"], "notes_status": "complete",
       "user_notes": {

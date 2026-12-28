@@ -1,4 +1,4 @@
-"""Independent, reviewed checkout. Never edit a matched transaction or shopping list."""
+"""Reviewed checkout. Only explicitly matched pending shopping items may change."""
 import hashlib
 import json
 from datetime import date, timedelta
@@ -15,7 +15,8 @@ from app.db.financial_lock import lock_financial_family
 from app.models.shopping import InventoryItem, ShoppingItem
 from app.models.transaction import Transaction
 from app.schemas.data import InventoryWrite, TransactionWrite
-from app.services import inventory, transactions
+from app.services import inventory, shopping, transactions
+from app.services.clock import utcnow
 from app.services.family_savings import hidden_wallets
 
 Amount = Annotated[int, Field(strict=True, ge=0, le=9_999_999_999_999)]
@@ -38,6 +39,16 @@ class Pack(BaseModel):
     unit: str | None = Field(default=None, min_length=1, max_length=20)
 
 
+class ListMatch(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    id: UUID
+    title: str = Field(min_length=1, max_length=120)
+    unit: str | None
+    qty: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    bought: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    checked: bool = Field(strict=True)
+
+
 class Line(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     title: str = Field(min_length=1, max_length=120)
@@ -47,6 +58,7 @@ class Line(BaseModel):
     inventory_unit: str | None = Field(default=None, max_length=20)
     create_stock: bool = Field(default=False, strict=True)
     pack: Pack | None = None
+    match: ListMatch | None = None
 
 
 def _measure(unit: str | None):
@@ -77,6 +89,7 @@ def stock_increment(line: Line) -> Decimal:
 
 
 class Purchase(MatchQuery):
+    list_id: UUID | None = None
     image_key: str = Field(pattern='^[a-f0-9]{64}$')
     mode: Literal['link', 'new', 'stock']
     transaction_id: UUID | None = None
@@ -119,6 +132,29 @@ def matches(db, member, query, *, lock=False):
     return result
 
 
+def reviewed_items(db, member, body):
+    requested = [line for line in body.rows if line.match]
+    ids = {line.match.id for line in requested}
+    if len(ids) != len(requested) or bool(ids) != bool(body.list_id):
+        conflict()
+    if not ids:
+        return []
+    # Same lock order as checkout and offline edits. Check the reviewed snapshot under lock.
+    shopping._get_list(db, member, body.list_id)
+    rows = db.scalars(select(ShoppingItem).where(
+        ShoppingItem.family_id == member.family_id, ShoppingItem.list_id == body.list_id,
+        ShoppingItem.id.in_(ids), ShoppingItem.bought_at.is_(None),
+    ).order_by(ShoppingItem.id).with_for_update().execution_options(populate_existing=True))
+    by_id = {row.id: row for row in rows}
+    for line in requested:
+        m = line.match
+        item = by_id.get(m.id)
+        if (not item or m.bought > m.qty or (item.title, item.unit, item.qty, item.checked)
+                != (m.title, m.unit, m.qty, m.checked)):
+            conflict()
+    return [(by_id[line.match.id], line) for line in requested]
+
+
 def confirm(db, member, body: Purchase):
     require_feature('shopping', write=True)
     if (not body.confirmed or (body.mode == 'link') != bool(body.transaction_id)
@@ -150,6 +186,7 @@ def confirm(db, member, body: Purchase):
             return {'replayed': True}
         raise AppError('RECEIPT_DUPLICATE', 'این تصویر قبلاً ثبت شده است.', 409)
 
+    matched = reviewed_items(db, member, body)
     tx_id = body.transaction_id
     if body.mode != 'stock':
         options = matches(db, member, body, lock=True)
@@ -184,6 +221,21 @@ def confirm(db, member, body: Purchase):
         inventory.bump_uncommitted(db, family, item.id, delta)
         db.flush()
 
+    # Stock was already handled above; never run complete_trip for the whole basket.
+    stamp = utcnow()
+    for item, line in matched:
+        if line.match.bought < item.qty:
+            remaining = item.qty - line.match.bought
+            if item.price:
+                item.price = (item.price * remaining / item.qty).quantize(Decimal('0.01')) or None
+            item.qty = remaining
+            item.checked = False
+        else:
+            item.checked = True
+            item.bought_at = stamp
+            item.bought_by_member_id = member.id
+            item.transaction_id = tx_id
+            item.price = Decimal(line.amount) / (10 if body.unit == 'ریال' else 1) or None
     data = body.model_dump(mode='json', exclude={'image_key','seen_matches','confirmed','account_id','transaction_id'})
     db.execute(text('''INSERT INTO purchase_receipts
         (family_id,image_key,actor_id,transaction_id,request_hash,reviewed)

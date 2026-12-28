@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/app/providers/AppProvider';
 import { useToast } from '@/app/providers/ToastProvider';
 import { CATEGORIES } from '@/domain/category/category.catalog';
-import { packHint, packUnits, quantity, stockDelta, whole, type Match, type Pack, type Purchase, type ReceiptService, type Scan } from '@/domain/shopping/receipt';
+import { packHint, packUnits, quantity, stockDelta, whole, suggestItem, type ListMatch, type Match, type Pack, type Purchase, type ReceiptService, type Scan } from '@/domain/shopping/receipt';
 import { INVENTORY_UNIT_OPTIONS } from '@/domain/inventory/inventory.units';
 import { Modal } from '@/shared/ui/Modal';
 import { JalaliDateInput } from '@/shared/ui/Form';
@@ -13,7 +13,7 @@ import { isAppError } from '@/shared/lib/appError';
 import './ReceiptScanner.css';
 
 type Props = { service: ReceiptService; offline: boolean };
-type Line = { title: string; qty: string; price: string; stock: string; unit: string; pack?: Pack | null };
+type Line = { title: string; qty: string; price: string; stock: string; unit: string; pack?: Pack | null; match?: ListMatch };
 const display = (n: number | null) => n == null ? '' : n.toLocaleString('fa-IR');
 const blank = (): Line => ({title:'', qty:'۱', price:'', stock:'', unit:''});
 const unitName = (unit: string | null) => INVENTORY_UNIT_OPTIONS.find(o => o.value === unit)?.label ?? unit;
@@ -83,7 +83,9 @@ export function ReceiptScanner(props: Props) {
 }
 
 function Review({ service, offline, close }: Props & {close: () => void}) {
-  const { member, accounts, inventory, refreshData } = useApp();
+  const { member, accounts, inventory, shoppingLists, refreshData } = useApp();
+  const [listId, setListId] = useState('');
+  const list = shoppingLists.find(l => l.id === listId);
   const { show } = useToast();
   const [scan, setScan] = useState<Scan>();
   const [picture, setPicture] = useState('');
@@ -106,6 +108,13 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
   const total = whole(paid);
   const sum = rows.reduce((value,r) => value + whole(r.price), 0);
   const selected = rows.filter(row => row.stock);
+  const linked = rows.flatMap(row => row.match ? [row.match] : []);
+  const taken = new Set(linked.map(m => m.id));
+  const invalidList = linked.length !== taken.size || linked.some(m => {
+    const item = list?.items.find(it => it.id === m.id);
+    return !item || item.boughtAt || item.title !== m.title || item.unit !== m.unit || item.qty !== m.qty ||
+      item.checked !== m.checked || !quantity(m.bought) || Number(quantity(m.bought)) > m.qty;
+  });
   const stock = (id: string) => inventory.find(item => item.id === id);
   const changes = new Map<string, {title:string; unit:string | null; before:number; added:number}>();
   let invalidStock = false;
@@ -127,7 +136,7 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
   const day = parse(date);
   const query = day && unit && total > 0 ? {day:jalaliToIso(day), unit, total} : null;
   const mismatch = !Number.isFinite(sum) || sum < whole(discount) || sum - whole(discount) + whole(tax) !== total;
-  const invalid = invalidStock || !rows.length || rows.some(row => !row.title.trim() || !quantity(row.qty) ||
+  const invalid = invalidList || invalidStock || !rows.length || rows.some(row => !row.title.trim() || !quantity(row.qty) ||
     !Number.isFinite(whole(row.price)));
   useEffect(() => () => { if (picture) URL.revokeObjectURL(picture); }, [picture]);
   useEffect(() => { top.current?.focus(); }, [scan, choices]);
@@ -155,6 +164,10 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
     });
   }
   function review() {
+    if (invalidList) {
+      setError(/* @copy-text receipt.listReview */ 'قلم لیست یا مقدار خرید را دوباره بررسی کن. مقدار خرید نباید بیشتر از مقدار لیست باشد.');
+      return;
+    }
     if (invalidStock) {
       setError(/* @copy-text receipt.stockReview */ 'برای هر قلم انبار، واحد و مقدار ورودی را مشخص کن. اگر بسته‌ای نیست، «همان مقدار فاکتور» را انتخاب کن.');
       return;
@@ -172,11 +185,12 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
     if (!scan || !choices || !choice || !query || invalid || mismatch) return;
     const mode = choice === 'new' || choice === 'stock' ? choice : 'link';
     const input: Purchase = {
-      ...query, mode, image_key: scan.image_key, confirmed: true,
+      ...query, mode, image_key: scan.image_key, confirmed: true, list_id:linked.length ? listId : null,
       transaction_id: mode === 'link' ? choice : null,
       account_id: mode === 'new' && account ? account : null, category: mode === 'new' ? category : 'shopping',
       seen_matches: choices.map(m => m.id), tax: whole(tax), discount: whole(discount),
       rows: rows.map(row => ({ title: row.title.trim(), quantity: quantity(row.qty), amount: whole(row.price),
+        match: row.match && {...row.match, bought:quantity(row.match.bought)},
         create_stock: row.stock === 'create', inventory_id: stock(row.stock)?.id ?? null,
         inventory_unit: targetUnit(row), pack: row.stock && row.pack ? {...row.pack, size:quantity(row.pack.size)} : null })),
     };
@@ -193,6 +207,18 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
   function update(index: number, patch: Partial<Line>) {
     setError('');
     setRows(prev => prev.map((r,i) => i===index ? {...r,...patch} : r));
+  }
+  function link(index: number, id: string) {
+    const item = list?.items.find(it => it.id === id);
+    if (!item) return update(index,{match:undefined});
+    const {title, qty, unit, checked} = item;
+    // A package count on the receipt may represent a different unit from the list.
+    // Do not default to closing a whole item when only part may have been bought.
+    const row = rows[index];
+    const amount = row.stock && targetUnit(row) === unit
+      ? stockDelta(row.qty, unit, row.pack) : Number(quantity(row.qty));
+    const bought = amount ? toFa(Math.min(qty,amount)) : '';
+    update(index,{match:{id, title, qty, unit, checked, bought}});
   }
   return <Modal open onClose={() => { if (!busy) close(); }} title={choices ? /* @copy-text receipt.method */ 'روش ثبت خرید' :
     scan ? /* @copy-text receipt.reviewTitle */ 'بررسی فاکتور' : /* @copy-text receipt.scanTitle */ 'اسکن فاکتور خرید'}>
@@ -213,18 +239,36 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
             <label>واحد فاکتور<select value={unit ?? ''} onChange={e => setUnit(e.target.value as Scan['unit'])}>
               <option value="" disabled>انتخاب کن</option><option value="تومان">تومان</option><option value="ریال">ریال</option>
             </select></label></div>
-          {rows.map((row,i) => <div className="receipt-row" key={i}>
+          {(listId || shoppingLists.some(l => l.items.length)) && <label>تطبیق با لیست خرید (اختیاری)
+            <select value={listId} onChange={e => {setListId(e.target.value); setRows(rows.map(r => ({...r, match:undefined}))); setError('');}}>
+              <option value="">خرید مستقل</option>
+              {shoppingLists.filter(l => l.items.length).map(l => <option key={l.id} value={l.id}>{l.title}</option>)}
+            </select>
+          </label>}
+          {list && <small>فقط اقلامی که انتخاب می‌کنی از لیست کم می‌شوند. افزودن به انبار انتخاب جداگانه‌ای دارد.</small>}
+          {rows.map((row,i) => {
+            const hint = list && !row.match && suggestItem(row.title,list.items);
+            const match = row.match;
+            return <div className="receipt-row" key={i}>
             <div className="receipt-heading"><strong>قلم {toFa(i+1)}</strong><button type="button" onClick={() => setRows(rows.filter((_,j) => j!==i))}>حذف ردیف</button></div>
-            <label>نام کالا<input value={row.title} maxLength={120} onChange={e => update(i,{title:e.target.value})}/></label>
-            <div className="receipt-pair"><label>تعداد یا مقدار<input inputMode="decimal" dir="ltr" value={row.qty} onChange={e => update(i,{qty:e.target.value})}/></label>
+            <label>نام کالا<input value={row.title} maxLength={120} onChange={e => update(i,{title:e.target.value,match:undefined})}/></label>
+            <div className="receipt-pair"><label>تعداد یا مقدار<input inputMode="decimal" dir="ltr" value={row.qty} onChange={e => update(i,{qty:e.target.value,match:undefined})}/></label>
               <label>قیمت کل ردیف<input inputMode="numeric" dir="ltr" value={row.price} onChange={e => update(i,{price:e.target.value})}/></label></div>
+            {list && <div className="receipt-pack">
+              {hint && !taken.has(hint.id) && <button type="button" onClick={() => link(i,hint.id)}>تأیید پیشنهاد: {hint.title} · {display(hint.qty)} {hint.unit}</button>}
+              <label>قلم متناظر در لیست<select value={match?.id ?? ''} onChange={e => link(i,e.target.value)}>
+                <option value="">خارج از لیست</option>
+                {list.items.map(item => <option key={item.id} value={item.id} disabled={taken.has(item.id) && match?.id!==item.id}>{item.title} · {display(item.qty)} {item.unit}</option>)}
+              </select></label>
+              {match && <label>مقدار کسر از لیست {match.unit}<input inputMode="decimal" dir="ltr" value={match.bought} onChange={e=>update(i,{match:{...match,bought:e.target.value}})}/></label>}
+            </div>}
             {scan.stock && <label>افزودن به انبار<select value={row.stock} onChange={e => update(i,{stock:e.target.value,unit:stock(e.target.value)?.unit ?? '',pack:undefined})}>
               <option value="">به انبار اضافه نشود</option><option value="create">ساخت قلم جدید در انبار</option>
               {inventory.map(item => <option key={item.id} value={item.id}>{item.title}{item.unit ? ` · ${item.unit}` : ''}</option>)}
             </select></label>}
             {row.stock==='create' && <label>واحد موجودی<input maxLength={20} value={row.unit} placeholder="مثلاً عدد، گرم یا لیتر" onChange={e => update(i,{unit:e.target.value,pack:undefined})}/></label>}
             {row.stock && (row.stock !== 'create' || row.unit.trim()) && <PackEditor row={row} change={pack => update(i,{pack})}/>}
-          </div>)}
+          </div>;})}
           {rows.length<100 && <button type="button" onClick={() => setRows([...rows,blank()])}>افزودن ردیف</button>}
           <div className="receipt-pair"><label>تخفیف<input dir="ltr" inputMode="numeric" value={discount} onChange={e => setDiscount(e.target.value)}/></label>
             <label>مالیات و عوارض<input dir="ltr" inputMode="numeric" value={tax} onChange={e => setTax(e.target.value)}/></label></div>
@@ -235,6 +279,12 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
           <button className="btn-primary" type="button" onClick={review}>ادامه و بررسی هزینه‌ها</button>
         </> : <>
           <div className="receipt-sum"><strong>{display(total)} {unit}</strong><span>{date}</span></div>
+          {listId && <div className="receipt-stock-summary">
+            <strong>تغییر لیست پس از تأیید: {list?.title}</strong>
+            {linked.map(m => <p key={m.id}>{m.title} · کسر: {display(Number(quantity(m.bought)))} {m.unit} · باقی‌مانده: {display(m.qty-Number(quantity(m.bought)))} {m.unit}</p>)}
+            <small>ردیف‌های خارج از لیست: {toFa(rows.length-linked.length)}</small>
+            {invalidList && <p role="alert">لیست تغییر کرده است. به ویرایش فاکتور برگرد.</p>}
+          </div>}
           {choices.length>0 && <><p>احتمالاً این خرید قبلاً ثبت شده. برای اتصال، هزینهٔ درست را انتخاب کن.</p>
             {choices.map(m => <label className="receipt-choice" key={m.id}>
               <input type="radio" name="receipt" value={m.id} checked={choice===m.id} disabled={m.linked} onChange={() => setChoice(m.id)}/>

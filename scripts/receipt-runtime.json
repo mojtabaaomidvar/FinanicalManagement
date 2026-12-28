@@ -1,0 +1,16 @@
+{
+  "coloredlogs-15.0.1-py2.py3-none-any.whl": "612ee75c546f53e92e70049c9dbfcc18c935a2b9a53b66085ce9ef6a6e5c0934",
+  "flatbuffers-25.9.23-py2.py3-none-any.whl": "255538574d6cb6d0a79a17ec8bc0d30985913b87513a01cce8bcdb6b4c44d0e2",
+  "humanfriendly-10.0-py2.py3-none-any.whl": "1697e1a8a8f550fd43c2865cd84542fc175a61dcb779b6fee18cf6b6ccba1477",
+  "ketab_ocr-1.8.1-py3-none-any.whl": "48b42f87fc579b0bd87e6b63acd878c7a63ae1d2f968c45756c982025bbd9774",
+  "mpmath-1.3.0-py3-none-any.whl": "a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c",
+  "numpy-2.2.6-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": "fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249",
+  "onnxruntime-1.23.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "0f9b4ae77f8e3c9bee50c27bc1beede83f786fe1d52e99ac85aa8d65a01e9b77",
+  "opencv_python_headless-4.11.0.86-cp37-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": "0e0a27c19dd1f40ddff94976cfe43066fbbe9dfbb2ec1907d66c19caef42a57b",
+  "packaging-25.0-py3-none-any.whl": "29572ef2b1f17581046b3a2227d5c611fb25ec70ca1ba8554b24b0e69331a484",
+  "protobuf-6.33.5-cp39-abi3-manylinux2014_x86_64.whl": "cbf16ba3350fb7b889fca858fb215967792dc125b35c7976ca4818bee3521cf0",
+  "sympy-1.14.0-py3-none-any.whl": "e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5",
+  "v10.onnx": "98208e30cc78d10baa4db833f6152904b70ff36d9690fb96dc310ae23e15d144",
+  "1-clean.png": "4b2924ec726c122502cf6cc66f2c6ea3a1345369c44ec5a7b56e277fa79e3ee5",
+  "LICENSE": "d2f3e9f15daf85a83b587e49cb8f2ac5116da9e367aec81ef34bb806105106a1"
+}

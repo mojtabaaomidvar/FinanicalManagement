@@ -55,6 +55,56 @@ def test_independent_checkout(client, home_a):
     assert client.post(URL+'/confirm',headers=home_a.h,json=purchase(item,mode='stock')).status_code==409
 
 
+def matched(item, amount=105000, bought=None, **kw):
+    ref = {key: item[key] for key in ('id','title','unit','qty','checked')}
+    return dict(title=item['title'], quantity='1', amount=amount,
+                match=dict(ref, bought=bought or item['qty']), **kw)
+
+
+def test_receipt_closes_only_selected_and_keeps_remainder(client, home_a):
+    stock = new_stock(client,home_a,title='تخم مرغ',unit='عدد')
+    parent = new_list(client,home_a)['id']
+    egg = new_item(client,home_a,parent,title='تخم مرغ',inventory_item_id=stock['id'],qty='9',unit='عدد')
+    rice = new_item(client,home_a,parent,title='برنج',qty='3',unit='کیلو',price='9000')
+    bread = new_item(client,home_a,parent)
+    check(client,home_a,bread['id'])
+    body = purchase(list_id=parent,rows=[matched(egg,50000,inventory_id=stock['id'],inventory_unit='عدد',
+                    pack=dict(unit='عدد',size='9')), matched(rice,50000,'1.5'),dict(title='کیسه',quantity='1',amount=5000)])
+    for replay in (False, True):
+        res=client.post(URL+'/confirm',headers=home_a.h,json=body)
+        assert res.json()=={'replayed':replay}, res.text
+    remaining={i['title']: i for i in lists_of(client,home_a)[0]['items']}
+    assert set(remaining)=={'نان','برنج'} and remaining['نان']['checked']
+    assert float(remaining['برنج']['qty'])==1.5 and float(remaining['برنج']['price'])==4500
+    assert float(stock_of(client,home_a)[0]['quantity'])==10 and len(txs_of(client,home_a))==1
+    assert client.post(URL+'/confirm',headers=home_a.h,json=dict(body,image_key='b'*64,mode='stock')).status_code==409
+    assert float(stock_of(client,home_a)[0]['quantity'])==10
+
+
+def test_receipt_rejects_changed_repeated_or_other_list_rows(client, home_a,home_b):
+    parent = new_list(client,home_a)['id']
+    mine = new_item(client,home_a,parent)
+    foreign = new_item(client,home_b,new_list(client,home_b)['id'])
+    other = new_item(client,home_a,new_list(client,home_a,'دیگر')['id'])
+    check(client,home_a,mine['id'])
+    before=lists_of(client,home_a)
+    for rows in ([matched(mine)], [matched(foreign)], [matched(other)], [matched(mine,50000),matched(mine,55000)]):
+        body=purchase(list_id=parent,rows=rows)
+        assert client.post(URL+'/confirm',headers=home_a.h,json=body).status_code==409
+    assert not txs_of(client,home_a) and lists_of(client,home_a)==before
+
+
+def test_receipt_link_list_without_implicit_stock(client, home_a):
+    stock = new_stock(client,home_a)
+    parent = new_list(client,home_a)['id']
+    line = new_item(client,home_a,parent,title='برنج',inventory_item_id=stock['id'])
+    tx=make_transaction(client,home_a)
+    body=purchase(list_id=parent,mode='link',transaction_id=tx,rows=[matched(line)])
+    assert client.post(URL+'/confirm',headers=home_a.h,json=body).status_code==200
+    assert lists_of(client,home_a)[0]['items']==[]
+    assert float(stock_of(client,home_a)[0]['quantity'])==1 and len(txs_of(client,home_a))==1
+
+
 def test_pack_checkout_keeps_invoice_price_and_adds_once(client, home_a):
     eggs = new_stock(client, home_a, title='تخم‌مرغ', unit='عدد', quantity='4')
     line = dict(title='تخم‌مرغ ۱۵ عددی', quantity='2', amount=105000,

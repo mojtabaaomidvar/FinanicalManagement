@@ -1,5 +1,15 @@
 import { expect, test } from 'vitest';
-import { whole, quantity, packHint, stockDelta } from './receipt';
+import { whole, quantity, packHint, stockDelta, suggestItem } from './receipt';
+import type { ShoppingItem } from './shopping.types';
+
+test('prefers unique normalized names and avoids ambiguous, unrelated and generic matches', () => {
+  const find = (name:string, ...titles:string[]) => suggestItem(name, titles.map(title => ({title} as ShoppingItem)))?.title;
+  expect(find('تخم‌مرغ ۱۵ عددی', 'تخم مرغ', 'شیر')).toBe('تخم مرغ');
+  expect(find('شير كم‌چرب', 'شیر','شیر کم چرب')).toBe('شیر کم چرب');
+  expect(find('شیر کم چرب ۱ لیتری', 'شیر','شیر کم چرب')).toBeUndefined();
+  expect(find('شیرینی', 'شیر')).toBeUndefined();
+  expect(find('بسته خرما', 'بسته')).toBeUndefined();
+});
 
 test('keeps monetary values in the printed unit and parses only valid groups', () => {
   expect(whole('۵۶۵٬۰۰۰')).toBe(565000);

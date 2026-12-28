@@ -1,4 +1,5 @@
 import { toEn } from '@/shared/lib/digits';
+import type { ShoppingItem } from './shopping.types';
 
 export type ReceiptUnit = 'تومان' | 'ریال';
 export interface Scan {
@@ -15,17 +16,38 @@ export interface Scan {
 export interface MatchQuery { day: string; unit: ReceiptUnit; total: number }
 export interface Match { id: string; day: string; time: string | null; account_id: string | null; linked: boolean }
 export interface Pack { size: string; unit: string | null }
+export interface ListMatch { id: string; title: string; unit: string | null; qty: number; checked: boolean; bought: string }
 export interface Purchase extends MatchQuery {
+  list_id: string | null;
   image_key: string;
   mode: 'new' | 'link' | 'stock';
   transaction_id: string | null;
   account_id: string | null;
   category: string;
   seen_matches: string[];
-  rows: {title: string; quantity: string; amount: number; inventory_id: string | null; inventory_unit: string | null; create_stock: boolean; pack?: Pack | null}[];
+  rows: {title: string; quantity: string; amount: number; inventory_id: string | null; inventory_unit: string | null; create_stock: boolean; pack?: Pack | null; match?: ListMatch}[];
   discount: number;
   tax: number;
   confirmed: true;
+}
+
+function words(title: string) {
+  return toEn(title).replace(/ي|ى/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065fـ]/g,'')
+    .toLowerCase().split(/[^\p{L}\d]+/u).filter(Boolean);
+}
+
+export function suggestItem(title: string, items: ShoppingItem[]) {
+  const tokens = words(title);
+  const name = tokens.join('');
+  if (!name) return;
+  const exact = items.filter(i => words(i.title).join('') === name);
+  if (exact.length) return exact.length === 1 ? exact[0] : undefined;
+  const similar = items.filter(i => {
+    const parts = words(i.title);
+    return parts.join('').length >= 3 && parts.every(p => tokens.includes(p)) &&
+      parts.some(p => !/^\d+$/.test(p) && !['عدد','بسته','گرم','لیتر','کیلو'].includes(p));
+  });
+  return similar.length === 1 ? similar[0] : undefined;
 }
 export interface ReceiptService {
   scan(file: File): Promise<Scan>;
