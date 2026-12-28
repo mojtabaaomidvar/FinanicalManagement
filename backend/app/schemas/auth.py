@@ -103,6 +103,7 @@ class AuthResult(BaseModel):
     family: FamilyOut
     session_token: str
     first_join_login: bool = False
+    referral_recorded: bool = False
 
 
 class SessionPayload(BaseModel):
@@ -192,6 +193,8 @@ class PreRegisteredRequest(BaseModel):
 
 
 class RegisterRequest(BaseModel):
+    referral_code: str | None = Field(default=None, max_length=32)
+    referral_adult_consent: bool = False
     # رمز trim نمی‌شود؛ نام‌ها/نسبت در لایهٔ سرویس strip می‌شوند.
     family_name: str = Field(min_length=1, max_length=60)
     member_name: str = Field(min_length=1, max_length=40)

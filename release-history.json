@@ -16,6 +16,23 @@
   ],
   "releases": [
     {
+      "id": "pwa-0.50.0", "component": "pwa", "version": "0.50.0", "released_on": "2026-12-28",
+      "domains": ["members", "settings"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "دوستانتان با لینک اختصاصی شما مستقیم به فرم ساخت خانواده می‌رسند.",
+        "features": [{ "id": "registration-link", "text": "کد معرف در فرم ثبت‌نام پر می‌شود. می‌توانید آن را تغییر دهید، پاک کنید یا خودتان وارد کنید." }],
+        "improvements": [], "fixes": []
+      }, "technical_notes": []
+    },
+    {
+      "id": "api-0.26.0", "component": "api", "version": "0.26.0", "released_on": "2026-12-28",
+      "domains": ["members"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "ثبت معرفی هم‌زمان با ساخت خانواده انجام می‌شود.",
+        "features": [], "improvements": [{ "id": "registration-introduction", "text": "کد نامعتبر مانع ساخت خانواده نمی‌شود. معرف فقط تعداد خانواده‌های معرفی‌شده را می‌بیند." }], "fixes": []
+      }, "technical_notes": []
+    },
+    {
       "id": "pwa-0.49.0", "component": "pwa", "version": "0.49.0", "released_on": "2026-12-28",
       "domains": ["members", "settings"], "notes_status": "complete",
       "user_notes": {

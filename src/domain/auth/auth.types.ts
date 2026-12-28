@@ -18,6 +18,7 @@ export interface AuthResult {
   family: Family;
   sessionToken: string;
   firstJoinLogin?: boolean;
+  referralRecorded?: boolean;
 }
 
 /** خروجی پذیرش دعوت (و پیوستن با کد) — §۲.۶
@@ -44,6 +45,7 @@ export interface InviteInfo {
 }
 
 export interface RegisterInput {
+  referralCode?: string;
   familyName: string;
   memberName: string;
   phone: string;

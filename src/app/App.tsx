@@ -1,6 +1,7 @@
 /* ریشه اپ — ناوبری، لینک دعوت، تب‌بار، پیامک‌های pending */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { referralFromSearch } from '@/domain/auth/referral';
 import { useApp } from "./providers/AppProvider";
 import { requestBack } from "@/shared/lib/backGuard";
 import { useNavigation } from "./useNavigation";
@@ -110,7 +111,21 @@ function AppBody() {
      چون در این مرحله هنوز عضوی وجود ندارد. */
   const [introSeen, setIntroSeen] = useState(() => isIntroSeen());
   /* پاسخ‌های قیف که باید فرم ثبت‌نام را از پیش پر کنند */
-  const [authPrefill, setAuthPrefill] = useState<AuthPrefill | undefined>();
+  const [authPrefill, setAuthPrefill] = useState<AuthPrefill | undefined>(() => {
+    const referralCode = hasInvite ? '' : referralFromSearch(location.search || location.hash.slice(1));
+    return referralCode ? { mode: 'register', referralCode } : undefined;
+  });
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (url.searchParams.has('ref') || url.hash.startsWith('#ref=')) {
+      url.searchParams.delete('ref');
+      if (url.hash.startsWith('#ref=')) url.hash = '';
+      history.replaceState(history.state, '', url);
+    }
+  }, []);
+  useEffect(() => {
+    if (member && authPrefill?.referralCode) setAuthPrefill(undefined);
+  }, [member, authPrefill]);
   /* دورزدن موقت جریان از پنل توسعه — فقط در dev معنا دارد */
   const [devOverride, setDevOverride] = useState<DevOverride>(null);
   useEffect(() => {
@@ -250,7 +265,7 @@ function AppBody() {
        یک استثنا: لینکِ دعوت. کسی که با ?invite=… آمده برای پذیرشِ دعوت
        آمده، و مهم‌تر اینکه آیکونِ نصب‌شده start_url را بدونِ این پارامتر
        باز می‌کند — یعنی اگر اول نصب کند، توکن دعوت گم می‌شود. */
-    if (install.visible && !hasInvite) {
+    if (install.visible && !hasInvite && !authPrefill?.referralCode) {
       return <InstallPromptFeature m={install} />;
     }
 
@@ -272,7 +287,7 @@ function AppBody() {
        دو خروجی دارد: «ورود» (کاربر قدیمی) و «ساخت حساب» (که فرم ثبت‌نام را
        از پیش پر می‌کند). صاحبان لینک دعوت بالاتر رد شده‌اند و قیف را
        نمی‌بینند، چون خانواده‌شان از قبل معلوم است. */
-    if (phase === "auth" && !introSeen) {
+    if (phase === "auth" && !introSeen && !authPrefill?.referralCode) {
       return (
         <OnboardingFeature
           onLogin={() => {

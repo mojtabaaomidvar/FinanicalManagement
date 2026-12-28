@@ -23,10 +23,13 @@ try {
     errors.push(url.pathname);
     return route.abort();
   });
-  const catalog = await (await context.request.get(origin + '/__copy/catalog')).json();
+  const catalog = await (await context.request.get(origin + '/__copy/catalog', { timeout: 120000 })).json();
+  const registration = catalog.entries.filter(e => e.file.endsWith('/AuthFeature.tsx')).map(e => e.text);
+  assert.ok(registration.some(t => t.includes('کد معرف (اختیاری)')));
+  assert.ok(registration.some(t => t.includes('با نگه‌داشتن کد')));
   const texts = catalog.entries.filter(e => e.file.endsWith('/ShareAppRow.tsx')).map(e => e.text);
   for (const label of ['معرفی خانه‌یار به دوستان', 'خانه‌یار', 'با خانه‌یار', 'دوستانتان', 'لینک عمومی خانه‌یار',
-    'لینک عمومی کپی شد.', 'کپی خودکار', 'اشتراک‌گذاری در دسترس', 'اشتراک‌گذاری', 'کپی لینک']) {
+    'لینک اختصاصی شما', 'لینک کپی شد.', 'کپی خودکار', 'اشتراک‌گذاری در دسترس', 'اشتراک‌گذاری', 'کپی لینک']) {
     assert.ok(texts.some(text => text.startsWith(label)), label);
   }
   assert.ok(!texts.some(text => text.includes(publicUrl)));
@@ -70,8 +73,17 @@ try {
     const calls = () => page.evaluate(() => window.calls);
     await row.click();
     const dialog = page.getByRole('dialog', { name: 'معرفی خانه‌یار به دوستان' });
-    const field = dialog.getByLabel('لینک عمومی خانه‌یار');
-    assert.equal(await field.inputValue(), publicUrl);
+    const minor = scenarioId === 'minor-member';
+    const url = minor ? publicUrl : publicUrl + '?ref=KY-ABCDEF123456';
+    if (minor) await dialog.getByText(/کد معرفی برای بزرگسالان/).waitFor();
+    else {
+      await dialog.getByText('ساخت لینک اختصاصی').click();
+      await dialog.locator('#my-referral').waitFor();
+      assert.equal(await dialog.locator('#my-referral').inputValue(), 'KY-ABCDEF123456');
+      assert.equal(await dialog.locator('#friend-referral').count(), scenarioId === 'full-owner' ? 1 : 0);
+    }
+    const field = dialog.locator('#share-app-url');
+    assert.equal(await field.inputValue(), url);
     assert.deepEqual(await calls(), []);
     assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().bottom <= innerHeight + 1));
     await page.screenshot({ path: `${folder}/dialog-${width}.png` });
@@ -79,7 +91,7 @@ try {
     if (mode === 'manual') assert.equal(await share.count(), 0);
     else {
       await share.click();
-      assert.deepEqual(await calls(), [{ title: 'خانه‌یار', text: 'با خانه‌یار می‌تونی خرید، کارهای خونه و خرج‌ودخل رو با خانواده‌ات مدیریت کنی.', url: publicUrl }]);
+      assert.deepEqual(await calls(), [{ title: 'خانه‌یار', text: 'با خانه‌یار می‌تونی خرید، کارهای خونه و خرج‌ودخل رو با خانواده‌ات مدیریت کنی.', url }]);
       if (mode === 'blocked') await dialog.getByText(/اشتراک‌گذاری در دسترس نیست/).waitFor();
       else assert.equal(await dialog.getByRole('status').first().innerText(), '');
     }
@@ -90,22 +102,18 @@ try {
       await field.focus();
       assert.ok(await field.evaluate(el => el.selectionStart === 0 && el.selectionEnd === el.value.length));
     } else {
-      await dialog.getByText('لینک عمومی کپی شد.').waitFor();
-      assert.equal((await calls()).at(-1), publicUrl);
+      await dialog.getByText('لینک کپی شد.').waitFor();
+      assert.equal((await calls()).at(-1), url);
     }
-    await dialog.locator('summary').click();
-    if (scenarioId === 'minor-member') {
-      await dialog.getByText(/کد معرفی برای بزرگسالان/).waitFor();
-      assert.equal(await dialog.getByText('ساخت کد معرفی').count(), 0);
-    } else {
-      await dialog.getByText('ساخت کد معرفی').click();
-      await dialog.locator('#my-referral').waitFor();
-      assert.equal(await dialog.locator('#my-referral').inputValue(), 'KY-ABCDEF123456');
-      assert.equal(await dialog.locator('#friend-referral').count(), scenarioId === 'full-owner' ? 1 : 0);
-      if (mode === 'success') {
-        await share.click();
-        assert.deepEqual((await calls()).at(-1), (await calls())[0]);
-      }
+    if (mode === 'success') {
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      await row.click();
+      assert.equal(await field.inputValue(), url);
+      await dialog.getByText('غیرفعال کردن کد من').click();
+      await dialog.getByText('تأیید حذف ارتباط').click();
+      await dialog.getByText('ساخت لینک اختصاصی').waitFor();
+      assert.equal(await field.count(), 0);
     }
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });

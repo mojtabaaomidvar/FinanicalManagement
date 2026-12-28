@@ -30,6 +30,7 @@ interface AuthResultRow {
   family: FamilyRow;
   session_token: string;
   first_join_login?: boolean;
+  referral_recorded?: boolean;
 }
 
 export class SupabaseAuthRepository implements AuthRepository {
@@ -129,6 +130,7 @@ export class SupabaseAuthRepository implements AuthRepository {
     otpCode: string | null,
   ): Promise<AuthResult> {
     const r = await this.client.post<AuthResultRow>("/auth/register", {
+      ...(input.referralCode ? { referral_code: input.referralCode, referral_adult_consent: true } : {}),
       family_name: input.familyName,
       member_name: input.memberName,
       phone: input.phone,
@@ -136,7 +138,7 @@ export class SupabaseAuthRepository implements AuthRepository {
       otp_code: otpCode,
       relation: input.relation ?? "خودم",
     });
-    return this.mapAuth(r);
+    return { ...this.mapAuth(r), referralRecorded: r.referral_recorded === true };
   }
 
   async acceptInvite(

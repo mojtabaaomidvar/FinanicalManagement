@@ -495,10 +495,16 @@ async function guestChecks() {
     await checkPending('auth-join-pending');
   });
   if (selected('auth-register')) await check('scenario:auth-register', async () => {
-    await openPreview('auth-register', 'auth'); await frame.locator('.auth-track.reg').waitFor(); await screenshot('auth-register');
+    await openPreview('auth-register', 'auth');
+    await frame.locator('.auth-switch').getByRole('button', { name: 'ثبت‌نام', exact: true }).click();
+    await frame.locator('.auth-track.reg').waitFor(); await screenshot('auth-register');
+    const referral = registerForm().locator('#registration-referral');
+    assert.equal(await referral.inputValue(), '');
     await registerForm().locator('button[type=submit]').click(); await toast('نام خانواده را وارد کنید');
-    await fillRegister(); const response = page.waitForResponse(value => value.url().endsWith('/auth/register'));
+    await fillRegister(); await referral.fill('ky-123456abcdef');
+    const response = page.waitForResponse(value => value.url().endsWith('/auth/register'));
     await registerForm().locator('button[type=submit]').click(); assert.equal((await response).status(), 200);
+    assert.equal((await response).request().postDataJSON().referral_code, 'KY-123456ABCDEF');
     await toast('خانواده ساخته شد'); await screenshot('auth-register-success');
   });
   if (selected('auth-otp')) {
@@ -528,14 +534,20 @@ async function guestChecks() {
     await check('scenario:' + scenarioId, async () => { await openPreview(scenarioId, 'auth'); await login(); await toast(message); await screenshot(scenarioId); });
   }
   if (selected('auth-pre-registered')) await check('scenario:auth-pre-registered', async () => {
-    await openPreview('auth-pre-registered', 'auth'); await frame.locator('.auth-track.reg').waitFor();
+    await openPreview('auth-pre-registered', 'auth');
+    await frame.locator('.auth-switch').getByRole('button', { name: 'ثبت‌نام', exact: true }).click();
+    await frame.locator('.auth-track.reg').waitFor();
+    await registerForm().locator('#registration-referral').fill('KY-123456ABCDEF');
     await registerForm().getByPlaceholder('شماره موبایل', { exact: true }).fill('09000000009');
     await frame.getByText(/این شماره قبلاً به‌عنوان عضو خانواده/).waitFor();
+    assert.equal(await registerForm().locator('#registration-referral').count(), 0);
     assert.equal(await registerForm().locator('input[aria-readonly=true]').count(), 1); await screenshot('auth-pre-registered');
     await registerForm().getByPlaceholder('نام شما', { exact: true }).fill('عضو معرفی‌شدهٔ نمونه');
     await registerForm().getByPlaceholder('رمز عبور (حداقل ۸ کاراکتر)', { exact: true }).fill('Test12345!');
     await registerForm().locator('select').selectOption('همسر');
+    const response = page.waitForResponse(value => value.url().endsWith('/auth/register'));
     await frame.getByRole('button', { name: 'تکمیل ثبت‌نام', exact: true }).click(); await toast('ثبت‌نام کامل شد');
+    assert.ok(!('referral_code' in (await response).request().postDataJSON()));
   });
   const checkExpired = async () => {
     await frame.getByRole('alert').filter({ hasText: 'از مدیر خانواده لینک تازه بگیرید' }).waitFor();

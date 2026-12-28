@@ -17,6 +17,7 @@ import { toEn } from "@/shared/lib/digits";
 import { AppError } from "@/shared/lib/appError";
 
 export interface OtpFlow {
+  referralCode?: string;
   mode: OtpFlowMode;
   phone: string;
   password: string;
@@ -35,6 +36,7 @@ export interface OtpFlow {
     جمع کرده و کاربر را مستقیم به حالت ثبت‌نام می‌فرستد. فقط «مقدار اولیه»
     است؛ کاربر می‌تواند هر دو را عوض کند. */
 export interface AuthPrefill {
+  referralCode?: string;
   mode?: "login" | "register";
   familyName?: string;
 }
@@ -65,6 +67,7 @@ export function useAuthModel(
 
   /* فرم ثبت‌نام */
   const [regFamily, setRegFamily] = useState(prefill?.familyName ?? "");
+  const [referralCode, setReferralCode] = useState(prefill?.referralCode ?? "");
   const [regName, setRegName] = useState("");
   const [regPhone, setRegPhone] = useState("");
   const [regPassword, setRegPassword] = useState("");
@@ -278,6 +281,7 @@ export function useAuthModel(
 
     const input = {
       familyName: preReg ? preReg.familyName : regFamily.trim(),
+      referralCode: preReg ? undefined : toEn(referralCode).trim().toUpperCase() || undefined,
       memberName: regName.trim(),
       phone,
       password: regPassword,
@@ -290,7 +294,9 @@ export function useAuthModel(
       try {
         const r = await useCases.register.execute(input, null);
         notify(
-          preReg
+          input.referralCode && !r.referralRecorded
+            ? "خانواده ساخته شد، اما کد معرف ثبت نشد."
+            : preReg
             ? "ثبت‌نام کامل شد — خوش آمدید"
             : "خانواده ساخته شد — خوش آمدید",
         );
@@ -313,6 +319,8 @@ export function useAuthModel(
       phone,
       password: regPassword,
       familyName: input.familyName,
+      referralCode: input.referralCode,
+      relation: input.relation,
       memberName: input.memberName,
     });
   }
@@ -500,13 +508,17 @@ export function useAuthModel(
           : await useCases.register.execute(
               {
                 familyName: flow.familyName!,
+                referralCode: flow.referralCode,
+                relation: flow.relation,
                 memberName: flow.memberName!,
                 phone: flow.phone,
                 password: flow.password,
               },
               code,
             );
-      if (flow.mode === "register") notify("خانواده ساخته شد — خوش آمدید");
+      if (flow.mode === "register") notify(flow.referralCode && !result.referralRecorded
+        ? "خانواده ساخته شد، اما کد معرف ثبت نشد."
+        : "خانواده ساخته شد — خوش آمدید");
 
       await useCases.saveSession.execute(result);
       await onDone?.(flow.mode === "login" ? result : undefined);
@@ -614,6 +626,8 @@ export function useAuthModel(
     loginPassword,
     setLoginPassword,
     regFamily,
+    referralCode,
+    setReferralCode,
     setRegFamily,
     regName,
     setRegName,

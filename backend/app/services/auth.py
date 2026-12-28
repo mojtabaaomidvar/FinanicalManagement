@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import secrets
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -29,6 +29,7 @@ from app.schemas.auth import (
 from app.services import otp as otp_service
 from app.services import password_reset, passwords, ratelimit, sessions
 from app.services.clock import utcnow
+from app.services.weekly_growth import TEHRAN, eligible
 
 _MIN_PASSWORD = 8
 _PRE_REG_MAX_PER_MINUTE = 60  # سطل سراسری (نه per-phone) — ضد «شمارش شماره‌ها»
@@ -142,6 +143,22 @@ def _generate_family_code(db: Session) -> str:
             return code
 
 
+def _record_introduction(db: Session, family: Family, req: RegisterRequest) -> bool:
+    """Only called for a new, independent family, in the registration transaction."""
+    code = (req.referral_code or '').strip().upper()
+    if not code or not req.referral_adult_consent:
+        return False
+    row = db.execute(text('''SELECT member_id, family_id FROM family_referral_codes
+        WHERE code=:code AND family_id<>:family AND issued_at < :created FOR SHARE'''),
+        dict(code=code, family=family.id, created=family.created_at)).first()
+    sender = db.get(Member, row.member_id) if row else None
+    if not sender or sender.family_id != row.family_id or not eligible(sender, utcnow().astimezone(TEHRAN).date()):
+        return False
+    return bool(db.scalar(text('''INSERT INTO family_referrals(family_id, sender_id, sender_family_id)
+        VALUES (:family, :member, :source) ON CONFLICT (family_id) DO NOTHING RETURNING 1'''),
+        dict(family=family.id, member=sender.id, source=sender.family_id)))
+
+
 def register(db: Session, req: RegisterRequest, *, ip: str = _UNKNOWN_IP) -> AuthResult:
     # سقفِ مبدأ: بی آن، یک اسکریپت می‌تواند هزاران «خانواده» بسازد و جدولِ families
     # را پر کند (هر ثبت‌نام یک هشِ Argon2id هم هست).
@@ -195,11 +212,13 @@ def register(db: Session, req: RegisterRequest, *, ip: str = _UNKNOWN_IP) -> Aut
     db.add(owner)
     db.flush()  # برای در دست داشتن owner.id
     family.created_by = owner.id  # سازندهٔ خانواده (§2.4) — جدا از نقش، غیرقابلِ تنزل
+    recorded = _record_introduction(db, family, req)
     db.commit()
 
     token = sessions.create_session(db, owner.id)
     return AuthResult(
         member=MemberPublic.of(owner),
+        referral_recorded=recorded,
         family=FamilyOut.of(family),
         session_token=token,
     )

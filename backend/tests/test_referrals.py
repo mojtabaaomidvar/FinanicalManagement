@@ -1,7 +1,54 @@
 from sqlalchemy import text
-from tests.conftest import API, AUTH, create_household, create_invite_token
+from tests.conftest import API, AUTH, create_household, create_invite_token, PASSWORD, next_phone
 
 PATH = API + '/referrals'
+
+
+def register_with_code(client, code, consent=True, **fields):
+    payload = dict(family_name='خانه', member_name='مدیر', phone=next_phone(), password=PASSWORD,
+                   referral_code=code, referral_adult_consent=consent)
+    return client.post(AUTH+'/register', json={**payload, **fields})
+
+
+def test_registration_uses_only_final_code(client, database, home_a, home_b):
+    first = act(client, adult(database, home_a), 'issue')['code']
+    second = act(client, adult(database, home_b), 'issue')['code']
+    result = register_with_code(client, second.lower())
+    assert result.status_code == 200 and result.json()['referral_recorded']
+    assert second not in result.text and home_b.member_id not in result.text
+    assert register_with_code(client, first, phone=result.json()['member']['phone']).status_code == 409
+    assert client.get(PATH, headers=home_a.h).json()['count'] == 0
+    assert client.get(PATH, headers=home_b.h).json()['count'] == 1
+    headers = {'Authorization':'Bearer '+result.json()['session_token']}
+    assert client.get(PATH, headers=headers).json()['confirmed']
+    assert client.post(PATH, headers=headers, json={'action':'withdraw'}).status_code == 200
+    assert client.get(PATH, headers=home_b.h).json()['count'] == 0
+
+
+def test_registration_remains_optional(client, database, home_a):
+    code = act(client, adult(database, home_a), 'issue')['code']
+    for value, consent in [(code,False), ('',True), (None,False), (home_a.family_code,True), ('KY-FAKE',True)]:
+        result = register_with_code(client, value, consent)
+        assert result.status_code == 200 and not result.json()['referral_recorded']
+    assert client.get(PATH,headers=home_a.h).json()['count'] == 0
+    act(client, home_a, 'revoke')
+    assert not register_with_code(client,code).json()['referral_recorded']
+
+
+def test_registration_only_after_otp(client, database, home_a, monkeypatch):
+    from app.services import otp
+    code = act(client, adult(database, home_a), 'issue')['code']
+    monkeypatch.setattr(otp,'is_otp_enabled',lambda db: True)
+    monkeypatch.setattr(otp,'is_dev_mode',lambda db: True)
+    phone = next_phone()
+    result = register_with_code(client,code,phone=phone)
+    assert result.status_code == 400
+    assert client.get(PATH,headers=home_a.h).json()['count'] == 0
+    challenge = client.post(AUTH+'/otp/request',json={'phone':phone})
+    assert challenge.status_code == 200
+    verified = register_with_code(client,code,phone=phone,otp_code=challenge.json()['code'])
+    assert verified.status_code == 200 and verified.json()['referral_recorded']
+    assert client.get(PATH,headers=home_a.h).json()['count'] == 1
 
 
 def adult(db, actor):

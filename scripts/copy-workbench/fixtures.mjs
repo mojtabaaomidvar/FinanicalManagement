@@ -752,6 +752,10 @@ export function handlePreviewRequest(session, request) {
       if (body.family_name) data.family.name = String(body.family_name);
     }
     const result = actorAuth(session);
+    if (path === '/auth/register' && body.referral_adult_consent && body.referral_code === 'KY-123456ABCDEF' && mode !== 'pre-registered') {
+      result.body.referral_recorded = true;
+      session.referrals = { eligible: true, issued: false, code: null, count: 0, confirmed: true, can_confirm: false };
+    }
     if (path === '/auth/login' && ['first-join-login','first-join-empty'].includes(session.scenario.id)) {
       result.body.first_join_login = !session.hasLoggedIn;
       session.hasLoggedIn = true;

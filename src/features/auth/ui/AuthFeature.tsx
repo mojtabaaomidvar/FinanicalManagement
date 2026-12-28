@@ -514,6 +514,16 @@ export function AuthFeature({ prefill }: { prefill?: AuthPrefill } = {}) {
               value={m.regPassword}
               onChange={(e) => m.setRegPassword(e.target.value)}
             />
+            {!m.preReg && <>
+              <label htmlFor="registration-referral">کد معرف (اختیاری)</label>
+              <input className="auth-input" id="registration-referral" dir="ltr" maxLength={32}
+                autoComplete="off" spellCheck={false} value={m.referralCode}
+                aria-describedby={m.referralCode.trim() ? 'referral-note' : undefined}
+                onChange={e => m.setReferralCode(e.target.value)} />
+              {m.referralCode.trim() && <p id="referral-note" className="auth-note">
+                با نگه‌داشتن کد، تأیید می‌کنید که حداقل ۱۸ سال دارید و با ثبت معرفی موافقید. معرف فقط تعداد خانواده‌ها را می‌بیند.
+              </p>}
+            </>}
             <button className="auth-submit" type="submit" disabled={m.busy}>
               {m.busy ? "…" : m.preReg ? "تکمیل ثبت‌نام" : "ساخت خانواده"}
             </button>

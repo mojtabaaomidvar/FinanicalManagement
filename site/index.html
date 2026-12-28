@@ -2,6 +2,19 @@
 <html lang="fa" dir="rtl">
   <head>
     <meta charset="utf-8" />
+    <!-- KY-015 registration link -->
+    <script>
+      (() => {
+        const params = new URLSearchParams(location.search);
+        const codes = params.getAll('ref');
+        if (params.has('invite') || codes.length !== 1) return;
+        const code = codes[0].trim().toUpperCase();
+        if (/^KY-[0-9A-F]{12}$/.test(code)) {
+          location.replace('https://pwa.khaanehyar.ir/#ref=' + code);
+        }
+      })();
+    </script>
+    <!-- /KY-015 -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>خانه‌یار — دستیار مالی و مدیریتی خانواده</title>
     <meta
