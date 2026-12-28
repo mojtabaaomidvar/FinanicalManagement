@@ -29,5 +29,16 @@
 .receipt-choice { display: flex; gap: 10px; align-items: center; min-height: 48px; padding: 12px; border: 1px solid var(--border-strong); border-radius: 12px; overflow-wrap: anywhere; cursor: pointer; }
 .receipt-choice:has(:checked) { border-color: var(--accent-strong); background: var(--accent-soft); }
 .receipt-choice input { width: 19px; height: 19px; flex: none; accent-color: var(--accent-strong); }
+.receipt-pack, .receipt-stock-summary {
+  display: grid; gap: 10px; padding: 10px; border-radius: 12px; background: var(--accent-soft);
+  min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+.receipt-pack-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.receipt-pack-actions button { min-width: 44px; flex: 1 1 auto; }
+.receipt .receipt-pack-actions button[aria-pressed=true] {
+  border-color: var(--accent-strong); box-shadow: inset 0 0 0 1px var(--accent-strong);
+  text-decoration: underline; text-underline-offset: 4px;
+}
+.receipt-stock-summary > div { border-top: 1px solid var(--border-strong); padding-block-start: 8px; }
 .receipt [role=alert], .receipt-warn { background: var(--warn-soft); padding: 10px; border-radius: 10px; }
 @media(max-width: 370px) { .receipt-pair { grid-template-columns: minmax(0, 1fr); } }

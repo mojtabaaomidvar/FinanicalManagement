@@ -32,6 +32,12 @@ class MatchQuery(BaseModel):
         return Decimal(self.total) / (10 if self.unit == 'ریال' else 1)
 
 
+class Pack(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    size: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    unit: str | None = Field(default=None, min_length=1, max_length=20)
+
+
 class Line(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     title: str = Field(min_length=1, max_length=120)
@@ -40,6 +46,34 @@ class Line(BaseModel):
     inventory_id: UUID | None = None
     inventory_unit: str | None = Field(default=None, max_length=20)
     create_stock: bool = Field(default=False, strict=True)
+    pack: Pack | None = None
+
+
+def _measure(unit: str | None):
+    key = (unit or '').lower().replace('ي', 'ی').replace('ك', 'ک').replace('\u200c', '').replace(' ', '')
+    if key in ('گرم', 'g'):
+        return 'mass', 1
+    if key in ('کیلو', 'کیلوگرم', 'kg'):
+        return 'mass', 1000
+    if key in ('میلیلیتر', 'ml', 'سیسی'):
+        return 'volume', 1
+    if key in ('لیتر', 'l'):
+        return 'volume', 1000
+    return 'count:' + key, 1
+
+
+def stock_increment(line: Line) -> Decimal:
+    """Convert package contents only for inventory. Never rescale the receipt or its price."""
+    if line.pack is None:
+        return line.quantity
+    source, scale = _measure(line.pack.unit)
+    target, divisor = _measure(line.inventory_unit)
+    delta = line.quantity * line.pack.size * scale / divisor
+    if (source != target or line.quantity != int(line.quantity)
+            or (target.startswith('count:') and line.pack.size != int(line.pack.size))
+            or delta > inventory._MAX_QTY or delta != delta.quantize(Decimal('0.01'))):
+        raise AppError('RECEIPT_PACK', 'محتوای بسته و واحد انبار را بررسی کنید.', 422)
+    return delta
 
 
 class Purchase(MatchQuery):
@@ -93,6 +127,8 @@ def confirm(db, member, body: Purchase):
             or body.discount > sum(line.amount for line in body.rows)):
         raise AppError('RECEIPT_INVALID', 'مبلغ و روش ثبت فاکتور را بررسی کنید.', 422)
     selected = [line for line in body.rows if line.inventory_id or line.create_stock]
+    if any(line.pack and not (line.inventory_id or line.create_stock) for line in body.rows):
+        raise AppError('RECEIPT_PACK', 'برای بسته، قلم انبار را انتخاب کنید.', 422)
     if body.mode == 'stock' and not selected:
         raise AppError('RECEIPT_EMPTY', 'یک قلم انبار انتخاب کنید.', 422)
     if selected:
@@ -101,6 +137,7 @@ def confirm(db, member, body: Purchase):
         require_feature('transactions', write=True)
     if body.account_id:
         require_feature('accounts')
+    increments = [(line, stock_increment(line)) for line in selected]
 
     family = member.family_id
     lock_financial_family(db, family)
@@ -130,21 +167,21 @@ def confirm(db, member, body: Purchase):
 
     ids = {line.inventory_id for line in selected if line.inventory_id}
     inventory.lock_items_uncommitted(db, family, ids)
-    for line in selected:
+    for line, delta in increments:
         if line.create_stock:
             if line.inventory_id or not line.inventory_unit:
                 conflict()
             created = inventory.create_uncommitted(db, member, InventoryWrite(
-                title=line.title, unit=line.inventory_unit, quantity=line.quantity))
+                title=line.title, unit=line.inventory_unit, quantity=delta))
             db.flush()
             line.inventory_id = created.id
             continue
         item = db.scalar(select(InventoryItem).where(InventoryItem.family_id == family,
                                                    InventoryItem.id == line.inventory_id))
         if (not item or item.unit != line.inventory_unit
-                or item.quantity + line.quantity > inventory._MAX_QTY):
+                or item.quantity + delta > inventory._MAX_QTY):
             conflict()
-        inventory.bump_uncommitted(db, family, item.id, line.quantity)
+        inventory.bump_uncommitted(db, family, item.id, delta)
         db.flush()
 
     data = body.model_dump(mode='json', exclude={'image_key','seen_matches','confirmed','account_id','transaction_id'})

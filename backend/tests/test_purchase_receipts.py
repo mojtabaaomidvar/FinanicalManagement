@@ -55,6 +55,44 @@ def test_independent_checkout(client, home_a):
     assert client.post(URL+'/confirm',headers=home_a.h,json=purchase(item,mode='stock')).status_code==409
 
 
+def test_pack_checkout_keeps_invoice_price_and_adds_once(client, home_a):
+    eggs = new_stock(client, home_a, title='تخم‌مرغ', unit='عدد', quantity='4')
+    line = dict(title='تخم‌مرغ ۱۵ عددی', quantity='2', amount=105000,
+                inventory_id=eggs['id'], inventory_unit='عدد', pack=dict(size='15', unit='عدد'))
+    body = purchase(rows=[line])
+    def post(data):
+        return client.post(URL+'/confirm', headers=home_a.h, json=data)
+    assert post(dict(body, confirmed=False)).status_code == 422
+    assert float(stock_of(client, home_a)[0]['quantity']) == 4
+    assert post(body).json() == {'replayed': False}
+    assert post(body).json() == {'replayed': True}
+    assert post(purchase(rows=[dict(line, pack=dict(size='30', unit='عدد'))])).status_code == 409
+    assert float(stock_of(client, home_a)[0]['quantity']) == 34
+    assert [float(tx['amount']) for tx in txs_of(client, home_a)] == [10000]
+
+
+def test_pack_create_and_convert_without_expense(client, home_a):
+    rows = [dict(title='چای', quantity='3', amount=50000, create_stock=True,
+                 inventory_unit='کیلو', pack=dict(size='500', unit='گرم')),
+            dict(title='شیر', quantity='2', amount=55000, create_stock=True,
+                 inventory_unit='میلی‌لیتر', pack=dict(size='1.5', unit='لیتر'))]
+    result = client.post(URL+'/confirm', headers=home_a.h, json=purchase(rows=rows, mode='stock'))
+    assert result.status_code == 200, result.text
+    assert {s['title']: float(s['quantity']) for s in stock_of(client, home_a)} == {'چای': 1.5, 'شیر': 3000}
+    assert not txs_of(client, home_a)
+
+
+def test_invalid_pack_does_not_charge_or_add_stock(client, home_a):
+    for count, size, source, target in [('1', '0', 'عدد', 'عدد'), ('2', '1.5', 'عدد', 'عدد'),
+                                        ('1.5', '9', 'عدد', 'عدد'), ('1', '500', 'گرم', 'لیتر'),
+                                        ('1', '5', 'گرم', 'کیلو'), ('2', '99999999', 'گرم', 'گرم')]:
+        line = dict(title='خرید', quantity=count, amount=105000, create_stock=True,
+                    inventory_unit=target, pack=dict(size=size, unit=source))
+        r = client.post(URL+'/confirm', headers=home_a.h, json=purchase(rows=[line]))
+        assert r.status_code == 422, r.text
+    assert not stock_of(client, home_a) and not txs_of(client, home_a)
+
+
 def test_link_only_selected_and_preserve_expense(client,home_a,home_b):
     ids=[make_transaction(client,home_a) for _ in range(2)]
     foreign=make_transaction(client,home_b)

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/app/providers/AppProvider';
 import { useToast } from '@/app/providers/ToastProvider';
 import { CATEGORIES } from '@/domain/category/category.catalog';
-import { quantity, whole, type Match, type Purchase, type ReceiptService, type Scan } from '@/domain/shopping/receipt';
+import { packHint, packUnits, quantity, stockDelta, whole, type Match, type Pack, type Purchase, type ReceiptService, type Scan } from '@/domain/shopping/receipt';
+import { INVENTORY_UNIT_OPTIONS } from '@/domain/inventory/inventory.units';
 import { Modal } from '@/shared/ui/Modal';
 import { JalaliDateInput } from '@/shared/ui/Form';
 import { formatISO, isoToJalali, jalaliToIso, parse } from '@/shared/lib/jalali';
@@ -12,9 +13,47 @@ import { isAppError } from '@/shared/lib/appError';
 import './ReceiptScanner.css';
 
 type Props = { service: ReceiptService; offline: boolean };
-type Line = { title: string; qty: string; price: string; stock: string; unit: string };
+type Line = { title: string; qty: string; price: string; stock: string; unit: string; pack?: Pack | null };
 const display = (n: number | null) => n == null ? '' : n.toLocaleString('fa-IR');
 const blank = (): Line => ({title:'', qty:'۱', price:'', stock:'', unit:''});
+const unitName = (unit: string | null) => INVENTORY_UNIT_OPTIONS.find(o => o.value === unit)?.label ?? unit;
+const targetUnit = (row: Line) => row.unit.trim() || null;
+
+function PackEditor({row, change}: {row: Line; change: (pack: Pack | null) => void}) {
+  const unit = targetUnit(row);
+  const { units, scale } = packUnits(unit);
+  const suggested = packHint(row.title, unit);
+  const pack = row.pack;
+  const source = pack?.unit ?? units[scale === 1000 ? 1 : 0];
+  const delta = stockDelta(row.qty, unit, pack);
+  const setSize = (size: string) => change({size, unit: source});
+  return <div className="receipt-pack">
+    <div className="receipt-pack-actions">
+      <button type="button" aria-pressed={pack === null} onClick={() => change(null)}>همان مقدار فاکتور</button>
+      {suggested && <button type="button" onClick={() => change({...suggested, size:toFa(suggested.size).replace('.', '٫')})}>
+        پیشنهاد از نام کالا: {display(Number(suggested.size))} {unitName(suggested.unit)}
+      </button>}
+    </div>
+    <div className={units.length > 1 ? 'receipt-pair' : undefined}>
+      <label>محتوای هر بسته {units.length === 1 && unit && <>({unitName(unit)})</>}
+        <input dir="ltr" inputMode={units.length === 1 ? 'numeric' : 'decimal'}
+          placeholder="مقدار دلخواه" value={pack?.size ?? ''} onChange={e => setSize(e.target.value)}/>
+      </label>
+      {units.length > 1 && <label>واحد بسته
+        <select value={source ?? ''} onChange={e => change({size: pack?.size ?? '', unit:e.target.value})}>
+          {units.map(u => <option key={u} value={u ?? ''}>{unitName(u)}</option>)}
+        </select>
+      </label>}
+    </div>
+    {units.length === 1 && <div className="receipt-pack-actions">
+      {[6,9,12,15,20,30].map(n => <button type="button" key={n} aria-pressed={Number(quantity(pack?.size ?? '')) === n}
+        onClick={() => setSize(toFa(n))}>{toFa(n)}</button>)}
+    </div>}
+    {pack === undefined ? <small>مقدار فاکتور را انتخاب کن یا محتوای هر بسته را بنویس.</small>
+      : delta === null ? <small className="receipt-warn">تعداد بسته‌ها باید عدد صحیح باشد. محتوای هر بسته را بررسی کن یا واحد کوچک‌تری برای انبار انتخاب کن.</small>
+      : <p aria-live="polite">افزایش موجودی: <strong>{display(delta)} {unitName(unit)}</strong></p>}
+  </div>;
+}
 
 function errorText(error: unknown) {
   const code = isAppError(error) ? error.serverCode : '';
@@ -25,6 +64,7 @@ function errorText(error: unknown) {
     case 'DUPLICATE': return /* @copy-text receipt.existing */ 'این کالا از قبل در انبار هست. از فهرست انبار انتخابش کن.';
     case 'RECEIPT_CHANGED': return /* @copy-text receipt.changed */ 'اطلاعات تغییر کرده است. به ویرایش برگرد و هزینه‌ها و موجودی را دوباره بررسی کن.';
     case 'RECEIPT_DUPLICATE': return /* @copy-text receipt.duplicate */ 'این تصویر قبلاً ثبت شده است. هزینه و موجودی دوباره ثبت نشدند.';
+    case 'RECEIPT_PACK': return /* @copy-text receipt.pack */ 'تعداد بسته‌ها، محتوای هر بسته و واحد انبار را بررسی کن.';
     default: return /* @copy-text receipt.failed */ 'نتیجه دریافت نشد. اتصال و اطلاعات را بررسی کن و دوباره تلاش کن.';
   }
 }
@@ -67,12 +107,28 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
   const sum = rows.reduce((value,r) => value + whole(r.price), 0);
   const selected = rows.filter(row => row.stock);
   const stock = (id: string) => inventory.find(item => item.id === id);
+  const changes = new Map<string, {title:string; unit:string | null; before:number; added:number}>();
+  let invalidStock = false;
+  selected.forEach((row, index) => {
+    const item = stock(row.stock);
+    const key = item?.id ?? `create-${index}`;
+    const unit = targetUnit(row);
+    const delta = stockDelta(row.qty, unit, row.pack);
+    if (delta === null || (row.stock === 'create' ? !unit : !item || item.unit !== unit)) {
+      invalidStock = true;
+      return;
+    }
+    const added = Math.round(((changes.get(key)?.added ?? 0) + delta) * 100) / 100;
+    const before = item?.quantity ?? 0;
+    if (before + added > 99_999_999) invalidStock = true;
+    changes.set(key, {title: item?.title ?? row.title, unit, before, added});
+  });
   const accountName = (id: string | null) => accounts.find(a => a.id === id)?.title;
   const day = parse(date);
   const query = day && unit && total > 0 ? {day:jalaliToIso(day), unit, total} : null;
   const mismatch = !Number.isFinite(sum) || sum < whole(discount) || sum - whole(discount) + whole(tax) !== total;
-  const invalid = !rows.length || rows.some(row => !row.title.trim() || !quantity(row.qty) ||
-    !Number.isFinite(whole(row.price)) || (row.stock === 'create' ? !row.unit.trim() : row.stock && !stock(row.stock)));
+  const invalid = invalidStock || !rows.length || rows.some(row => !row.title.trim() || !quantity(row.qty) ||
+    !Number.isFinite(whole(row.price)));
   useEffect(() => () => { if (picture) URL.revokeObjectURL(picture); }, [picture]);
   useEffect(() => { top.current?.focus(); }, [scan, choices]);
   useEffect(() => { if (error) errorBox.current?.focus(); }, [error]);
@@ -99,6 +155,10 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
     });
   }
   function review() {
+    if (invalidStock) {
+      setError(/* @copy-text receipt.stockReview */ 'برای هر قلم انبار، واحد و مقدار ورودی را مشخص کن. اگر بسته‌ای نیست، «همان مقدار فاکتور» را انتخاب کن.');
+      return;
+    }
     if (!scan || !query || mismatch || invalid || (scan.warnings.length && !checked)) {
       setError(/* @copy-text receipt.review */ 'نام و مقدار کالاها، واحد پول و مبلغ پرداختی را بررسی کن. جمع ردیف‌ها با تخفیف و مالیات باید با مبلغ پرداختی برابر باشد.');
       return;
@@ -118,7 +178,7 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
       seen_matches: choices.map(m => m.id), tax: whole(tax), discount: whole(discount),
       rows: rows.map(row => ({ title: row.title.trim(), quantity: quantity(row.qty), amount: whole(row.price),
         create_stock: row.stock === 'create', inventory_id: stock(row.stock)?.id ?? null,
-        inventory_unit: row.stock === 'create' ? row.unit.trim() : stock(row.stock)?.unit ?? null })),
+        inventory_unit: targetUnit(row), pack: row.stock && row.pack ? {...row.pack, size:quantity(row.pack.size)} : null })),
     };
     void run(async () => {
       const result = await service.confirm(input);
@@ -131,6 +191,7 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
     });
   }
   function update(index: number, patch: Partial<Line>) {
+    setError('');
     setRows(prev => prev.map((r,i) => i===index ? {...r,...patch} : r));
   }
   return <Modal open onClose={() => { if (!busy) close(); }} title={choices ? /* @copy-text receipt.method */ 'روش ثبت خرید' :
@@ -157,11 +218,12 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
             <label>نام کالا<input value={row.title} maxLength={120} onChange={e => update(i,{title:e.target.value})}/></label>
             <div className="receipt-pair"><label>تعداد یا مقدار<input inputMode="decimal" dir="ltr" value={row.qty} onChange={e => update(i,{qty:e.target.value})}/></label>
               <label>قیمت کل ردیف<input inputMode="numeric" dir="ltr" value={row.price} onChange={e => update(i,{price:e.target.value})}/></label></div>
-            {scan.stock && <label>افزودن به انبار<select value={row.stock} onChange={e => update(i,{stock:e.target.value})}>
+            {scan.stock && <label>افزودن به انبار<select value={row.stock} onChange={e => update(i,{stock:e.target.value,unit:stock(e.target.value)?.unit ?? '',pack:undefined})}>
               <option value="">به انبار اضافه نشود</option><option value="create">ساخت قلم جدید در انبار</option>
               {inventory.map(item => <option key={item.id} value={item.id}>{item.title}{item.unit ? ` · ${item.unit}` : ''}</option>)}
             </select></label>}
-            {row.stock==='create' && <label>واحد موجودی<input maxLength={20} value={row.unit} placeholder="مثلاً بسته یا کیلوگرم" onChange={e => update(i,{unit:e.target.value})}/></label>}
+            {row.stock==='create' && <label>واحد موجودی<input maxLength={20} value={row.unit} placeholder="مثلاً عدد، گرم یا لیتر" onChange={e => update(i,{unit:e.target.value,pack:undefined})}/></label>}
+            {row.stock && (row.stock !== 'create' || row.unit.trim()) && <PackEditor row={row} change={pack => update(i,{pack})}/>}
           </div>)}
           {rows.length<100 && <button type="button" onClick={() => setRows([...rows,blank()])}>افزودن ردیف</button>}
           <div className="receipt-pair"><label>تخفیف<input dir="ltr" inputMode="numeric" value={discount} onChange={e => setDiscount(e.target.value)}/></label>
@@ -188,7 +250,16 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
             <label>دستهٔ هزینه<select value={category} onChange={e=>setCategory(e.target.value)}>{CATEGORIES.filter(c=>c.type==='expense').map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           </>}
           {scan.stock && <label className="receipt-choice"><input type="radio" name="receipt" value="stock" disabled={!selected.length} checked={choice==='stock'} onChange={()=>setChoice('stock')}/>فقط افزودن اقلام به انبار</label>}
-          {scan.stock && (selected.length ? <p>اقلام انتخاب‌شده برای انبار: {toFa(selected.length)}</p> : <small>برای افزودن به انبار، در ویرایش فاکتور مقصد هر قلم را مشخص کن.</small>)}
+          {scan.stock && (selected.length ? <div className="receipt-stock-summary">
+            <strong>تغییر موجودی پس از تأیید</strong>
+            {Array.from(changes, ([key, item]) => <div key={key}>
+              <strong>{item.title}</strong>
+              <p>موجودی فعلی: {display(item.before)} {unitName(item.unit)}</p>
+              <p>مقدار خرید: {display(item.added)} {unitName(item.unit)}</p>
+              <p>موجودی جدید: {display(item.before + item.added)} {unitName(item.unit)}</p>
+            </div>)}
+            {invalidStock && <p role="alert">موجودی یا واحد کالا تغییر کرده است. به ویرایش فاکتور برگرد.</p>}
+          </div> : <small>برای افزودن به انبار، در ویرایش فاکتور مقصد هر قلم را مشخص کن.</small>)}
           {!scan.finance && !scan.stock && <p>دسترسی ثبت هزینه و تغییر انبار فعال نیست.</p>}
           <button type="button" onClick={()=>{setChoices(null);setError('');}}>ویرایش فاکتور</button>
           <button type="button" className="btn-primary" disabled={!choice || invalid} onClick={save}>تأیید و ثبت خرید</button>
