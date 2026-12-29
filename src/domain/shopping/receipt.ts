@@ -9,6 +9,7 @@ export interface Scan {
   discount: number | null;
   total: number | null;
   warnings: string[];
+  shopping: boolean;
   stock: boolean;
   finance: boolean;
   accounts: boolean;
@@ -49,10 +50,11 @@ export function suggestItem(title: string, items: ShoppingItem[]) {
   });
   return similar.length === 1 ? similar[0] : undefined;
 }
+export type ReceiptEntry = 'shopping' | 'transactions';
 export interface ReceiptService {
-  scan(file: File): Promise<Scan>;
-  matches(query: MatchQuery): Promise<Match[]>;
-  confirm(input: Purchase): Promise<{replayed: boolean}>;
+  scan(file: File, entry: ReceiptEntry): Promise<Scan>;
+  matches(query: MatchQuery, entry: ReceiptEntry): Promise<Match[]>;
+  confirm(input: Purchase, entry: ReceiptEntry): Promise<{replayed: boolean}>;
 }
 
 // Keep whole units until the API converts rials to base currency exactly.

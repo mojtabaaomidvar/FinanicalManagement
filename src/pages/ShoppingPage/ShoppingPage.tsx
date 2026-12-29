@@ -25,7 +25,7 @@ import { useMemo, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
 import { useToast } from "@/app/providers/ToastProvider";
 import { ShoppingSyncStatus } from "@/features/shopping-offline/ui/ShoppingSyncStatus";
-import { ReceiptScanner } from './ReceiptScanner';
+import { ReceiptScanner } from '@/features/receipt-scan/ReceiptScanner';
 import { useOnline } from "@/shared/lib/useOnline";
 import {
   normalizeExpressionInput,

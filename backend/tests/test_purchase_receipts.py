@@ -7,6 +7,7 @@ from tests.test_shopping import new_stock, txs_of, stock_of, new_list, new_item,
 from app.services import receipt_ocr
 
 URL = f'{API}/shopping/receipts'
+EXPENSE = f'{API}/transactions/receipts'
 QUERY = dict(day='2026-09-02', unit='ریال', total=100000)
 
 
@@ -207,18 +208,74 @@ def test_independent_permissions(client,home_a,tmp_path,monkeypatch):
     assert not txs_of(client,home_a)
 
 
+def test_expense_without_shopping_or_inventory(client, home_a, tmp_path, monkeypatch):
+    from tests.conftest import add_active_member
+    member = add_active_member(client, home_a)
+    item = new_stock(client, home_a)['id']
+    listing = new_list(client, home_a)['id']
+    pending = new_item(client, home_a, listing)
+    before = lists_of(client, home_a), stock_of(client, home_a)
+    path = tmp_path / 'features.json'
+    monkeypatch.setenv('KHANEYAR_RUNTIME_FILE', str(path))
+    path.write_text('{"feature_shopping":"disabled","feature_inventory":"disabled"}')
+    monkeypatch.setattr(receipt_ocr, 'scan', lambda _: {'total': 100000})
+    files = {'file': ('scan.png', b'sample', 'image/png')}
+    scan = client.post(EXPENSE+'/scan', headers=member.h, files=files)
+    assert scan.status_code == 200 and scan.json() == dict(total=100000, finance=True, shopping=False, stock=False, accounts=True)
+    assert client.post(EXPENSE+'/matches', headers=member.h, json=QUERY).json() == []
+    for body in [purchase(item), purchase(list_id=listing, rows=[matched(pending)]),
+                 purchase(rows=[dict(title='شیر', quantity=1, amount=105000, create_stock=True, inventory_unit='عدد')])]:
+        assert client.post(EXPENSE+'/confirm', headers=member.h, json=body).status_code == 503
+    assert not txs_of(client, member)
+    assert client.post(EXPENSE+'/confirm', headers=member.h, json=purchase(confirmed=False)).status_code == 422
+    for replay in (False, True):
+        assert client.post(EXPENSE+'/confirm', headers=member.h, json=purchase()).json() == {'replayed': replay}
+    assert len(txs_of(client, member)) == 1
+    path.write_text('{}')
+    assert (lists_of(client, home_a), stock_of(client, home_a)) == before
+    assert client.post(URL+'/confirm', headers=member.h, json=purchase()).json() == {'replayed': True}
+
+
+def test_expense_permissions_rechecked_and_optional_effects(client, home_a, tmp_path, monkeypatch):
+    from app.services.usage import successful_operation
+    item = new_stock(client, home_a)['id']
+    listing = new_list(client, home_a)['id']
+    pending = new_item(client, home_a, listing)
+    body = purchase(list_id=listing, rows=[matched(pending, inventory_id=item)])
+    path = tmp_path / 'features.json'
+    monkeypatch.setenv('KHANEYAR_RUNTIME_FILE', str(path))
+    path.write_text('{"feature_transactions":"read_only"}')
+    for action in ('scan', 'matches', 'confirm'):
+        assert client.post(f'{EXPENSE}/{action}', headers=home_a.h, json=body).status_code == 503
+    for action in ('scan', 'matches'):
+        assert successful_operation(f'{EXPENSE}/{action}', 'POST') is None
+    path.write_text('{"feature_shopping":"read_only"}')
+    assert client.post(EXPENSE+'/confirm', headers=home_a.h, json=body).status_code == 503
+    path.write_text('{}')
+    assert client.post(EXPENSE+'/confirm', headers=home_a.h, json=purchase(item, mode='stock')).status_code == 422
+    assert client.post(EXPENSE+'/confirm', headers=home_a.h, json=body).json() == {'replayed': False}
+    assert not lists_of(client, home_a)[0]['items']
+    assert float(stock_of(client, home_a)[0]['quantity']) == 2
+    assert len(txs_of(client, home_a)) == 1
+
+
 def test_only_own_ordinary_expenses(client,home_a):
     from tests.conftest import add_active_member
     other=add_active_member(client,home_a)
     tx=make_transaction(client,home_a)
     assert client.post(URL+'/matches',headers=other.h,json=QUERY).json()==[]
     assert client.post(URL+'/confirm',headers=other.h,json=purchase(mode='link',transaction_id=tx)).status_code==409
+    assert client.post(EXPENSE+'/matches',headers=other.h,json=QUERY).json()==[]
+    assert client.post(EXPENSE+'/confirm',headers=other.h,json=purchase(mode='link',transaction_id=tx)).status_code==409
+    assert client.post(EXPENSE+'/confirm',headers=home_a.h,json=purchase(mode='link',transaction_id=tx)).status_code==200
+    assert len(txs_of(client,home_a))==1
 
 
 @pytest.mark.skipif(not os.getenv('KY019_SYNTHETIC_SAMPLE'),reason='local OCR fixture')
-def test_local_model(client,home_a):
+@pytest.mark.parametrize('route', [URL, EXPENSE])
+def test_local_model(client,home_a,route):
     with open(os.environ['KY019_SYNTHETIC_SAMPLE'],'rb') as sample:
-        result=client.post(URL+'/scan',headers=home_a.h,files={'file':('scan.png',sample,'image/png')})
+        result=client.post(route+'/scan',headers=home_a.h,files={'file':('scan.png',sample,'image/png')})
     assert result.status_code==200,result.text
     preview=result.json()
     assert preview['total']==565000 and preview['unit']=='تومان' and len(preview['rows'])==3

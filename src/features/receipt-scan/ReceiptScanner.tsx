@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { FeatureContext } from '@/app/useFeatureAccess';
+import { denial } from '@/shared/lib/featureGate';
+import type { ReceiptEntry } from '@/domain/shopping/receipt';
 import { useApp } from '@/app/providers/AppProvider';
 import { useToast } from '@/app/providers/ToastProvider';
 import { CATEGORIES } from '@/domain/category/category.catalog';
@@ -78,16 +81,27 @@ export function ReceiptScanner(props: Props) {
         <path d="M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M7 9h10M7 12h10M7 15h6"/>
       </svg>اسکن فاکتور خرید
     </button>
-    {open && member && <Review key={member.id} {...props} close={() => setOpen(false)} />}
+    {open && member && <ReceiptReview key={member.id} {...props} entry="shopping" close={() => setOpen(false)} />}
   </>;
 }
 
-function Review({ service, offline, close }: Props & {close: () => void}) {
+type ReviewProps = Props & {
+  entry: ReceiptEntry;
+  close: () => void;
+  onConfirmed?: () => void;
+  onSaved?: () => Promise<void>;
+};
+
+export function ReceiptReview({ service, offline, entry, close, onConfirmed, onSaved }: ReviewProps) {
   const { member, accounts, inventory, shoppingLists, refreshData } = useApp();
-  const [listId, setListId] = useState('');
-  const list = shoppingLists.find(l => l.id === listId);
-  const { show } = useToast();
+  const access = useContext(FeatureContext);
+  const expense = entry === 'transactions';
   const [scan, setScan] = useState<Scan>();
+  const canMatchList = (expense ? scan?.shopping === true : scan?.shopping !== false) && !denial(access,'shopping',true);
+  const canStock = scan?.stock && !denial(access,'inventory',true);
+  const [listId, setListId] = useState('');
+  const list = canMatchList ? shoppingLists.find(l => l.id === listId) : undefined;
+  const { show } = useToast();
   const [picture, setPicture] = useState('');
   const [rows, setRows] = useState<Line[]>([]);
   const [date, setDate] = useState(() => formatISO(isoToJalali(tehranTodayIso())));
@@ -115,9 +129,9 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
     return !item || item.boughtAt || item.title !== m.title || item.unit !== m.unit || item.qty !== m.qty ||
       item.checked !== m.checked || !quantity(m.bought) || Number(quantity(m.bought)) > m.qty;
   });
-  const stock = (id: string) => inventory.find(item => item.id === id);
+  const stock = (id: string) => canStock && id ? inventory.find(item => item.id === id) : undefined;
   const changes = new Map<string, {title:string; unit:string | null; before:number; added:number}>();
-  let invalidStock = false;
+  let invalidStock = selected.length > 0 && !canStock;
   selected.forEach((row, index) => {
     const item = stock(row.stock);
     const key = item?.id ?? `create-${index}`;
@@ -157,7 +171,7 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
       return;
     }
     void run(async () => {
-      const data = await service.scan(file);
+      const data = await service.scan(file, entry);
       setPicture(URL.createObjectURL(file));
       setRows(data.rows.map(([title,qty,price]) => ({...blank(),title,qty:qty ? toFa(qty) : '',price:display(price)})));
       setPaid(display(data.total)); setDiscount(display(data.discount)); setUnit(data.unit); setScan(data);
@@ -178,7 +192,7 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
     }
     void run(async () => {
       setChoice('');
-      setChoices(scan.finance ? await service.matches(query) : []);
+      setChoices(scan.finance ? await service.matches(query, entry) : []);
     });
   }
   function save() {
@@ -195,13 +209,13 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
         inventory_unit: targetUnit(row), pack: row.stock && row.pack ? {...row.pack, size:quantity(row.pack.size)} : null })),
     };
     void run(async () => {
-      const result = await service.confirm(input);
-      close();
+      const result = await service.confirm(input, entry);
+      (onConfirmed ?? close)();
       show(result.replayed ? /* @copy-text receipt.replayed */ 'این خرید قبلاً ثبت شده بود.' :
         mode === 'link' ? /* @copy-text receipt.linked */ 'فاکتور به هزینهٔ قبلی وصل شد.' :
         mode === 'stock' ? /* @copy-text receipt.stock */ 'موجودی انبار بدون ثبت هزینه تغییر کرد.' :
         /* @copy-text receipt.saved */ 'خرید و هزینه ثبت شد.');
-      await refreshData().catch(() => show(/* @copy-text receipt.refresh */ 'خرید ثبت شد. برای دیدن تغییرات، صفحه را تازه کن.'));
+      await refreshData().then(() => onSaved?.()).catch(() => show(/* @copy-text receipt.refresh */ 'خرید ثبت شد. برای دیدن تغییرات، صفحه را تازه کن.'));
     });
   }
   function update(index: number, patch: Partial<Line>) {
@@ -239,7 +253,7 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
             <label>واحد فاکتور<select value={unit ?? ''} onChange={e => setUnit(e.target.value as Scan['unit'])}>
               <option value="" disabled>انتخاب کن</option><option value="تومان">تومان</option><option value="ریال">ریال</option>
             </select></label></div>
-          {(listId || shoppingLists.some(l => l.items.length)) && <label>تطبیق با لیست خرید (اختیاری)
+          {canMatchList && (listId || shoppingLists.some(l => l.items.length)) && <label>تطبیق با لیست خرید (اختیاری)
             <select value={listId} onChange={e => {setListId(e.target.value); setRows(rows.map(r => ({...r, match:undefined}))); setError('');}}>
               <option value="">خرید مستقل</option>
               {shoppingLists.filter(l => l.items.length).map(l => <option key={l.id} value={l.id}>{l.title}</option>)}
@@ -262,7 +276,7 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
               </select></label>
               {match && <label>مقدار کسر از لیست {match.unit}<input inputMode="decimal" dir="ltr" value={match.bought} onChange={e=>update(i,{match:{...match,bought:e.target.value}})}/></label>}
             </div>}
-            {scan.stock && <label>افزودن به انبار<select value={row.stock} onChange={e => update(i,{stock:e.target.value,unit:stock(e.target.value)?.unit ?? '',pack:undefined})}>
+            {canStock && <label>افزودن به انبار<select value={row.stock} onChange={e => update(i,{stock:e.target.value,unit:stock(e.target.value)?.unit ?? '',pack:undefined})}>
               <option value="">به انبار اضافه نشود</option><option value="create">ساخت قلم جدید در انبار</option>
               {inventory.map(item => <option key={item.id} value={item.id}>{item.title}{item.unit ? ` · ${item.unit}` : ''}</option>)}
             </select></label>}
@@ -279,7 +293,7 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
           <button className="btn-primary" type="button" onClick={review}>ادامه و بررسی هزینه‌ها</button>
         </> : <>
           <div className="receipt-sum"><strong>{display(total)} {unit}</strong><span>{date}</span></div>
-          {listId && <div className="receipt-stock-summary">
+          {list && <div className="receipt-stock-summary">
             <strong>تغییر لیست پس از تأیید: {list?.title}</strong>
             {linked.map(m => <p key={m.id}>{m.title} · کسر: {display(Number(quantity(m.bought)))} {m.unit} · باقی‌مانده: {display(m.qty-Number(quantity(m.bought)))} {m.unit}</p>)}
             <small>ردیف‌های خارج از لیست: {toFa(rows.length-linked.length)}</small>
@@ -299,8 +313,8 @@ function Review({ service, offline, close }: Props & {close: () => void}) {
             </select></label>}
             <label>دستهٔ هزینه<select value={category} onChange={e=>setCategory(e.target.value)}>{CATEGORIES.filter(c=>c.type==='expense').map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           </>}
-          {scan.stock && <label className="receipt-choice"><input type="radio" name="receipt" value="stock" disabled={!selected.length} checked={choice==='stock'} onChange={()=>setChoice('stock')}/>فقط افزودن اقلام به انبار</label>}
-          {scan.stock && (selected.length ? <div className="receipt-stock-summary">
+          {canStock && !expense && <label className="receipt-choice"><input type="radio" name="receipt" value="stock" disabled={!selected.length} checked={choice==='stock'} onChange={()=>setChoice('stock')}/>فقط افزودن اقلام به انبار</label>}
+          {canStock && (selected.length ? <div className="receipt-stock-summary">
             <strong>تغییر موجودی پس از تأیید</strong>
             {Array.from(changes, ([key, item]) => <div key={key}>
               <strong>{item.title}</strong>

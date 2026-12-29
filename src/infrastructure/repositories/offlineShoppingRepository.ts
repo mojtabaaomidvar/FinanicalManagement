@@ -9,11 +9,14 @@ const requiresConnection = () => new AppError("NETWORK", "این کار به ا�
 
 export class OfflineShoppingRepository implements ShoppingRepository {
   readonly receipts: ShoppingRepository['receipts'] = {
-    scan: file => this.online.receipts.scan(file),
-    matches: query => this.online.receipts.matches(query),
-    confirm: async input => {
+    scan: (file, entry) => this.online.receipts.scan(file, entry),
+    matches: (query, entry) => this.online.receipts.matches(query, entry),
+    confirm: async (input, entry) => {
+      if (entry === 'transactions' && !input.list_id && !input.rows.some(r => r.inventory_id || r.create_stock || r.match)) {
+        return this.online.receipts.confirm(input, entry);
+      }
       await this.requireSynced();
-      const result = await this.online.receipts.confirm(input);
+      const result = await this.online.receipts.confirm(input, entry);
       await this.engine.refresh().catch(() => undefined);
       return result;
     },

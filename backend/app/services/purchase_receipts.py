@@ -155,8 +155,12 @@ def reviewed_items(db, member, body):
     return [(by_id[line.match.id], line) for line in requested]
 
 
-def confirm(db, member, body: Purchase):
-    require_feature('shopping', write=True)
+def confirm(db, member, body: Purchase, *, expense_entry=False):
+    # Only an expense without a list may be submitted independently of shopping.
+    if expense_entry and body.mode == 'stock':
+        raise AppError('RECEIPT_INVALID', 'روش ثبت هزینه را انتخاب کنید.', 422)
+    if not expense_entry or body.list_id or any(line.match for line in body.rows):
+        require_feature('shopping', write=True)
     if (not body.confirmed or (body.mode == 'link') != bool(body.transaction_id)
             or (body.mode != 'new' and body.account_id)
             or sum(line.amount for line in body.rows) - body.discount + body.tax != body.total

@@ -8,12 +8,23 @@ from app.services import purchase_receipts as service, receipt_ocr
 from asyncio import to_thread
 
 router = APIRouter(prefix='/shopping/receipts', tags=['shopping'])
+expense_router = APIRouter(prefix='/transactions/receipts', tags=['transactions'])
 
 
 @router.post('/scan')
 async def scan(request: Request, member: TenantMember, response: Response):
-    no_store(response)
     require_feature('shopping', write=True)
+    return await _scan(request, response)
+
+
+@expense_router.post('/scan')
+async def scan_expense(request: Request, member: TenantMember, response: Response):
+    require_feature('transactions', write=True)
+    return await _scan(request, response)
+
+
+async def _scan(request: Request, response: Response):
+    no_store(response)
     limit = 8 * 1024 * 1024
 
     async def stream():
@@ -38,6 +49,7 @@ async def scan(request: Request, member: TenantMember, response: Response):
         await form.close()
     result = await to_thread(receipt_ocr.scan, data)
     return {**result, 'finance':feature_state('transactions')=='enabled',
+            'shopping':feature_state('shopping')=='enabled',
             'stock':feature_state('inventory')=='enabled', 'accounts':feature_state('accounts')!='disabled'}
 
 
@@ -52,3 +64,16 @@ def matches(body: service.MatchQuery, member: TenantMember, db: DbSession, respo
 def confirm(body: service.Purchase, member: TenantMember, db: DbSession, response: Response):
     no_store(response)
     return service.confirm(db, member, body)
+
+
+@expense_router.post('/matches')
+def expense_matches(body: service.MatchQuery, member: TenantMember, db: DbSession, response: Response):
+    no_store(response)
+    require_feature('transactions', write=True)
+    return service.matches(db, member, body)
+
+
+@expense_router.post('/confirm')
+def confirm_expense(body: service.Purchase, member: TenantMember, db: DbSession, response: Response):
+    no_store(response)
+    return service.confirm(db, member, body, expense_entry=True)

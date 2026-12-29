@@ -7,6 +7,8 @@ import { useTransferTargets } from "../model/useTransferTargets";
 import { BankPaymentFields } from "./BankPaymentFields";
 import { AssetShares } from "./AssetShares";
 import { TransactionEntryMethodPicker } from "./TransactionEntryMethod";
+import { ReceiptReview } from "@/features/receipt-scan/ReceiptScanner";
+import { useOnline } from "@/shared/lib/useOnline";
 import { Modal, Select, TextInput, JalaliDateInput, expressionInputCaret, normalizeExpressionInput } from "@/shared/ui";
 import { categoriesFor, categoryById, CUSTOM_CATEGORY_ICON } from "@/domain/category/category.catalog";
 import { isValidCategoryId } from "@/domain/transaction/transaction.rules";
@@ -32,7 +34,8 @@ const TYPE_TABS: { value: "expense" | "income" | "transfer"; label: string }[] =
 export function TransactionFormFeature({ form: m, onSaved }: {
   form: TxFormModel; onSaved?: () => Promise<void>;
 }) {
-  const { accounts, txs, subcategories, customCategories, member, members, refreshData, useCases } = useApp();
+  const { accounts, txs, subcategories, customCategories, member, members, refreshData, useCases, offlineSession } = useApp();
+  const online = useOnline();
   const [showAll, setShowAll] = useState(false);
   const [showAddCat, setShowAddCat] = useState(false);
   const [newCatName, setNewCatName] = useState("");
@@ -51,7 +54,7 @@ export function TransactionFormFeature({ form: m, onSaved }: {
   const savingsWallet = m.savings?.wallet ? { ...m.savings.wallet, kind: "wallet" as const } : null;
   const amount = parseScheduledAmount(m.form.amount, m.entryCurrency);
   const ordinaryEntry = !m.savings && !m.recurringOccurrence && !m.serviceExpense && m.photos.length === 0;
-  const walletBalances = useWalletBalances(accounts, m.open && m.entryMethod !== null);
+  const walletBalances = useWalletBalances(accounts, m.open && m.entryMethod !== null && m.entryMethod !== "receipt");
   const ownerId = m.editing && !m.recurringOccurrence ? m.editing.memberId : member?.id ?? "";
   const sourceAccount = accounts.find(account => account.id === m.form.accountId)
     ?? (savingsWallet?.id === m.form.accountId ? savingsWallet : undefined);
@@ -156,8 +159,14 @@ export function TransactionFormFeature({ form: m, onSaved }: {
       : m.occurrencePending ? m.occurrenceAcknowledged ? "ذخیرهٔ رسیدها" : "تأیید سررسید"
         : m.editing ? "ذخیرهٔ تغییرات" : m.form.type === "expense" ? "ثبت هزینه"
           : m.form.type === "income" ? "ثبت درآمد" : "ثبت انتقال";
-  if (m.open && m.entryMethod === null && !m.editing && !m.recurringOccurrence && !m.savings) return <Modal open onClose={m.close} title="روش ثبت تراکنش">
-    <TransactionEntryMethodPicker choose={m.chooseEntryMethod} />
+  const receiptService = useCases?.purchaseReceipts;
+  const canScan = Boolean(receiptService && member && m.form.type === "expense" && ordinaryEntry);
+  if (m.open && m.entryMethod === "receipt" && receiptService && member) {
+    return <ReceiptReview key={member.id} entry="transactions" service={receiptService} offline={!online || offlineSession}
+      close={() => m.chooseEntryMethod(null)} onConfirmed={m.close} onSaved={onSaved} />;
+  }
+  if (m.open && (m.entryMethod === null || m.entryMethod === "receipt") && !m.editing && !m.recurringOccurrence && !m.savings) return <Modal open onClose={m.close} title="روش ثبت تراکنش">
+    <TransactionEntryMethodPicker choose={m.chooseEntryMethod} canScan={canScan} />
   </Modal>;
   return <Modal open={m.open} onClose={m.close} padded={false} dragToClose fullscreenOnMobile={m.fullscreenOnMobile}
     ariaLabel="تراکنش" sheetClassName="tx-sheet tx-simple-sheet">

@@ -139,13 +139,13 @@ export class RestShoppingRepository implements ShoppingRepository {
   constructor(private readonly client: RestClient) {}
 
   readonly receipts: import('@/domain/shopping/receipt').ReceiptService = {
-    scan: file => {
+    scan: (file, entry) => {
       const form = new FormData();
       form.append('file', file, 'receipt');
-      return this.client.postForm('/shopping/receipts/scan', form, {timeoutMs: 45000});
+      return this.client.postForm(`/${entry}/receipts/scan`, form, {timeoutMs: 45000});
     },
-    matches: query => this.client.post('/shopping/receipts/matches', query, {serverConfirmation: true}),
-    confirm: input => this.client.post('/shopping/receipts/confirm', input, {serverConfirmation: true}),
+    matches: (query, entry) => this.client.post(`/${entry}/receipts/matches`, query, {serverConfirmation: true}),
+    confirm: (input, entry) => this.client.post(`/${entry}/receipts/confirm`, input, {serverConfirmation: true}),
   };
 
   async listLists(): Promise<ShoppingList[]> {

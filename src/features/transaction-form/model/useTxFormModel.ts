@@ -99,7 +99,7 @@ export function useTxFormModel(
   const [editing, setEditing] = useState<Transaction | null>(null);
   const serviceExpense = editing?.sourceKind === "vehicle_service";
   const [open, setOpen] = useState(false);
-  const [entryMethod, setEntryMethod] = useState<"manual" | "sms" | null>(null);
+  const [entryMethod, setEntryMethod] = useState<"manual" | "sms" | "receipt" | null>(null);
   const [bankSms, setBankSms] = useState("");
   const [smsId, setSmsId] = useState<string | null>(null);
   const [smsEntryNotice, setSmsEntryNotice] = useState("");
@@ -925,7 +925,7 @@ export function useTxFormModel(
     open,
     shares,
     entryMethod, bankSms, smsEntryNotice, smsType, smsNeedsTypeReview, smsBatch,
-    chooseEntryMethod: (method: "manual" | "sms") => {
+    chooseEntryMethod: (method: typeof entryMethod) => {
       if (saving.current) return;
       clearSmsAutoProcess();
       setEntryMethod(method);
