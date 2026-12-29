@@ -64,6 +64,10 @@ def receipt_main(mode, contract, database=None):
                 raise ValueError('Wrong API image')
             import app.main
             from app.services import receipt_ocr
+            if contract.get('expense_receipt_entry'):
+                expected = {f'/api/v1/transactions/receipts/{name}' for name in ('scan', 'matches', 'confirm')}
+                if not expected <= app.main.app.openapi()['paths'].keys():
+                    raise ValueError('Expense receipt routes missing')
             draft = receipt_ocr.scan(Path('/opt/receipts/check.png').read_bytes())
             if draft['total'] != 565000 or len(draft['rows']) != 3 or draft['warnings']:
                 raise ValueError('Offline OCR check failed')

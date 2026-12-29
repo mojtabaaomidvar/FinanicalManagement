@@ -1,4 +1,4 @@
-// Standalone referral flow in the actual app, using only the in-memory preview API.
+// Standalone receipt review in the actual app, using only the in-memory preview API.
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -15,7 +15,7 @@ const sourceCommit = git('rev-parse', 'HEAD');
 const version = JSON.parse(await readFile('package.json', 'utf8')).version;
 const managementVersion = JSON.parse(await readFile('management-version.json', 'utf8')).version;
 const buildId = `KY019-v${version}-${sourceCommit.slice(0, 12)}`;
-const folder = resolve(release ? '.local-test/receipt-release/preview' : '.local-test/tour');
+const folder = resolve(release ? '.local-test/expense-receipt-release/preview' : '.local-test/tour');
 const checks = [], screenshots = [];
 const packageId = 'ky019-receipt';
 const manifests = resolve('.local-test/copy-workbench/portable-packages');
@@ -24,9 +24,9 @@ const catalog = { entries: [] };
 await writeFile(resolve(manifests, packageId + '.json'), JSON.stringify(catalog));
 const preview = await buildPortablePreview(resolve('.'), { packageId, ...catalog }, { catalog });
 const script = value => '<script>' + value.replace(/<\/script/gi, '<\\/script') + '</script>';
-const config = { portable: true, packageId, session: packageId, route: 'shopping', override: 'none',
-  routeInfo: preview.routes.find(item => item.id === 'shopping'), scenario: preview.scenarios.find(item => item.id === 'full-owner') };
-const sample = (await readFile('.local-test/receipt-release/1-clean.png')).toString('base64');
+const config = { portable: true, packageId, session: packageId, route: 'transactions', override: 'none',
+  routeInfo: preview.routes.find(item => item.id === 'transactions'), scenario: preview.scenarios.find(item => item.id === 'full-owner') };
+const sample = (await readFile('.local-test/expense-receipt-release/1-clean.png')).toString('base64');
 const html = preview.html.replace(/<title>[\s\S]*?<\/title>/i, '<title>خانه‌یار · اسکن فاکتور · آزمایشی</title>')
   .replace('</head>', () => '<style>' + preview.appCSS.replace(/<\/style/gi, '<\\/style') + '</style></head>')
   .replace('</body>', () => script('window.__COPY_PREVIEW__=' + JSON.stringify(config).replaceAll('<', '\\u003c') + ';')
@@ -34,9 +34,9 @@ const html = preview.html.replace(/<title>[\s\S]*?<\/title>/i, '<title>خانه�
     + script(`(async()=>{await window.__COPY_PREVIEW_READY__;
       const previous=window.fetch;
       window.fetch=async (input,init={})=>{
-        const path=String(input.url??input).split('/shopping/receipts/')[1];
+         const path=String(input.url??input).split('/transactions/receipts/')[1];
         if(!path)return previous(input,init);
-        if(path==='scan')return Response.json({rows:[['شیر کم چرب',1,55500],['برنج ایرانی',2,300000],['تخم‌مرغ',3,214500]],total:565000,discount:5000,unit:'تومان',finance:true,stock:true,accounts:true,image_key:'a'.repeat(64),warnings:[]});
+         if(path==='scan')return Response.json({rows:[['شیر کم چرب',1,55500],['برنج ایرانی',2,300000],['تخم‌مرغ',3,214500]],total:565000,discount:5000,unit:'تومان',finance:true,stock:true,shopping:true,accounts:true,image_key:'a'.repeat(64),warnings:[]});
         if(path==='matches')return Response.json([{id:'00000000-0000-4000-8000-000000000001',day:JSON.parse(init.body).day,time:'12:40',account_id:null,linked:false}]);
         if(path==='confirm') {window.demoReceipt=JSON.parse(init.body);return Response.json({replayed:false})}
         throw Error('unknown receipt operation');
@@ -72,7 +72,8 @@ try {
     page.on('request', r => { if (/^https?:/.test(r.url())) errors.push('external request'); });
     page.setDefaultTimeout(18000);
     await page.goto(pathToFileURL(path).href);
-    await page.locator('.receipt-open').click();
+    await page.locator('.page-visit:not([hidden])').getByRole('button', { name: 'افزودن تراکنش', exact: true }).click();
+    await page.getByRole('button', { name: 'اسکن رسید خرید', exact: true }).click();
     await page.locator('.demo-open').click();
     const form=page.locator('.receipt');
     const rows=form.locator('.receipt-row');
@@ -99,7 +100,7 @@ try {
     await form.getByText('ادامه و بررسی هزینه‌ها').click();
     if(width!==1280)await form.getByText('باقی‌مانده: ۱',{exact:false}).waitFor();
     if(width===844)await form.getByText('موجودی جدید: ۲۷',{exact:false}).waitFor();
-    const mode=width===844?'stock':width===375?'00000000-0000-4000-8000-000000000001':'new';
+    const mode=width===375?'00000000-0000-4000-8000-000000000001':'new';
     await form.locator('input[value="'+mode+'"]').check();
     assert.equal(await page.evaluate(()=>window.demoReceipt),undefined);
     if(width===375)await page.screenshot({path:resolve(folder,'review.png')});
@@ -121,7 +122,7 @@ if (release) {
   assert.equal(git('rev-parse', 'HEAD'), sourceCommit);
   assert.equal(git('status', '--porcelain'), '');
   const metadata = { feature: 'KY-019', version, managementVersion, sourceCommit, buildId, sourceHash,
-    databaseRevision: '0052_purchase_receipts', apiSourceContract: '0.27.0', network: 'disabled', productionInstallation: false,
+    databaseRevision: '0052_purchase_receipts', apiSourceContract: '0.28.0', network: 'disabled', productionInstallation: false,
     webPreviewUrl: `https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/v${version}/${buildId}.html`,
     files: { 'index.html': { bytes: Buffer.byteLength(html), sha256: sourceHash } } };
   await writeFile(resolve(folder, 'test-build.json'), JSON.stringify(metadata, null, 2));

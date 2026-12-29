@@ -30,6 +30,8 @@ BASELINE_COMMIT = "9b17e35105bc0d45ba34c997e89155a4ae6dcbed"
 BASELINE_MANIFEST_SHA256 = "4eee8cf282ebe7bf8bed6e5afec60d515da94ce990e2713b65e0c0a3eb19c8c7"
 BASELINE_REVISION = "0051_family_referrals"
 REVISION = "0052_purchase_receipts"
+MIGRATION_REQUIRED = True
+PREVIOUS_MIGRATION_EXECUTED = False
 IMAGE = "khaneyar-api:v" + VERSION
 IDENTITY_STATE = Path("/var/lib/khaneyar-management")
 PREVIOUS_STATE = Path("/var/lib/khaneyar/releases/signup-0.50.0")
@@ -101,7 +103,7 @@ class Installer(common.Installer):
                 m.get("api_source_unchanged")) != (
                 "v" + VERSION, VERSION, API_CONTRACT, MANAGEMENT_VERSION,
                 BASELINE_MANIFEST_SHA256, "v" + BASELINE_VERSION, BASELINE_COMMIT,
-                BASELINE_VERSION, BASELINE_REVISION, REVISION, True, "pwa-api", False):
+                BASELINE_VERSION, BASELINE_REVISION, REVISION, MIGRATION_REQUIRED, "pwa-api", False):
             raise ValueError("Unexpected receipt release contract")
         manifest_hash = common.digest(self.bundle / "validation.json")
         common.verify_tree(self.bundle, m["files_sha256"] | {"validation.json": manifest_hash})
@@ -123,18 +125,18 @@ class Installer(common.Installer):
         if runtime.is_symlink() or not runtime.is_file() or runtime.stat().st_size > 4096:
             raise ValueError("Existing management runtime settings are missing or linked")
 
-        self.check = "installed management source and completed 0.50.0 baseline"
+        self.check = f"installed management source and completed {BASELINE_VERSION} baseline"
         common.verify_tree(common.BASE / "source", m["management_source_sha256"], cache=True)
         current_web = common.tree(common.BASE / "web")
         previous_path = PREVIOUS_STATE / "journal.json"
         if previous_path.is_symlink() or not previous_path.is_file():
-            raise ValueError("Completed 0.50.0 installation journal is required")
+            raise ValueError(f"Completed {BASELINE_VERSION} installation journal is required")
         previous = json.loads(previous_path.read_text(encoding="utf-8"))
         if ((previous.get("phase"), previous.get("manifest_sha256"), previous.get("new_pwa"),
              previous.get("private_backup_verified"), previous.get("database_migration_executed"),
              previous.get("activated")) != (
-                "completed", BASELINE_MANIFEST_SHA256, m["baseline_pwa_sha256"], True, False, True)):
-            raise ValueError("Completed 0.50.0 installation journal differs")
+                 "completed", BASELINE_MANIFEST_SHA256, m["baseline_pwa_sha256"], True, PREVIOUS_MIGRATION_EXECUTED, True)):
+            raise ValueError(f"Completed {BASELINE_VERSION} installation journal differs")
         previous_protected = previous.get("protected")
         if (not isinstance(previous_protected, dict)
                 or not isinstance(previous_protected.get("identity"), str)
@@ -158,30 +160,31 @@ class Installer(common.Installer):
             self.backup = Path(self.journal["backup"])
             if self.backup.parent != common.BACKUPS or not self.backup.is_dir() or self.backup.is_symlink():
                 raise ValueError("Invalid retained backup path")
-            if self.journal.get("phase") not in {"migrating", "swapping", "activated", "completed"}:
+            phases = {"swapping", "activated", "completed"} | ({"migrating"} if MIGRATION_REQUIRED else set())
+            if self.journal.get("phase") not in phases:
                 raise ValueError("Retained installation phase requires review")
             if not self.journal.get("activated"):
                 raise ValueError("Incomplete pre-activation attempt requires review")
-            if not self.journal.get('private_backup_verified') or (self.journal['phase'] != 'migrating' and self.journal.get('database_migration_executed') is not True):
+            if not self.journal.get('private_backup_verified') or self.journal.get('database_migration_executed') is not (MIGRATION_REQUIRED and self.journal['phase'] != 'migrating'):
                 raise ValueError('Unverified retained backup or unexpected migration')
             self.quiesced = self.journal['phase'] != 'completed'
         else:
             if previous_protected.get("override") != current_protected["override"]:
-                raise ValueError("Installed compose settings differ from 0.50.0")
+                raise ValueError(f"Installed compose settings differ from {BASELINE_VERSION}")
             self.system("is-active")
             if json.loads((common.BASE / "web/version.json").read_text(encoding="utf-8")).get("version") != MANAGEMENT_VERSION:
                 raise ValueError("Installed management version differs from 0.8.0")
             if (any(current_web.get(name) != digest for name, digest in m["baseline_web_sha256"].items())
                     or any(not name.startswith("assets/") for name in current_web.keys() - m["baseline_web_sha256"].keys())):
                 raise ValueError("Installed management web differs from the 0.8.0 baseline")
-            self.check = "installed PWA 0.50.0, API source 0.26.0 and database revision 0051"
+            self.check = f"installed PWA {BASELINE_VERSION}, API source and database revision {BASELINE_REVISION}"
             common.verify_tree(common.PWA, m["baseline_pwa_sha256"])
             if json.loads((common.PWA / "version.json").read_text(encoding="utf-8")).get("version") != BASELINE_VERSION:
-                raise ValueError("Installed PWA version differs from 0.50.0")
+                raise ValueError(f"Installed PWA version differs from {BASELINE_VERSION}")
             if self.container("source", running=True) != "BASELINE":
-                raise ValueError("Installed API source differs from the exact 0.26.0 baseline")
+                raise ValueError("Installed API source differs from the exact baseline")
             if self.container("database", running=True) != BASELINE_REVISION:
-                raise ValueError("Installed database differs from revision 0051")
+                raise ValueError(f"Installed database differs from {BASELINE_REVISION}")
             self.snapshot_identity(self.state_dir)
             for path in (common.PWA.with_name(common.PWA.name + self.staging_suffix + "-next"),
                          common.PWA.with_name(common.PWA.name + self.staging_suffix + "-before")):
@@ -269,15 +272,17 @@ class Installer(common.Installer):
                                     cwd=common.DEPLOY, timeout=1800)
         if result.returncode or self.container('database', database=restore) != BASELINE_REVISION:
             raise ValueError('Protected backup restore verification failed')
-        self.check = '0052 migration rehearsal on restored backup'
-        if self.container('migrate', database=restore) != 'MIGRATED' or self.container('database', database=restore) != REVISION:
-            raise ValueError('Migration rehearsal failed')
+        if MIGRATION_REQUIRED:
+            self.check = f'{REVISION} migration rehearsal on restored backup'
+            if self.container('migrate', database=restore) != 'MIGRATED' or self.container('database', database=restore) != REVISION:
+                raise ValueError('Migration rehearsal failed')
         self.drop_restore()
         if self.container('database') != BASELINE_REVISION or self.container('source') != 'NEW':
             raise ValueError('Unexpected live schema or image')
         self.unchanged_management()
-        print('Backup verified; 0051 to 0052 rehearsal passed.', flush=True)
-        self.save(private_backup_verified=True, activated=True, phase='migrating', protected=self.protected(),
+        message = f'Migration rehearsal passed: {BASELINE_REVISION} to {REVISION}.' if MIGRATION_REQUIRED else f'Schema {REVISION} unchanged; no migration executed.'
+        print('Backup restored and verified; ' + message, flush=True)
+        self.save(private_backup_verified=True, activated=True, phase='migrating' if MIGRATION_REQUIRED else 'swapping', protected=self.protected(),
                   backup_sha256=dump_digest(self.backup / 'database-before.dump'))
 
     def swap(self):
@@ -398,6 +403,11 @@ class Installer(common.Installer):
             self.unchanged_management()
             if self.container('source') != 'NEW':
                 raise ValueError('Unexpected API on resume')
+            if not MIGRATION_REQUIRED and self.journal['phase'] != 'completed':
+                if dump_digest(self.backup / 'database-before.dump') != self.journal['backup_sha256']:
+                    raise ValueError('Backup changed')
+                self.system('stop')
+                self.compose('stop', 'api')
             if self.journal['phase'] == 'migrating':
                 self.check = 'verified migration to 0052'
                 if dump_digest(self.backup / 'database-before.dump') != self.journal['backup_sha256']:
@@ -426,7 +436,7 @@ class Installer(common.Installer):
             self.save(phase="completed")
             self.quiesced = False
             print("UPGRADE COMPLETE: KhanehYar PWA " + VERSION + "; API source contract " + API_CONTRACT
-                  + "; schema " + REVISION + "; management " + MANAGEMENT_VERSION + " preserved.", flush=True)
+                  + "; schema " + REVISION + ("" if MIGRATION_REQUIRED else " unchanged") + "; management " + MANAGEMENT_VERSION + " preserved.", flush=True)
             print("Protected backup/log: " + str(self.backup), flush=True)
         except BaseException:
             if self.created_restore:

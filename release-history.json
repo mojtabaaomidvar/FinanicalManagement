@@ -16,6 +16,23 @@
   ],
   "releases": [
     {
+      "id": "pwa-0.52.0", "component": "pwa", "version": "0.52.0", "released_on": "2026-12-29",
+      "domains": ["transactions"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "در روش‌های ثبت هزینه، «اسکن رسید خرید» کنار ثبت دستی و پیامک بانکی در دسترس است.",
+        "features": [{"id":"expense-receipt-entry","text":"عکس رسید را بگیر یا از گالری انتخاب کن؛ پس از بازبینی هزینهٔ تازه ثبت کن یا رسید را به هزینهٔ قبلی وصل کن."}],
+        "improvements": [], "fixes": []
+      }, "technical_notes": []
+    },
+    {
+      "id": "api-0.28.0", "component": "api", "version": "0.28.0", "released_on": "2026-12-29",
+      "domains": ["transactions", "security"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "اسکن برای ثبت هزینه با دسترسی مالی امکان‌پذیر است. تغییر لیست خرید و انبار به مجوز همان بخش نیاز دارد.",
+        "features": [], "improvements": [], "fixes": []
+      }, "technical_notes": []
+    },
+    {
       "id": "pwa-0.51.0", "component": "pwa", "version": "0.51.0", "released_on": "2026-12-28",
       "domains": ["inventory", "transactions"], "notes_status": "complete",
       "user_notes": {
