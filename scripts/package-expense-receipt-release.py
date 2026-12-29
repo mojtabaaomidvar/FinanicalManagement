@@ -36,6 +36,8 @@ def package():
     assert before==after
     assert set(git('diff','--name-only',baseline,'HEAD','--','backend/app').decode().splitlines())=={'backend/app/'+p for p in allowed}
     files = b['history'].collect_tree(root/'dist','pwa/')
+    # This authoring note contains a workstation path and is not a runtime asset.
+    files.pop('pwa/meal-library/README.md', None)
     js = b'\n'.join(data for name,data in files.items() if name.endswith('.js'))
     assert b'https://api.khaanehyar.ir' in js and b'supp.khaanehyar.ir' in js
     assert not any(s in js for s in (b'__COPY_PREVIEW__',b'data-copy-sources',b'localhost:5701'))
