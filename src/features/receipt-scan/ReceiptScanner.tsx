@@ -174,7 +174,7 @@ export function ReceiptReview({ service, offline, entry, close, onConfirmed, onS
       const data = await service.scan(file, entry);
       setPicture(URL.createObjectURL(file));
       setRows(data.rows.map(([title,qty,price]) => ({...blank(),title,qty:qty ? toFa(qty) : '',price:display(price)})));
-      setPaid(display(data.total)); setDiscount(display(data.discount)); setUnit(data.unit); setScan(data);
+      setPaid(display(data.total)); setDiscount(display(data.discount)); setTax(display(data.tax === undefined ? 0 : data.tax)); setUnit(data.unit); setScan(data);
     });
   }
   function review() {
@@ -187,7 +187,7 @@ export function ReceiptReview({ service, offline, entry, close, onConfirmed, onS
       return;
     }
     if (!scan || !query || mismatch || invalid || (scan.warnings.length && !checked)) {
-      setError(/* @copy-text receipt.review */ 'نام و مقدار کالاها، واحد پول و مبلغ پرداختی را بررسی کن. جمع ردیف‌ها با تخفیف و مالیات باید با مبلغ پرداختی برابر باشد.');
+      setError(/* @copy-text receipt.review */ 'نام و مقدار کالاها، واحد پول و مبلغ پرداختی را بررسی کن. جمع ردیف‌ها پس از کسر تخفیف و افزودن مالیات یا هزینهٔ خدمات باید با مبلغ پرداختی برابر باشد.');
       return;
     }
     void run(async () => {
@@ -248,7 +248,7 @@ export function ReceiptReview({ service, offline, entry, close, onConfirmed, onS
           <small>حداکثر ۸ مگابایت، با فرمت JPEG، PNG یا WebP</small>
         </> : !choices ? <>
           <details><summary>مشاهدهٔ عکس فاکتور</summary><img src={picture} alt="عکس فاکتور خرید" /></details>
-          {scan.warnings.length > 0 && <p className="receipt-warn">بعضی اطلاعات واضح نبود. تعداد، قیمت ردیف‌ها و تخفیف را با عکس تطبیق بده.</p>}
+          {scan.warnings.length > 0 && <p className="receipt-warn">نام و تعداد کالاها، واحد پول و مبلغ‌ها را با عکس تطبیق بده. خانه‌های خالی را از روی فاکتور کامل کن.</p>}
           <div className="receipt-pair"><div>تاریخ خرید<JalaliDateInput value={date} onChange={setDate} aria-label="تاریخ خرید" /></div>
             <label>واحد فاکتور<select value={unit ?? ''} onChange={e => setUnit(e.target.value as Scan['unit'])}>
               <option value="" disabled>انتخاب کن</option><option value="تومان">تومان</option><option value="ریال">ریال</option>
@@ -285,10 +285,10 @@ export function ReceiptReview({ service, offline, entry, close, onConfirmed, onS
           </div>;})}
           {rows.length<100 && <button type="button" onClick={() => setRows([...rows,blank()])}>افزودن ردیف</button>}
           <div className="receipt-pair"><label>تخفیف<input dir="ltr" inputMode="numeric" value={discount} onChange={e => setDiscount(e.target.value)}/></label>
-            <label>مالیات و عوارض<input dir="ltr" inputMode="numeric" value={tax} onChange={e => setTax(e.target.value)}/></label></div>
+            <label>مالیات، عوارض یا هزینهٔ خدمات<input dir="ltr" inputMode="numeric" value={tax} onChange={e => setTax(e.target.value)}/></label></div>
           <label>مبلغ پرداختی {unit}<input dir="ltr" inputMode="numeric" value={paid} onChange={e => setPaid(e.target.value)}/></label>
           {Number.isFinite(sum) && <p>جمع ردیف‌ها: {display(sum)} {unit}</p>}
-          {mismatch && <p className="receipt-warn">جمع ردیف‌ها با تخفیف و مالیات با مبلغ پرداختی هم‌خوانی ندارد.</p>}
+          {mismatch && <p className="receipt-warn">جمع ردیف‌ها پس از کسر تخفیف و افزودن مالیات یا هزینهٔ خدمات با مبلغ پرداختی هم‌خوانی ندارد.</p>}
           {scan.warnings.length>0 && <label className="receipt-choice"><input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)}/>ردیف‌ها و مبلغ را با عکس بررسی کردم.</label>}
           <button className="btn-primary" type="button" onClick={review}>ادامه و بررسی هزینه‌ها</button>
         </> : <>

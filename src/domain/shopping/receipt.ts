@@ -7,6 +7,7 @@ export interface Scan {
   rows: [string, number | null, number | null][];
   unit: ReceiptUnit | null;
   discount: number | null;
+  tax?: number | null;
   total: number | null;
   warnings: string[];
   shopping: boolean;

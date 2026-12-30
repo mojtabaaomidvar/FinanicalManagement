@@ -123,6 +123,104 @@ def draft(lines):
     result['warnings']=sorted(set(issues))
     return result
 
+GRID_SUMMARIES = {
+    **FIELDS, 'جمعکلقبلازتخفیف':'subtotal', 'جیعکلقبلازتخفیف':'subtotal',
+    'مبلغپرداختشده':'total', 'میاغپرداختشده':'total', 'مدلغپرداختشده':'total',
+    'مداغپرداختشده':'total', 'مالیات':'tax', 'مالیاتوعوارض':'tax', 'هزینهخدمات':'tax',
+}
+
+
+def grid_draft(image, read):
+    from app.services.receipt_grid import bands, summary_lines, text_lines
+
+    groups = []
+    summaries = []
+    crops = []
+    for band in bands(image):
+        row = []
+        for cell in band[:4]:
+            pairs = list(text_lines(cell))
+            if len(crops) + 2 * len(pairs) > 480:
+                return None
+            row.append(len(pairs))
+            crops.extend(view for pair in pairs for view in pair)
+        groups.append(row)
+        summaries.append(band[4])
+    if not crops:
+        return None
+    texts = iter(map(normalize, read(crops)))
+
+    def numbers(cell, quantity=False):
+        def parse(value):
+            if quantity:
+                return int(value) if re.fullmatch(r'[1-9][0-9]{0,2}', value) else None
+            return money(value.replace('.', ','))
+        return [{n for pair in cell if (n := parse(pair[view])) is not None} for view in (0, 1)]
+
+    def agreed(options):
+        first, second = options
+        return next(iter(first)) if len(first) == 1 and first == second else None
+
+    def persian(text):
+        return len(re.findall(r'[آ-ی]', text))
+
+    result = dict(unit=None, subtotal=None, discount=0, tax=0, total=None, rows=[], warnings=['review photographed table'])
+    seen = set()
+    started = False
+    summary_budget = 60
+    for groups_in_row, summary_image in zip(groups, summaries):
+        price, each, count, desc = [[(next(texts), next(texts)) for _ in range(n)] for n in groups_in_row]
+        labels = {re.sub(r'[^آ-ی]', '', t) for pair in desc for t in pair}
+        fields = {GRID_SUMMARIES[t] for t in labels if t in GRID_SUMMARIES}
+        if fields and started:
+            if len(fields) == 1:
+                field, = fields
+                amount_views = [view for pair in summary_lines(summary_image) for view in pair]
+                if 0 < len(amount_views) <= min(18, summary_budget):
+                    summary_budget -= len(amount_views)
+                    amount_text = iter(map(normalize, read(amount_views)))
+                    value = agreed(numbers(list(zip(amount_text, amount_text))))
+                else:
+                    value = None
+                # A subtotal caption without a number can introduce the summary.
+                if value is not None or 'جمعاقلام' not in labels:
+                    result[field] = value if field not in seen else None
+                    if value is None or field in seen:
+                        result['warnings'].append('check summary')
+                    seen.add(field)
+            continue
+        if seen or (labels & HEADERS):
+            continue
+        price_candidates = numbers(price)
+        unit_price_candidates = numbers(each)
+        quantity = agreed(numbers(count, quantity=True))
+        unit_price = agreed(unit_price_candidates)
+        amount = agreed(price_candidates)
+        title = []
+        for pair in desc:
+            # Barcodes can be misread as words; reject lines dominated by long codes.
+            options = [t for t in pair if persian(t) >= 3 and not re.search(r'\d{7,}', t)
+                       and not re.search(r'[A-Za-z]{2,}', t)]
+            if options:
+                title.append(options[0])
+        if not any(price_candidates + unit_price_candidates):
+            continue
+        if amount is None and quantity is not None and unit_price is not None:
+            expected = quantity * unit_price
+            if expected in price_candidates[0] | price_candidates[1]:
+                amount = expected
+        if quantity and unit_price and amount and quantity * unit_price != amount:
+            quantity = amount = None
+        result['rows'].append([' '.join(title)[:120], quantity, amount])
+        started = True
+
+    if len(result['rows']) < 2 or not seen:
+        return None
+    result['warnings'] = sorted(set(result['warnings']))
+    # Currency must come from the review, never from stock units or price magnitude.
+    return result
+
+
 def scan(data: bytes):
     if not _busy.acquire(blocking=False):
         raise AppError('OCR_BUSY', 'اسکن دیگری در حال انجام است. دوباره تلاش کنید.', 429)
@@ -141,13 +239,20 @@ def scan(data: bytes):
             raise AppError('OCR_UNAVAILABLE', 'خواندن فاکتور فعلاً در دسترس نیست.', 503) from None
         try:
             layout,crops=cells(image)
-            raw=read(crops) if crops else []
-            lines=[[raw[idx] for idx in row] for row in layout]
-            retry_labels(layout,crops,lines,read)
-            result=draft(lines)
-            if not result['rows'] or len(result['rows'])>100:
-                raise ValueError('missing table')
+            result = None
+            if any(len(row) >= 3 for row in layout):
+                raw=read(crops)
+                lines=[[raw[idx] for idx in row] for row in layout]
+                retry_labels(layout,crops,lines,read)
+                result=draft(lines)
         except (ValueError,IndexError,RuntimeError):
+            result = None
+        if not result or not result['rows']:
+            try:
+                result = grid_draft(image, read)
+            except (ValueError, IndexError, RuntimeError):
+                result = None
+        if not result or not result['rows'] or len(result['rows']) > 100:
             raise AppError('OCR_UNREADABLE', 'ردیف‌های فاکتور خوانده نشد. عکس واضح‌تری بگیرید.', 422) from None
         return {**result,'image_key':hashlib.sha256(data).hexdigest()}
     finally:

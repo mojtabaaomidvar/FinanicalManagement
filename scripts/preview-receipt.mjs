@@ -9,13 +9,15 @@ import assert from 'node:assert/strict';
 import { buildPortablePreview } from './copy-workbench/portable-runtime.mjs';
 
 const release = process.argv.includes('--release');
+const partial = process.argv.includes('--partial');
+assert.ok(!(release && partial), 'Use the regular preview for release packaging');
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 if (release) assert.equal(git('status', '--porcelain'), '', 'Commit the candidate before building');
 const sourceCommit = git('rev-parse', 'HEAD');
 const version = JSON.parse(await readFile('package.json', 'utf8')).version;
 const managementVersion = JSON.parse(await readFile('management-version.json', 'utf8')).version;
-const buildId = `KY019-v${version}-${sourceCommit.slice(0, 12)}`;
-const folder = resolve(release ? '.local-test/expense-receipt-release/preview' : '.local-test/tour');
+const buildId = `KY019-v${version}-${sourceCommit.slice(0, 12)}${partial ? '-receipt-review' : ''}`;
+const folder = resolve(release ? '.local-test/expense-receipt-release/preview' : partial ? '.local-test/receipt-review' : '.local-test/tour');
 const checks = [], screenshots = [];
 const packageId = 'ky019-receipt';
 const manifests = resolve('.local-test/copy-workbench/portable-packages');
@@ -36,8 +38,8 @@ const html = preview.html.replace(/<title>[\s\S]*?<\/title>/i, '<title>خانه�
       window.fetch=async (input,init={})=>{
          const path=String(input.url??input).split('/transactions/receipts/')[1];
         if(!path)return previous(input,init);
-         if(path==='scan')return Response.json({rows:[['شیر کم چرب',1,55500],['برنج ایرانی',2,300000],['تخم‌مرغ',3,214500]],total:565000,discount:5000,unit:'تومان',finance:true,stock:true,shopping:true,accounts:true,image_key:'a'.repeat(64),warnings:[]});
-        if(path==='matches')return Response.json([{id:'00000000-0000-4000-8000-000000000001',day:JSON.parse(init.body).day,time:'12:40',account_id:null,linked:false}]);
+         if(path==='scan')return Response.json({rows:[['شیر کم چرب',1,55500],['برنج ایرانی',2,${partial ? 'null' : '300000'}],['تخم‌مرغ',3,214500]],total:565000,discount:${partial ? '10000' : '5000'},${partial ? 'tax:5000,' : ''}unit:${partial ? 'null' : "'تومان'"},finance:true,stock:true,shopping:true,accounts:true,image_key:'a'.repeat(64),warnings:${partial ? "['review photographed table']" : '[]'}});
+         if(path==='matches'){window.demoMatches=(window.demoMatches??0)+1;return Response.json([{id:'00000000-0000-4000-8000-000000000001',day:JSON.parse(init.body).day,time:'12:40',account_id:null,linked:false}]);}
         if(path==='confirm') {window.demoReceipt=JSON.parse(init.body);return Response.json({replayed:false})}
         throw Error('unknown receipt operation');
       };
@@ -79,6 +81,24 @@ try {
     const rows=form.locator('.receipt-row');
     await rows.first().waitFor();
     assert.equal(await rows.count(),3);
+    if (partial) {
+      const next = form.getByRole('button',{name:'ادامه و بررسی هزینه‌ها'});
+      const rowPrice = rows.nth(1).getByLabel('قیمت کل ردیف');
+      const currency = form.getByLabel('واحد فاکتور');
+      const review = form.getByRole('checkbox',{name:'ردیف‌ها و مبلغ را با عکس بررسی کردم.'});
+      assert.equal(await rowPrice.inputValue(),'');
+      assert.equal(await currency.inputValue(),'');
+      assert.equal(await form.getByLabel('مالیات، عوارض یا هزینهٔ خدمات').inputValue(),'۵٬۰۰۰');
+      await next.click();
+      await form.getByRole('alert').waitFor();
+      assert.equal(await page.evaluate(() => window.demoMatches),undefined);
+      await rowPrice.fill('۳۰۰۰۰۰');
+      await currency.selectOption('تومان');
+      await next.click();
+      await form.getByRole('alert').waitFor();
+      assert.equal(await page.evaluate(() => window.demoMatches),undefined);
+      await review.check();
+    }
     if(width===320)await page.evaluate(()=>{document.documentElement.dataset.theme='dark';document.body.classList.add('dark')});
     if(width!==1280){
       await form.getByLabel('تطبیق با لیست خرید',{exact:false}).selectOption({index:1});
@@ -108,6 +128,7 @@ try {
     await form.waitFor({state:'hidden'});
     const saved=await page.evaluate(()=>window.demoReceipt);
     assert.equal(saved.total,565000);
+    if(partial) assert.equal(saved.tax,5000);
     assert.equal(saved.rows.filter(r=>r.match).length,width===1280?0:1);
     if(width!==1280)assert.equal(saved.rows[1].match.bought,'1');
     if(width===844)assert.equal(saved.rows[2].pack.size,'9');
@@ -128,5 +149,10 @@ if (release) {
   await writeFile(resolve(folder, 'test-build.json'), JSON.stringify(metadata, null, 2));
   await writeFile(resolve(folder, 'test-browser-result.json'), JSON.stringify({ passed: true, checks,
     build_id: buildId, source_hash: sourceHash, errors: [], external_requests: [], screenshots }));
+  console.log(buildId, sourceHash);
+} else if (partial) {
+  await writeFile(resolve(folder, 'test-browser-result.json'), JSON.stringify({ passed: true, checks,
+    build_id: buildId, source_commit: sourceCommit, source_hash: sourceHash, network: 'disabled',
+    ocr: 'simulated partial result', errors: [], external_requests: [], screenshots }, null, 2));
   console.log(buildId, sourceHash);
 }
