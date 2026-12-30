@@ -49,6 +49,7 @@ import {
   today,
 } from "@/shared/lib/jalali";
 import { toFa } from "@/shared/lib/digits";
+import { useServerConnection } from "@/app/useServerConnection";
 import { toDisplay, toInputAmount } from "@/shared/lib/currency";
 
 interface FormState {
@@ -74,6 +75,7 @@ const EMPTY: FormState = {
 
 export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
   const { useCases, cur, accounts, members, bills, billDataStatus, member, family, refreshData } = useApp();
+  const { offline, canSend, startCheck } = useServerConnection();
   const { show } = useToast();
 
   const [editing, setEditing] = useState<Bill | null>(null);
@@ -238,7 +240,7 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
     else setNotice("وضعیت یا سررسید این قبض تغییر کرده است.");
   }, consumed);
   function openPay(bill: Bill) {
-    if (writing.current || unavailable || bill.state !== "unpaid") return;
+    if (!canSend() || writing.current || unavailable || bill.state !== "unpaid") return;
     setPaying(bill);
     setPayAccount("");
     setBalanceWarning(null);
@@ -319,7 +321,8 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
   }
 
   async function confirmPay(confirmBalance = false) {
-    if (!useCases || !paying || !begin("checkBalance")) return;
+    if (!useCases || !paying || !canSend() || !begin("checkBalance")) return;
+    const connected = startCheck();
     const current = currentRequest();
     setPayError(null);
     let paid = false;
@@ -330,7 +333,7 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
         payAccount ? useCases.listAccounts.execute() : Promise.resolve(accounts),
         payAccount ? useCases.listTransactions.execute() : Promise.resolve([]),
       ]);
-      if (!current()) return;
+      if (!current() || !connected()) return;
       const fresh = freshBills.find(bill => bill.id === paying.id);
       if (!fresh || fresh.state !== "unpaid") {
         setBalanceWarning(null);
@@ -353,7 +356,7 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
           return;
         }
         const authoritative = await useCases!.walletCorrections.balance({ familyId: account.familyId, memberId: member!.id, accountId: account.id });
-        if (!current()) return;
+        if (!current() || !connected()) return;
         const warning = expenseBalanceWarning(account, transactions, fresh.amount, undefined, authoritative.currentBalance);
         if (warning && (!confirmBalance || !sameExpenseBalance(balanceWarning, warning))) {
           setBalanceWarning(warning);
@@ -384,7 +387,7 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
   }
 
   async function undo(bill: Bill) {
-    if (!useCases || writing.current || unavailable || bill.state !== "paid") return;
+    if (!useCases || !canSend() || writing.current || unavailable || bill.state !== "paid") return;
     if (member?.role !== "owner" && member?.role !== "admin" && bill.paidByMemberId !== member?.id) return;
     if (
       !confirm(
@@ -392,7 +395,7 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
       )
     )
       return;
-    if (!begin("action")) return;
+    if (!canSend() || !begin("action")) return;
     const current = currentRequest();
     let undone = false;
     try {
@@ -409,9 +412,9 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
   }
 
   async function cancelBill(bill: Bill) {
-    if (!useCases || writing.current || unavailable || bill.state !== "unpaid") return;
+    if (!useCases || !canSend() || writing.current || unavailable || bill.state !== "unpaid") return;
     if (!confirm(/* @copy-text bills.cancel */ `«${bill.title}» را پرداخت نمی‌کنید؟ هزینه‌ای ثبت نمی‌شود.`)) return;
-    if (!begin("action")) return;
+    if (!canSend() || !begin("action")) return;
     const current = currentRequest();
     let cancelled = false;
     try {
@@ -459,6 +462,7 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
 
         {unpaid.length ? (
           <Card title="پرداخت‌نشده">
+            {offline && <p className="bill-notice" role="status">برای ثبت پرداخت یا لغو قبض به اینترنت وصل شوید.</p>}
             <div className="bill-list">
               {unpaid.map((b) => (
                 <BillRow
@@ -466,6 +470,7 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
                   bill={b}
                   cur={cur}
                   overdue={isBillOverdue(b, todayIso)}
+                  offline={offline}
                   busy={busy || unavailable}
                   onOpen={() => openEdit(b)}
                   onPay={() => openPay(b)}
@@ -479,6 +484,7 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
 
         {settled.length ? (
           <Card title="پرداخت‌شده و لغوشده">
+            {offline && settled.some(b => b.state === "paid") && <p className="bill-notice" role="status">برای برگرداندن پرداخت به اینترنت وصل شوید.</p>}
             <div className="bill-list">
               {settled.map((b) => (
                 <BillRow
@@ -486,6 +492,7 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
                   bill={b}
                   cur={cur}
                   overdue={false}
+                  offline={offline}
                   busy={busy || unavailable}
                   paidBy={
                     b.paidByMemberId
@@ -641,12 +648,13 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
           />
         </Field>
         {payError !== null ? <p className="field-error bill-pay-error" role="alert">{payError}</p> : null}
+        {offline && !balanceWarning && <PaymentOfflineNotice />}
         <div className="modal-actions">
         <button type="button" className="btn-secondary" disabled={busy} onClick={closePay}>انصراف</button>
         <button
           type="button"
           className="btn-primary"
-          disabled={busy || unavailable}
+          disabled={busy || unavailable || offline}
           onClick={() => void confirmPay()}
         >
           {activity === "checkBalance" ? "در حال بررسی…" : activity === "pay" ? "در حال ثبت…" : "پرداخت شد"}
@@ -667,14 +675,19 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
             <CurrencyUnit />
           </div>
           {payError !== null ? <p role="alert">{payError}</p> : null}
+          {offline && <PaymentOfflineNotice />}
           <div className="modal-actions">
             <button type="button" className="btn-secondary" disabled={busy} onClick={dismissWarning}>تغییر حساب</button>
-            <button type="button" className="btn-primary" disabled={busy || unavailable} onClick={() => void confirmPay(true)}>تأیید و ثبت</button>
+            <button type="button" className="btn-primary" disabled={busy || unavailable || offline} onClick={() => void confirmPay(true)}>تأیید و ثبت</button>
           </div>
         </div> : null}
       </Modal>
     </AppPage>
   );
+}
+
+function PaymentOfflineNotice() {
+  return <p className="modal-sub" role="status">برای ثبت پرداخت به اینترنت وصل شوید و دوباره تأیید کنید.</p>;
 }
 
 function BillReadNotice({ status, busy, onReload }: {
@@ -694,6 +707,7 @@ function BillRow({
   bill,
   cur,
   overdue,
+  offline,
   busy,
   paidBy,
   onOpen,
@@ -705,6 +719,7 @@ function BillRow({
   bill: Bill;
   cur: string;
   overdue: boolean;
+  offline: boolean;
   busy: boolean;
   paidBy?: string;
   onOpen: () => void;
@@ -761,7 +776,7 @@ function BillRow({
             <button
               type="button"
               className="bill-pay"
-              disabled={busy}
+              disabled={busy || offline}
               onClick={stop(onPay)}
             >
               پرداخت شد
@@ -771,7 +786,7 @@ function BillRow({
             <button
               type="button"
               className="bill-undo"
-              disabled={busy}
+              disabled={busy || offline}
               onClick={stop(onUndo)}
             >
               برگرداندن
@@ -781,7 +796,7 @@ function BillRow({
             <button
               type="button"
               className="bill-skip"
-              disabled={busy}
+              disabled={busy || offline}
               onClick={stop(onCancel)}
             >
               نمی‌پردازم

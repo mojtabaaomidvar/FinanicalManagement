@@ -7,6 +7,7 @@ import { memberRelationLabel } from "@/shared/lib/uiLabels";
 
 import { useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
+import { useServerConnection } from "@/app/useServerConnection";
 import { useToast } from "@/app/providers/ToastProvider";
 import { Card, Field, Modal, Select, TextInput } from "@/shared/ui";
 import { normalizePhone } from "@/domain/auth/auth.rules";
@@ -32,6 +33,7 @@ export function MembersCard() {
   const { member, members, family, useCases, refreshData, updateMember } =
     useApp();
   const { show } = useToast();
+  const { offline, canSend } = useServerConnection();
 
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState("");
@@ -52,7 +54,7 @@ export function MembersCard() {
   }
 
   async function saveRelation() {
-    if (!editing) return;
+    if (!editing || busy || !canSend()) return;
     if (!editRelation) return show("نسبت را انتخاب کنید");
     setBusy(true);
     try {
@@ -73,6 +75,7 @@ export function MembersCard() {
   }
 
   async function addMember() {
+    if (busy || !canSend()) return;
     const p = normalizePhone(toEn(phone));
     if (!p) return show("شماره موبایل معتبر نیست (۰۹xxxxxxxxx)");
     if (!name.trim()) return show("نام عضو را وارد کنید");
@@ -206,11 +209,12 @@ export function MembersCard() {
             </Field>
           </div>
         </div>
+        {offline && <p className="modal-sub" role="status">برای افزودن عضو به اینترنت وصل شوید و دوباره «افزودن» را بزنید.</p>}
         <div className="modal-actions">
           <button className="btn-secondary" onClick={() => setOpen(false)}>
             انصراف
           </button>
-          <button className="btn-primary" disabled={busy} onClick={addMember}>
+          <button className="btn-primary" disabled={busy || offline} onClick={addMember}>
             {busy ? "…" : "افزودن"}
           </button>
         </div>
@@ -237,13 +241,14 @@ export function MembersCard() {
             </Field>
           </div>
         </div>
+        {offline && <p className="modal-sub" role="status">برای تغییر نسبت به اینترنت وصل شوید و دوباره «ذخیره» را بزنید.</p>}
         <div className="modal-actions">
           <button className="btn-secondary" onClick={() => setEditing(null)}>
             انصراف
           </button>
           <button
             className="btn-primary"
-            disabled={busy}
+            disabled={busy || offline}
             onClick={() => void saveRelation()}
           >
             {busy ? "…" : "ذخیره"}
