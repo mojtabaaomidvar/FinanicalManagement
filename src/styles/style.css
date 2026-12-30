@@ -3917,6 +3917,15 @@ body:has(.offline-bar) .application-shell .page-scroll { padding-block-end: calc
 }
 
 /* §۱.۹ — قبوض و شارژ */
+.bill-page .offline-bar {
+  position: static;
+  margin-block-end: var(--sp-3);
+  max-width: none;
+}
+.btn-primary[data-needs-connection]:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
 .bill-summary {
   display: flex;
   align-items: baseline;

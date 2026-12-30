@@ -31,7 +31,7 @@ async function connection(page, online) {
     Object.defineProperty(navigator, 'onLine', { configurable: true, value });
     window.dispatchEvent(new Event(value ? 'online' : 'offline'));
   }, online);
-  await page.locator('.offline-bar').waitFor({ state: online ? 'hidden' : 'visible' });
+  await page.locator('.offline-bar:visible').waitFor({ state: online ? 'hidden' : 'visible' });
 }
 
 async function instrument(page, action) {
@@ -110,6 +110,14 @@ async function check(page, action, width) {
     for (const css of ['.bill-pay','.bill-undo','.bill-skip']) assert.ok(await bills.locator(css).first().isDisabled());
     assert.ok(await bills.locator('.bill-del').first().isEnabled());
     assert.ok(await button('ثبت قبض جدید').isEnabled());
+  }
+  if (action === 'cancel' || action === 'unpay') {
+    await message.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+    assert.ok(await message.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const banner = document.querySelector('.bill-page .offline-bar').getBoundingClientRect();
+      return rect.top >= banner.bottom && rect.top >= 0 && rect.bottom <= innerHeight;
+    }));
   }
   await page.screenshot({path:resolve(output,`${action}-${width}.png`)});
   await connection(page, true);

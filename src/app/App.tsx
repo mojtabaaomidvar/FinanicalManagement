@@ -343,7 +343,8 @@ function AppBody() {
           صفحهٔ ورود گیر کرده بیشتر از همه به این خبر نیاز دارد، چون بدونش
           «رمزم غلط است» برداشت می‌کند. خودش وقتی چیزی برای گفتن نداشته
           باشد null برمی‌گردد. */}
-      <OfflineBar onOpenReleaseHistory={() => setReleaseHistoryOpen(true)} />
+      {phase === "ready" && route === "bills" && !maintenance && !devOverride && !install.visible
+        ? null : <OfflineBar onOpenReleaseHistory={() => setReleaseHistoryOpen(true)} />}
       <UpdateAvailableDialog
         open={updatePrompt.open}
         onDismiss={updatePrompt.dismiss}
@@ -687,7 +688,8 @@ function MainShell({
         {route === "reports" ? <ReportsPage /> : null}
         {route === "accounts" ? <AccountsPage /> : null}
         {route === "budgets" ? <BudgetsPage target={activeTarget?.kind === "budget" ? activeTarget : undefined} consumed={consumeTarget} /> : null}
-        {route === "bills" ? <BillsPage target={activeTarget?.kind === "bills" ? activeTarget : undefined} consumed={consumeTarget} /> : null}
+        {route === "bills" ? <BillsPage target={activeTarget?.kind === "bills" ? activeTarget : undefined} consumed={consumeTarget}
+          onOpenReleaseHistory={onOpenReleaseHistory} /> : null}
         {route === "calendar" ? <CalendarPage target={activeTarget?.kind === "event" ? activeTarget : undefined} consumed={consumeTarget} initialDate={calendarDate} summary={notif}
           onInitialDateConsumed={() => setCalendarDate(undefined)}
           onOpenItem={openRecord} onRefresh={bumpRefresh} /> : null}

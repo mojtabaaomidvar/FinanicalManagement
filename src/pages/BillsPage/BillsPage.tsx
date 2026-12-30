@@ -4,7 +4,7 @@ import { AppPage } from "@/shared/ui/AppPage";
 import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
 import { addMoney } from "@/shared/lib/money";
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
-import { CurrencyUnit, InputCurrencyUnit } from "@/shared/ui";
+import { CurrencyUnit, InputCurrencyUnit, OfflineBar } from "@/shared/ui";
 /* §۱.۹ — صفحهٔ قبوض و شارژ.
 
    قبض = **تعهدِ پرداخت‌نشده**. چیزی که این صفحه از صفحهٔ تراکنش‌ها جدا
@@ -73,7 +73,7 @@ const EMPTY: FormState = {
   note: "",
 };
 
-export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
+export function BillsPage({ target, consumed, onOpenReleaseHistory }: HomeRequest<"bills"> & { onOpenReleaseHistory: () => void }) {
   const { useCases, cur, accounts, members, bills, billDataStatus, member, family, refreshData } = useApp();
   const { offline, canSend, startCheck } = useServerConnection();
   const { show } = useToast();
@@ -440,6 +440,7 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
       </header>
 
       <div className="content">
+        <OfflineBar onOpenReleaseHistory={onOpenReleaseHistory} />
         {notice !== null ? <p className="bill-notice" role="status">{notice}</p> : null}
         <BillReadNotice status={billDataStatus} busy={busy} onReload={() => void reload()} />
         <Card>
@@ -654,7 +655,7 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
         <button
           type="button"
           className="btn-primary"
-          disabled={busy || unavailable || offline}
+          disabled={busy || unavailable || offline} data-needs-connection={offline || undefined}
           onClick={() => void confirmPay()}
         >
           {activity === "checkBalance" ? "در حال بررسی…" : activity === "pay" ? "در حال ثبت…" : "پرداخت شد"}
@@ -678,7 +679,7 @@ export function BillsPage({ target, consumed }: HomeRequest<"bills">) {
           {offline && <PaymentOfflineNotice />}
           <div className="modal-actions">
             <button type="button" className="btn-secondary" disabled={busy} onClick={dismissWarning}>تغییر حساب</button>
-            <button type="button" className="btn-primary" disabled={busy || unavailable || offline} onClick={() => void confirmPay(true)}>تأیید و ثبت</button>
+            <button type="button" className="btn-primary" disabled={busy || unavailable || offline} data-needs-connection={offline || undefined} onClick={() => void confirmPay(true)}>تأیید و ثبت</button>
           </div>
         </div> : null}
       </Modal>

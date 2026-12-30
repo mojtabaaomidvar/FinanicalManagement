@@ -214,7 +214,7 @@ export function MembersCard() {
           <button className="btn-secondary" onClick={() => setOpen(false)}>
             انصراف
           </button>
-          <button className="btn-primary" disabled={busy || offline} onClick={addMember}>
+          <button className="btn-primary" disabled={busy || offline} data-needs-connection={offline || undefined} onClick={addMember}>
             {busy ? "…" : "افزودن"}
           </button>
         </div>
@@ -249,6 +249,7 @@ export function MembersCard() {
           <button
             className="btn-primary"
             disabled={busy || offline}
+            data-needs-connection={offline || undefined}
             onClick={() => void saveRelation()}
           >
             {busy ? "…" : "ذخیره"}
