@@ -12,7 +12,8 @@ from app.services import receipt_grid, receipt_ocr
 class GridDraftTests(unittest.TestCase):
     def fake_scan(self, *rows):
         # Each cell contains pairs of readings from grayscale and thresholded input.
-        with patch.object(receipt_grid, 'bands', return_value=rows), patch.object(receipt_grid, 'text_lines', side_effect=iter), \
+        with patch.object(receipt_grid, 'bands', return_value=rows), patch.object(receipt_grid, 'text_lines', side_effect=lambda c, **kw: iter(c)), \
+             patch.object(receipt_grid, 'numeric_views', side_effect=lambda c, **kw: (c, False)), \
              patch.object(receipt_grid, 'summary_lines', side_effect=iter):
             return receipt_ocr.grid_draft(object(), lambda crops: crops)
 
@@ -36,6 +37,34 @@ class GridDraftTests(unittest.TestCase):
         result = self.fake_scan(item, item, ([], [], [], [('مبلغ پرداخت شده', 'مبلغ پرداخت شده')], [('40,000', '90,000')]))
         self.assertIsNone(result['total'])
         self.assertIn('check summary', result['warnings'])
+
+    def test_missing_amounts_require_a_unique_reconciled_reading(self):
+        first = ([], [('60,000', '10,000')], [('1', '1')], [('چای سبز', 'چای سبز')], [])
+        second = ([], [('20,000', '20,000')], [('2', '2')], [('نان تست', 'نان تست')], [])
+        subtotal = ([], [], [], [('جمع خرید', 'جمع خرید')], [('50,000', '50,000')])
+        paid = ([], [], [], [('مبلغ پرداخت شده', 'مبلغ پرداخت شده')], [('50,000', '50,000')])
+        result = self.fake_scan(first, second, subtotal, paid)
+        self.assertEqual([row[2] for row in result['rows']], [10000, 40000])
+        self.assertIsNone(result['unit'])
+        self.assertTrue(result['warnings'])
+        for summary in ((paid,), (subtotal,), (subtotal, paid, paid),
+                        (subtotal, (*paid[:4], [('55,000', '55,000')]))):
+            result = self.fake_scan(first, second, *summary)
+            self.assertEqual([row[1:] for row in result['rows']], [[None, None], [None, None]])
+
+    def test_same_subtotal_with_different_quantities_stays_unresolved(self):
+        item = ([], [('10,000', '20,000')], [('2', '1')], [('چای سبز', 'چای سبز')], [])
+        result = self.fake_scan(item, item,
+            ([], [], [], [('جمع خرید', 'جمع خرید')], [('40,000', '40,000')]),
+            ([], [], [], [('قابل پرداخت', 'قابل پرداخت')], [('40,000', '40,000')]))
+        self.assertEqual([row[1:] for row in result['rows']], [[None, None], [None, None]])
+
+    def test_subtotal_does_not_override_a_conflicting_printed_price(self):
+        item = ([('15,000', '15,000')], [('10,000', '10,000')], [('1', '1')], [('چای سبز', 'چای سبز')], [])
+        result = self.fake_scan(item, item,
+            ([], [], [], [('جمع خرید', 'جمع خرید')], [('20,000', '20,000')]),
+            ([], [], [], [('قابل پرداخت', 'قابل پرداخت')], [('20,000', '20,000')]))
+        self.assertEqual([row[1:] for row in result['rows']], [[None, None], [None, None]])
 
     def test_plain_receipt_keeps_original_reader(self):
         f = BytesIO()

@@ -120,7 +120,7 @@ def bands(image):
     return result
 
 
-def text_lines(image):
+def text_lines(image, *, description=False):
     """Return aligned gray and thresholded views of the same printed line."""
     import cv2 as cv
     import numpy as np
@@ -136,8 +136,13 @@ def text_lines(image):
         ):
             keep[i] = 255
     mask = keep[labels]
-    counts = np.sum(mask != 0, axis=1)
-    pos = np.flatnonzero(counts >= (1 if image.width < 70 else 3))
+    if description:
+        # A narrow row index at the far right often bridges two lines of text.
+        bright = cv.divide(gray, cv.GaussianBlur(gray, (0, 0), 7), scale=215)
+        pos = np.flatnonzero((bright < 135).sum(axis=1) >= max(4, image.width // 42))
+    else:
+        counts = np.sum(mask != 0, axis=1)
+        pos = np.flatnonzero(counts >= (1 if image.width < 70 else 3))
     for group in np.split(pos, np.flatnonzero(np.diff(pos)>2)+1):
         if len(group) < 4:
             continue
@@ -145,6 +150,10 @@ def text_lines(image):
         xs = np.flatnonzero(mask[y:z].sum(axis=0))
         if len(xs) < 2:
             continue
+        if description:
+            parts = np.split(xs, np.flatnonzero(np.diff(xs) > max(12, image.width//10)) + 1)
+            if len(parts) > 1 and parts[-1][0] > image.width*.8 and len(parts[-1]) < image.width*.10:
+                xs = np.concatenate(parts[:-1])
         x, w = int(xs[0]), int(xs[-1])+1
         raw = image.crop((max(0,x-2),max(0,y-2),min(w+2,image.width),min(z+2,image.height)))
         clean = Image.fromarray(255-mask[y:z,x:w])
@@ -152,17 +161,60 @@ def text_lines(image):
                                 Image.Resampling.LANCZOS), border=6, fill=255) for view in (raw, clean))
 
 
-def summary_lines(image):
-    """Keep full line width for amounts centered in merged table cells."""
+def numeric_views(image, *, quantity):
+    """Preserve weak digits and separators while removing table edges and shadows."""
+    import cv2 as cv
     import numpy as np
     from PIL import Image, ImageOps
 
-    gray = np.asarray(ImageOps.autocontrast(image))
-    pos = np.flatnonzero((gray < 170).sum(axis=1) >= 3)
-    for group in np.split(pos, np.flatnonzero(np.diff(pos)>3)+1):
-        if len(group) < 6:
-            continue
-        y, z = int(group[0]), int(group[-1])+1
-        line = ImageOps.autocontrast(image.crop((0,max(0,y-2),image.width,min(z+2,image.height))))
-        yield tuple(line.resize((round(line.width*scale),round(line.height*scale)),Image.Resampling.LANCZOS)
-                    for scale in (2, 2.5))
+    margin = max(1, int(image.height * .14))
+    gray = np.asarray(image)[margin:-margin, 2:-2]
+    if min(gray.shape) < 5:
+        return [], False
+    flat = cv.divide(gray, cv.GaussianBlur(gray, (0, 0), 7), scale=215)
+    ys = np.flatnonzero((flat < 165).sum(axis=1) >= (1 if quantity else 3))
+    runs = [r for r in np.split(ys, np.flatnonzero(np.diff(ys) > 3)+1) if len(r) >= 4]
+    if len(runs) != 1:
+        return [], False
+    top, end = int(runs[0][0]), int(runs[0][-1])+1
+    y, z = max(0, top-2), end+2
+    ink = (flat[y:z] < 175).astype('uint8')
+    # A very narrow vertical stem can look like a six on thermal paper.
+    # This only supplies an alternative for cross-checking against printed totals.
+    components = cv.connectedComponentsWithStats(ink)[2][1:].tolist()
+    tall = sorted(c for c in components if c[3] >= (end-top)*.65)
+    stem = False
+    if tall:
+        left, start, width, height, _ = tall[0]
+        lower = ink[start+height//2:start+height, left:left+width]
+        stem = (height >= 6 and width <= height*.48 and lower.any(axis=0).sum() <= height*.3
+                and (not quantity or len(tall) == 1))
+    x, w = (flat.shape[1]//5, 4*flat.shape[1]//5) if quantity else (0, flat.shape[1])
+    if quantity and any(c[0] < x or c[0] + c[2] > w for c in tall):
+        return [], False
+    views = []
+    for pixels in (gray, flat):
+        view = ImageOps.autocontrast(Image.fromarray(pixels[y:z, x:w]))
+        views.append(view.resize((view.width*2, view.height*2), Image.Resampling.LANCZOS))
+    return [tuple(views)], stem
+
+
+def summary_lines(image):
+    """Read one amount in a merged summary cell, excluding border fragments."""
+    import cv2 as cv
+    import numpy as np
+    from PIL import Image, ImageOps
+
+    gray = np.asarray(image)
+    flat = cv.divide(gray, cv.GaussianBlur(gray, (0, 0), 7), scale=215)
+    pos = np.flatnonzero((flat < 140).sum(axis=0) >= 2)
+    groups = [g for g in np.split(pos, np.flatnonzero(np.diff(pos) > 12)+1)
+              if len(g) and g[-1]-g[0] > max(8, image.width*.08)]
+    if len(groups) != 1:
+        return
+    start, end = max(0, int(groups[0][0])-4), int(groups[0][-1])+5
+    views = []
+    for pixels in (gray, flat):
+        line = ImageOps.autocontrast(Image.fromarray(pixels[:, start:end]))
+        views.append(line.resize((line.width*2, line.height*2), Image.Resampling.LANCZOS))
+    yield tuple(views)

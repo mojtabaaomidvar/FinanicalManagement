@@ -124,27 +124,58 @@ def draft(lines):
     return result
 
 GRID_SUMMARIES = {
-    **FIELDS, 'جمعکلقبلازتخفیف':'subtotal', 'جیعکلقبلازتخفیف':'subtotal',
-    'مبلغپرداختشده':'total', 'میاغپرداختشده':'total', 'مدلغپرداختشده':'total',
-    'مداغپرداختشده':'total', 'مالیات':'tax', 'مالیاتوعوارض':'tax', 'هزینهخدمات':'tax',
+    **FIELDS, 'مبلغپرداختشده':'total', 'مالیات':'tax', 'مالیاتوعوارض':'tax', 'هزینهخدمات':'tax',
 }
 
 
+def reconcile_grid(result, choices):
+    """Only suggest a complete, unique combination supported by both printed totals."""
+    subtotal, paid = result['subtotal'], result['total']
+    discount, tax = result['discount'], result['tax']
+    if (not subtotal or not paid or tax is None or discount is None
+            or subtotal - discount + tax != paid or not all(choices)):
+        return
+    from itertools import product
+    from math import prod
+    if prod(map(len, choices)) > 512:
+        return
+    match = None
+    for proposal in product(*choices):
+        if sum(amount for _, amount in proposal) != subtotal:
+            continue
+        if match is not None:
+            return
+        match = proposal
+    if match:
+        for row, (qty, amount) in zip(result['rows'], match):
+            row[1:] = [qty, amount]
+
+
 def grid_draft(image, read):
-    from app.services.receipt_grid import bands, summary_lines, text_lines
+    from app.services.receipt_grid import bands, numeric_views, summary_lines, text_lines
 
     groups = []
     summaries = []
     crops = []
-    for band in bands(image):
+    table = bands(image)
+    if not table and 400 <= image.width < 1200 and image.height <= image.width * 2.5:
+        # Thin rules may disappear on a reduced phone image. Retry geometry only,
+        # without sending a second batch through the reader.
+        table = bands(image.resize((1280, round(1280*image.height/image.width)), Image.Resampling.BICUBIC))
+    for band in table:
         row = []
-        for cell in band[:4]:
-            pairs = list(text_lines(cell))
+        stems = []
+        for index, cell in enumerate(band[:4]):
+            if index in (1, 2):
+                pairs, stem = numeric_views(cell, quantity=index == 2)
+                stems.append(stem)
+            else:
+                pairs = list(text_lines(cell, description=index == 3))
             if len(crops) + 2 * len(pairs) > 480:
                 return None
             row.append(len(pairs))
             crops.extend(view for pair in pairs for view in pair)
-        groups.append(row)
+        groups.append((row, stems))
         summaries.append(band[4])
     if not crops:
         return None
@@ -168,10 +199,15 @@ def grid_draft(image, read):
     seen = set()
     started = False
     summary_budget = 60
-    for groups_in_row, summary_image in zip(groups, summaries):
+    choices = []
+    for (groups_in_row, stems), summary_image in zip(groups, summaries):
         price, each, count, desc = [[(next(texts), next(texts)) for _ in range(n)] for n in groups_in_row]
         labels = {re.sub(r'[^آ-ی]', '', t) for pair in desc for t in pair}
         fields = {GRID_SUMMARIES[t] for t in labels if t in GRID_SUMMARIES}
+        if any(t.endswith('کلقبلازتخفیف') for t in labels):
+            fields.add('subtotal')
+        if any(t.startswith('م') and t.endswith('پرداختشده') and len(t) <= 16 for t in labels):
+            fields.add('total')
         if fields and started:
             if len(fields) == 1:
                 field, = fields
@@ -193,7 +229,8 @@ def grid_draft(image, read):
             continue
         price_candidates = numbers(price)
         unit_price_candidates = numbers(each)
-        quantity = agreed(numbers(count, quantity=True))
+        count_candidates = numbers(count, quantity=True)
+        quantity = agreed(count_candidates)
         unit_price = agreed(unit_price_candidates)
         amount = agreed(price_candidates)
         title = []
@@ -209,13 +246,30 @@ def grid_draft(image, read):
             expected = quantity * unit_price
             if expected in price_candidates[0] | price_candidates[1]:
                 amount = expected
-        if quantity and unit_price and amount and quantity * unit_price != amount:
+        printed_amount = amount
+        if quantity and unit_price and amount is not None and quantity * unit_price != amount:
             quantity = amount = None
+        quantities = set.union(*count_candidates)
+        prices = set.union(*unit_price_candidates)
+        if stems[0]:
+            prices.update(int('1' + str(n)[1:]) for n in tuple(prices) if str(n).startswith('6'))
+        if stems[1] and 6 in quantities:
+            quantities.add(1)
+            if quantity == 6:
+                quantity = None
+        choices.append({(q, q*p) for q in quantities for p in prices
+                        if 0 < q*p <= 9_999_999_999_999 and (printed_amount is None or printed_amount == q*p)})
         result['rows'].append([' '.join(title)[:120], quantity, amount])
         started = True
 
     if len(result['rows']) < 2 or not seen:
         return None
+    reconcile_grid(result, choices)
+    for row in result['rows']:
+        # Counts from tiny cells can be wrong even when both OCR passes agree.
+        # Do not carry them into inventory without a corroborating amount.
+        if row[2] is None:
+            row[1] = None
     result['warnings'] = sorted(set(result['warnings']))
     # Currency must come from the review, never from stock units or price magnitude.
     return result

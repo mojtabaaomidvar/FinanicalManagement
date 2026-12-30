@@ -28,7 +28,26 @@ const preview = await buildPortablePreview(resolve('.'), { packageId, ...catalog
 const script = value => '<script>' + value.replace(/<\/script/gi, '<\\/script') + '</script>';
 const config = { portable: true, packageId, session: packageId, route: 'transactions', override: 'none',
   routeInfo: preview.routes.find(item => item.id === 'transactions'), scenario: preview.scenarios.find(item => item.id === 'full-owner') };
-const sample = (await readFile('.local-test/expense-receipt-release/1-clean.png')).toString('base64');
+async function partialSample() {
+  const browser = await chromium.launch({ channel: 'chrome' });
+  try {
+    const page = await browser.newPage({ offline: true, viewport: {width: 750, height: 900} });
+    await page.setContent(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8">
+      <style>body{margin:0} table{width:100%;padding:24px;font:26px/2 Tahoma;text-align:center}td,th{border:1px solid #555}</style>
+      <table><caption>فاکتور نمونه</caption>
+        <tr><th>نام کالا</th><th>تعداد</th><th>قیمت واحد</th><th>قیمت کل</th></tr>
+        <tr><td>شیر کم‌چرب</td><td>۱</td><td>۵۵٬۵۰۰</td><td>۵۵٬۵۰۰</td></tr>
+        <tr><td>برنج ایرانی</td><td>۲</td><td>۱۵۰٬۰۰۰</td><td>۳۰۰٬۰۰۰</td></tr>
+        <tr><td>تخم‌مرغ</td><td>۳</td><td>۷۱٬۵۰۰</td><td>۲۱۴٬۵۰۰</td></tr>
+        <tr><td colspan="3">جمع خرید</td><td>۵۷۰٬۰۰۰</td></tr>
+        <tr><td colspan="3">تخفیف</td><td>۱۰٬۰۰۰</td></tr>
+        <tr><td colspan="3">هزینهٔ خدمات</td><td>۵٬۰۰۰</td></tr>
+        <tr><td colspan="3">مبلغ پرداخت شده (تومان)</td><td>۵۶۵٬۰۰۰</td></tr>
+      </table>`);
+    return (await page.locator('table').screenshot()).toString('base64');
+  } finally { await browser.close(); }
+}
+const sample = partial ? await partialSample() : (await readFile('.local-test/expense-receipt-release/1-clean.png')).toString('base64');
 const html = preview.html.replace(/<title>[\s\S]*?<\/title>/i, '<title>خانه‌یار · اسکن فاکتور · آزمایشی</title>')
   .replace('</head>', () => '<style>' + preview.appCSS.replace(/<\/style/gi, '<\\/style') + '</style></head>')
   .replace('</body>', () => script('window.__COPY_PREVIEW__=' + JSON.stringify(config).replaceAll('<', '\\u003c') + ';')
@@ -38,7 +57,7 @@ const html = preview.html.replace(/<title>[\s\S]*?<\/title>/i, '<title>خانه�
       window.fetch=async (input,init={})=>{
          const path=String(input.url??input).split('/transactions/receipts/')[1];
         if(!path)return previous(input,init);
-         if(path==='scan')return Response.json({rows:[['شیر کم چرب',1,55500],['برنج ایرانی',2,${partial ? 'null' : '300000'}],['تخم‌مرغ',3,214500]],total:565000,discount:${partial ? '10000' : '5000'},${partial ? 'tax:5000,' : ''}unit:${partial ? 'null' : "'تومان'"},finance:true,stock:true,shopping:true,accounts:true,image_key:'a'.repeat(64),warnings:${partial ? "['review photographed table']" : '[]'}});
+         if(path==='scan')return Response.json({rows:[['شیر کم چرب',1,55500],['برنج ایرانی',${partial ? 'null,null' : '2,300000'}],['تخم‌مرغ',3,214500]],total:565000,discount:${partial ? '10000' : '5000'},${partial ? 'tax:5000,' : ''}unit:${partial ? 'null' : "'تومان'"},finance:true,stock:true,shopping:true,accounts:true,image_key:'a'.repeat(64),warnings:${partial ? "['review photographed table']" : '[]'}});
          if(path==='matches'){window.demoMatches=(window.demoMatches??0)+1;return Response.json([{id:'00000000-0000-4000-8000-000000000001',day:JSON.parse(init.body).day,time:'12:40',account_id:null,linked:false}]);}
         if(path==='confirm') {window.demoReceipt=JSON.parse(init.body);return Response.json({replayed:false})}
         throw Error('unknown receipt operation');
@@ -84,15 +103,18 @@ try {
     if (partial) {
       const next = form.getByRole('button',{name:'ادامه و بررسی هزینه‌ها'});
       const rowPrice = rows.nth(1).getByLabel('قیمت کل ردیف');
+      const rowQuantity = rows.nth(1).getByLabel('تعداد یا مقدار');
       const currency = form.getByLabel('واحد فاکتور');
       const review = form.getByRole('checkbox',{name:'ردیف‌ها و مبلغ را با عکس بررسی کردم.'});
       assert.equal(await rowPrice.inputValue(),'');
+      assert.equal(await rowQuantity.inputValue(),'');
       assert.equal(await currency.inputValue(),'');
       assert.equal(await form.getByLabel('مالیات، عوارض یا هزینهٔ خدمات').inputValue(),'۵٬۰۰۰');
       await next.click();
       await form.getByRole('alert').waitFor();
       assert.equal(await page.evaluate(() => window.demoMatches),undefined);
       await rowPrice.fill('۳۰۰۰۰۰');
+      await rowQuantity.fill('۲');
       await currency.selectOption('تومان');
       await next.click();
       await form.getByRole('alert').waitFor();
