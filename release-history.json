@@ -16,6 +16,23 @@
   ],
   "releases": [
     {
+      "id": "pwa-0.52.1", "component": "pwa", "version": "0.52.1", "released_on": "2026-12-30",
+      "domains": ["transactions"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "هنگام اسکن رسید، می‌توانی ردیف‌های ناقص را از روی عکس تکمیل کنی و هزینهٔ خدمات را هم بررسی کنی.",
+        "features": [], "improvements": [],
+        "fixes": [{"id":"receipt-photo-review","text":"پیش از ثبت، تعداد و مبلغ هر ردیف را بررسی کن و اگر واحد پول مشخص نیست، ریال یا تومان را انتخاب کن."}]
+      }, "technical_notes": []
+    },
+    {
+      "id": "api-0.28.1", "component": "api", "version": "0.28.1", "released_on": "2026-12-30",
+      "domains": ["transactions"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "تشخیص ردیف‌های جدول در عکس‌های مایل فاکتور و بررسی قیمت‌ها با جمع خرید و مبلغ پرداختی بهبود یافت.",
+        "features": [], "improvements": [], "fixes": []
+      }, "technical_notes": []
+    },
+    {
       "id": "pwa-0.52.0", "component": "pwa", "version": "0.52.0", "released_on": "2026-12-29",
       "domains": ["transactions"], "notes_status": "complete",
       "user_notes": {

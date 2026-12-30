@@ -9,8 +9,7 @@ import assert from 'node:assert/strict';
 import { buildPortablePreview } from './copy-workbench/portable-runtime.mjs';
 
 const release = process.argv.includes('--release');
-const partial = process.argv.includes('--partial');
-assert.ok(!(release && partial), 'Use the regular preview for release packaging');
+const partial = release || process.argv.includes('--partial');
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 if (release) assert.equal(git('status', '--porcelain'), '', 'Commit the candidate before building');
 const sourceCommit = git('rev-parse', 'HEAD');
@@ -165,7 +164,8 @@ if (release) {
   assert.equal(git('rev-parse', 'HEAD'), sourceCommit);
   assert.equal(git('status', '--porcelain'), '');
   const metadata = { feature: 'KY-019', version, managementVersion, sourceCommit, buildId, sourceHash,
-    databaseRevision: '0052_purchase_receipts', apiSourceContract: '0.28.0', network: 'disabled', productionInstallation: false,
+    databaseRevision: '0052_purchase_receipts', apiSourceContract: '0.28.1', network: 'disabled', productionInstallation: false,
+    ocr: 'simulated partial result',
     webPreviewUrl: `https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/v${version}/${buildId}.html`,
     files: { 'index.html': { bytes: Buffer.byteLength(html), sha256: sourceHash } } };
   await writeFile(resolve(folder, 'test-build.json'), JSON.stringify(metadata, null, 2));

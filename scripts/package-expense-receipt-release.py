@@ -1,4 +1,4 @@
-"""Package the PWA and four changed API files; reuse the installed OCR runtime."""
+"""Package the PWA and two OCR service files; reuse the installed OCR runtime."""
 from pathlib import Path
 import gzip
 import io
@@ -13,11 +13,11 @@ root = b['ROOT']
 out = root / '.local-test/expense-receipt-release'
 preview_dir = out / 'preview'
 sha, load, git, encode = b['sha'], b['load'], b['git'], b['encoded']
-tag, version, api, revision = 'v0.52.0', '0.52.0', '0.28.0', '0052_purchase_receipts'
-baseline = 'ea77e35f06cc4d5c6094f78d150495000e39db1c'
-baseline_sha = '9419b36e58806b416f56916fd77fac997f11c949f56148667a407cc426b60ad9'
-archive_name = 'expense-receipt-0.52.0.tgz'
-allowed = {'api/v1/router.py', 'api/v1/routes/purchase_receipts.py', 'services/purchase_receipts.py', 'services/usage.py'}
+tag, version, api, revision = 'v0.52.1', '0.52.1', '0.28.1', '0052_purchase_receipts'
+baseline = '8e0436e0204d7d6425ccb845adb7d66d19a37c99'
+baseline_sha = '2f1763d9c4569dc33975a0c19ea173094cbe2ab6bee5ad343080352298b0dcf1'
+archive_name = 'expense-receipt-0.52.1.tgz'
+allowed = {'services/receipt_ocr.py', 'services/receipt_grid.py'}
 
 
 def package():
@@ -26,7 +26,7 @@ def package():
     subprocess.run(['git','merge-base','--is-ancestor',baseline,commit], cwd=root, check=True)
     raw = (out/'baseline-validation.json').read_bytes()
     old = json.loads(raw)
-    assert sha(raw)==baseline_sha and old['source_commit']==baseline and old['software_version']=='0.51.0'
+    assert sha(raw)==baseline_sha and old['source_commit']==baseline and old['software_version']=='0.52.0'
     assert old['database_revision']==revision and old['management_version']=='0.8.0'
     assert not git('diff','--name-only',baseline,'HEAD','--',*b['PROTECTED_PATHS'],'backend/alembic','backend/pyproject.toml').strip()
     assert load(root/'package.json')['version']==version and load(root/'management-version.json')['version']=='0.8.0'
@@ -48,7 +48,10 @@ def package():
                      baseline_alembic_sha256=previous['alembic_sha256'], baseline_schema_sha256=previous['target_schema_sha256'], expense_receipt_entry=True)
     for name in sorted(allowed):
         path='backend/app/'+name
-        assert previous['app_sha256'][name]==sha(git('show',baseline+':'+path).replace(b'\r\n',b'\n'))
+        if name == 'services/receipt_grid.py':
+            assert name not in previous['app_sha256'] and not git('ls-tree', baseline, '--', path)
+        else:
+            assert previous['app_sha256'][name]==sha(git('show',baseline+':'+path).replace(b'\r\n',b'\n'))
         data=git('show','HEAD:'+path).replace(b'\r\n',b'\n')
         container['app_sha256'][name]=sha(data)
         files['api/app/'+name]=data
@@ -87,8 +90,8 @@ def package():
             archive.addfile(member,io.BytesIO(data))
     payload=stream.getvalue()
     history=b['history']; history.TAG,history.ARCHIVE=tag,archive_name
-    script=history.bootstrap(sha(payload)).replace(b'history-0.15.1',b'expense-receipt-0.52.0').replace(b'upgrade-history.py',b'upgrade-expense-receipt.py')
-    assert b'/opt/khaneyar-management/releases/expense-receipt-0.52.0' in script and archive_name.encode() in script
+    script=history.bootstrap(sha(payload)).replace(b'history-0.15.1',b'expense-receipt-0.52.1').replace(b'upgrade-history.py',b'upgrade-expense-receipt.py')
+    assert b'/opt/khaneyar-management/releases/expense-receipt-0.52.1' in script and archive_name.encode() in script
     assets={archive_name:payload,'install.sh':script,'validation.json':files['validation.json'],'verification.json':files['verification.json'],
             'test-build.json':(preview_dir/'test-build.json').read_bytes(),meta['buildId']+'.html':(preview_dir/'index.html').read_bytes()}
     assets['SHA256SUMS']=''.join(f'{sha(data)}  {name}\n' for name,data in assets.items()).encode()
@@ -96,8 +99,8 @@ def package():
         path=out/name
         if path.exists(): assert path.read_bytes()==data,name
         else: path.write_bytes(data)
-    commands=[f"curl -4fL --proto '=https' --proto-redir '=https' https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/{tag}/install.sh -o /root/ky0520.sh",
-              f"echo '{sha(script)}  /root/ky0520.sh' | sha256sum -c - && bash /root/ky0520.sh"]
+    commands=[f"curl -4fL --proto '=https' --proto-redir '=https' https://github.com/mojtabaaomidvar/FinanicalManagement/releases/download/{tag}/install.sh -o /root/ky0521.sh",
+              f"echo '{sha(script)}  /root/ky0521.sh' | sha256sum -c - && bash /root/ky0521.sh"]
     assert max(map(len,commands))<=400
     (out/'install-commands.txt').write_text('\n\n'.join(commands)+'\n',encoding='utf8')
     print(tag,commit,len(payload),sha(payload),sha(script),list(map(len,commands)))
