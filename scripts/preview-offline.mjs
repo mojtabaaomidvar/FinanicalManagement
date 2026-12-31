@@ -34,7 +34,9 @@ function connectivity() {
   render();
   document.body.append(toggle);
 }
-const html = source.replace('</body>',()=>`<script>(${connectivity})();</script></body>`);
+const end = source.lastIndexOf('</body>');
+assert.ok(end > source.lastIndexOf('</script>'));
+const html = source.slice(0,end) + `<script>(${connectivity})();</script>` + source.slice(end);
 await writeFile(preview,html);
 const checks = [];
 const browser = await chromium.launch({channel:'chrome'});
