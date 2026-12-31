@@ -1,6 +1,6 @@
 import type { VehicleRepository } from "@/domain/vehicle/vehicle.repository";
 import type { Vehicle, VehicleInput, VehicleList, VehicleMaintenanceRecord, VehicleServiceInput, VehicleServiceResult } from "@/domain/vehicle/vehicle.types";
-import type { RestClient, ReqOpts } from "@/infrastructure/api/restClient";
+import { getOnlineToken, type RestClient, type ReqOpts } from "@/infrastructure/api/restClient";
 import type { TokenProvider } from "./sessionRepository";
 import { AppError } from "@/shared/lib/appError";
 
@@ -39,11 +39,11 @@ const body = (input: VehicleInput) => ({
 const path = (id: string) => `/vehicles/${encodeURIComponent(id)}`;
 export class RestVehicleRepository implements VehicleRepository {
   constructor(private readonly client: RestClient, private readonly tokenProvider: TokenProvider) {}
-  private async options(): Promise<ReqOpts> {
+  private async options(service = false): Promise<ReqOpts> {
     if (!this.client.localFirst && typeof navigator !== "undefined" && navigator.onLine === false) throw new AppError("NETWORK", "مدیریت خودرو به اتصال اینترنت نیاز دارد.");
-    const bearer = await this.tokenProvider.getToken();
+    const bearer = service ? await getOnlineToken(this.tokenProvider) : await this.tokenProvider.getToken();
     if (!bearer) throw new AppError("SESSION_EXPIRED", "نشست تغییر کرده است؛ صفحه را دوباره باز کنید.");
-    return { bearer, cache: "no-store" };
+    return { bearer, cache: "no-store", serverConfirmation: service };
   }
   async list(): Promise<VehicleList> {
     const row = await this.client.get<{ vehicles: VehicleRow[]; can_create: boolean }>("/vehicles", await this.options());
@@ -52,13 +52,13 @@ export class RestVehicleRepository implements VehicleRepository {
   async add(input: VehicleInput): Promise<Vehicle> { return mapVehicle(await this.client.post<VehicleRow>("/vehicles", body(input), await this.options())); }
   async update(id: string, input: VehicleInput, baseRevision: number): Promise<Vehicle> { return mapVehicle(await this.client.patch<VehicleRow>(path(id), { ...body(input), base_revision: baseRevision }, await this.options())); }
   async remove(id: string, baseRevision: number): Promise<void> { await this.client.del<void>(`${path(id)}?base_revision=${encodeURIComponent(baseRevision)}`, await this.options()); }
-  async listServices(id: string): Promise<VehicleMaintenanceRecord[]> { return (await this.client.get<ServiceRow[]>(`${path(id)}/services`, await this.options())).map(mapRecord); }
+  async listServices(id: string): Promise<VehicleMaintenanceRecord[]> { return (await this.client.get<ServiceRow[]>(`${path(id)}/services`, await this.options(true))).map(mapRecord); }
   async addService(id: string, input: VehicleServiceInput, baseRevision: number, operationId: string): Promise<VehicleServiceResult> {
     const row = await this.client.post<{ vehicle: VehicleRow; record: ServiceRow; replayed: boolean }>(`${path(id)}/services`, {
       operation_id: operationId, base_revision: baseRevision, performed_on: input.performedOn, description: input.description.trim(),
       performed_odometer: input.performedOdometer, next_due_date: input.nextDueDate ?? null, next_due_odometer: input.nextDueOdometer ?? null,
       cost_amount: input.costAmount ?? null, account_id: input.accountId ?? null,
-    }, await this.options());
+    }, await this.options(true));
     return { vehicle: mapVehicle(row.vehicle), record: mapRecord(row.record), replayed: row.replayed === true };
   }
 }

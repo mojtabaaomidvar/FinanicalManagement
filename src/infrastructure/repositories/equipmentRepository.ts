@@ -1,6 +1,6 @@
 import type { EquipmentRepository } from "@/domain/equipment/equipment.repository";
 import type { Equipment, EquipmentInput, MaintenanceInput, MaintenanceRecord, MaintenanceResult } from "@/domain/equipment/equipment.types";
-import type { RestClient, ReqOpts } from "@/infrastructure/api/restClient";
+import { getOnlineToken, type RestClient, type ReqOpts } from "@/infrastructure/api/restClient";
 import type { TokenProvider } from "./sessionRepository";
 import { AppError } from "@/shared/lib/appError";
 
@@ -40,14 +40,14 @@ const path = (id: string) => `/equipment/${encodeURIComponent(id)}`;
 
 export class RestEquipmentRepository implements EquipmentRepository {
   constructor(private readonly client: RestClient, private readonly tokenProvider: TokenProvider) {}
-  private async options(): Promise<ReqOpts> {
+  private async options(service = false): Promise<ReqOpts> {
     if (!this.client.localFirst && typeof navigator !== "undefined" && navigator.onLine === false) {
       throw new AppError("NETWORK", "وسایل خانه به اتصال اینترنت نیاز دارد.");
     }
     // Bind the request to the session present when the operation began.
-    const bearer = await this.tokenProvider.getToken();
+    const bearer = service ? await getOnlineToken(this.tokenProvider) : await this.tokenProvider.getToken();
     if (!bearer) throw new AppError("SESSION_EXPIRED", "نشست تغییر کرده است؛ صفحه را دوباره باز کنید.");
-    return { bearer, cache: "no-store" };
+    return { bearer, cache: "no-store", serverConfirmation: service };
   }
   async list(): Promise<Equipment[]> {
     return (await this.client.get<EquipmentRow[]>("/equipment", await this.options()) ?? []).map(mapEquipment);
@@ -62,13 +62,13 @@ export class RestEquipmentRepository implements EquipmentRepository {
     await this.client.del<void>(`${path(id)}?base_revision=${encodeURIComponent(baseRevision)}`, await this.options());
   }
   async listMaintenance(id: string): Promise<MaintenanceRecord[]> {
-    return (await this.client.get<MaintenanceRow[]>(`${path(id)}/services`, await this.options()) ?? []).map(mapMaintenance);
+    return (await this.client.get<MaintenanceRow[]>(`${path(id)}/services`, await this.options(true)) ?? []).map(mapMaintenance);
   }
   async addMaintenance(id: string, input: MaintenanceInput, baseRevision: number, operationId: string): Promise<MaintenanceResult> {
     const row = await this.client.post<{ equipment: EquipmentRow; record: MaintenanceRow; replayed: boolean }>(`${path(id)}/services`, {
       operation_id: operationId, base_revision: baseRevision,
       performed_on: input.performedOn, description: input.description.trim(), next_due_date: input.nextDueDate ?? null,
-    }, await this.options());
+    }, await this.options(true));
     return { equipment: mapEquipment(row.equipment), record: mapMaintenance(row.record), replayed: row.replayed === true };
   }
 }

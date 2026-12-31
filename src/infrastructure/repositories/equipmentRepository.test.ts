@@ -27,6 +27,15 @@ function setup() {
 }
 
 describe("online equipment transport", () => {
+  it("checks connectivity again for maintenance even with a local-first client", async () => {
+    const { getToken, fetchMock } = setup();
+    const client = Object.assign(new RestClient({ getToken }), { localFirst: true });
+    const repo = new RestEquipmentRepository(client, { getToken });
+    const saving = repo.addMaintenance("equipment", service, 1, "operation");
+    vi.stubGlobal("navigator", { onLine: false });
+    await expect(saving).rejects.toMatchObject({ code: "NETWORK" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it("binds an equipment creation to the starting account while token preparation is pending", async () => {
     const context = setup();
     let release!: (token: string) => void;

@@ -19,7 +19,7 @@ export function modalLayout(children: ReactNode): ReactNode {
   });
   const action = (node: ReactNode) => isValidElement<FlowProps>(node)
     && (node.type === "footer" || node.type === "button"
-      || /(?:^|\s)(?:modal-actions|task-form-actions)(?:\s|$)/.test(node.props.className ?? ""));
+      || /(?:^|\s)(?:modal-actions|task-form-actions|connection-note)(?:\s|$)/.test(node.props.className ?? ""));
   let end = items.length;
   while (end > 0 && action(items[end - 1])) end--;
   const header = isValidElement(items[0]) && items[0].type === "header" ? items.shift() : null;

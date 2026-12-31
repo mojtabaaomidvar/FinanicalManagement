@@ -70,6 +70,7 @@ import { MealsPage } from "@/pages/MealsPage";
 import { EquipmentPage } from "@/pages/EquipmentPage";
 import { VehiclesPage } from "@/pages/VehiclesPage";
 import { GoalsPage } from "@/pages/GoalsPage";
+import type { SavingsDraft } from "@/features/family-savings/FamilySavingsFeature";
 import { ActivitiesPage } from "@/pages/ActivitiesPage";
 import { ChildrenPage } from "@/pages/ChildrenPage";
 import { PetsPage } from "@/pages/PetsPage";
@@ -414,13 +415,19 @@ function MainShell({
   // Online-only pages unmount on disconnect. Keep unsent inputs in this member's shell only.
   const smsDraft = useRef("");
   const documentDraft = useRef<NewDocumentDraft | null>(null);
+  const goalDraft = useRef<SavingsDraft | null>(null);
+  const walletDraft = useRef<SavingsDraft | null>(null);
   const draftScope = `${family?.id}:${currentMemberId}:${member?.role}:${member?.status}:${member?.membershipState}`;
   useLayoutEffect(() => () => {
     smsDraft.current = "";
     documentDraft.current = null;
+    goalDraft.current = null;
+    walletDraft.current = null;
   }, [draftScope]);
   useLayoutEffect(() => {
     if (denial(access.map, "documents", true)) documentDraft.current = null;
+    if (denial(access.map, "goals", true) || denial(access.map, "transactions", true)) goalDraft.current = null;
+    if (denial(access.map, "accounts", true) || denial(access.map, "transactions", true)) walletDraft.current = null;
   }, [access.map]);
   const homePreferences = useHomePreferences({ memberId: currentMemberId, familyId: family?.id, useCases, restricted });
   const [tourId, setTourId] = useState("home");
@@ -705,7 +712,7 @@ function MainShell({
           />
         ) : null}
         {route === "reports" ? <ReportsPage /> : null}
-        {route === "accounts" ? <AccountsPage /> : null}
+        {route === "accounts" ? <AccountsPage savingsDraft={walletDraft} /> : null}
         {route === "budgets" ? <BudgetsPage target={activeTarget?.kind === "budget" ? activeTarget : undefined} consumed={consumeTarget} /> : null}
         {route === "bills" ? <BillsPage target={activeTarget?.kind === "bills" ? activeTarget : undefined} consumed={consumeTarget}
           onOpenReleaseHistory={onOpenReleaseHistory} /> : null}
@@ -728,7 +735,7 @@ function MainShell({
           onOpenFinance={openAssetExpense}
           onChanged={async () => { await bumpRefresh(); await notif.reload(); }} /> : null}
         {route === "market" ? <MarketPage /> : null}
-        {route === "goals" ? <GoalsPage initialGoalId={goalId}
+        {route === "goals" ? <GoalsPage savingsDraft={goalDraft} initialGoalId={goalId}
           onInitialGoalConsumed={() => setGoalId(undefined)} onChanged={notif.reload} /> : null}
         {route === "activities" ? <ActivitiesPage initialActivityId={activityId}
           quickAddId={quickRequest?.kind === "activity" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd}

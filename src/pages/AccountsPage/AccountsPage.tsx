@@ -31,7 +31,7 @@ import { useWalletTransactionNavigation } from "@/features/accounts/model/useWal
 import { WalletTransactionsFeature } from "@/features/accounts/ui/WalletTransactionsFeature";
 import type { AccountsModel } from "@/features/accounts/model/useAccountsModel";
 import type { Account } from "@/domain/account/account.types";
-import { FamilySavingsFeature } from "@/features/family-savings/FamilySavingsFeature";
+import { FamilySavingsFeature, type SavingsDraftRef } from "@/features/family-savings/FamilySavingsFeature";
 
 /* بازه‌های آماده نمودار دارایی — کنار دکمه سه‌نقطه (بازه دلخواه) */
 const RANGE_OPTIONS: { value: WealthRange; label: string }[] = [
@@ -40,12 +40,12 @@ const RANGE_OPTIONS: { value: WealthRange; label: string }[] = [
   { value: "1y", label: "۱ سال" },
 ];
 
-export function AccountsPage() {
+export function AccountsPage({ savingsDraft }: { savingsDraft: SavingsDraftRef }) {
   const m = useAccountsModel();
   const navigation = useWalletTransactionNavigation(m.accounts);
   return <>
     <PageActivityContext.Provider value={navigation.active && navigation.selected === null}>
-      <div className="wallet-visit" hidden={navigation.selected !== null}><AccountsOverview key={navigation.identity} m={m} onOpenTransactions={navigation.open} /></div>
+      <div className="wallet-visit" hidden={navigation.selected !== null}><AccountsOverview key={navigation.identity} m={m} savingsDraft={savingsDraft} onOpenTransactions={navigation.open} /></div>
     </PageActivityContext.Provider>
     {navigation.visited.map(id => <PageActivityContext.Provider key={`${navigation.identity}:${id}`} value={navigation.active && navigation.selected === id}>
       <div className="wallet-visit" hidden={navigation.selected !== id}><WalletTransactionsFeature account={m.accounts.find(account => account.id === id)} balance={m.walletBalances.rows.get(id)}
@@ -54,7 +54,7 @@ export function AccountsPage() {
   </>;
 }
 
-function AccountsOverview({ m, onOpenTransactions }: { m: AccountsModel; onOpenTransactions: (account: Account) => void }) {
+function AccountsOverview({ m, savingsDraft, onOpenTransactions }: { m: AccountsModel; savingsDraft: SavingsDraftRef; onOpenTransactions: (account: Account) => void }) {
   const { txs } = useApp();
   const { show } = useToast();
   const accounts = m.accounts;
@@ -200,7 +200,7 @@ function AccountsOverview({ m, onOpenTransactions }: { m: AccountsModel; onOpenT
 
         {/* لیست حساب‌ها و کیف‌پول‌ها + فرم افزودن/ویرایش — کامپوننت مشترک */}
         <AccountsFeature m={m} showAddAction={false} showOwnerFilter={false} onOpenTransactions={onOpenTransactions} />
-        <FamilySavingsFeature walletsOnly />
+        <FamilySavingsFeature walletsOnly draft={savingsDraft} />
       </div>
 
       {/* بازه دلخواه نمودار دارایی — از طریق سه‌نقطه */}

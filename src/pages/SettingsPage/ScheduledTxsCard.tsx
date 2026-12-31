@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, useEffect, useLayoutEffect, type ChangeEvent, type KeyboardEvent } from "react";
 import { useApp } from "@/app/providers/AppProvider";
+import { useServerConnection } from "@/app/useServerConnection";
 import { Card, Field, JalaliDateInput, Modal, Segmented, Select, TextInput,
   expressionInputCaret, formatExpressionValue, normalizeExpressionInput } from "@/shared/ui";
 import { CATEGORIES } from "@/domain/category/category.catalog";
@@ -36,7 +37,8 @@ interface ScheduledForm {
 }
 
 export function ScheduledTxsCard() {
-  const { useCases, txs, accounts, cur, member, family, customCategories, refreshData, offlineSession } = useApp();
+  const { useCases, txs, accounts, cur, member, family, customCategories, refreshData } = useApp();
+  const { offline, canSend, startCheck } = useServerConnection();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [settling, setSettling] = useState<Transaction | null>(null);
@@ -77,10 +79,10 @@ export function ScheduledTxsCard() {
   const resolveName = (id: string) => CATEGORIES.find(category => category.id === id)?.name
     ?? customCategories.find(category => category.id === id)?.name ?? "دستهٔ نامشخص";
   const canManage = (tx: Transaction) => member?.role === "owner" || member?.role === "admin" || member?.id === tx.memberId;
-  const available = !!useCases && !!member && !offlineSession;
+  const available = !!useCases && !!member && !offline;
   function currentRequest() { const scope = identityRef.current; return () => mounted.current && identityRef.current === scope; }
   function begin() {
-    if (!available || writing.current) return false;
+    if (!available || !canSend() || writing.current) return false;
     writing.current = true; setBusy(true); return true;
   }
   function finish(current: () => boolean) { if (current()) { writing.current = false; setBusy(false); } }
@@ -158,9 +160,11 @@ export function ScheduledTxsCard() {
     if (!confirm(/* @copy-text recurring.stop */ `تکرار «${label}» متوقف شود؟ تراکنش‌های ثبت‌شده باقی می‌مانند.`)) return;
     if (!begin()) return;
     const current = currentRequest(); let stopped = false; setNotice(null);
+    const connected = startCheck();
     try {
       const rows = await useCases!.listTransactions.execute();
       if (!current()) return;
+      if (!connected()) return setNotice("اتصال قطع شد. برای توقف تکرار دوباره تأیید کنید.");
       const fresh = rows.find(item => item.id === tx.id);
       if (fresh && fresh.repeat !== "none") {
         if (!canManage(fresh)) return setNotice("اجازهٔ تغییر این تراکنش را ندارید");
@@ -178,7 +182,7 @@ export function ScheduledTxsCard() {
   }
 
   const settlementTemplate = settling ? recurringTemplate(settling) : null;
-  const walletBalances = useWalletBalances(accounts, !!settling);
+  const walletBalances = useWalletBalances(accounts, !!settling && !offline);
   const settlementDue = settling ? nextPendingOccurrence(settling) : null;
   const settlementAccounts = transactionAccountChoices(accounts, txs, member?.id ?? "",
     settlementTemplate?.amount ?? null, settlementTemplate?.type !== "income", allAccounts, undefined, walletBalances.currentBalances);
@@ -217,6 +221,7 @@ export function ScheduledTxsCard() {
 
   return <>
     <Card title="تراکنش‌های زمان‌بندی‌شده">
+      {offline && <p className="modal-sub" role="status">برای تغییر برنامه یا تسویهٔ سررسید به اینترنت وصل شوید.</p>}
       <button type="button" className="sched-add" disabled={busy || !available} onClick={openNew}>
         <span className="sched-add-ico"><svg><use href="#i-plus" /></svg></span>
         افزودن تراکنش تکرارشونده
@@ -254,14 +259,16 @@ export function ScheduledTxsCard() {
         <Field label="حساب تسویه"><Select value={settleAccount} onChange={setSettleAccount} disabled={busy} aria-label="حساب تسویه"
           options={[{ value: "", label: settlementNeedsAccount ? "انتخاب حساب تسویه…" : "بدون حساب مشخص" }, ...settlementAccounts.map(({ account, balance }) => ({ value: account.id,
             label: /* @copy-text recurring.settle_account */ `${account.title} · ${formatExpressionValue(toDisplay(balance, cur))} ${currencyDisplayLabel(cur)}` })), ...pendingWalletOptions(accounts, walletBalances.rows, member?.id ?? "")]} /></Field>
-        <WalletAccountStatus summary={walletBalances.summary} onRetry={walletBalances.refresh} />
+        {!offline && <WalletAccountStatus summary={walletBalances.summary} onRetry={walletBalances.refresh} />}
         <button type="button" className="link-btn" disabled={busy} onClick={() => setAllAccounts(value => !value)}>{allAccounts ? "فهرست کوتاه حساب‌ها" : "نمایش همهٔ حساب‌های من"}</button>
         {settlementTemplate.type === "transfer" ? <Field label="حساب مقصد"><Select value={settleDestination} onChange={setSettleDestination} disabled={busy}
           aria-label="حساب مقصد تسویه" options={[{ value: "", label: "انتخاب حساب مقصد…" }, ...settlementDestinations
             .map(({ account }) => ({ value: account.id, label: account.title })), ...pendingWalletOptions(accounts.filter(account => account.id !== settleAccount), walletBalances.rows, null)]} /></Field> : null}
         {formError !== null ? <p className="field-error" role="alert">{formError}</p> : null}
-        <div className="modal-actions"><button type="button" className="btn-secondary" disabled={busy} onClick={() => setSettling(null)}>انصراف</button>
-          <button type="button" className="btn-primary" disabled={busy || (settlementNeedsAccount && !settleAccountAvailable) || (settleAccount !== "" && !settleAccountAvailable) || (settlementTemplate.type === "transfer" && (!settleAccountAvailable || !settleDestinationAvailable))}
+        <div className="modal-actions">
+          {offline && <p className="connection-note" role="status">برای تسویه به اینترنت وصل شوید و دوباره تأیید کنید.</p>}
+          <button type="button" className="btn-secondary" disabled={busy} onClick={() => setSettling(null)}>انصراف</button>
+          <button type="button" className="btn-primary" data-needs-connection={offline || undefined} disabled={!available || busy || (settlementNeedsAccount && !settleAccountAvailable) || (settleAccount !== "" && !settleAccountAvailable) || (settlementTemplate.type === "transfer" && (!settleAccountAvailable || !settleDestinationAvailable))}
             onClick={() => void settle()}>{busy ? "در حال تسویه…" : "تأیید تسویه"}</button></div>
       </> : <p role="status">نوبت قابل تسویه‌ای باقی نمانده است.</p>}
     </Modal>
@@ -292,8 +299,9 @@ export function ScheduledTxsCard() {
             {formError !== null ? <p className="field-error scheduled-form-error" role="alert">{formError}</p> : null}
           </div>
           <div className="modal-actions">
+            {offline && <p className="connection-note" role="status">برای ثبت برنامه به اینترنت وصل شوید.</p>}
             <button type="button" className="btn-secondary" disabled={busy} onClick={close}>انصراف</button>
-            <button type="submit" className="btn-primary" disabled={busy}>{busy ? "در حال ذخیره…" : "ثبت"}</button>
+            <button type="submit" className="btn-primary" data-needs-connection={offline || undefined} disabled={busy || !available}>{busy ? "در حال ذخیره…" : "ثبت"}</button>
           </div>
         </fieldset>
       </form>

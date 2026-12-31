@@ -3149,6 +3149,14 @@ button:active {
   gap: var(--sp-3);
   margin-top: var(--sp-5);
 }
+.connection-note {
+  flex: 0 0 100%;
+  grid-column: 1 / -1;
+  order: -1;
+  margin: 0;
+  font-size: var(--fs-2);
+  overflow-wrap: anywhere;
+}
 
 .btn-secondary {
   padding: 13px;

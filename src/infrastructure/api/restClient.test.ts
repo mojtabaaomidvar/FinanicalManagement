@@ -5,6 +5,35 @@ import { isAssistantDisabledError, isMaintenanceError } from "@/shared/lib/appEr
 
 afterEach(() => vi.unstubAllGlobals());
 
+it("requires a fresh confirmation if the connection returns before session lookup finishes", async () => {
+  const target = new EventTarget();
+  const fetchMock = vi.fn(async () => new Response("{}"));
+  vi.stubGlobal("window", target);
+  vi.stubGlobal("navigator", { onLine: true });
+  vi.stubGlobal("fetch", fetchMock);
+  const getToken = vi.fn(async () => "test").mockImplementationOnce(async () => {
+    target.dispatchEvent(new Event("offline"));
+    target.dispatchEvent(new Event("online"));
+    return "test";
+  });
+  const client = new RestClient({ getToken });
+  const settle = () => client.post("/transactions/example/settle", {}, { serverConfirmation: true });
+  await expect(settle()).rejects.toMatchObject({ code: "NETWORK" });
+  expect(fetchMock).not.toHaveBeenCalled();
+  await settle();
+  expect(fetchMock).toHaveBeenCalledOnce();
+});
+
+it("does not send a server-confirmed transaction after the connection drops during session lookup", async () => {
+  const network = { onLine: true };
+  const fetchMock = vi.fn();
+  vi.stubGlobal("navigator", network);
+  vi.stubGlobal("fetch", fetchMock);
+  const client = new RestClient({ getToken: async () => { network.onLine = false; return "test"; } });
+  await expect(client.post("/transactions/example/settle", {}, { serverConfirmation: true })).rejects.toMatchObject({ code: "NETWORK" });
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
 describe("managed feature error contract", () => {
   it("surfaces validated notices for interactive writes without interrupting reads or replay", async () => {
     const target = new EventTarget(), handler = vi.fn();

@@ -6,6 +6,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
+import { useServerConnection } from "@/app/useServerConnection";
 import { buildCategoryResolver } from "@/domain/category/resolve";
 import { reminderDueList } from "@/domain/transaction/recurring.rules";
 import type { Transaction } from "@/domain/transaction/transaction.types";
@@ -26,6 +27,7 @@ interface DueItem {
 const MAX_SHOWN = 6;
 
 export function DueRecurringWidget({ form }: { form: TxFormModel }) {
+  const { offline, canSend } = useServerConnection();
   const { txs, member, cur, customCategories, useCases, refreshData } =
     useApp();
   const [busy, setBusy] = useState<string | null>(null);
@@ -58,8 +60,9 @@ export function DueRecurringWidget({ form }: { form: TxFormModel }) {
 
   /* «نه» — این سررسید بدون ثبت تراکنش علامت رسیدگی می‌خورد */
   async function skip(item: DueItem) {
-    if (!useCases || writing.current || form.busy || form.open) return;
+    if (!useCases || !canSend() || writing.current || form.busy || form.open) return;
     if (!confirm(/* @copy-text recurring.skip */ `نوبت «${item.tx.note?.trim() || resolve(item.tx.category).name}» در ${item.label} رد شود؟ هزینه یا درآمدی ثبت نمی‌شود و یادآوری این نوبت بسته می‌شود.`)) return;
+    if (!canSend()) return;
     writing.current = true;
     const actor = memberId.current;
     const current = () => mounted.current && memberId.current === actor;
@@ -115,7 +118,7 @@ export function DueRecurringWidget({ form }: { form: TxFormModel }) {
                 <button
                   type="button"
                   className="due-yes"
-                  disabled={busy !== null || form.busy || form.open}
+                  disabled={offline || busy !== null || form.busy || form.open}
                   onClick={() => void openOccurrence(item)}
                 >
                   {isBusy && form.activity === "checkOccurrence" ? "در حال بررسی…" : "ثبت این نوبت"}
@@ -123,7 +126,7 @@ export function DueRecurringWidget({ form }: { form: TxFormModel }) {
                 <button
                   type="button"
                   className="due-no"
-                  disabled={busy !== null || form.busy || form.open}
+                  disabled={offline || busy !== null || form.busy || form.open}
                   onClick={() => skip(item)}
                 >
                   رد این نوبت

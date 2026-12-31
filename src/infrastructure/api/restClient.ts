@@ -245,6 +245,22 @@ function networkFailMessage(): string {
     : "اتصال به سرور ممکن نیست — اینترنت خود را بررسی کنید";
 }
 
+// A quick reconnect during session lookup must not revive an earlier confirmation.
+export async function getOnlineToken(provider: TokenProvider) {
+  const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+  if (offline()) throw new AppError("NETWORK", networkFailMessage());
+  let interrupted = false;
+  const interrupt = () => { interrupted = true; };
+  if (typeof window !== "undefined") window.addEventListener("offline", interrupt);
+  try {
+    const token = await provider.getToken();
+    if (interrupted || offline()) throw new AppError("NETWORK", networkFailMessage());
+    return token;
+  } finally {
+    if (typeof window !== "undefined") window.removeEventListener("offline", interrupt);
+  }
+}
+
 async function fetchWithTimeout(
   url: string,
   init: RequestInit,
@@ -419,7 +435,11 @@ export class RestClient {
     const hasBearerOverride = opts !== undefined && "bearer" in opts;
     const token = hasBearerOverride
       ? ((opts as ReqOpts).bearer ?? null)
-      : await this.tokenProvider.getToken();
+      : opts?.serverConfirmation ? await getOnlineToken(this.tokenProvider) : await this.tokenProvider.getToken();
+
+    if (opts?.serverConfirmation && typeof navigator !== "undefined" && navigator.onLine === false) {
+      throw new AppError("NETWORK", networkFailMessage());
+    }
 
     const multipart = body instanceof FormData;
     const headers: Record<string, string> = {

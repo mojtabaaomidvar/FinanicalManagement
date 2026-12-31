@@ -12,7 +12,7 @@ import { daysUntil, filterEquipment, serviceLabel, warrantyLabel, type Equipment
 import { isAppError } from "@/shared/lib/appError";
 import { formatISO, formatLong, isoToJalali, jalaliToIso, parse } from "@/shared/lib/jalali";
 import { toFa } from "@/shared/lib/digits";
-import { useOnline } from "@/shared/lib/useOnline";
+import { useServerConnection } from "@/app/useServerConnection";
 import { Card, Field, Icon, JalaliDateInput, Modal } from "@/shared/ui";
 import "./EquipmentPage.css";
 
@@ -48,11 +48,11 @@ export function EquipmentPage({ initialEquipmentId, onInitialEquipmentConsumed, 
   onOpenDocuments?: () => void;
   onChanged?: () => void | Promise<void>;
 }) {
-  const { phase, member, family, useCases, shoppingSync, offlineSession, tasks } = useApp();
+  const { phase, member, family, useCases, shoppingSync, tasks } = useApp();
   const { show } = useToast();
-  const online = useOnline();
+  const { offline, canSend } = useServerConnection();
   const available = phase === "ready" && member?.status === "active" && member.membershipState === "active"
-    && Boolean(family && useCases) && (online && !shoppingSync.offline && !offlineSession || shoppingSync.storageAvailable);
+    && Boolean(family && useCases) && (!offline || shoppingSync.storageAvailable);
   const scope = available ? `${member!.id}:${family!.id}` : "";
   const identity = useRef({ scope });
   if (identity.current.scope !== scope) identity.current = { scope };
@@ -128,7 +128,7 @@ export function EquipmentPage({ initialEquipmentId, onInitialEquipmentConsumed, 
       const nextItems = await useCases.listEquipment.execute();
       if (!mounted.current || identity.current !== captured || sequence.current !== request) return;
       setSnapshot(previous => ({ scope, items: nextItems, documents: previous.scope === scope ? previous.documents : [] }));
-      void useCases.listDocuments.execute().then(documents => {
+      if (canSend()) void useCases.listDocuments.execute().then(documents => {
         if (mounted.current && identity.current === captured && sequence.current === request)
           setSnapshot(previous => ({ ...previous, documents: documents.filter(document => document.visibility === "shared") }));
       }).catch(() => undefined);
@@ -139,7 +139,7 @@ export function EquipmentPage({ initialEquipmentId, onInitialEquipmentConsumed, 
     } finally {
       if (mounted.current && identity.current === captured && sequence.current === request) setLoading(false);
     }
-  }, [scope, useCases, deny]);
+  }, [scope, useCases, deny, canSend]);
   useHouseholdRefresh(() => reload(true));
 
   useEffect(() => {
@@ -159,6 +159,7 @@ export function EquipmentPage({ initialEquipmentId, onInitialEquipmentConsumed, 
 
   const loadHistory = async (item: Equipment) => {
     if (!useCases || !available || accessDenied) return;
+    if (!canSend()) { setHistoryError("برای دریافت سابقهٔ سرویس به اینترنت وصل شوید."); return; }
     const captured = identity.current;
     const request = ++historySequence.current;
     setHistory(null); setHistoryLoading(true); setHistoryError("");
@@ -234,7 +235,7 @@ export function EquipmentPage({ initialEquipmentId, onInitialEquipmentConsumed, 
     } catch (error) { setFormError(messageOf(error)); }
   };
   const saveService = async () => {
-    if (!useCases || activeDialog?.kind !== "service" || busy || mutationPending.current || !activeDialog.item.canEdit) return;
+    if (!useCases || !canSend() || activeDialog?.kind !== "service" || busy || mutationPending.current || !activeDialog.item.canEdit) return;
     const item = activeDialog.item;
     try {
       const input: MaintenanceInput = { performedOn: dateValue(performed) ?? "", description: description.trim(), nextDueDate: dateValue(nextDue) };
@@ -259,7 +260,7 @@ export function EquipmentPage({ initialEquipmentId, onInitialEquipmentConsumed, 
     } catch (error) { setFormError(messageOf(error)); }
   };
   const downloadDocument = async (document: HouseDocument) => {
-    if (!useCases || !available || accessDenied || downloading) return;
+    if (!useCases || !available || !canSend() || accessDenied || downloading) return;
     const captured = identity.current;
     const request = ++fileSequence.current;
     setDownloading(true); setFileError("");
@@ -319,7 +320,7 @@ export function EquipmentPage({ initialEquipmentId, onInitialEquipmentConsumed, 
           <div><dt>موعد سرویس بعدی</dt><dd>{dateText(detailItem.serviceDueDate)}</dd></div><div><dt>یادآور سرویس</dt><dd>{detailItem.serviceReminderEnabled ? "روشن" : "خاموش"}</dd></div></dl>
         {detailItem.canEdit ? <div className="equipment-actions"><button type="button" className="btn-primary" disabled={busy} onClick={() => openService(detailItem)}>ثبت سرویس انجام‌شده</button>
           <button type="button" className="btn-secondary" disabled={busy} onClick={() => openItem(detailItem)}>ویرایش وسیله</button></div> : <p className="form-note">ویرایش و ثبت سرویس در اختیار سازندهٔ وسیله و مدیر خانواده است.</p>}
-        {linkedDocument ? <div className="equipment-link"><span>سند گارانتی: {linkedDocument.title}</span><button type="button" className="btn-secondary" disabled={downloading} onClick={() => void downloadDocument(linkedDocument)}>{downloading ? "در حال دریافت سند…" : "مشاهدهٔ سند گارانتی"}</button></div> : null}
+        {linkedDocument ? <div className="equipment-link"><span>سند گارانتی: {linkedDocument.title}</span><button type="button" className="btn-secondary" disabled={offline || downloading} onClick={() => void downloadDocument(linkedDocument)}>{downloading ? "در حال دریافت سند…" : "مشاهدهٔ سند گارانتی"}</button></div> : null}
         {!linkedDocument && onOpenDocuments ? <button type="button" className="equipment-text-action" onClick={onOpenDocuments}>اسناد خانه</button> : null}
         {linkedTask ? <div className="equipment-link"><span>کار مرتبط: {linkedTask.title} · {linkedTask.completed ? "انجام‌شده" : "در انتظار انجام"}</span>
           {onOpenTasks ? <button type="button" className="btn-secondary" onClick={onOpenTasks}>بازکردن کارهای خانه</button> : null}</div> : null}
@@ -369,7 +370,8 @@ export function EquipmentPage({ initialEquipmentId, onInitialEquipmentConsumed, 
         </fieldset>
         {formError ? <p className="form-error" role="alert">{formError}</p> : null}
         {serviceConflict ? <button type="button" className="btn-secondary" disabled={busy} onClick={() => { clearForm(); void reload(); }}>دریافت نسخهٔ جدیدِ وسیله</button> : null}
-        <button type="submit" className="btn-primary" disabled={busy}>{busy ? "در حال ثبت…" : "ثبت سرویس"}</button>
+        {offline && <p className="connection-note" role="status">برای ثبت سرویس به اینترنت وصل شوید.</p>}
+        <button type="submit" className="btn-primary" data-needs-connection={offline || undefined} disabled={busy || offline}>{busy ? "در حال ثبت…" : "ثبت سرویس"}</button>
         <button type="button" className="btn-secondary" disabled={busy} onClick={clearForm}>انصراف</button>
       </form>
     </Modal>

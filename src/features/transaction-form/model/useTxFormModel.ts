@@ -5,6 +5,7 @@ import { useServerConnection } from "@/app/useServerConnection";
 import { useAssetShares } from "./useAssetShares";
 import type { Subcategory } from "@/domain/category/subcategory.types";
 import type {
+  AssetAllocation,
   Transaction,
   TxRepeat,
   TransferFeeMethod,
@@ -38,6 +39,12 @@ import { clearSmsReceipt, readSmsReceipt } from "@/features/pending-sms/model/pe
 import { clearPendingDraft, readPendingDraft } from "@/features/pending-sms/model/smsDraftStorage";
 
 export interface SavingsTxContext { scope: SavingsScope; wallet?: FamilyWallet; goal?: FamilySavingsGoal }
+export interface SavingsEntryDraft {
+  form: TxFormState;
+  currency: string;
+  photos: TxPhotoItem[];
+  shares?: AssetAllocation[];
+}
 
 export interface TxFormState {
   type: "expense" | "income" | "transfer";
@@ -130,6 +137,7 @@ export function useTxFormModel(
     acknowledged?: boolean;
   } | null>(null);
   const occurrencePending = occurrence !== null && editing !== null;
+  const needsServer = Boolean(occurrence || savings || serviceExpense || photos.length);
   /** ارز ورودی مبلغ — مستقل از ارز اصلی، همان لحظه ثبت */
   const [entryCurrency, setEntryCurrency] = useState<string>(currency);
   const shares = useAssetShares(useCases, open && (entryMethod === "manual" || Boolean(savings?.wallet)) && !editing?.sourceKind
@@ -317,12 +325,17 @@ export function useTxFormModel(
       paymentMethod: type === "expense" ? compatible?.paymentMethod ?? "" : "", feeMethod: compatible?.feeMethod ?? "", feeChoice: compatible?.feeChoice ?? "" }));
   }
 
-  function openSavings(context: SavingsTxContext, tx?: Transaction) {
-    if (!mayWrite()) return;
+  function openSavings(context: SavingsTxContext, tx?: Transaction, draft?: SavingsEntryDraft) {
+    if (!mayWrite() || !canSend()) return;
     if (saving.current || context.scope.memberId !== currentMemberId) return;
     if (tx) openEdit(tx, context); else openNew();
     setSavings(context);
-    if (!tx) writeForm(previous => ({ ...previous, type: context.wallet ? "expense" : "transfer",
+    if (!tx && draft && draft.form.memberId === currentMemberId) {
+      writeForm(draft.form);
+      setEntryCurrency(draft.currency);
+      setPhotos(draft.photos);
+      shares.restore(draft.shares);
+    } else if (!tx) writeForm(previous => ({ ...previous, type: context.wallet ? "expense" : "transfer",
       accountId: context.wallet?.id ?? "", toAccountId: context.goal?.myAccounts.find(item => item.active)?.accountId ?? "" }));
     const current = currentRequest();
     void useCases.familySavings.pending(context.scope).then(pending => {
@@ -331,12 +344,14 @@ export function useTxFormModel(
   }
 
   async function prepareSavingsEdit(tx: Transaction) {
+    if (!canSend()) return notify("برای ویرایش تراکنش کیف خانوادگی به اینترنت وصل شوید.");
+    const connected = startCheck();
     saving.current = true; setActivity("checkBalance");
     const current = currentRequest();
     const financialScope = { familyId: tx.familyId, memberId: currentMemberId };
     try {
       const wallets = await useCases.familySavings.wallets(financialScope);
-      if (!current()) return;
+      if (!current() || !connected()) return;
       const wallet = wallets.find(item => tx.familyWalletIds?.includes(item.id));
       if (!wallet) throw new Error("دسترسی فعلی به کیف خانوادگی تأیید نشد.");
       saving.current = false; setActivity(null);
@@ -346,6 +361,7 @@ export function useTxFormModel(
   }
 
   async function resolveSavings(onDone: () => Promise<void>) {
+    if (!canSend()) return;
     if (!savings || saving.current) return;
     saving.current = true; setActivity("save");
     const current = currentRequest();
@@ -369,6 +385,8 @@ export function useTxFormModel(
       کند. repeat=none چون این رخداد یک تراکنش عادی است، نه تعهدی دوباره. */
   async function openForOccurrence(tx: Transaction, dueDate: string) {
     if (!mayWrite()) return;
+    if (!canSend()) return notify("برای ثبت سررسید به اینترنت وصل شوید.");
+    const connected = startCheck();
     setEntryMethod("manual"); setBankSms(""); setSmsId(null); setSmsEntryNotice("");
     setSmsBatch(null);
     if (saving.current) return;
@@ -385,6 +403,7 @@ export function useTxFormModel(
     try {
       const transactions = await useCases.listTransactions.execute();
       if (!current()) return;
+      if (!connected()) return notify("اتصال قطع شد. سررسید را دوباره باز کنید.");
       const recurring = transactions.find(item => item.id === tx.id);
       const receiptScope = { familyId: tx.familyId, memberId: currentMemberId, recurringId: tx.id, dueDate };
       if (!recurring || occurrenceStatus(recurring, dueDate) !== "pending") {
@@ -461,8 +480,8 @@ export function useTxFormModel(
   async function save(onDone: () => Promise<void>, accountsCount: number, _confirmBalance = false, localAccounts: Account[] = []) {
     if (!mayWrite()) return;
     if (saving.current || !open) return;
-    if (photos.length && !canSend()) return;
-    const connected = photos.length ? startCheck() : null;
+    if (needsServer && !canSend()) return;
+    const connected = needsServer ? startCheck() : null;
     let interrupted = false;
     function checkConnection() {
       if (connected && !connected()) {
@@ -541,7 +560,7 @@ export function useTxFormModel(
       repeatEndIso = endIso;
     }
 
-    const locallyQueued = !savings && !occurrence && !serviceExpense && photos.length === 0 && localAccounts.length > 0;
+    const locallyQueued = !needsServer && localAccounts.length > 0;
     const localAccount = localAccounts.find(account => account.id === form.accountId);
     const localDestination = localAccounts.find(account => account.id === form.toAccountId);
     if (locallyQueued) {
@@ -571,6 +590,7 @@ export function useTxFormModel(
       if (occurrence) {
         const transactions = await useCases.listTransactions.execute();
         if (!current()) return;
+        checkConnection();
         const recurring = transactions.find(item => item.id === occurrence.recurringId);
         recurringRevision = recurring?.recurringPlan?.revision ?? 0;
         const status = recurring ? occurrenceStatus(recurring, occurrence.dueDate) : "invalid";
@@ -593,6 +613,7 @@ export function useTxFormModel(
           isTransfer ? useCases.listAccounts.transferTargets() : Promise.resolve([]),
         ]);
         if (!current()) return;
+        checkConnection();
         const account = accounts.find(item => item.id === form.accountId);
         if (!account) {
           notify("حساب انتخاب‌شده در دسترس نیست؛ حساب دیگری انتخاب کنید");
@@ -720,10 +741,10 @@ export function useTxFormModel(
         const receiptScope = { ...occurrence, memberId: currentMemberId };
         const remembered = rememberPendingOccurrence(receiptScope, stored.id);
         try {
-          if (!occurrenceHandled) await useCases.markRecurringOccurrence.execute(
-            occurrence.recurringId,
-            occurrence.dueDate,
-          );
+          if (!occurrenceHandled) {
+            checkConnection();
+            await useCases.markRecurringOccurrence.execute(occurrence.recurringId, occurrence.dueDate);
+          }
           if (!current()) return;
           occurrenceHandled = true;
           clearPendingOccurrence(receiptScope);
@@ -827,7 +848,9 @@ export function useTxFormModel(
   async function remove(onDone: () => Promise<void>) {
     if (!mayWrite()) return;
     if (saving.current || !editing) return;
+    if ((savings || serviceExpense) && !canSend()) return;
     if (!confirm("این تراکنش حذف شود؟")) return;
+    if ((savings || serviceExpense) && !canSend()) return;
     saving.current = true; setActivity("delete");
     const current = currentRequest();
     try {
@@ -948,6 +971,7 @@ export function useTxFormModel(
   return {
     open,
     offline,
+    needsServer,
     shares,
     entryMethod, bankSms, smsEntryNotice, smsType, smsNeedsTypeReview, smsBatch,
     chooseEntryMethod: (method: typeof entryMethod) => {

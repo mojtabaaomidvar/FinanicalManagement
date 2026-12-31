@@ -87,6 +87,7 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     await this.client.post<void>(
       `/transactions/${encodeURIComponent(id)}/occurrences`,
       { due_date: dueDate },
+      { serverConfirmation: true },
     );
   }
 
@@ -94,13 +95,13 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     return mapTransaction(await this.client.patch<TransactionRow>(`/transactions/${encodeURIComponent(id)}/recurring`, {
       amount: input.amount, category: input.category, note: input.note, start_date: input.startDate,
       repeat: input.repeat, repeat_end: input.repeatEnd, revision: input.revision,
-    }));
+    }, { serverConfirmation: true }));
   }
   async settleOccurrence(id: string, input: OccurrenceSettle): Promise<Transaction> {
     return mapTransaction(await this.client.post<TransactionRow>(`/transactions/${encodeURIComponent(id)}/settle`, {
       due_date: input.dueDate, revision: input.revision, account_id: input.accountId, to_account_id: input.toAccountId ?? null,
       ...(input.transaction ? { transaction: toTransactionBody(input.transaction) } : {}),
-    }));
+    }, { serverConfirmation: true }));
   }
 
   async uploadPhoto(dataUrl: string): Promise<string> {

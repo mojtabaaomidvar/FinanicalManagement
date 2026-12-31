@@ -38,6 +38,7 @@ export function useAssetShares(useCases: UseCases, enabled: boolean, original: T
     return true;
   }
   return { ...check, blocked, rows, choices, remaining, enabled, convert, draft, reset: () => setDraft(undefined),
+    restore: (rows: AssetAllocation[] | undefined) => setDraft(rows),
     retry: () => retry(n => n + 1),
     add: (key: string) => {
       const item = remaining.find(asset => destinationKey(asset) === key);

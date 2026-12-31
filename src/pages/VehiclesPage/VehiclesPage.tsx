@@ -15,7 +15,7 @@ import { formatISO, formatLong, isoToJalali, jalaliToIso, parse } from "@/shared
 import { toFa } from "@/shared/lib/digits";
 import { formatAmount } from "@/shared/lib/format";
 import { currencyLabel, toDisplay } from "@/shared/lib/currency";
-import { useOnline } from "@/shared/lib/useOnline";
+import { useServerConnection } from "@/app/useServerConnection";
 import { AmountInput, Card, Field, Icon, JalaliDateInput, Modal } from "@/shared/ui";
 import "./VehiclesPage.css";
 
@@ -52,11 +52,11 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
   onOpenFinance?: (transactionId: string) => void;
   onChanged?: () => void | Promise<void>;
 }) {
-  const { phase, member, family, useCases, shoppingSync, offlineSession, tasks, accounts, cur } = useApp();
+  const { phase, member, family, useCases, shoppingSync, tasks, accounts, cur } = useApp();
   const { show } = useToast();
-  const online = useOnline();
+  const { offline, canSend } = useServerConnection();
   const available = phase === "ready" && member?.status === "active" && member.membershipState === "active"
-    && Boolean(family && useCases) && (online && !shoppingSync.offline && !offlineSession || shoppingSync.storageAvailable);
+    && Boolean(family && useCases) && (!offline || shoppingSync.storageAvailable);
   const scope = available ? `${member!.id}:${family!.id}` : "";
   const identity = useRef({ scope });
   if (identity.current.scope !== scope) identity.current = { scope };
@@ -141,7 +141,7 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
       if (!mounted.current || identity.current !== captured || sequence.current !== request) return;
       setSnapshot(previous => ({ scope, items: nextItems.vehicles, canCreate: nextItems.canCreate,
         documents: nextItems.canCreate && previous.scope === scope ? previous.documents : [] }));
-      if (nextItems.canCreate) void useCases.listDocuments.execute().then(documents => {
+      if (nextItems.canCreate && canSend()) void useCases.listDocuments.execute().then(documents => {
         if (mounted.current && identity.current === captured && sequence.current === request)
           setSnapshot(previous => ({ ...previous, documents: documents.filter(document => document.visibility === "shared") }));
       }).catch(() => undefined);
@@ -152,7 +152,7 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
     } finally {
       if (mounted.current && identity.current === captured && sequence.current === request) setLoading(false);
     }
-  }, [scope, useCases, deny]);
+  }, [scope, useCases, deny, canSend]);
   useHouseholdRefresh(() => reload(true));
 
   useEffect(() => {
@@ -179,6 +179,7 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
 
   const loadHistory = async (item: Vehicle) => {
     if (!useCases || !available || accessDenied || !item.canViewHistory) return;
+    if (!canSend()) { setHistoryError("برای دریافت سابقهٔ سرویس به اینترنت وصل شوید."); return; }
     const captured = identity.current;
     const request = ++historySequence.current;
     setHistory(null); setHistoryLoading(true); setHistoryError("");
@@ -255,7 +256,7 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
     } catch (error) { setFormError(messageOf(error)); }
   };
   const saveService = async () => {
-    if (!useCases || activeDialog?.kind !== "service" || busy || mutationPending.current || !activeDialog.item.canEdit) return;
+    if (!useCases || !canSend() || activeDialog?.kind !== "service" || busy || mutationPending.current || !activeDialog.item.canEdit) return;
     const item = activeDialog.item;
     try {
       const input: VehicleServiceInput = { performedOn: dateValue(performed) ?? "", description: description.trim(), nextDueDate: dateValue(nextDue),
@@ -282,7 +283,7 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
     } catch (error) { setFormError(messageOf(error)); }
   };
   const downloadDocument = async (document: HouseDocument) => {
-    if (!useCases || !available || accessDenied || downloading) return;
+    if (!useCases || !available || !canSend() || accessDenied || downloading) return;
     const captured = identity.current;
     const request = ++fileSequence.current;
     setDownloading(true); setFileError("");
@@ -345,9 +346,10 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
           <div><dt>تاریخ سرویس بعدی</dt><dd>{dateText(detailItem.serviceDueDate)}</dd></div>
           <div><dt>کیلومتر سرویس بعدی</dt><dd>{detailItem.serviceDueOdometer === null ? "ثبت نشده" : `${toFa(detailItem.serviceDueOdometer)} کیلومتر`}</dd></div>
           <div><dt>یادآور سرویس</dt><dd>{detailItem.serviceReminderEnabled ? "روشن" : "خاموش"}</dd></div></dl>
+        {offline && <p className="form-note" role="status">ثبت سرویس، مشاهدهٔ سند و هزینهٔ آن به اینترنت نیاز دارد.</p>}
         {detailItem.canEdit ? <div className="vehicle-actions"><button type="button" className="btn-primary" disabled={busy} onClick={() => openService(detailItem)}>ثبت سرویس انجام‌شده</button>
           <button type="button" className="btn-secondary" disabled={busy} onClick={() => openItem(detailItem)}>ویرایش خودرو</button></div> : <p className="form-note">ویرایش و ثبت سرویس در اختیار سازندهٔ خودرو و مدیر خانواده است.</p>}
-        {detailItem.canViewHistory && linkedDocument ? <div className="vehicle-link"><span>سند خودرو: {linkedDocument.title}</span><button type="button" className="btn-secondary" disabled={downloading} onClick={() => void downloadDocument(linkedDocument)}>{downloading ? "در حال دریافت سند…" : "مشاهدهٔ سند خودرو"}</button></div> : null}
+        {detailItem.canViewHistory && linkedDocument ? <div className="vehicle-link"><span>سند خودرو: {linkedDocument.title}</span><button type="button" className="btn-secondary" disabled={offline || downloading} onClick={() => void downloadDocument(linkedDocument)}>{downloading ? "در حال دریافت سند…" : "مشاهدهٔ سند خودرو"}</button></div> : null}
         {detailItem.canViewHistory && !linkedDocument && onOpenDocuments ? <button type="button" className="vehicle-text-action" onClick={onOpenDocuments}>اسناد خانه</button> : null}
         {linkedTask ? <div className="vehicle-link"><span>کار مرتبط: {linkedTask.title} · {linkedTask.completed ? "انجام‌شده" : "در انتظار انجام"}</span>
           {onOpenTasks ? <button type="button" className="btn-secondary" onClick={onOpenTasks}>بازکردن کارهای خانه</button> : null}</div> : null}
@@ -362,7 +364,7 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
           <span>کیلومتر سرویس بعدی: {record.nextDueOdometer === null ? "ثبت نشده" : `${toFa(record.nextDueOdometer)} کیلومتر`}</span>
           <p className="vehicle-service-cost">{record.costStatus === "none" ? "بدون هزینهٔ ثبت‌شده" : record.costStatus === "recorded" && record.costAmount !== null
             ? <>هزینهٔ ثبت‌شده در مالی: {formatAmount(toDisplay(record.costAmount, cur))} <CurrencyUnit /></> : "هزینهٔ قبلی اکنون در دسترس نیست."}</p>
-          {record.costStatus === "recorded" && record.transactionId && onOpenFinance ? <button type="button" className="btn-secondary" onClick={() => {
+          {record.costStatus === "recorded" && record.transactionId && onOpenFinance ? <button type="button" className="btn-secondary" disabled={offline} onClick={() => {
             const transactionId = record.transactionId!; onOpenFinance(transactionId);
           }}>مشاهدهٔ هزینه در مالی</button> : null}</li>)}</ol></> : <p className="form-note">سابقهٔ سرویس برای این حساب در دسترس نیست.</p>}
         <button type="button" className="btn-secondary" onClick={closeDetail}>بستن جزئیات</button>
@@ -415,7 +417,8 @@ export function VehiclesPage({ initialVehicleId, onInitialVehicleConsumed, onOpe
         </fieldset>
         {formError ? <p className="form-error" role="alert">{formError}</p> : null}
         {serviceConflict ? <button type="button" className="btn-secondary" disabled={busy} onClick={() => { clearForm(); void reload(); }}>دریافت نسخهٔ جدیدِ خودرو</button> : null}
-        <button type="submit" className="btn-primary" disabled={busy}>{busy ? "در حال ثبت…" : cost.trim() ? "ثبت سرویس و هزینه" : "ثبت سرویس"}</button>
+        {offline && <p className="connection-note" role="status">برای ثبت سرویس و هزینهٔ آن به اینترنت وصل شوید.</p>}
+        <button type="submit" className="btn-primary" data-needs-connection={offline || undefined} disabled={busy || offline}>{busy ? "در حال ثبت…" : cost.trim() ? "ثبت سرویس و هزینه" : "ثبت سرویس"}</button>
         <button type="button" className="btn-secondary" disabled={busy} onClick={clearForm}>انصراف</button>
       </form>
     </Modal>

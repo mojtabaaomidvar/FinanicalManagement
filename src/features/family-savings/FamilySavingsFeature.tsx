@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
 import { useToast } from "@/app/providers/ToastProvider";
 import type { UseCases } from "@/application/useCases";
 import type { EligibleSavingsTransfer, FamilySavingsGoal, FamilyWallet, SavingsAction, SavingsTransfer } from "@/domain/savings/savings.types";
-import { useTxFormModel } from "@/features/transaction-form/model/useTxFormModel";
+import { useTxFormModel, type SavingsEntryDraft } from "@/features/transaction-form/model/useTxFormModel";
 import { TransactionFormFeature } from "@/features/transaction-form/ui/TransactionFormFeature";
 import { parseScheduledAmount } from "@/domain/transaction/recurring.rules";
 import { Card, Field, JalaliDateInput, Modal } from "@/shared/ui";
@@ -13,23 +13,30 @@ import { formatISO, formatLong, isoToJalali, jalaliToIso, parse } from "@/shared
 import { currencyDisplayLabel } from "@/shared/lib/uiLabels";
 import { useOnline } from "@/shared/lib/useOnline";
 import { useHouseholdRefresh } from "@/shared/lib/useHouseholdRefresh";
-import { isAppError } from "@/shared/lib/appError";
+import { isAccessDenied, isAppError } from "@/shared/lib/appError";
 import "./FamilySavingsFeature.css";
 
 const errorText = (error: unknown) => error instanceof Error ? error.message : "دریافت اطلاعات پس‌انداز انجام نشد؛ دوباره تلاش کنید.";
 const emptyForm = () => ({ title: "", note: "", amount: "", date: "", mode: "family_wallet" as FamilySavingsGoal["fundingMode"] });
 const goalPath = (goal: FamilySavingsGoal) => `/family-savings/${goal.id}`;
 
-export function FamilySavingsFeature({ walletsOnly = false }: { walletsOnly?: boolean }) {
+// Keep only unsent input, never balances, permission grants or financial confirmation.
+export type SavingsDraft =
+  | { kind: "goal"; id?: string; revision?: number; currency: string; form: ReturnType<typeof emptyForm> }
+  | { kind: "entry"; walletId?: string; walletRevision?: number; goalId?: string; goalRevision?: number; input: SavingsEntryDraft };
+export type SavingsDraftRef = React.MutableRefObject<SavingsDraft | null>;
+
+export function FamilySavingsFeature({ walletsOnly = false, draft }: { walletsOnly?: boolean; draft: SavingsDraftRef }) {
   const { phase, member, family, useCases, shoppingSync, offlineSession } = useApp();
   const online = useOnline();
   const available = phase === "ready" && member?.status === "active" && member.membershipState === "active"
     && Boolean(family && useCases) && online && !shoppingSync.offline && !offlineSession;
-  if (!available) return <Card><p className="form-note" role="status">پس‌انداز و کیف خانوادگی به اتصال اینترنت و نشست معتبر نیاز دارند.</p></Card>;
-  return <SavingsContent key={`${family!.id}:${member!.id}:${walletsOnly}`} useCases={useCases!} walletsOnly={walletsOnly} />;
+  if (!available) return <Card><p className="form-note" role="status">پس‌انداز و کیف خانوادگی به اتصال اینترنت و نشست معتبر نیاز دارند.</p>
+    {draft.current && <p className="form-note">بعد از اتصال، همان فرم را در این نشست دوباره باز کنید. اطلاعات و دسترسی شما دوباره بررسی می‌شود.</p>}</Card>;
+  return <SavingsContent key={`${family!.id}:${member!.id}:${member!.role}:${walletsOnly}`} useCases={useCases!} walletsOnly={walletsOnly} draft={draft} />;
 }
 
-function SavingsContent({ useCases, walletsOnly }: { useCases: UseCases; walletsOnly: boolean }) {
+function SavingsContent({ useCases, walletsOnly, draft }: { useCases: UseCases; walletsOnly: boolean; draft: SavingsDraftRef }) {
   const { member, family, members, accounts, txs, subcategories } = useApp();
   const { show } = useToast();
   const scope = useMemo(() => ({ familyId: family!.id, memberId: member!.id }), [family!.id, member!.id]);
@@ -58,6 +65,20 @@ function SavingsContent({ useCases, walletsOnly }: { useCases: UseCases; wallets
   const detailSequence = useRef(0);
   const writing = useRef(false);
   const txForm = useTxFormModel(useCases, members, member!.id, show, currency, subcategories);
+  const wasOpen = useRef(false);
+  useLayoutEffect(() => {
+    const { savings, open, activity, savingsCommitted, savingsUnknown } = txForm;
+    if (busy || pending || savingsCommitted || savingsUnknown || activity === "save" || activity === "delete") {
+      draft.current = null;
+    } else if (editing !== undefined) {
+      draft.current = { kind: "goal", id: editing?.id, revision: editing?.revision, currency, form };
+    } else if (open && savings && !txForm.editing) {
+      draft.current = { kind: "entry", walletId: savings.wallet?.id, walletRevision: savings.wallet?.revision,
+        goalId: savings.goal?.id, goalRevision: savings.goal?.revision,
+        input: { form: txForm.form, currency: txForm.entryCurrency, photos: txForm.photos, shares: txForm.shares.draft } };
+    } else if (wasOpen.current) draft.current = null;
+    wasOpen.current = open || editing !== undefined;
+  }, [draft, busy, pending, editing, form, currency, txForm]);
   const selected = goals.find(goal => goal.id === selectedId);
   const amountText = (amount: string | null) => amount === null ? "نامعلوم" : formatMoney(amount, currency) + " " + currencyDisplayLabel(currency);
   const reload = useCallback(async () => {
@@ -68,6 +89,20 @@ function SavingsContent({ useCases, walletsOnly }: { useCases: UseCases; wallets
       useCases.familySavings.wallets(scope), useCases.familySavings.pending(scope),
     ]);
     if (!mounted.current || request !== sequence.current) return;
+    const saved = draft.current;
+    if (retained.status === "rejected" || retained.value !== null ||
+      [goalResult, walletResult].some(result => result.status === "rejected" && isAccessDenied(result.reason))) {
+      draft.current = null;
+    } else if (saved && goalResult.status === "fulfilled" && walletResult.status === "fulfilled") {
+      const goalId = saved.kind === "goal" ? saved.id : saved.goalId;
+      const goal = goalResult.value.goals.find(item => item.id === goalId);
+      const allowed = saved.kind === "goal"
+        ? saved.currency === currency && (saved.id ? goal?.canManage && goal.revision === saved.revision : goalResult.value.canCreate)
+        : (!saved.goalId || goal?.status === "active" && goal.revision === saved.goalRevision) &&
+          (!saved.walletId || walletResult.value.some(wallet => wallet.id === saved.walletId && wallet.revision === saved.walletRevision
+            && !wallet.archived && wallet.balance !== null && (!saved.goalId || wallet.goalId === saved.goalId)));
+      if (!allowed) draft.current = null;
+    }
     setGoals(goalResult.status === "fulfilled" ? goalResult.value.goals : []);
     setCanCreate(goalResult.status === "fulfilled" && goalResult.value.canCreate);
     setWallets(walletResult.status === "fulfilled" ? walletResult.value : []);
@@ -75,7 +110,7 @@ function SavingsContent({ useCases, walletsOnly }: { useCases: UseCases; wallets
     const failures = [goalResult, walletResult, retained].filter(result => result.status === "rejected");
     if (failures.length) setError(failures.map(result => errorText((result as PromiseRejectedResult).reason)).join(" "));
     setLoading(false);
-  }, [useCases, scope, walletsOnly]);
+  }, [useCases, scope, walletsOnly, draft, currency]);
   useEffect(() => { mounted.current = true; void reload(); return () => { mounted.current = false; sequence.current += 1; detailSequence.current += 1; }; }, [reload]);
   useHouseholdRefresh(reload);
   useEffect(() => {
@@ -94,7 +129,7 @@ function SavingsContent({ useCases, walletsOnly }: { useCases: UseCases; wallets
   }, [selected, management, scope, useCases]);
 
   async function run(action: SavingsAction) {
-    if (writing.current || pending || txForm.open) return;
+    if (writing.current || pending || txForm.open || navigator.onLine === false) return;
     writing.current = true; setBusy(true); setFormError("");
     let saved = false;
     try {
@@ -127,6 +162,11 @@ function SavingsContent({ useCases, walletsOnly }: { useCases: UseCases; wallets
   }
   function openForm(goal: FamilySavingsGoal | null) {
     setSelectedId(""); setFormError(""); setEditing(goal);
+    const saved = draft.current;
+    if (saved?.kind === "goal" && saved.id === goal?.id && saved.revision === goal?.revision && saved.currency === currency) {
+      setForm(saved.form);
+      return;
+    }
     setForm(goal ? { title: goal.title, note: goal.note ?? "", amount: toInputAmount(goal.targetAmount, currency),
       date: goal.targetDate ? formatISO(isoToJalali(goal.targetDate)) : "", mode: goal.fundingMode } : emptyForm());
   }
@@ -146,7 +186,21 @@ function SavingsContent({ useCases, walletsOnly }: { useCases: UseCases; wallets
       values: { base_revision: goal.revision, ...extra } }, message, label });
   };
   const startPayment = (wallet: FamilyWallet | undefined, goal?: FamilySavingsGoal) => {
-    setSelectedId(""); txForm.openSavings({ scope, wallet, goal });
+    const saved = draft.current;
+    let input = saved?.kind === "entry" && saved.walletId === wallet?.id && saved.walletRevision === wallet?.revision &&
+      saved.goalId === goal?.id && saved.goalRevision === goal?.revision ? saved.input : undefined;
+    if (input) {
+      const valid = (id: string, source: boolean) => !id || id === wallet?.id || accounts.some(account =>
+        account.id === id && account.familyId === scope.familyId && (!source || account.memberId === scope.memberId));
+      const { accountId, toAccountId } = input.form;
+      const sourceValid = valid(accountId, true);
+      const destinationValid = valid(toAccountId, false);
+      if (!sourceValid || !destinationValid) {
+        input = { ...input, form: { ...input.form, accountId: sourceValid ? accountId : "",
+          toAccountId: destinationValid ? toAccountId : "", paymentMethod: "", feeChoice: "", feeMethod: "" } };
+      }
+    }
+    setSelectedId(""); txForm.openSavings({ scope, wallet, goal }, undefined, input);
   };
   return <section className="family-savings" aria-label={walletsOnly ? "کیف‌های خانوادگی" : "خرید بزرگ و پس‌انداز خانوادگی"} aria-busy={loading || busy}>
     <div className="savings-heading"><div><h2>{walletsOnly ? "کیف‌های خانوادگی" : "خرید بزرگ خانوادگی"}</h2>

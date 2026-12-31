@@ -26,6 +26,15 @@ function setup() {
   return { repo, fetchMock, getToken, setToken: (next: string | null) => { token = next; } };
 }
 describe("vehicle transport identity and financial service requests", () => {
+  it("does not treat service costs as queued vehicle edits when offline", async () => {
+    const { getToken, fetchMock } = setup();
+    const client = Object.assign(new RestClient({ getToken }), { localFirst: true });
+    const repo = new RestVehicleRepository(client, { getToken });
+    const saving = repo.addService("vehicle", service, 1, "operation");
+    vi.stubGlobal("navigator", { onLine: false });
+    await expect(saving).rejects.toMatchObject({ code: "NETWORK" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it("captures the gesture's bearer even when the active account changes during token preparation", async () => {
     const context = setup();
     let release!: (value: string) => void;
