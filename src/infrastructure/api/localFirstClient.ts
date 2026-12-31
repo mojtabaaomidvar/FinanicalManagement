@@ -70,9 +70,9 @@ export class LocalFirstClient extends RestClient {
     const epoch = await this.engine.resourceEpoch(resource.name);
     let value: T;
     try {
-      // Asset selectors can still be loading when the device disconnects. Reuse
+      // A due occurrence or its asset selectors can be loading at disconnect. Reuse
       // the normal scoped fallback even before the engine observes the event.
-      if ((resource.name === "vehicles" || resource.name === "equipment") && globalThis.navigator?.onLine === false)
+      if (["transactions", "vehicles", "equipment"].includes(resource.name) && globalThis.navigator?.onLine === false)
         throw unavailable();
       value = await super.get<T>(path, context.opts);
     }

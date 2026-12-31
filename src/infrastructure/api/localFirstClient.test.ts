@@ -64,7 +64,7 @@ async function setup(resource: ResourceName = "pets", value: unknown = { pets: [
 }
 
 describe("shared local-first repository boundary", () => {
-  it.each(["vehicles", "equipment"] as const)("uses stored %s if disconnected while preparing an asset list", async resource => {
+  it.each(["transactions", "vehicles", "equipment"] as const)("uses stored %s if disconnected while preparing a list", async resource => {
     const data = resource === "vehicles" ? { vehicles: [], can_create: true } : [];
     const { client, engine } = await setup(resource, data);
     const network = { onLine: true };
