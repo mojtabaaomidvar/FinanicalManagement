@@ -61,14 +61,21 @@ export class LocalFirstClient extends RestClient {
     if (!resource) return super.get<T>(path, context.opts);
     if ((state.offline || state.pending.some(entry => entry.operation.kind === "resource.write" && entry.operation.payload.resource === resource.name))
       && state.view.resources?.[resource.name] !== undefined) return state.view.resources[resource.name] as T;
+    const unavailable = () => new AppError("NETWORK", "اطلاعات این بخش هنوز روی این دستگاه ذخیره نشده است؛ یک‌بار با اینترنت آن را باز کنید.");
     if (state.offline) {
       const stored = await this.engine.readResource(resource.name);
-      if (stored === undefined) throw new AppError("NETWORK", "اطلاعات این بخش هنوز روی این دستگاه ذخیره نشده است؛ یک‌بار با اینترنت آن را باز کنید.");
+      if (stored === undefined) throw unavailable();
       return stored as T;
     }
     const epoch = await this.engine.resourceEpoch(resource.name);
     let value: T;
-    try { value = await super.get<T>(path, context.opts); }
+    try {
+      // Asset selectors can still be loading when the device disconnects. Reuse
+      // the normal scoped fallback even before the engine observes the event.
+      if ((resource.name === "vehicles" || resource.name === "equipment") && globalThis.navigator?.onLine === false)
+        throw unavailable();
+      value = await super.get<T>(path, context.opts);
+    }
     catch (error) {
       await this.current(ticket);
       const stored = await this.engine.readResource(resource.name);

@@ -64,6 +64,24 @@ async function setup(resource: ResourceName = "pets", value: unknown = { pets: [
 }
 
 describe("shared local-first repository boundary", () => {
+  it.each(["vehicles", "equipment"] as const)("uses stored %s if disconnected while preparing an asset list", async resource => {
+    const data = resource === "vehicles" ? { vehicles: [], can_create: true } : [];
+    const { client, engine } = await setup(resource, data);
+    const network = { onLine: true };
+    const fetchMock = vi.fn();
+    vi.stubGlobal("navigator", network);
+    vi.stubGlobal("fetch", fetchMock);
+    const epoch = engine.resourceEpoch.bind(engine);
+    vi.spyOn(engine, "resourceEpoch").mockImplementationOnce(async name => {
+      const version = await epoch(name);
+      network.onLine = false;
+      return version;
+    });
+    expect(await client.get(`/${resource}`)).toEqual(data);
+    expect(network.onLine).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("preserves server provenance in offline reads but excludes it from writable fields and conflict comparisons", async () => {
     const { client, engine, deliver } = await setup("transactions", [
       { id: petId, amount: "10", entry_source: "bank_sms" }, { id: "legacy", amount: "12" },
