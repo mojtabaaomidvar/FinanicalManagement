@@ -70,7 +70,12 @@ export class RestWalletRepository implements WalletRepository {
     return { bearer: session.token, cache: "no-store" };
   }
   async balance(scope: WalletScope) {
-    return mapBalance(await this.client.get<BalanceRow>(`${path(scope)}/balance`, await this.options(scope)), scope);
+    const options = await this.options(scope);
+    // Connectivity can change while the account's session is being loaded.
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      throw new AppError("NETWORK", "برای بررسی موجودی حساب به اینترنت وصل شوید.");
+    }
+    return mapBalance(await this.client.get<BalanceRow>(`${path(scope)}/balance`, options), scope);
   }
   async history(scope: WalletScope) {
     const rows = await this.client.get<ReceiptRow[]>(`${path(scope)}/corrections`, await this.options(scope));

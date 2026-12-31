@@ -8,9 +8,12 @@ import { smsAmountInToman } from "@/domain/sms/sms.rules";
 
 import { rememberImportDraft, type SmsDraftScope } from "@/features/pending-sms/model/smsDraftStorage";
 import { usePageActivity } from "@/shared/lib/pageActivity";
+import { useServerConnection } from "@/app/useServerConnection";
+import { isAccessDenied } from "@/shared/lib/appError";
 
-export function useSmsImportModel(useCases: UseCases, notify: (m: string) => void, scope: SmsDraftScope) {
+export function useSmsImportModel(useCases: UseCases, notify: (m: string) => void, scope: SmsDraftScope, draft: React.MutableRefObject<string>) {
   const active = usePageActivity();
+  const { canSend } = useServerConnection();
   const [raw, setRaw] = useState("");
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -18,8 +21,8 @@ export function useSmsImportModel(useCases: UseCases, notify: (m: string) => voi
 
   useEffect(() => { setRaw(""); setOpen(false); rememberImportDraft(scope, ""); }, [scope.familyId, scope.memberId]);
   useEffect(() => {
-    if (!active) { setRaw(""); setOpen(false); rememberImportDraft(scope, ""); }
-  }, [active, scope.familyId, scope.memberId]);
+    if (!active && open) { draft.current = ""; setRaw(""); setOpen(false); rememberImportDraft(scope, ""); }
+  }, [active, open, draft, scope.familyId, scope.memberId]);
   const previews = useMemo(
     () =>
       splitSmsBlocks(raw).map((b) => {
@@ -31,11 +34,13 @@ export function useSmsImportModel(useCases: UseCases, notify: (m: string) => voi
   );
 
   async function save(onDone: (rawText?: string) => void | Promise<void>) {
-    if (saving.current) return;
+    if (saving.current || !active || !canSend()) return;
     if (!raw.trim()) return notify("متنی وارد نشده است");
     const items = useCases.parseSmsImport.execute(raw);
     if (!items.length) return notify("پیامک واریز، برداشت یا انتقال با مبلغ معتبر پیدا نشد");
     saving.current = true;
+    // An in-flight batch must never become a second import on reconnect.
+    draft.current = "";
     setBusy(true);
     try {
       const added = await useCases.addSmsBatch.execute(items);
@@ -49,6 +54,9 @@ export function useSmsImportModel(useCases: UseCases, notify: (m: string) => voi
         catch { notify("پیامک‌ها اضافه شدند؛ دریافت فهرست تازه ناموفق بود"); }
       }
     } catch (e) {
+      if (isAccessDenied(e)) {
+        setRaw(""); setOpen(false);
+      }
       notify((e as Error).message || "خطا در ذخیره پیامک‌ها");
     } finally {
       saving.current = false;
@@ -60,11 +68,13 @@ export function useSmsImportModel(useCases: UseCases, notify: (m: string) => voi
     open,
     setOpen: (value: boolean) => {
       if (saving.current) return;
-      setRaw(""); rememberImportDraft(scope, ""); setOpen(value);
+      if (!value) draft.current = "";
+      setRaw(draft.current); rememberImportDraft(scope, ""); setOpen(value);
     },
     raw,
     setRaw: (value: string) => {
       if (saving.current) return;
+      draft.current = value;
       setRaw(value);
     },
     previews,

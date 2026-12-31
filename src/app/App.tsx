@@ -1,6 +1,6 @@
 /* ریشه اپ — ناوبری، لینک دعوت، تب‌بار، پیامک‌های pending */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { referralFromSearch } from '@/domain/auth/referral';
 import { useApp } from "./providers/AppProvider";
 import { requestBack } from "@/shared/lib/backGuard";
@@ -65,6 +65,7 @@ import { ShoppingPage } from "@/pages/ShoppingPage";
 import { InventoryPage } from "@/pages/InventoryPage";
 import { TasksPage } from "@/pages/TasksPage";
 import { DocumentsPage } from "@/pages/DocumentsPage";
+import type { NewDocumentDraft } from "@/pages/DocumentsPage/DocumentsPage";
 import { MealsPage } from "@/pages/MealsPage";
 import { EquipmentPage } from "@/pages/EquipmentPage";
 import { VehiclesPage } from "@/pages/VehiclesPage";
@@ -410,6 +411,17 @@ function MainShell({
   const restricted = !online || shoppingSync.offline || offlineSession;
   const access = useFeatureAccess(`${family?.id}:${currentMemberId}`, currentRoute, restricted);
   const { guard } = access;
+  // Online-only pages unmount on disconnect. Keep unsent inputs in this member's shell only.
+  const smsDraft = useRef("");
+  const documentDraft = useRef<NewDocumentDraft | null>(null);
+  const draftScope = `${family?.id}:${currentMemberId}:${member?.role}:${member?.status}:${member?.membershipState}`;
+  useLayoutEffect(() => () => {
+    smsDraft.current = "";
+    documentDraft.current = null;
+  }, [draftScope]);
+  useLayoutEffect(() => {
+    if (denial(access.map, "documents", true)) documentDraft.current = null;
+  }, [access.map]);
   const homePreferences = useHomePreferences({ memberId: currentMemberId, familyId: family?.id, useCases, restricted });
   const [tourId, setTourId] = useState("home");
   const [tourBlocked, setTourBlocked] = useState(false);
@@ -473,6 +485,9 @@ function MainShell({
   const notif = useNotificationsModel(refreshKey);
   useHouseholdRefresh(() => { if (!restricted) return pendingSms.load(); });
   const pendingSms = usePendingSmsModel(useCases!, currentMemberId, show, cur, !restricted);
+  useLayoutEffect(() => {
+    if (pendingSms.accessDenied) smsDraft.current = "";
+  }, [pendingSms.accessDenied]);
   useEffect(() => {
     setTourBlocked(form.open || assistant.open || pendingSms.open);
   }, [form.open, assistant.open, pendingSms.open]);
@@ -539,7 +554,11 @@ function MainShell({
       setGoalId(undefined);
       setActivityId(undefined);
       setCalendarDate(undefined);
-      if (!localRoutes.includes(route)) replaceRoute("hub");
+      if (!localRoutes.includes(route)) {
+        if (route === "sms" && smsDraft.current) show("بعد از اتصال، «ورود پیامک» را در همین نشست باز کنید تا متن برگردد.");
+        if (route === "documents" && documentDraft.current) show("بعد از اتصال، «ثبت سند جدید» را در همین نشست باز کنید تا فرم برگردد.");
+        replaceRoute("hub");
+      }
     }
   }, [restricted, route, replaceRoute]);
 
@@ -696,7 +715,7 @@ function MainShell({
         {route === "shopping" ? <ShoppingPage target={activeTarget?.kind === "shopping" ? activeTarget : undefined} consumed={consumeTarget} quickAddId={quickRequest?.kind === "shopping" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
         {route === "inventory" ? <InventoryPage target={activeTarget?.kind === "inventory" ? activeTarget : undefined} consumed={consumeTarget} /> : null}
         {route === "tasks" ? <TasksPage target={activeTarget?.kind === "tasks" ? activeTarget : undefined} consumed={consumeTarget} quickAddId={quickRequest?.kind === "task" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
-        {route === "documents" ? <DocumentsPage onChanged={notif.reload} /> : null}
+        {route === "documents" ? <DocumentsPage key={draftScope} draft={documentDraft} onChanged={notif.reload} /> : null}
         {route === "meals" ? <MealsPage quickAddId={quickRequest?.kind === "meal" ? quickRequest.id : undefined} onQuickAddConsumed={consumeQuickAdd} /> : null}
         {route === "equipment" ? <EquipmentPage initialEquipmentId={equipmentId}
           onOpenFinance={openAssetExpense}
@@ -757,7 +776,7 @@ function MainShell({
           if (nav("activities")) setActivityId(id);
         }}
       /> : null}
-      {route === "sms" ? <SmsPage model={pendingSms} onImported={async rawText => {
+      {route === "sms" ? <SmsPage key={draftScope} draft={smsDraft} model={pendingSms} onImported={async rawText => {
         await bumpRefresh(); await pendingSms.load({ review: Boolean(rawText), rawText });
       }} /> : null}
        </>; })()}

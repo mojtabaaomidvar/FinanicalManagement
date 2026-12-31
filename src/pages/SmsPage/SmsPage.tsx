@@ -11,14 +11,15 @@ import { formatLong, isoToJalali } from "@/shared/lib/jalali";
 import { smsEntryType } from "@/domain/transaction/smsEntry";
 import "./SmsPage.css";
 
-export function SmsPage({ model: m, onImported }: {
+export function SmsPage({ model: m, onImported, draft }: {
+  draft: React.MutableRefObject<string>;
   model: ReturnType<typeof usePendingSmsModel>; onImported: (rawText?: string) => Promise<void>;
 }) {
   const { member, cur } = useApp();
   return <AppPage className="page active sms-page">
     <header className="app-header"><div className="header-title"><h1>{ROUTE_THEMES.sms.title}</h1>
       <p>ثبت‌های ناتمام را هر وقت خواستی ادامه بده</p></div>
-      <div className="header-actions"><SmsImportFeature onImported={onImported} /></div>
+      <div className="header-actions">{!m.accessDenied && <SmsImportFeature draft={draft} checkingAccess={m.loading || !!m.loadError} onImported={onImported} />}</div>
     </header>
     <div className="sms-page-content">
       <div className="sms-inbox-head"><h2>پیامک‌های ثبت‌نشده</h2>

@@ -8,7 +8,6 @@ import { BankPaymentFields } from "./BankPaymentFields";
 import { AssetShares } from "./AssetShares";
 import { TransactionEntryMethodPicker } from "./TransactionEntryMethod";
 import { ReceiptReview } from "@/features/receipt-scan/ReceiptScanner";
-import { useOnline } from "@/shared/lib/useOnline";
 import { Modal, Select, TextInput, JalaliDateInput, expressionInputCaret, normalizeExpressionInput } from "@/shared/ui";
 import { categoriesFor, categoryById, CUSTOM_CATEGORY_ICON } from "@/domain/category/category.catalog";
 import { isValidCategoryId } from "@/domain/transaction/transaction.rules";
@@ -34,8 +33,8 @@ const TYPE_TABS: { value: "expense" | "income" | "transfer"; label: string }[] =
 export function TransactionFormFeature({ form: m, onSaved }: {
   form: TxFormModel; onSaved?: () => Promise<void>;
 }) {
-  const { accounts, txs, subcategories, customCategories, member, members, refreshData, useCases, offlineSession } = useApp();
-  const online = useOnline();
+  const { accounts, txs, subcategories, customCategories, member, members, refreshData, useCases } = useApp();
+  const photoOffline = m.offline && m.photos.length > 0;
   const [showAll, setShowAll] = useState(false);
   const [showAddCat, setShowAddCat] = useState(false);
   const [newCatName, setNewCatName] = useState("");
@@ -54,7 +53,8 @@ export function TransactionFormFeature({ form: m, onSaved }: {
   const savingsWallet = m.savings?.wallet ? { ...m.savings.wallet, kind: "wallet" as const } : null;
   const amount = parseScheduledAmount(m.form.amount, m.entryCurrency);
   const ordinaryEntry = !m.savings && !m.recurringOccurrence && !m.serviceExpense && m.photos.length === 0;
-  const walletBalances = useWalletBalances(accounts, m.open && m.entryMethod !== null && m.entryMethod !== "receipt");
+  // Saving a receipt already checks the selected account; avoid simultaneous list refreshes.
+  const walletBalances = useWalletBalances(accounts, !m.offline && !(m.busy && m.photos.length) && m.open && m.entryMethod !== null && m.entryMethod !== "receipt");
   const ownerId = m.editing && !m.recurringOccurrence ? m.editing.memberId : member?.id ?? "";
   const sourceAccount = accounts.find(account => account.id === m.form.accountId)
     ?? (savingsWallet?.id === m.form.accountId ? savingsWallet : undefined);
@@ -64,7 +64,7 @@ export function TransactionFormFeature({ form: m, onSaved }: {
   const bankTransfer = isTransfer && sourceAccount?.kind === "bank" && destinationAccount?.kind === "bank";
   const bankExpense = m.form.type === "expense" && sourceAccount?.kind === "bank";
   const quote = useTransferFeeQuote(useCases, `${ownerId}:${m.open}:${m.form.type}:${m.form.accountId}:${m.form.toAccountId}`,
-    m.open && ((bankTransfer && m.form.feeChoice === "yes") || (bankExpense && m.form.paymentMethod === "bank_transfer")) ? m.form.feeMethod : "", amount);
+    m.open && !photoOffline && ((bankTransfer && m.form.feeChoice === "yes") || (bankExpense && m.form.paymentMethod === "bank_transfer")) ? m.form.feeMethod : "", amount);
   const choices = transactionAccountChoices(accounts, txs, ownerId, amount, m.form.type !== "income", showAll || m.form.type === "income",
     m.editing?.id, walletBalances.currentBalances).filter(({ account, balance }) => m.form.type === "income" || account.kind !== "bank" || amount === null || compareMoney(balance, addMoney(amount, multiplyMoney(quote.rial, "0.1"))) >= 0);
   const destinations = transactionAccountChoices(accounts, txs, null, null, false, showAll, undefined, walletBalances.currentBalances)
@@ -162,7 +162,7 @@ export function TransactionFormFeature({ form: m, onSaved }: {
   const receiptService = useCases?.purchaseReceipts;
   const canScan = Boolean(receiptService && member && m.form.type === "expense" && ordinaryEntry);
   if (m.open && m.entryMethod === "receipt" && receiptService && member) {
-    return <ReceiptReview key={member.id} entry="transactions" service={receiptService} offline={!online || offlineSession}
+    return <ReceiptReview key={member.id} entry="transactions" service={receiptService} offline={m.offline}
       close={() => m.chooseEntryMethod(null)} onConfirmed={m.close} onSaved={onSaved} />;
   }
   if (m.open && (m.entryMethod === null || m.entryMethod === "receipt") && !m.editing && !m.recurringOccurrence && !m.savings) return <Modal open onClose={m.close} title="روش ثبت تراکنش">
@@ -224,7 +224,7 @@ export function TransactionFormFeature({ form: m, onSaved }: {
           </div>
           <Select aria-label={isTransfer ? "حساب مبدأ" : "حساب تراکنش"} value={m.form.accountId} onChange={accountId => m.setForm(previous => ({ ...previous, accountId }))}
              options={[{ value: "", label: m.serviceExpense || m.recurringOccurrence ? "بدون حساب مشخص" : "انتخاب حساب…" }, ...savingsOptions, ...accountOptions(choices), ...unavailableBalanceOptions()]} />
-          <WalletAccountStatus summary={walletBalances.summary} onRetry={walletBalances.refresh} />
+          {!m.offline && <WalletAccountStatus summary={walletBalances.summary} onRetry={walletBalances.refresh} />}
           {!choices.length && walletBalances.summary.status === "ready" ? <p className="tx-simple-hint" role="status">حساب یا کیف‌پول قابل انتخابی نیست؛ مبلغ و موجودی یا فهرست همهٔ حساب‌ها را بررسی کنید.</p> : null}
           {isTransfer ? <label>به حساب<Select aria-label="حساب مقصد" value={m.form.toAccountId}
             onChange={toAccountId => m.setForm(previous => ({ ...previous, toAccountId }))}
@@ -275,7 +275,7 @@ export function TransactionFormFeature({ form: m, onSaved }: {
             {!m.serviceExpense ? <button type="button" className="tx-scan-btn" onClick={() => fileRef.current?.click()}><svg><use href="#i-image" /></svg>افزودن تصویر رسید</button> : null}
             {m.photos.length ? <div className="tx-photos-strip">{m.photos.map(photo => <div key={photo.key} className="tx-photo-mini">
               <a href={photo.existing?.url ?? photo.dataUrl} target="_blank" rel="noreferrer" aria-label="مشاهده تصویر"><img src={photo.existing?.url ?? photo.dataUrl} alt={photo.caption || "تصویر تراکنش"} /></a>
-              <button type="button" aria-label="حذف تصویر" onClick={() => void m.removePhoto(photo.key)}><svg><use href="#i-x" /></svg></button>
+              <button type="button" aria-label="حذف تصویر" disabled={photoOffline && !!photo.existing} onClick={() => void m.removePhoto(photo.key)}><svg><use href="#i-x" /></svg></button>
             </div>)}</div> : null}
             {m.serviceExpense ? <p className="tx-simple-hint">نوع، دسته و تاریخ هزینهٔ سرویس ثابت‌اند؛ رسید را از اسناد خانه ثبت کنید.</p> : null}
           </div>
@@ -287,9 +287,10 @@ export function TransactionFormFeature({ form: m, onSaved }: {
       {m.savings && !m.savingsCommitted ? <label className="tx-savings-review"><input type="checkbox" checked={savingsReviewed} disabled={m.busy || m.savingsUnknown}
         onChange={event => setSavingsReviewed(event.target.checked)} /><span>هدف یا کیف، مبلغ و حساب‌های این تراکنش را بررسی و تأیید می‌کنم.</span></label> : null}
       <footer className="tx-simple-footer">
+        {photoOffline && <p role="status" className="tx-photo-offline">برای ذخیرهٔ تراکنش با تصویر، به اینترنت وصل شوید و دوباره ذخیره کنید.</p>}
         {m.editing && !m.recurringOccurrence && (m.editing.memberId === member?.id || member?.role === "owner" || member?.role === "admin")
           ? <button type="button" className="icon-btn danger" aria-label="حذف تراکنش" disabled={m.busy || m.savingsUnknown || m.savingsCommitted} onClick={() => void m.remove(afterSave)}><svg><use href="#i-trash" /></svg></button> : null}
-        <button type="submit" className="btn-primary tx-simple-save" disabled={m.busy || m.shares.blocked || m.savingsUnknown || m.entryMethod === "sms" && !m.smsType || Boolean(m.savings && !savingsReviewed && !m.savingsCommitted)} aria-busy={m.busy}>{saveLabel}</button>
+        <button type="submit" className="btn-primary tx-simple-save" data-needs-connection={photoOffline || undefined} disabled={photoOffline || m.busy || m.shares.blocked || m.savingsUnknown || m.entryMethod === "sms" && !m.smsType || Boolean(m.savings && !savingsReviewed && !m.savingsCommitted)} aria-busy={m.busy}>{saveLabel}</button>
       </footer>
     </form>
   </Modal>;

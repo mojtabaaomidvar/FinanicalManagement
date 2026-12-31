@@ -1,6 +1,7 @@
 /* مدل فرم تراکنش — افزودن/ویرایش با اعتبارسنجی */
 
 import { useEffect, useRef, useState } from "react";
+import { useServerConnection } from "@/app/useServerConnection";
 import { useAssetShares } from "./useAssetShares";
 import type { Subcategory } from "@/domain/category/subcategory.types";
 import type {
@@ -83,6 +84,7 @@ export function useTxFormModel(
   subcategories: Subcategory[] = [],
   mayWrite: () => boolean = () => true,
 ) {
+  const { offline, canSend, startCheck } = useServerConnection();
   const saving = useRef(false);
   const generation = useRef(0);
   const mounted = useRef(true);
@@ -459,6 +461,15 @@ export function useTxFormModel(
   async function save(onDone: () => Promise<void>, accountsCount: number, _confirmBalance = false, localAccounts: Account[] = []) {
     if (!mayWrite()) return;
     if (saving.current || !open) return;
+    if (photos.length && !canSend()) return;
+    const connected = photos.length ? startCheck() : null;
+    let interrupted = false;
+    function checkConnection() {
+      if (connected && !connected()) {
+        interrupted = true;
+        throw new Error("اتصال قطع شد. پس از اتصال، دوباره ذخیره کنید.");
+      }
+    }
     if (savingsUnknown) return notify("ابتدا نتیجهٔ عملیات قبلی را از رسید بررسی کنید.");
     if (savings && !_confirmBalance && !confirmedSavings.current) return notify("هدف یا کیف و مبلغ این تراکنش را تأیید کنید.");
     if (entryMethod === "sms" && !bankSms.trim() && !smsId) return notify("متن پیامک بانکی را وارد کنید یا ثبت دستی را انتخاب کنید.");
@@ -574,6 +585,7 @@ export function useTxFormModel(
         occurrenceHandled = status === "handled";
       }
       if (checkingBalance) {
+        checkConnection();
         phase = "balance";
         const [accounts, transactions, transferTargets] = await Promise.all([
           useCases.listAccounts.execute(),
@@ -608,14 +620,17 @@ export function useTxFormModel(
           transferFeeMethod = form.feeMethod;
            const rial = convertMoney(baseAmount, "ریال");
            if (!moneyFits(rial, { scale: 0, min: "1", max: "9999999999990" })) return notify("مبلغ پرداخت باید عدد صحیح مثبت به ریال باشد.");
+          checkConnection();
           transferFeeRial = await useCases.quoteTransferFee.execute(transferFeeMethod, rial);
           if (!current()) return;
         }
         if (form.type === "income") {
           setBalanceWarning(null);
         } else {
+        checkConnection();
         const authoritative = await useCases.walletCorrections.balance({ familyId: account.familyId, memberId: currentMemberId, accountId: account.id });
         if (!current()) return;
+        checkConnection();
         const warning = expenseBalanceWarning(account, transactions, addMoney(baseAmount, multiplyMoney(transferFeeRial, "0.1")), original?.id, authoritative.currentBalance);
         if (warning) {
           reviewedBalance.current = null;
@@ -627,6 +642,7 @@ export function useTxFormModel(
         setBalanceWarning(null);
         }
       }
+      checkConnection();
       if (savings) transferFeeMethod = form.feeMethod || null;
       setActivity("save");
       phase = "label";
@@ -661,6 +677,7 @@ export function useTxFormModel(
         repeatEnd: repeatEndIso,
       };
 
+      checkConnection();
       phase = "transaction";
       let stored: Transaction;
       if (savings) {
@@ -726,6 +743,7 @@ export function useTxFormModel(
       if (stored.id) {
         for (const p of photos) {
           if (p.existing && p.caption.trim() !== (p.existing.caption ?? "")) {
+            checkConnection();
             await useCases.updateTxPhotoCaption.execute(
               p.existing.id,
               p.caption.trim() || null,
@@ -737,9 +755,11 @@ export function useTxFormModel(
         }
         for (const p of photos) {
           if (!p.existing && p.dataUrl) {
+            checkConnection();
             const url = p.uploadedUrl ?? await useCases.uploadTxPhoto.execute(p.dataUrl);
             if (!current()) return;
             setPhotos((items) => items.map((item) => item.key === p.key ? { ...item, uploadedUrl: url } : item));
+            checkConnection();
             const attached = await useCases.addTxPhoto.execute(
               stored.id,
               url,
@@ -759,6 +779,10 @@ export function useTxFormModel(
         try { const pending = await useCases.familySavings.pending(savings.scope); if (current()) setSavingsUnknown(pending !== null); }
         catch { if (current()) setSavingsUnknown(true); }
         if (!current()) return;
+      }
+      if (!transactionSaved && interrupted) {
+        notify((e as Error).message);
+        return;
       }
       if (phase === "occurrence") {
         notify("بررسی سررسید ممکن نشد؛ دوباره تلاش کنید");
@@ -923,6 +947,7 @@ export function useTxFormModel(
 
   return {
     open,
+    offline,
     shares,
     entryMethod, bankSms, smsEntryNotice, smsType, smsNeedsTypeReview, smsBatch,
     chooseEntryMethod: (method: typeof entryMethod) => {
@@ -1048,6 +1073,7 @@ export function useTxFormModel(
       if (!item) return;
       if (item.existing) {
         if (!confirm("این تصویر حذف شود؟")) return;
+        if (!canSend()) return;
         saving.current = true; setActivity("removePhoto");
         const current = currentRequest();
         try {

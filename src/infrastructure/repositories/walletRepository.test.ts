@@ -20,6 +20,21 @@ function setup() {
   return { client, session, repo: new RestWalletRepository(client as unknown as RestClient, session as unknown as SessionStore) };
 }
 describe("wallet REST boundary", () => {
+  it("stops a balance read if connectivity drops during session lookup", async () => {
+    const { client, repo } = setup();
+    const network = { onLine: true };
+    vi.stubGlobal("navigator", network);
+    try {
+      const result = repo.balance(scope);
+      network.onLine = false;
+      await expect(result).rejects.toMatchObject({ code: "NETWORK" });
+      expect(client.get).not.toHaveBeenCalled();
+      network.onLine = true;
+      client.get.mockResolvedValueOnce(balanceRow);
+      await repo.balance(scope);
+      expect(client.get).toHaveBeenCalledTimes(1);
+    } finally { vi.unstubAllGlobals(); }
+  });
   it("retains exact balances, fractions and reconciliation metadata without numeric coercion", async () => {
     const { client, repo } = setup();
     client.get.mockResolvedValueOnce(balanceRow);

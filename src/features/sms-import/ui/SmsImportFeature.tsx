@@ -10,15 +10,19 @@ import { formatISO } from "@/shared/lib/jalali";
 
 export function SmsImportFeature({
   onImported,
+  draft,
+  checkingAccess,
   variant = "icon",
 }: {
   onImported: (rawText?: string) => void | Promise<void>;
+  draft: React.MutableRefObject<string>;
+  checkingAccess: boolean;
   /** icon = دکمه گرد هدر · chip = میان‌بُر متنی (بازنشسته) · row = ردیف داخل شیت تراکنش */
   variant?: "icon" | "chip" | "row";
 }) {
   const { useCases, cur, member, family } = useApp();
   const { show } = useToast();
-  const m = useSmsImportModel(useCases!, show, { familyId: family?.id ?? "", memberId: member?.id ?? "" });
+  const m = useSmsImportModel(useCases!, show, { familyId: family?.id ?? "", memberId: member?.id ?? "" }, draft);
 
   return (
     <>
@@ -57,6 +61,7 @@ export function SmsImportFeature({
       ) : (
         <button
           className="icon-btn"
+          disabled={checkingAccess && !!draft.current}
           aria-label="ورود پیامک"
           onClick={() => m.setOpen(true)}
         >

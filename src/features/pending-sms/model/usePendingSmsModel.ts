@@ -1,5 +1,6 @@
 /* Atomic server recording; browser receipts only recover successful legacy writes. */
 import { useEffect, useRef, useState } from "react";
+import { isAccessDenied } from "@/shared/lib/appError";
 import type { BankSms, SmsTxType } from "@/domain/sms/sms.types";
 import type { PaymentMethod, Transaction, TransferFeeMethod } from "@/domain/transaction/transaction.types";
 import type { UseCases } from "@/application/useCases";
@@ -28,6 +29,7 @@ export function usePendingSmsModel(
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [accessDenied, setAccessDenied] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -109,6 +111,7 @@ export function usePendingSmsModel(
       const hasReceipts = pending.some(sms => readSmsReceipt({ familyId: sms.familyId, memberId: currentMemberId, smsId: sms.id }));
       const transactions = hasReceipts ? await useCases.listTransactions.execute() : [];
       if (mine !== readTurn.current || !current()) return;
+      setAccessDenied(false);
       setList(pending);
       knownTransactions.current = transactions;
       const target = reviewTarget.current;
@@ -124,6 +127,7 @@ export function usePendingSmsModel(
       }
     } catch (e) {
       if (mine !== readTurn.current || !current()) return;
+      if (isAccessDenied(e)) setAccessDenied(true);
       setLoadError(e instanceof Error ? e.message : "خطا در دریافت پیامک‌ها");
       if (reviewTarget.current !== null) setOpen(true);
     } finally {
@@ -301,7 +305,7 @@ export function usePendingSmsModel(
     setPaymentMethod(next.paymentMethod ?? "");
   }
   return {
-    list, idx, open, busy, loading, loadError, error, savedId, amountNeedsReview,
+    list, idx, open, busy, loading, loadError, accessDenied, error, savedId, amountNeedsReview,
     type, categoryId, amount, date, time, note, memberId, accountId, toAccountId, label, feeChoice, feeMethod, paymentMethod, entryCurrency: entryCurrency.current,
     setPaymentMethod: (v: PaymentMethod) => edit({ paymentMethod: v, feeMethod: v === "bank_transfer" ? feeMethod : "" }),
     setTime: (v: string) => edit({ time: toEn(v) }),

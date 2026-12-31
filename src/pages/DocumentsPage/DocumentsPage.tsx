@@ -1,6 +1,6 @@
 import { AppPage } from "@/shared/ui/AppPage";
 import { ROUTE_THEMES } from "@/shared/ui/sectionThemes";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app/providers/AppProvider";
 import { useToast } from "@/app/providers/ToastProvider";
 import type { DocumentInput, DocumentVisibility, HouseDocument } from "@/domain/document/document.types";
@@ -8,7 +8,7 @@ import { validateDocumentDownload, validateDocumentFile } from "@/domain/documen
 import {
   documentDaysRemaining, documentExpiryLabel, filterDocuments, type DocumentFilter,
 } from "@/features/documents/model/documentPresentation";
-import { isAppError } from "@/shared/lib/appError";
+import { isAccessDenied, isAppError } from "@/shared/lib/appError";
 import { toFa } from "@/shared/lib/digits";
 import { formatISO, formatLong, isoToJalali, jalaliToIso, parse, today } from "@/shared/lib/jalali";
 import { useOnline } from "@/shared/lib/useOnline";
@@ -23,6 +23,7 @@ interface DocumentForm {
   reminderEnabled: boolean;
 }
 
+export type NewDocumentDraft = { form: DocumentForm; file: File | null };
 const EMPTY: DocumentForm = { title: "", category: "", visibility: "private", expiry: "", reminderEnabled: true };
 const FILTERS: { value: DocumentFilter; label: string }[] = [
   { value: "all", label: "همه" }, { value: "private", label: "خصوصی" },
@@ -35,7 +36,9 @@ function fileSizeLabel(bytes: number): string {
     : `${toFa(Math.max(1, Math.ceil(bytes / 1024)))} کیلوبایت`;
 }
 
-export function DocumentsPage({ onChanged }: { onChanged?: () => Promise<void> | void }) {
+export function DocumentsPage({ onChanged, draft }: {
+  onChanged?: () => Promise<void> | void; draft: React.MutableRefObject<NewDocumentDraft | null>;
+}) {
   const { phase, member, family, useCases, shoppingSync, offlineSession } = useApp();
   const { show } = useToast();
   const online = useOnline();
@@ -69,6 +72,11 @@ export function DocumentsPage({ onChanged }: { onChanged?: () => Promise<void> |
   const [form, setForm] = useState<DocumentForm>(EMPTY);
   const [file, setFile] = useState<File | null>(null);
   const [formError, setFormError] = useState("");
+  useLayoutEffect(() => {
+    if (open && !editing && available && !busy && !accessDenied && modalScope === scope) {
+      draft.current = file || form !== EMPTY ? { file, form } : null;
+    }
+  }, [draft, open, editing, available, busy, accessDenied, modalScope, scope, file, form]);
   const [preview, setPreview] = useState<{ document: HouseDocument; url: string; scope: string } | null>(null);
   const todayIso = jalaliToIso(today());
   const documents = data.scope === scope && available ? data.rows : [];
@@ -90,9 +98,9 @@ export function DocumentsPage({ onChanged }: { onChanged?: () => Promise<void> |
   }, []);
 
   const clearDeniedAccess = useCallback((error: unknown): boolean => {
-    if (!isAppError(error) || !["FORBIDDEN", "SESSION_EXPIRED"].includes(error.code) &&
-      error.status !== 401 && error.status !== 403) return false;
+    if (!isAccessDenied(error)) return false;
     accessIdentity.current = { scope: scopeRef.current };
+    draft.current = null;
     requestSequence.current += 1;
     mutationPending.current = false;
     invalidateFileRequest(); revokeUrls();
@@ -100,7 +108,7 @@ export function DocumentsPage({ onChanged }: { onChanged?: () => Promise<void> |
     setPreview(null); setFile(null); setForm(EMPTY); setFormError("");
     setBusy(false); setLoading(false); setAccessDenied(true); setLoadError(error.message);
     return true;
-  }, [invalidateFileRequest, revokeUrls]);
+  }, [draft, invalidateFileRequest, revokeUrls]);
 
   useEffect(() => {
     mounted.current = true;
@@ -149,7 +157,8 @@ export function DocumentsPage({ onChanged }: { onChanged?: () => Promise<void> |
   const openNew = () => {
     if (!available || accessDenied) return;
     invalidateFileRequest();
-    setModalScope(scope); setEditing(null); setFile(null); setForm(EMPTY); setFormError(""); setOpen(true);
+    setModalScope(scope); setEditing(null); setFile(draft.current?.file ?? null);
+    setForm(draft.current?.form ?? EMPTY); setFormError(""); setOpen(true);
   };
 
   const openDocument = (document: HouseDocument) => {
@@ -164,6 +173,7 @@ export function DocumentsPage({ onChanged }: { onChanged?: () => Promise<void> |
 
   const closeForm = () => {
     if (busy) return;
+    if (!editing) draft.current = null;
     invalidateFileRequest();
     setOpen(false); setEditing(null); setFile(null); setForm(EMPTY); setFormError("");
   };
@@ -176,7 +186,7 @@ export function DocumentsPage({ onChanged }: { onChanged?: () => Promise<void> |
   };
 
   const save = async () => {
-    if (!available || !useCases || busy || mutationPending.current || !editable) return;
+    if (!available || navigator.onLine === false || !useCases || busy || mutationPending.current || !editable) return;
     if (!editing && !file) { setFormError("فایل سند را انتخاب کنید."); return; }
     const expiry = form.expiry ? parse(form.expiry) : null;
     if (form.expiry && !expiry) { setFormError("تاریخ اعتبار را دوباره انتخاب کنید."); return; }
@@ -184,6 +194,7 @@ export function DocumentsPage({ onChanged }: { onChanged?: () => Promise<void> |
       visibility: editing && !editing.canChangeVisibility ? editing.visibility : form.visibility,
       expiryDate: expiry ? jalaliToIso(expiry) : null, reminderEnabled: form.reminderEnabled };
     const requestScope = scope;
+    if (!editing) draft.current = null;
     const identity = accessIdentity.current;
     invalidateFileRequest();
     mutationPending.current = true;
@@ -281,7 +292,7 @@ export function DocumentsPage({ onChanged }: { onChanged?: () => Promise<void> |
                 <p className="form-note">{toFa(privateCount)} خصوصی{expiringCount ? ` · ${toFa(expiringCount)} رو به پایان` : ""}</p></div>
               <Icon name="i-briefcase" size={30} />
             </div>
-            <button type="button" className="btn-primary" disabled={busy || loading || accessDenied} onClick={openNew}>ثبت سند جدید</button>
+            <button type="button" className="btn-primary" disabled={busy || loading || accessDenied || Boolean(loadError && draft.current)} onClick={openNew}>ثبت سند جدید</button>
           </Card>
           <input type="search" className="text-input documents-search" aria-label="جست‌وجوی اسناد"
             placeholder="جست‌وجوی عنوان، دسته یا نام فایل" value={query} autoComplete="off"

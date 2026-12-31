@@ -65,6 +65,9 @@ async function check(page, action, width) {
   const bills = page.locator('.bill-page');
   await page.goto(pathToFileURL(file).href);
   await bills.locator('.bill-pay').first().waitFor();
+  if (['sms','documents','sms-denied','documents-denied','photo','photo-interrupted','ordinary'].includes(action)) {
+    return checkForm(page,action,width);
+  }
   await instrument(page, action);
   let submit, message, draft;
   if (action === 'members' || action === 'relation') {
@@ -139,14 +142,150 @@ async function check(page, action, width) {
   assert.deepEqual(await page.evaluate(() => window.writes),[{target,online:true}]);
 }
 
+async function checkForm(page, action, width) {
+  const button = name => page.getByRole('button',{name,exact:true}).last();
+  const route = action.startsWith('sms') ? 'sms' : action.startsWith('documents') ? 'documents' : 'transactions';
+  const navigate = () => page.evaluate(route => window.dispatchEvent(new CustomEvent('copy-workbench:navigate',{detail:{route}})),route);
+  await page.evaluate(() => {
+    const original = window.fetch;
+    window.attempts = [];
+    window.fetch = async (input, init) => {
+      const path = String(input.url ?? input).split('?')[0];
+      const method = init?.method ?? input.method ?? 'GET';
+      if (method === 'GET' && window.deny && path.endsWith('/'+window.deny)) {
+        return Response.json({error:'FORBIDDEN'},{status:403});
+      }
+      if (path.endsWith('/balance')) {
+        if (!navigator.onLine) window.attempts.push('offline balance');
+        if (window.interrupt && path.endsWith(`/accounts/${window.interrupt}/balance`)) {
+          window.pausedBalance ??= new Promise(resolve => {window.resume = resolve;});
+          await window.pausedBalance;
+        }
+        return Response.json({account_id:path.split('/').at(-2),revision:1,current_balance:'10000000',ledger_balance:'10000000',discrepancy:'0',active_reconciliation_id:null});
+      }
+      if (method !== 'GET' && /\/(documents|sms|transactions|uploads|photos)(\/|$)/.test(path)) {
+        window.attempts.push([method,path.split('/').at(-1),navigator.onLine]);
+        return Response.json({error:'SYNC_CONFLICT',message:'test conflict'},{status:409});
+      }
+      return original(input,init);
+    };
+  });
+  const attempts = () => page.evaluate(()=>window.attempts);
+  await navigate();
+  if (route !== 'transactions') {
+    const sms = route === 'sms';
+    const open = button(sms ? 'ورود پیامک' : 'ثبت سند جدید');
+    const input = page.locator(sms ? '#sms-import-text' : '[aria-label="عنوان سند"]');
+    const value = sms ? 'برداشت ۱۲۰۰۰ ریال نمونه' : 'سند آزمایشی';
+    const filename = 'offline-fixture.pdf';
+    await open.click();
+    await input.fill(value);
+    if (!sms) {
+      await page.getByLabel('دسته‌بندی سند',{exact:true}).fill('نمونه');
+      await page.locator('.document-file-input').setInputFiles({name:filename,mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF')});
+      await page.getByText(filename,{exact:true}).waitFor();
+    }
+    await connection(page,false);
+    await page.locator('.page-visit[data-route="hub"]:visible').waitFor();
+    await input.waitFor({state:'detached'});
+    assert.equal(await page.evaluate(values => [localStorage,sessionStorage].some(storage => {
+      for (let i = 0; i < storage.length; i++) {
+        const item = storage.getItem(storage.key(i));
+        if (values.some(key=>item?.includes(key))) return true;
+      }
+      return false;
+    }),[value,filename]),false);
+    const denied = action.endsWith('-denied');
+    if (denied) await page.evaluate(route=>{window.deny=route;},route);
+    await connection(page,true);
+    // The offline indicator can clear before the shell finishes restoring server access.
+    await page.waitForFunction(()=>!document.querySelector('.offline-bar') && document.querySelector('.page-visit[data-route="hub"]:not([hidden])'));
+    await navigate();
+    const active = page.locator(`.page-visit[data-route="${route}"]:visible`);
+    await active.waitFor({timeout:1500}).catch(navigate);
+    await active.waitFor();
+    if (denied) {
+      await active.getByText('اجازه انجام این کار را ندارید',{exact:true}).first().waitFor();
+      await page.evaluate(()=>{window.deny=null;});
+      await active.getByRole('button',{name:'تلاش دوباره',exact:true}).click();
+    }
+    await open.click();
+    assert.equal(await input.inputValue(),denied ? '' : value);
+    if (!sms) {
+      assert.equal(await page.getByLabel('دسته‌بندی سند',{exact:true}).inputValue(),denied ? '' : 'نمونه');
+      assert.equal(await page.locator('.document-selected-file').count(),denied ? 0 : 1);
+      if (!denied) await page.getByText(filename,{exact:true}).waitFor();
+    }
+    await button(sms ? 'انصراف' : 'بستن').click();
+    await input.waitFor({state:'hidden'});
+    await open.click();
+    assert.equal(await input.inputValue(),'');
+    assert.equal(await page.locator('.document-selected-file').count(),0);
+    assert.deepEqual(await attempts(),[]);
+    return;
+  }
+  await button('افزودن تراکنش').click();
+  await button('ثبت دستی').click();
+  const form = page.locator('.tx-simple:visible');
+  const save = form.locator('.tx-simple-save');
+  const amount = form.locator('.tx-amount');
+  const account = form.getByLabel('حساب تراکنش',{exact:true});
+  await amount.fill('100');
+  const wallet = await page.evaluate(async()=>(await (await fetch('/api/v1/accounts')).json()).find(r=>r.kind==='wallet').id);
+  await account.selectOption(wallet);
+  await form.locator('.expense-category-trigger').click();
+  await page.locator('.expense-category-sheet:visible [data-category-id="food"] .expense-category-parent').click();
+  if (action === 'ordinary') {
+    await connection(page,false);
+    await save.click();
+    await page.getByText('ثبت شد',{exact:true}).first().waitFor();
+    await form.waitFor({state:'hidden'});
+    assert.deepEqual(await attempts(),[]);
+    return;
+  }
+  await form.locator('summary').click();
+  const png = await page.evaluate(()=>document.createElement('canvas').toDataURL().split(',')[1]);
+  await form.locator('input[type=file]').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await form.locator('.tx-photo-mini').waitFor();
+  const before = await amount.inputValue();
+  if (action === 'photo-interrupted') {
+    await form.evaluate((el,id)=>el.addEventListener('submit',()=>{window.interrupt=id;},{once:true}),wallet);
+    await save.click();
+    await page.waitForFunction(()=>!!window.resume);
+    assert.ok(await save.isDisabled());
+    assert.deepEqual(await attempts(),[]);
+  }
+  await connection(page,false);
+  const notice = form.locator('.tx-photo-offline');
+  await notice.waitFor();
+  assert.ok(await notice.evaluate(el=>el.getBoundingClientRect().top>=0 && el.getBoundingClientRect().bottom<=innerHeight && el.scrollWidth<=el.clientWidth+1));
+  assert.ok(await save.isDisabled());
+  await form.evaluate(el=>el.requestSubmit());
+  await page.screenshot({path:resolve(output,`${action}-${width}.png`)});
+  await connection(page,true);
+  if (action === 'photo-interrupted') await page.evaluate(()=>window.resume());
+  await notice.waitFor({state:'hidden'});
+  await page.waitForFunction(()=>document.querySelector('.tx-simple-save:enabled'));
+  assert.equal(await amount.inputValue(),before);
+  assert.equal(await account.inputValue(),wallet);
+  assert.equal(await form.locator('.tx-photo-mini').count(),1);
+  assert.deepEqual(await attempts(),[]);
+  await save.click();
+  await page.getByText('test conflict',{exact:true}).first().waitFor();
+  assert.deepEqual(await attempts(),[['POST','transactions',true]]);
+}
+
 const browser = await chromium.launch({channel:'chrome'});
 const checks = [];
+const cases = [['pay',375,812],['cancel',320,640],['unpay',844,390],
+  ['members',375,812],['relation',1280,800],['interrupted',375,812],['warning',375,812],
+  ['sms',375,812],['documents',375,812],['sms-denied',1280,800],['documents-denied',1280,800],
+  ['photo',320,640],['photo-interrupted',844,390],['ordinary',375,812]];
 try {
-  for (const [action,width,height] of [['pay',375,812],['cancel',320,640],['unpay',844,390],
-    ['members',375,812],['relation',1280,800],['interrupted',375,812],['warning',375,812]]) {
+  for (const [action,width,height] of cases) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(action)) continue;
     const page = await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
-    page.setDefaultTimeout(7000);
+    page.setDefaultTimeout(14000);
     const errors = [];
     page.on('dialog', dialog => dialog.accept());
     page.on('request', req => { if (/^https?:/.test(req.url())) errors.push('external request'); });
@@ -163,4 +302,4 @@ try {
     } finally { await page.close(); }
   }
 } finally { await browser.close(); }
-if (!process.exitCode && checks.length === 7) await writeFile(resolve(output,'result.json'),JSON.stringify({checks},null,2));
+if (!process.exitCode && checks.length === cases.length) await writeFile(resolve(output,'result.json'),JSON.stringify({checks},null,2));

@@ -45,6 +45,10 @@ export function isAppError(e: unknown): e is AppError {
   return e instanceof AppError;
 }
 
+export function isAccessDenied(e: unknown): e is AppError {
+  return isAppError(e) && (e.status === 401 || e.status === 403 || e.code === "FORBIDDEN" || e.code === "SESSION_EXPIRED");
+}
+
 /** خطاهای وضعیت سرویس که نباید نشست ذخیره‌شده را پاک کنند. */
 export function isMaintenanceError(e: unknown): boolean {
   return isAppError(e) && (
