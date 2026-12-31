@@ -16,6 +16,18 @@
   ],
   "releases": [
     {
+      "id": "pwa-0.52.2", "component": "pwa", "version": "0.52.2", "released_on": "2026-12-31",
+      "domains": ["transactions", "wallet", "members", "vehicles", "documents"], "notes_status": "complete",
+      "user_notes": {
+        "summary": "اگر اینترنت هنگام بررسی سررسید قطع شود، پس از اتصال دوباره از تو تأیید می‌گیریم.",
+        "features": [], "improvements": [],
+        "fixes": [
+          {"id":"offline-confirmation","text":"وقتی اینترنت قطع است، کنار اقدام‌هایی مثل پرداخت قبض، تغییر برنامهٔ تکرار و ثبت سرویس، پیام راهنما می‌بینی."},
+          {"id":"offline-drafts","text":"بعد از اتصال، در همان نشست فرم پیامک، سند جدید یا پس‌انداز خانوادگی را دوباره باز کن تا ورودی‌های ارسال‌نشده را ببینی."}
+        ]
+      }, "technical_notes": []
+    },
+    {
       "id": "pwa-0.52.1", "component": "pwa", "version": "0.52.1", "released_on": "2026-12-30",
       "domains": ["transactions"], "notes_status": "complete",
       "user_notes": {
