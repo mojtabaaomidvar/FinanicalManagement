@@ -45,10 +45,12 @@ async function instrument(page, action) {
       if (target && method !== 'GET') {
         window.writes.push({ target, online: navigator.onLine });
         // Keep the draft open for inspection and exercise real server error handling.
-        return Response.json({ code: 'CONFLICT', message: 'test conflict' }, { status: 409 });
+        return target === 'relation' || target === 'unpay'
+          ? Response.json({ error: 'FORBIDDEN' }, { status: 403 })
+          : Response.json({ error: 'SYNC_CONFLICT', message: 'test conflict' }, { status: 409 });
       }
       if (path.endsWith('/balance') && (test === 'interrupted' || test === 'warning')) {
-        if (test === 'interrupted') await new Promise(done => { window.resumeBalance = done; });
+        if (test === 'interrupted' && !window.resumeBalance) await new Promise(done => { window.resumeBalance = done; });
         const balance = test === 'warning' ? '0' : '1000000000';
         return Response.json({ account_id: path.split('/').at(-2), revision: 1, current_balance: balance,
           ledger_balance: balance, discrepancy: '0', active_reconciliation_id: null });
@@ -128,10 +130,13 @@ async function check(page, action, width) {
   assert.ok(await submit.isEnabled());
   assert.deepEqual(await fields(),before);
   assert.deepEqual(await page.evaluate(() => window.writes),[]);
-  if (action === 'interrupted') return;
   await submit.click();
-  await page.waitForFunction(() => window.writes.length > 0);
-  assert.deepEqual(await page.evaluate(() => window.writes),[{target:action === 'warning' ? 'pay' : action,online:true}]);
+  const target = ['warning','interrupted'].includes(action) ? 'pay' : action;
+  const error = ['relation','unpay'].includes(target) ? 'اجازه انجام این کار را ندارید' : 'test conflict';
+  await page.getByText(error,{exact:true}).first().waitFor();
+  assert.equal(await page.locator('.offline-bar:visible').count(),0);
+  assert.deepEqual(await fields(),before);
+  assert.deepEqual(await page.evaluate(() => window.writes),[{target,online:true}]);
 }
 
 const browser = await chromium.launch({channel:'chrome'});
