@@ -33,6 +33,14 @@ function connectivity() {
   };
   render();
   document.body.append(toggle);
+  // Keep the test control in the active portal when the app makes the background inert.
+  new MutationObserver(() => {
+    const overlay = Array.from(document.querySelectorAll('.modal-overlay')).reverse()
+      .find(node => !node.closest('[inert],[hidden]'));
+    const host = overlay ?? document.body;
+    if (toggle.parentNode !== host) host.append(toggle);
+    if (toggle.inert) toggle.inert = false;
+  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['inert','hidden']});
 }
 const end = source.lastIndexOf('</body>');
 assert.ok(end > source.lastIndexOf('</script>'));
